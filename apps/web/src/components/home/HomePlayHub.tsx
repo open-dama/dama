@@ -1377,6 +1377,8 @@ export function HomePlayHub({
             // Desktop (and play board on any size): board + rail columns.
             // Compact tournaments browse: center column only; rail opens from FAB.
             !compactPlayRail && "lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] lg:gap-4",
+            // Phone/tablet play: flush board→rail (no gap ghost band under the seat).
+            isPlayBoard && "max-lg:gap-0",
             // Fill locked home shell on play; tournaments/events scroll inside the center column.
             playHubFillHeightClass,
             isPlayBoard && mobilePlayBoardColumnClass,
