@@ -14,6 +14,7 @@ mutation SetFeatureFlag(
   ) {
     vsAiEnabled
     otpRequired
+    paidGamesEnabled
     cashRmgEnabled
     cashPhoneKycRequired
     cashPhoneOtpRequired

@@ -1,10 +1,9 @@
 import { envPathAuthCallback } from "@/lib/app-paths";
-import { shouldForwardStrayOAuthCode } from "@/lib/oauth-stray-code";
 import { type NextRequest, NextResponse } from "next/server";
 
 /**
- * Edge: never gate /auth/callback; forward stray OAuth PKCE (?code=&state=)
- * to callback. Never steal Community invite ?code= join links.
+ * Edge: never gate /auth/callback; forward OAuth PKCE code+state to callback.
+ * Require state so tournament invite join codes are never redirected.
  * Paths from NEXT_PUBLIC_APP_PATH_* (aligned with auth_providers.site; no invent).
  */
 export function middleware(request: NextRequest) {
@@ -19,11 +18,8 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (
-    callbackPath &&
-    pathname !== callbackPath &&
-    shouldForwardStrayOAuthCode(pathname, request.nextUrl.searchParams)
-  ) {
+  const params = request.nextUrl.searchParams;
+  if (callbackPath && pathname !== callbackPath && params.has("code") && params.has("state")) {
     const dest = request.nextUrl.clone();
     dest.pathname = callbackPath;
     return NextResponse.redirect(dest);

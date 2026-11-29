@@ -44,6 +44,7 @@ import { useClientEnumsQuery } from "@/hooks/query/useClientEnumsQuery";
 import { useDetectBrowserCountryQuery } from "@/hooks/query/useDetectBrowserCountryQuery";
 import { useEntryFeeQuoteQuery } from "@/hooks/query/useEntryFeeQuoteQuery";
 import { useEventsCatalogQuery } from "@/hooks/query/useEventsCatalogQuery";
+import { useFeatureFlagsQuery } from "@/hooks/query/useFeatureFlagsQuery";
 import {
   type OrganizerEventEntryFilter,
   useEventsListQuery,
@@ -190,6 +191,7 @@ export default function EventsListPage() {
   // Warm cash chrome so create failures (phone_kyc, etc.) toast DB copy, never API JSON.
   useCashRmgChromeQuery(Boolean(token));
   const catalogQuery = useEventsCatalogQuery(Boolean(token));
+  const featureFlagsQuery = useFeatureFlagsQuery();
   const enumsQuery = useClientEnumsQuery(Boolean(token) || !hydrated);
   const listQuery = useEventsListQuery(
     token,
@@ -704,6 +706,7 @@ export default function EventsListPage() {
   const softFetching = listQuery.isFetching && !listQuery.isLoading;
   const topUpValid = parsePositiveDecimal(topUpAmount) != null;
   const publicEventsEnabled = catalogQuery.data?.public_events_enabled === true;
+  const paidGamesEnabled = featureFlagsQuery.data?.paidGamesEnabled === true;
   const visibilityOptions = (catalogQuery.data?.hosted_event_visibilities ?? []).filter(
     (v) => publicEventsEnabled || !publicVisCode || v !== publicVisCode,
   );
@@ -736,6 +739,16 @@ export default function EventsListPage() {
     (freeEntry || parsePositiveDecimal(entryFee) != null) &&
     (!prizeGuaranteeActive || parsePositiveDecimal(guaranteeAmount) != null) &&
     arenaDurationOk;
+
+  useEffect(() => {
+    if (!paidGamesEnabled) {
+      setFreeEntry(true);
+      setEntryFee("");
+      setPrizePoolDisplay(false);
+      setPrizePoolGuarantee(false);
+      setGuaranteeAmount("");
+    }
+  }, [paidGamesEnabled]);
 
   const createShellStyle = eventsDialogShellStyle(chrome, { wide: true });
   if (!createShellStyle) return null;
@@ -1467,6 +1480,7 @@ export default function EventsListPage() {
               isLoading={create.isPending}
               pendingLabel={chrome.create_pending}
               onClick={() => {
+                const forceFree = !paidGamesEnabled;
                 const feeNum = parsePositiveDecimal(entryFee);
                 const body: Parameters<typeof create.mutate>[0] = {
                   title: title.trim(),
@@ -1474,9 +1488,10 @@ export default function EventsListPage() {
                   format_id: formatId,
                   size_id: sizeId,
                   visibility,
-                  is_free_entry: freeEntry,
-                  entry_fee_amount: freeEntry ? undefined : (feeNum ?? undefined),
-                  entry_fee_currency: freeEntry ? undefined : hostCurrency || undefined,
+                  is_free_entry: forceFree ? true : freeEntry,
+                  entry_fee_amount: forceFree || freeEntry ? undefined : (feeNum ?? undefined),
+                  entry_fee_currency:
+                    forceFree || freeEntry ? undefined : hostCurrency || undefined,
                   brand_color: brandColor.trim() || undefined,
                   country_code: country || undefined,
                 };
@@ -1485,7 +1500,7 @@ export default function EventsListPage() {
                   if (!Number.isFinite(d) || d <= 0) return;
                   body.arena_duration_minutes = d;
                 }
-                if (!freeEntry && prizePoolDisplayCatalog) {
+                if (!forceFree && !freeEntry && prizePoolDisplayCatalog) {
                   body.prize_pool_display_enabled = prizePoolDisplay;
                   if (prizePoolDisplay && prizePoolGuaranteeCatalog) {
                     body.prize_pool_guarantee_enabled = prizePoolGuarantee;
