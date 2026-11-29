@@ -112,6 +112,7 @@ class GFeatureFlags {
   const GFeatureFlags({
     required this.vsAiEnabled,
     required this.otpRequired,
+    required this.paidGamesEnabled,
     required this.cashRmgEnabled,
     required this.cashPhoneKycRequired,
     required this.cashPhoneOtpRequired,
@@ -128,6 +129,9 @@ class GFeatureFlags {
 
   final bool vsAiEnabled;
   final bool otpRequired;
+
+  /// Fail closed: paid entry disabled unless explicitly true.
+  final bool paidGamesEnabled;
   final bool cashRmgEnabled;
   final bool cashPhoneKycRequired;
   final bool cashPhoneOtpRequired;
@@ -144,6 +148,7 @@ class GFeatureFlags {
   factory GFeatureFlags.fromJson(Map<String, dynamic> json) => GFeatureFlags(
         vsAiEnabled: json['vsAiEnabled'] == true,
         otpRequired: json['otpRequired'] == true,
+        paidGamesEnabled: json['paidGamesEnabled'] == true,
         cashRmgEnabled: json['cashRmgEnabled'] == true,
         cashPhoneKycRequired: json['cashPhoneKycRequired'] == true,
         cashPhoneOtpRequired: json['cashPhoneOtpRequired'] == true,

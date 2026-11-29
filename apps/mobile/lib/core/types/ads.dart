@@ -98,6 +98,7 @@ class AdPackage {
   final int sortOrder;
   final bool exclusive;
   final String exclusiveCategory;
+
   /// Phase C: soft-interrupt lobby inventory SKU.
   final bool lobbyTakeover;
 
@@ -175,6 +176,7 @@ class ServedAdCampaign {
   final String? videoIdTablet;
   final String? videoIdMobile;
   final String? packageCode;
+
   /// Phase C: prefer for lobby soft interstitial when package is lobby takeover.
   final bool lobbyTakeover;
 

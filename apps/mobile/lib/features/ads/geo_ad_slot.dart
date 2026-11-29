@@ -26,6 +26,7 @@ class GeoAdSlot extends StatefulWidget {
 class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
   ServedAdCampaign? _ad;
   String? _impressedShowKey;
+
   /// Last painted serve generation awaiting impress (web showKey parity).
   String? _pendingShowKey;
   String? _lobbyPlacement;
@@ -307,8 +308,7 @@ class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
     if (!recordImpression) return;
     // One impression per successful serve apply (rotate re-shows count again).
     // Do not burn impressed under soft/surface skip (web unpaid-showKey parity).
-    _pendingShowKey =
-        '${chosen.id}:${DateTime.now().millisecondsSinceEpoch}';
+    _pendingShowKey = '${chosen.id}:${DateTime.now().millisecondsSinceEpoch}';
     await _flushPendingImpress(
       viewerOverride: viewer,
       sessionOverride: session,
@@ -327,12 +327,14 @@ class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
     if (!_canImpressSurface) return;
     final placement = (_lobbyPlacement ?? '').trim();
     if (placement.isEmpty) return;
-    final viewer =
-        (viewerOverride ?? _lastQs['viewer_key'] ?? await AdViewerSession.viewerKey())
-            .trim();
-    final session =
-        (sessionOverride ?? _lastQs['session_key'] ?? await AdViewerSession.sessionKey())
-            .trim();
+    final viewer = (viewerOverride ??
+            _lastQs['viewer_key'] ??
+            await AdViewerSession.viewerKey())
+        .trim();
+    final session = (sessionOverride ??
+            _lastQs['session_key'] ??
+            await AdViewerSession.sessionKey())
+        .trim();
     if (viewer.isEmpty || session.isEmpty) return;
     if (!_canImpressSurface || _impressedShowKey == showKey) return;
     String? viewport;

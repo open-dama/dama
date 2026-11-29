@@ -9,8 +9,10 @@ class PlayerShellController extends ChangeNotifier {
   static final PlayerShellController instance = PlayerShellController._();
 
   String? _routeKey;
+
   /// Currently selected bottom/rail tab (IndexedStack keep-alive soft-ad gate).
   String _activeRouteKey = 'home';
+
   /// True while shell rail pushes a critical overlay (wallet/KYC/transfer/ads/etc.).
   /// HomePage soft interstitial listens so IndexedStack keep-alive cannot idle under it.
   bool _criticalFlowOverlay = false;

@@ -185,7 +185,8 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
 
   void _openMatch(String gameId) {
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
+    Navigator.of(context)
+        .pushReplacement(
       MaterialPageRoute(
         builder: (_) => MatchBoardPage(
           accessToken: widget.token,
@@ -193,7 +194,8 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
           mode: 'pvp',
         ),
       ),
-    ).whenComplete(() {
+    )
+        .whenComplete(() {
       MatchmakingRealtimeScope.maybeOf(context)?.clearEnteringMatch();
     });
   }
