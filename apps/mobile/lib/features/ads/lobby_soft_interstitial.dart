@@ -369,7 +369,8 @@ class _LobbySoftInterstitialState extends State<LobbySoftInterstitial>
           !_routeIsCurrent) {
         return;
       }
-      final ns = int.tryParse(pb['non_skippable_seconds']?.toString() ?? '') ?? 5;
+      final ns =
+          int.tryParse(pb['non_skippable_seconds']?.toString() ?? '') ?? 5;
       final nonSkip = ns < 1 ? 5 : ns;
       String? viewport;
       final bp = _viewportBreakpoints;

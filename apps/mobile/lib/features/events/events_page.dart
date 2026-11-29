@@ -1560,8 +1560,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
 
   Future<void> _submit(WalletCubit wallet) async {
     final chrome = widget.chrome;
-    final paidGamesEnabled =
-        QueryCache.read<FeatureFlagsWire>(
+    final paidGamesEnabled = QueryCache.read<FeatureFlagsWire>(
           CacheKeys.featureFlags,
           allowStale: true,
         )?.paidGamesEnabled ??

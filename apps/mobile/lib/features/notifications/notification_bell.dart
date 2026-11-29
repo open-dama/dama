@@ -156,6 +156,7 @@ class NotificationBellButton extends StatefulWidget {
 
   final String accessToken;
   final void Function(String href)? onNavigateHref;
+
   /// Phase B soft gate parity with web notificationInboxOpen.
   final ValueChanged<bool>? onInboxOpenChanged;
 

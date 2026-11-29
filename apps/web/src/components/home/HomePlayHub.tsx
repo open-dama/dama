@@ -413,6 +413,8 @@ export function HomePlayHub({
   const mmRealtime = useOptionalMatchmakingRealtime();
   const mmStatusQuery = useMatchmakingStatusQuery(token);
   const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
+  // Must stay above early returns (loading/leaderboard/chrome) - Rules of Hooks.
+  const notificationInboxOpen = useShellChromeStore((s) => s.notificationInboxOpen);
   /** Phase B soft gate while deep-link challenge accept is in flight. */
   const [challengeAcceptBusy, setChallengeAcceptBusy] = useState(false);
 
@@ -924,6 +926,37 @@ export function HomePlayHub({
     !showMatchmakingPage &&
     !embedAiActive &&
     !centerBrowse;
+  // Pending deep-link challenge (OTP wait / preflight) is match-start adjacent.
+  const challengeDeepLinkPending = Boolean((searchParams.get("challenge") || "").trim());
+  // Prefill invite chip (/?opponent= or session restore) is compose-adjacent; no soft interrupt.
+  const challengeOpponentPending = Boolean(
+    (searchParams.get("opponent") || "").trim() ||
+      (challengeOpponent?.username || "").trim() ||
+      challengeOpponentSearchPending,
+  );
+  // Phase B: soft interstitial only while home lobby is the visible surface and no
+  // critical flow is open (queue/invite/match start/enroll/compose/sign-in/inbox).
+  // Wallet/KYC live on separate player routes (hub unmounts); Flutter blocks via push wrap.
+  // Derived before early returns so final returns stay hook-free (parity with reference hub).
+  const softInterstitialBlocked =
+    !lobbySurfaceVisible ||
+    playBoardVisible ||
+    Boolean((gameIdParam || "").trim()) ||
+    modeParam === "pvp" ||
+    railComposeSheet ||
+    Boolean(signInModal?.open) ||
+    Boolean(immersiveChat) ||
+    cupLobby.open ||
+    enrollModalOpen ||
+    notificationInboxOpen ||
+    challengeDeepLinkPending ||
+    challengeOpponentPending ||
+    challengeAcceptBusy ||
+    mmStatusQuery.data?.queued === true ||
+    Boolean(mmRealtime?.incoming) ||
+    Boolean(mmRealtime?.outgoing) ||
+    Boolean(mmRealtime?.lastMatch) ||
+    mmRealtime?.enteringMatch === true;
   // Play + Spectate: hide instead of unmount (matchmaking keep-alive parity).
   const showPlayKeepAlive = playBoardLatched && !embedAiActive;
   const boardsKeepAlive = (
@@ -1536,38 +1569,6 @@ export function HomePlayHub({
   const cupLobbyEnrolled =
     localEnrolledIds.has(cupLobbyOpenId) ||
     tournaments.find((t) => t.id === cupLobbyOpenId)?.viewer_enrolled === true;
-
-  const notificationInboxOpen = useShellChromeStore((s) => s.notificationInboxOpen);
-  // Pending deep-link challenge (OTP wait / preflight) is match-start adjacent.
-  const challengeDeepLinkPending = Boolean((searchParams.get("challenge") || "").trim());
-  // Prefill invite chip (/?opponent= or session restore) is compose-adjacent; no soft interrupt.
-  const challengeOpponentPending = Boolean(
-    (searchParams.get("opponent") || "").trim() ||
-      (challengeOpponent?.username || "").trim() ||
-      challengeOpponentSearchPending,
-  );
-  // Phase B: soft interstitial only while home lobby is the visible surface and no
-  // critical flow is open (queue/invite/match start/enroll/compose/sign-in/inbox).
-  // Wallet/KYC live on separate player routes (hub unmounts); Flutter blocks via push wrap.
-  const softInterstitialBlocked =
-    !lobbySurfaceVisible ||
-    playBoardVisible ||
-    Boolean((gameIdParam || "").trim()) ||
-    modeParam === "pvp" ||
-    railComposeSheet ||
-    Boolean(signInModal?.open) ||
-    Boolean(immersiveChat) ||
-    cupLobby.open ||
-    enrollModalOpen ||
-    notificationInboxOpen ||
-    challengeDeepLinkPending ||
-    challengeOpponentPending ||
-    challengeAcceptBusy ||
-    mmStatusQuery.data?.queued === true ||
-    Boolean(mmRealtime?.incoming) ||
-    Boolean(mmRealtime?.outgoing) ||
-    Boolean(mmRealtime?.lastMatch) ||
-    mmRealtime?.enteringMatch === true;
 
   if (embedAiActive && aiLive) {
     return (

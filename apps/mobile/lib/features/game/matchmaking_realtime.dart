@@ -28,6 +28,7 @@ class MatchmakingRealtimeController extends ChangeNotifier {
   List<MatchClockPreset> _tcPresets = const [];
   bool connected = false;
   int? queueSize;
+
   /// This viewer is in the global find-match queue (Phase B soft-ad gate).
   bool viewerQueued = false;
   MatchInvite? incoming;
@@ -40,6 +41,7 @@ class MatchmakingRealtimeController extends ChangeNotifier {
   bool inviteActionBusy = false;
   Timer? _outgoingPoll;
   bool _enteringMatch = false;
+
   /// Invalidates prior soft-latch clear timers (stale clear must not kill a new latch).
   int _enteringGen = 0;
 
@@ -658,7 +660,8 @@ class _MatchmakingRealtimeHostState extends State<MatchmakingRealtimeHost> {
     if (!mounted) return;
     final token = context.read<AuthCubit>().state.token;
     if (token == null || token.isEmpty) return;
-    Navigator.of(context).push(
+    Navigator.of(context)
+        .push(
       MaterialPageRoute(
         builder: (_) => MatchBoardPage(
           accessToken: token,
@@ -666,7 +669,8 @@ class _MatchmakingRealtimeHostState extends State<MatchmakingRealtimeHost> {
           mode: 'pvp',
         ),
       ),
-    ).whenComplete(() {
+    )
+        .whenComplete(() {
       // Board route owned soft via ModalRoute; drop latch when returning to lobby.
       _controller.clearEnteringMatch();
     });

@@ -83,8 +83,8 @@ class FeatureFlagsWire {
     return FeatureFlagsWire(
       vsAiEnabled: json['vsAiEnabled'] == true || json['vs_ai_enabled'] == true,
       otpRequired: json['otpRequired'] == true || json['otp_required'] == true,
-      paidGamesEnabled:
-          json['paidGamesEnabled'] == true || json['paid_games_enabled'] == true,
+      paidGamesEnabled: json['paidGamesEnabled'] == true ||
+          json['paid_games_enabled'] == true,
       cashRmgEnabled:
           json['cashRmgEnabled'] == true || json['cash_rmg_enabled'] == true,
       cashPhoneKycRequired: json['cashPhoneKycRequired'] == true ||
