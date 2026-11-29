@@ -229,6 +229,8 @@ export function SmartBoardHost({ active, popSignal = false, className, children 
   const [spacerPx, setSpacerPx] = useState(0);
   /** Defer portal→inline while a ply is airborne (Escape / compose tuck). */
   const [topped, setTopped] = useState(false);
+  /** Maximized card width = minimized host width (keep side gutters). */
+  const [toppedWidthPx, setToppedWidthPx] = useState(0);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const prevActiveRef = useRef(false);
@@ -341,6 +343,27 @@ export function SmartBoardHost({ active, popSignal = false, className, children 
         window.setTimeout(() => applyWhenIdle(next), 32);
         return;
       }
+      // Lock to painted board stack width (minimized visual), not the column wrap.
+      if (next) {
+        const measure = () => {
+          const host = hostRef.current;
+          const wrap = wrapRef.current;
+          const stack = host?.querySelector<HTMLElement>("[data-smart-board-stack]");
+          return Math.round((stack ?? host ?? wrap)?.getBoundingClientRect().width ?? 0);
+        };
+        let w = measure();
+        if (w < 8) {
+          window.requestAnimationFrame(() => {
+            if (cancelled) return;
+            w = measure();
+            if (w > 0) setToppedWidthPx(w);
+          });
+        } else {
+          setToppedWidthPx(w);
+        }
+      } else {
+        setToppedWidthPx(0);
+      }
       setTopped(next);
     };
     applyWhenIdle(wantsTopped);
@@ -351,6 +374,8 @@ export function SmartBoardHost({ active, popSignal = false, className, children 
   // Live min + expanded: ALWAYS width-square hug. Never budget-measure host height
   // into side (that feedback is the infinite zoom / postage-stamp collapse).
   const layoutMode: BoardStackLayoutMode = live ? "hug" : "budget";
+
+  // While topped, keep the pre-portal stack width (do not re-measure full-bleed host).
 
   // Spacer = painted board card bottom (not FAB overhang) so rail sits flush
   // under seats; FAB floats half into the grid gap / rail top.
@@ -488,9 +513,8 @@ export function SmartBoardHost({ active, popSignal = false, className, children 
           // Minimized and maximized: same full host width (no max-only side gutters).
           "max-lg:px-0",
           topped
-            ? // Pop covers sticky header (z-50). Leave room for the play rail so
-              // character fields stay tappable (compose) under the popped board.
-              "pointer-events-none fixed inset-x-0 top-0 z-[60] w-full max-w-none overflow-hidden bg-transparent pb-0 h-auto max-h-[calc(100svh-var(--dama-bottom-nav-height,0px)-var(--dama-play-rail-min,13.75rem))] pt-[env(safe-area-inset-top,0px)]"
+            ? // Leave room for the play rail; center the minimized-width card.
+              "pointer-events-none fixed inset-x-0 top-0 z-[60] w-full max-w-none items-center overflow-hidden bg-transparent pb-0 h-auto max-h-[calc(100svh-var(--dama-bottom-nav-height,0px)-var(--dama-play-rail-min,13.75rem))] pt-[env(safe-area-inset-top,0px)]"
             : live
               ? "h-auto overflow-hidden"
               : "h-full overflow-hidden",
@@ -511,12 +535,15 @@ export function SmartBoardHost({ active, popSignal = false, className, children 
           className={cn(
             "relative z-10 flex min-h-0 w-full min-w-0 flex-col",
             topped
-              ? // Opaque card only around seats+square so the pop covers the header cleanly.
-                "pointer-events-auto mx-auto h-auto min-h-0 w-full max-w-full overflow-hidden bg-[var(--dama-card)]"
+              ? // Same width as minimized stack - not viewport / column full-bleed.
+                "pointer-events-auto mx-auto h-auto min-h-0 max-w-full overflow-hidden bg-[var(--dama-card)]"
               : live
                 ? "h-auto overflow-hidden"
                 : "h-full flex-1 overflow-hidden",
           )}
+          style={
+            topped && toppedWidthPx > 0 ? { width: toppedWidthPx, maxWidth: "100%" } : undefined
+          }
         >
           {children}
         </div>
@@ -545,7 +572,14 @@ export function SmartBoardHost({ active, popSignal = false, className, children 
         topped
           ? ({
               // !h-[var] above wins over parent 52svh; var tracks stack height.
-              ["--dama-smart-spacer" as string]: spacerPx > 0 ? `${spacerPx}px` : "auto",
+              // Never leave spacer at 0/auto while topped - that collapses the wrap
+              // and opens a ghost band between the seat and the play rail.
+              ["--dama-smart-spacer" as string]:
+                spacerPx > 0
+                  ? `${spacerPx}px`
+                  : toppedWidthPx > 0
+                    ? `${Math.round(toppedWidthPx + 96)}px`
+                    : "min(100vw, 28rem)",
               minHeight: 0,
             } as CSSProperties)
           : undefined

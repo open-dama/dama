@@ -92,6 +92,9 @@ class _SmartBoardShellState extends State<SmartBoardShell>
   bool _prevPopSignal = false;
   DateTime _toggleLockUntil = DateTime.fromMillisecondsSinceEpoch(0);
   double _spacerH = 0;
+
+  /// Maximized overlay width matches the minimized in-tree board width (web parity).
+  double _inlineBoardWidth = 0;
   Offset? _fabPos;
 
   late final AnimationController _anim;
@@ -172,6 +175,7 @@ class _SmartBoardShellState extends State<SmartBoardShell>
       }
       return;
     }
+    _captureInlineBoardWidth();
     _overlayOwnsBoard = true;
     if (!_portal.isShowing) _portal.show();
     if (_anim.status != AnimationStatus.completed &&
@@ -251,6 +255,15 @@ class _SmartBoardShellState extends State<SmartBoardShell>
       if ((next - _spacerH).abs() <= 2) return;
       setState(() => _spacerH = next);
     });
+  }
+
+  void _captureInlineBoardWidth() {
+    final boardBox = _boardKey.currentContext?.findRenderObject() as RenderBox?;
+    if (boardBox == null || !boardBox.hasSize) return;
+    final w = boardBox.size.width;
+    if (w <= 0) return;
+    if ((w - _inlineBoardWidth).abs() <= 1) return;
+    setState(() => _inlineBoardWidth = w);
   }
 
   void _scheduleFabSync() {
@@ -480,6 +493,11 @@ class _SmartBoardShellState extends State<SmartBoardShell>
     final media = MediaQuery.sizeOf(context);
     if (boardInOverlay) {
       _scheduleSpacerSync();
+    } else {
+      // Keep minimized width fresh so maximize can lock the same gutters.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _captureInlineBoardWidth();
+      });
     }
     _scheduleFabSync();
 
@@ -531,7 +549,11 @@ class _SmartBoardShellState extends State<SmartBoardShell>
                       shadowColor: Colors.black.withValues(alpha: 0.12),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          maxWidth: media.width,
+                          // Same width as minimized in-tree board (web toppedWidthPx).
+                          // Fallback keeps side gutters - never full-bleed media.width.
+                          maxWidth: _inlineBoardWidth > 0
+                              ? _inlineBoardWidth
+                              : (media.width - 24).clamp(280.0, media.width),
                           maxHeight:
                               (maxBoardH - pad.top).clamp(280.0, maxBoardH),
                         ),
