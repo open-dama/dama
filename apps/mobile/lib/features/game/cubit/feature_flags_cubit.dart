@@ -13,6 +13,7 @@ class FeatureFlagsState extends Equatable {
   const FeatureFlagsState({
     this.loading = false,
     this.vsAiEnabled = false,
+    this.paidGamesEnabled = false,
     this.cashRmgEnabled = false,
     this.cashPhoneKycRequired = false,
     this.cashPhoneOtpRequired = false,
@@ -23,6 +24,7 @@ class FeatureFlagsState extends Equatable {
 
   final bool loading;
   final bool vsAiEnabled;
+  final bool paidGamesEnabled;
   final bool cashRmgEnabled;
   final bool cashPhoneKycRequired;
   final bool cashPhoneOtpRequired;
@@ -33,6 +35,7 @@ class FeatureFlagsState extends Equatable {
   FeatureFlagsState copyWith({
     bool? loading,
     bool? vsAiEnabled,
+    bool? paidGamesEnabled,
     bool? cashRmgEnabled,
     bool? cashPhoneKycRequired,
     bool? cashPhoneOtpRequired,
@@ -43,6 +46,7 @@ class FeatureFlagsState extends Equatable {
     return FeatureFlagsState(
       loading: loading ?? this.loading,
       vsAiEnabled: vsAiEnabled ?? this.vsAiEnabled,
+      paidGamesEnabled: paidGamesEnabled ?? this.paidGamesEnabled,
       cashRmgEnabled: cashRmgEnabled ?? this.cashRmgEnabled,
       cashPhoneKycRequired: cashPhoneKycRequired ?? this.cashPhoneKycRequired,
       cashPhoneOtpRequired: cashPhoneOtpRequired ?? this.cashPhoneOtpRequired,
@@ -57,6 +61,7 @@ class FeatureFlagsState extends Equatable {
   List<Object?> get props => [
         loading,
         vsAiEnabled,
+        paidGamesEnabled,
         cashRmgEnabled,
         cashPhoneKycRequired,
         cashPhoneOtpRequired,
@@ -158,6 +163,7 @@ class FeatureFlagsCubit extends Cubit<FeatureFlagsState> {
     emit(state.copyWith(
       loading: false,
       vsAiEnabled: flags.vsAiEnabled,
+      paidGamesEnabled: flags.paidGamesEnabled,
       cashRmgEnabled: flags.cashRmgEnabled,
       cashPhoneKycRequired: flags.cashPhoneKycRequired,
       cashPhoneOtpRequired: flags.cashPhoneOtpRequired,

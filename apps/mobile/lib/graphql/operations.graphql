@@ -51,6 +51,7 @@ query FeatureFlags {
   featureFlags {
     vsAiEnabled
     otpRequired
+    paidGamesEnabled
     cashRmgEnabled
     cashPhoneKycRequired
     cashPhoneOtpRequired

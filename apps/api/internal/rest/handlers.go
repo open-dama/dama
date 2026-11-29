@@ -1132,6 +1132,7 @@ func (a *API) FeatureFlags(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"vs_ai_enabled":                f.VSAIEnabled,
 		"otp_required":                 f.OTPRequired,
+		"paid_games_enabled":           f.PaidGamesEnabled,
 		"cash_rmg_enabled":             f.CashRmgEnabled,
 		"cash_phone_kyc_required":      f.CashPhoneKycRequired,
 		"cash_phone_otp_required":      f.CashPhoneOtpRequired,
@@ -1253,6 +1254,7 @@ func (a *API) SetFeatureFlag(w http.ResponseWriter, r *http.Request) {
 			"flags": map[string]any{
 				"vs_ai_enabled":                f.VSAIEnabled,
 				"otp_required":                 f.OTPRequired,
+				"paid_games_enabled":           f.PaidGamesEnabled,
 				"cash_rmg_enabled":             f.CashRmgEnabled,
 				"cash_phone_kyc_required":      f.CashPhoneKycRequired,
 				"cash_phone_otp_required":      f.CashPhoneOtpRequired,

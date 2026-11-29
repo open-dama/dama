@@ -8,6 +8,7 @@ class FeatureFlagsWire {
   const FeatureFlagsWire({
     required this.vsAiEnabled,
     required this.otpRequired,
+    required this.paidGamesEnabled,
     required this.cashRmgEnabled,
     required this.cashPhoneKycRequired,
     required this.cashPhoneOtpRequired,
@@ -24,6 +25,7 @@ class FeatureFlagsWire {
 
   final bool vsAiEnabled;
   final bool otpRequired;
+  final bool paidGamesEnabled;
   final bool cashRmgEnabled;
   final bool cashPhoneKycRequired;
 
@@ -81,6 +83,8 @@ class FeatureFlagsWire {
     return FeatureFlagsWire(
       vsAiEnabled: json['vsAiEnabled'] == true || json['vs_ai_enabled'] == true,
       otpRequired: json['otpRequired'] == true || json['otp_required'] == true,
+      paidGamesEnabled:
+          json['paidGamesEnabled'] == true || json['paid_games_enabled'] == true,
       cashRmgEnabled:
           json['cashRmgEnabled'] == true || json['cash_rmg_enabled'] == true,
       cashPhoneKycRequired: json['cashPhoneKycRequired'] == true ||
@@ -108,6 +112,7 @@ class FeatureFlagsWire {
   GFeatureFlags toGraphql() => GFeatureFlags(
         vsAiEnabled: vsAiEnabled,
         otpRequired: otpRequired,
+        paidGamesEnabled: paidGamesEnabled,
         cashRmgEnabled: cashRmgEnabled,
         cashPhoneKycRequired: cashPhoneKycRequired,
         cashPhoneOtpRequired: cashPhoneOtpRequired,

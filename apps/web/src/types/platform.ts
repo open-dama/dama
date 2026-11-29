@@ -3,6 +3,7 @@ import type { FeatureFlagsQuery } from "@/gql/graphql";
 export type FeatureFlags = {
   vs_ai_enabled: boolean;
   otp_required?: boolean;
+  paid_games_enabled?: boolean;
   cash_rmg_enabled?: boolean;
   cash_phone_kyc_required?: boolean;
   /** Default true (OTP required) when omitted - fail closed. */

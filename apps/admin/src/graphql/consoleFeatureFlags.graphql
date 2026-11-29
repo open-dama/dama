@@ -2,6 +2,7 @@ query ConsoleFeatureFlags {
   consoleFeatureFlags {
     vsAiEnabled
     otpRequired
+    paidGamesEnabled
     cashRmgEnabled
     cashPhoneKycRequired
     cashPhoneOtpRequired

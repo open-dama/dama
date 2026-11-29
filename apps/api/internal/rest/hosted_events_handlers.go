@@ -980,6 +980,7 @@ func (a *HostedEventsAPI) Create(w http.ResponseWriter, r *http.Request) {
 	// Explicit is_free_entry:true always forces free (amount ignored).
 	entryFee := 0.0
 	entryCur := ""
+	paidGamesEnabled := a.Flags != nil && a.Flags.Get(r.Context()).PaidGamesEnabled
 	if body.EntryFeeAmount != nil {
 		if *body.EntryFeeAmount < 0 {
 			writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_entry_fee_invalid")
@@ -988,11 +989,15 @@ func (a *HostedEventsAPI) Create(w http.ResponseWriter, r *http.Request) {
 		entryFee = *body.EntryFeeAmount
 	}
 	isFree := entryFee <= 0
+	if !paidGamesEnabled {
+		isFree = true
+		entryFee = 0
+	}
 	if body.IsFreeEntry != nil && *body.IsFreeEntry {
 		isFree = true
 		entryFee = 0
 	}
-	if body.IsFreeEntry != nil && !*body.IsFreeEntry && entryFee <= 0 {
+	if paidGamesEnabled && body.IsFreeEntry != nil && !*body.IsFreeEntry && entryFee <= 0 {
 		writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_entry_fee_required")
 		return
 	}

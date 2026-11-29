@@ -299,6 +299,7 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 		Fields: gql.Fields{
 			"vsAiEnabled":               &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"otpRequired":               &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"paidGamesEnabled":          &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"cashRmgEnabled":            &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"cashPhoneKycRequired":      &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"cashPhoneOtpRequired":      &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
@@ -318,6 +319,7 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 		Fields: gql.Fields{
 			"vsAiEnabled":               &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"otpRequired":               &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"paidGamesEnabled":          &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"cashRmgEnabled":            &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"cashPhoneKycRequired":      &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"cashPhoneOtpRequired":      &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
@@ -716,6 +718,11 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 					isFree, _ := p.Args["isFree"].(bool)
 					amount, _ := p.Args["entryFeeAmount"].(float64)
 					currency, _ := p.Args["entryFeeCurrency"].(string)
+					if deps.Flags == nil || !deps.Flags.Get(p.Context).PaidGamesEnabled {
+						isFree = true
+						amount = 0
+						currency = ""
+					}
 					status := ""
 					enums := deps.Settings.ClientEnums()
 					if enums.Source == "database" {
@@ -1004,6 +1011,7 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 							"flags": map[string]any{
 								"vs_ai_enabled":                f.VSAIEnabled,
 								"otp_required":                 f.OTPRequired,
+								"paid_games_enabled":           f.PaidGamesEnabled,
 								"cash_rmg_enabled":             f.CashRmgEnabled,
 								"cash_phone_kyc_required":      f.CashPhoneKycRequired,
 								"cash_phone_otp_required":      f.CashPhoneOtpRequired,
@@ -1102,6 +1110,7 @@ func flagsMap(f store.FeatureFlags) map[string]any {
 	return map[string]any{
 		"vsAiEnabled":               f.VSAIEnabled,
 		"otpRequired":               f.OTPRequired,
+		"paidGamesEnabled":          f.PaidGamesEnabled,
 		"cashRmgEnabled":            f.CashRmgEnabled,
 		"cashPhoneKycRequired":      f.CashPhoneKycRequired,
 		"cashPhoneOtpRequired":      f.CashPhoneOtpRequired,
@@ -1126,6 +1135,7 @@ func flagsMapPublic(f store.FeatureFlags) map[string]any {
 	return map[string]any{
 		"vsAiEnabled":               f.VSAIEnabled,
 		"otpRequired":               f.OTPRequired,
+		"paidGamesEnabled":          f.PaidGamesEnabled,
 		"cashRmgEnabled":            f.CashRmgEnabled,
 		"cashPhoneKycRequired":      f.CashPhoneKycRequired,
 		"cashPhoneOtpRequired":      f.CashPhoneOtpRequired,

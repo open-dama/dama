@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dama_mobile/core/cache/skip_store.dart';
+import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/lib/competition_arena.dart';
 import 'package:dama_mobile/core/lib/competition_payout.dart';
 import 'package:dama_mobile/core/errors/api_user_message.dart';
@@ -9,6 +10,7 @@ import 'package:dama_mobile/core/io/share_bytes.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:dama_mobile/core/types/media_upload_chrome.dart';
+import 'package:dama_mobile/core/types/feature_flags.dart';
 import 'package:dama_mobile/core/types/types.dart';
 import 'package:dama_mobile/core/ui/arena_duration_field.dart';
 import 'package:dama_mobile/core/ui/entity_media_editor.dart';
@@ -1558,6 +1560,12 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
 
   Future<void> _submit(WalletCubit wallet) async {
     final chrome = widget.chrome;
+    final paidGamesEnabled =
+        QueryCache.read<FeatureFlagsWire>(
+          CacheKeys.featureFlags,
+          allowStale: true,
+        )?.paidGamesEnabled ??
+        false;
     final title = _titleCtrl.text.trim();
     final formatId = (_formatId ?? '').trim();
     final sizeId = (_sizeId ?? '').trim();
@@ -1608,7 +1616,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         'format_id': formatId,
         'size_id': sizeId,
         'auto_approve': true,
-        'is_free_entry': _freeEntry,
+        'is_free_entry': paidGamesEnabled ? _freeEntry : true,
         'country_code': country,
       };
       final catalogGate = _catalog;
@@ -1636,7 +1644,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
       if (description.isNotEmpty) {
         body['description'] = description;
       }
-      if (!_freeEntry) {
+      if (paidGamesEnabled && !_freeEntry) {
         final fee = parsePositiveDecimal(_entryFeeCtrl.text);
         if (fee == null) {
           setState(() {
@@ -1654,7 +1662,10 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         body['arena_duration_minutes'] =
             int.parse(_arenaDurationCtrl.text.trim());
       }
-      if (!_freeEntry && catalog != null && catalog.prizePoolDisplayEnabled) {
+      if (paidGamesEnabled &&
+          !_freeEntry &&
+          catalog != null &&
+          catalog.prizePoolDisplayEnabled) {
         body['prize_pool_display_enabled'] = _prizePoolDisplay;
         if (_prizePoolDisplay && catalog.prizePoolGuaranteeEnabled) {
           body['prize_pool_guarantee_enabled'] = _prizePoolGuarantee;
