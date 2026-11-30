@@ -263,16 +263,19 @@ export function BottomNavBar({ surface }: BottomNavBarProps) {
         <div
           id="dama-bottom-nav-tray"
           className={cn(
-            "min-w-0 overflow-hidden transition-[max-width,opacity] duration-300 ease-out",
-            expanded ? "max-w-[calc(100vw-4.5rem)] opacity-100" : "max-w-0 opacity-0",
+            // Max-width only - opacity fade flashed page content through a hollow tray.
+            "min-w-0 overflow-hidden transition-[max-width] duration-300 ease-out",
+            expanded ? "max-w-[calc(100vw-4.5rem)]" : "max-w-0",
           )}
           aria-hidden={!expanded}
         >
           <div
             className={cn(
-              "flex min-h-12 items-stretch gap-0.5 rounded-full border border-[var(--dama-border)]/50 bg-[var(--dama-card)]/80 px-1.5 py-1 shadow-[0_8px_28px_rgba(0,0,0,0.12)] backdrop-blur-2xl supports-[backdrop-filter]:bg-[var(--dama-card)]/60",
+              // Solid card fill (no /80 + backdrop) so open never reads as see-through.
+              "flex min-h-12 items-stretch gap-0.5 rounded-full border border-[var(--dama-border)] px-1.5 py-1 shadow-[0_8px_28px_rgba(0,0,0,0.12)]",
               "overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
             )}
+            style={{ backgroundColor: "var(--dama-card, #ffffff)", opacity: 1 }}
           >
             {showSkeleton
               ? (["bn-sk-0", "bn-sk-1", "bn-sk-2", "bn-sk-3"] as const).map((id) => (
