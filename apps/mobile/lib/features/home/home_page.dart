@@ -2213,18 +2213,20 @@ class _SideSeatChip extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 72),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: active ? Colors.white : tokens.surfaceMuted,
+              color: active ? tokens.brand : tokens.surfaceMuted,
               borderRadius: BorderRadius.circular(3),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (active) ...[
-                  Icon(Icons.schedule,
-                      size: 14, color: Colors.black.withValues(alpha: 0.75)),
-                  const SizedBox(width: 4),
-                ],
+                // Always reserve icon width so turn flips don't shift / hide the clock.
+                Icon(
+                  Icons.schedule,
+                  size: 14,
+                  color: active ? Colors.white : Colors.transparent,
+                ),
+                const SizedBox(width: 4),
                 Text(
                   clockText,
                   style: TextStyle(
@@ -2232,7 +2234,7 @@ class _SideSeatChip extends StatelessWidget {
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
-                    color: active ? Colors.black : tokens.onSurfaceMuted,
+                    color: active ? Colors.white : tokens.onSurfaceMuted,
                   ),
                 ),
               ],

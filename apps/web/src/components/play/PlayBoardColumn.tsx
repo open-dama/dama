@@ -96,11 +96,13 @@ function useChessBoardStack(
       0,
       Math.min(clientW, rectW || Number.POSITIVE_INFINITY, vvW || Number.POSITIVE_INFINITY),
     );
-    // Portal remount can briefly report 0 - never leave side stuck (invisible board).
-    if (w < 1 && typeof window !== "undefined") {
-      w = Math.max(280, Math.min(window.innerWidth - 24, 560));
+    // Portal remount can briefly report 0 - prefer parent width, never window
+    // (window fallback overflowed the board after desktop→phone resize).
+    if (w < 1) {
+      const parentW = Math.floor(host.parentElement?.getBoundingClientRect().width ?? 0);
+      if (parentW >= 8) w = parentW;
+      else return;
     }
-    if (w < 1) return;
 
     const h = Math.floor(host.clientHeight);
     const headH = headRef.current?.offsetHeight ?? 0;

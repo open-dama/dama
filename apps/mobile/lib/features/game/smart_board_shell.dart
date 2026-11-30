@@ -268,9 +268,9 @@ class _SmartBoardShellState extends State<SmartBoardShell>
     setState(() => _inlineBoardWidth = w);
   }
 
-  /// Never open overlay at width 0 (board vanishes until hot restart).
+  /// Intentional side gutters (web max-lg:px-3). Always follow current media
+  /// width so desktop→phone resize never keeps a stale oversized board.
   double _overlayMaxWidth(Size media) {
-    if (_inlineBoardWidth > 0) return _inlineBoardWidth;
     return (media.width - 24).clamp(280.0, media.width);
   }
 

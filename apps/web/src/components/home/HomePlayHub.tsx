@@ -918,14 +918,12 @@ export function HomePlayHub({
   const leavePlayBrowse =
     publicView === "tournaments" || publicView === "events" || showMatchmakingPage;
   const embedAiActive = Boolean(aiLive && !leavePlayBrowse && !playBoardVisible);
-  // Lobby owns the preview SmartBoard FAB only while it is the visible surface.
-  // Phase B soft also uses this: tournaments/events browse is not home lobby dwell.
-  const lobbySurfaceVisible =
-    !playBoardVisible &&
-    !spectateVisible &&
-    !showMatchmakingPage &&
-    !embedAiActive &&
-    !centerBrowse;
+  // Shell hosts preview board AND tournaments/events center browse - keep visible for both.
+  // Do not gate this on centerBrowse or `/?view=tournaments` paints blank after shimmer.
+  const homeShellVisible =
+    !playBoardVisible && !spectateVisible && !showMatchmakingPage && !embedAiActive;
+  // Lobby dwell (soft interstitial / board FAB) excludes tournaments/events browse.
+  const lobbySurfaceVisible = homeShellVisible && !centerBrowse;
   // Pending deep-link challenge (OTP wait / preflight) is match-start adjacent.
   const challengeDeepLinkPending = Boolean((searchParams.get("challenge") || "").trim());
   // Prefill invite chip (/?opponent= or session restore) is compose-adjacent; no soft interrupt.
@@ -1603,8 +1601,8 @@ export function HomePlayHub({
       {matchKeepAlive}
       <LobbySoftInterstitial blocked={softInterstitialBlocked} />
       <div
-        className={cn("min-h-0 w-full flex-1", !lobbySurfaceVisible && "hidden")}
-        aria-hidden={!lobbySurfaceVisible}
+        className={cn("min-h-0 w-full flex-1", !homeShellVisible && "hidden")}
+        aria-hidden={!homeShellVisible}
       >
         {renderShell(null)}
       </div>

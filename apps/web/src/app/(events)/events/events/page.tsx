@@ -661,6 +661,18 @@ export default function EventsListPage() {
     }
   }, [prizePoolDisplay, formatId, enumsQuery.data, payoutMode, prizePercent1]);
 
+  // Must stay above early returns - paidGames gate was after !chrome and crashed create deep-links.
+  const paidGamesEnabled = featureFlagsQuery.data?.paidGamesEnabled === true;
+  useEffect(() => {
+    if (!paidGamesEnabled) {
+      setFreeEntry(true);
+      setEntryFee("");
+      setPrizePoolDisplay(false);
+      setPrizePoolGuarantee(false);
+      setGuaranteeAmount("");
+    }
+  }, [paidGamesEnabled]);
+
   if (!hydrated) return <EventsListSkeleton />;
 
   if (!token) {
@@ -706,7 +718,6 @@ export default function EventsListPage() {
   const softFetching = listQuery.isFetching && !listQuery.isLoading;
   const topUpValid = parsePositiveDecimal(topUpAmount) != null;
   const publicEventsEnabled = catalogQuery.data?.public_events_enabled === true;
-  const paidGamesEnabled = featureFlagsQuery.data?.paidGamesEnabled === true;
   const visibilityOptions = (catalogQuery.data?.hosted_event_visibilities ?? []).filter(
     (v) => publicEventsEnabled || !publicVisCode || v !== publicVisCode,
   );
@@ -739,16 +750,6 @@ export default function EventsListPage() {
     (freeEntry || parsePositiveDecimal(entryFee) != null) &&
     (!prizeGuaranteeActive || parsePositiveDecimal(guaranteeAmount) != null) &&
     arenaDurationOk;
-
-  useEffect(() => {
-    if (!paidGamesEnabled) {
-      setFreeEntry(true);
-      setEntryFee("");
-      setPrizePoolDisplay(false);
-      setPrizePoolGuarantee(false);
-      setGuaranteeAmount("");
-    }
-  }, [paidGamesEnabled]);
 
   const createShellStyle = eventsDialogShellStyle(chrome, { wide: true });
   if (!createShellStyle) return null;

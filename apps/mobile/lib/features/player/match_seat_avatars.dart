@@ -477,7 +477,8 @@ class _MatchSeatAvatarsState extends State<MatchSeatAvatars> {
             constraints: const BoxConstraints(minWidth: 88),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: active ? Colors.white : tokens.surfaceMuted,
+              // Active seat: brand fill (web BoardSeatBar parity). Idle: muted panel.
+              color: active ? tokens.brand : tokens.surfaceMuted,
               borderRadius: BorderRadius.circular(3),
             ),
             child: Row(
@@ -488,9 +489,7 @@ class _MatchSeatAvatarsState extends State<MatchSeatAvatars> {
                 Icon(
                   Icons.schedule,
                   size: 14,
-                  color: active
-                      ? Colors.black.withValues(alpha: 0.75)
-                      : Colors.transparent,
+                  color: active ? Colors.white : Colors.transparent,
                 ),
                 const SizedBox(width: 4),
                 Text(
@@ -500,7 +499,7 @@ class _MatchSeatAvatarsState extends State<MatchSeatAvatars> {
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
-                    color: active ? Colors.black : tokens.onSurfaceMuted,
+                    color: active ? Colors.white : tokens.onSurfaceMuted,
                   ),
                 ),
               ],

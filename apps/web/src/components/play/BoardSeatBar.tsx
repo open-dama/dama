@@ -77,14 +77,21 @@ export function BoardSeatBar({
   const clockBoxClass = cn(
     // Fixed min-width + always-reserved icon slot so turn flips don't shift the timer.
     "inline-flex min-w-[4.25rem] items-center justify-center gap-1 rounded-sm px-2 py-1.5 font-mono text-sm font-bold tabular-nums leading-none sm:min-w-[5.5rem] sm:gap-1.5 sm:px-3 sm:text-[15px] lg:min-w-[6rem] lg:text-lg",
-    activeClock ? "bg-white text-black" : "bg-[var(--dama-panel)] text-[var(--dama-muted)]",
+    // Active seat: brand fill (high contrast). Idle: muted panel.
+    activeClock
+      ? "bg-[var(--dama-brand)] text-white shadow-sm"
+      : "bg-[var(--dama-panel)] text-[var(--dama-muted)]",
   );
 
   const clockNode =
     clockText || clock ? (
       <span className={clockBoxClass}>
         <Clock
-          className={cn("h-3.5 w-3.5 shrink-0", activeClock ? "opacity-80" : "opacity-0")}
+          className={cn(
+            "h-3.5 w-3.5 shrink-0 transition-opacity duration-150",
+            // Always paint the active-seat icon; keep idle slot reserved (opacity-0).
+            activeClock ? "opacity-100" : "opacity-0",
+          )}
           aria-hidden
         />
         {clockText ? (
