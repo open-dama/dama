@@ -319,10 +319,58 @@ export function SmartBoardHost({ active, popSignal = false, className, children 
   }, [active, popSignal, tuckBoard]);
 
   const live = Boolean(maxLg && active);
+  // Gate portal on a measurable inline stack so remount never lands at side=0.
+  const [stackPaintReady, setStackPaintReady] = useState(false);
+  useLayoutEffect(() => {
+    if (!live || !expanded || tuckBoard) {
+      setStackPaintReady(false);
+      return;
+    }
+    let cancelled = false;
+    const stackWidth = () => {
+      const host = hostRef.current;
+      const wrap = wrapRef.current;
+      const stack = host?.querySelector<HTMLElement>("[data-smart-board-stack]");
+      return Math.max(
+        Math.round(stack?.getBoundingClientRect().width ?? 0),
+        Math.round(wrap?.getBoundingClientRect().width ?? 0),
+        Math.round(host?.getBoundingClientRect().width ?? 0),
+      );
+    };
+    const mark = () => {
+      if (cancelled) return;
+      if (stackWidth() >= 8) {
+        setStackPaintReady(true);
+        return true;
+      }
+      return false;
+    };
+    if (mark()) return;
+    const raf = window.requestAnimationFrame(() => {
+      if (mark()) return;
+      window.requestAnimationFrame(() => {
+        if (mark()) return;
+      });
+    });
+    const poll = window.setInterval(() => {
+      if (mark()) window.clearInterval(poll);
+    }, 32);
+    const failOpen = window.setTimeout(() => {
+      window.clearInterval(poll);
+      if (!cancelled) setStackPaintReady(true);
+    }, 480);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf);
+      window.clearInterval(poll);
+      window.clearTimeout(failOpen);
+    };
+  }, [live, expanded, tuckBoard]);
+
   // Portal↔inline remounts the board. Defer BOTH open and close while a ply is
   // airborne (Escape, compose tuck, resize into max-lg). Unmount forceRecover is
   // the freeze backstop; deferring avoids pick→put flicker.
-  const wantsTopped = Boolean(live && expanded && !tuckBoard);
+  const wantsTopped = Boolean(live && expanded && !tuckBoard && stackPaintReady);
   useLayoutEffect(() => {
     let cancelled = false;
     const plyBusy = () => {
@@ -337,40 +385,55 @@ export function SmartBoardHost({ active, popSignal = false, className, children 
     // Stuck ply attr must not defer portal forever (mid-game freeze).
     // Cap covers multi-capture chains (3s remounted mid-chain → pick→put flicker).
     const startedAt = Date.now();
+    const resolveWidth = () => {
+      const host = hostRef.current;
+      const wrap = wrapRef.current;
+      const stack = host?.querySelector<HTMLElement>("[data-smart-board-stack]");
+      const stackW = Math.round(stack?.getBoundingClientRect().width ?? 0);
+      const wrapW = Math.round(wrap?.getBoundingClientRect().width ?? 0);
+      const hostW = Math.round(host?.getBoundingClientRect().width ?? 0);
+      const measured = Math.max(stackW, wrapW, hostW);
+      if (measured >= 8) return measured;
+      return Math.max(280, Math.min(window.innerWidth - 24, 560));
+    };
     const applyWhenIdle = (next: boolean) => {
       if (cancelled) return;
       if (plyBusy() && Date.now() - startedAt < PLY_IDLE_FAIL_OPEN_MS) {
         window.setTimeout(() => applyWhenIdle(next), 32);
         return;
       }
-      // Lock to painted board stack width (minimized visual), not the column wrap.
+      // Two-phase open: commit width, then portal next frame (avoids 0-width remount).
       if (next) {
-        const measure = () => {
-          const host = hostRef.current;
-          const wrap = wrapRef.current;
-          const stack = host?.querySelector<HTMLElement>("[data-smart-board-stack]");
-          return Math.round((stack ?? host ?? wrap)?.getBoundingClientRect().width ?? 0);
-        };
-        let w = measure();
-        if (w < 8) {
-          window.requestAnimationFrame(() => {
-            if (cancelled) return;
-            w = measure();
-            if (w > 0) setToppedWidthPx(w);
-          });
-        } else {
-          setToppedWidthPx(w);
-        }
-      } else {
-        setToppedWidthPx(0);
+        const w = resolveWidth();
+        setToppedWidthPx(w);
+        window.requestAnimationFrame(() => {
+          if (cancelled) return;
+          setTopped(true);
+        });
+        return;
       }
-      setTopped(next);
+      setTopped(false);
+      setToppedWidthPx(0);
     };
     applyWhenIdle(wantsTopped);
     return () => {
       cancelled = true;
     };
   }, [wantsTopped]);
+
+  // Fail-open: if portal painted but stack has no height, drop maximize so board returns inline.
+  useEffect(() => {
+    if (!topped) return;
+    const id = window.setTimeout(() => {
+      const host = hostRef.current;
+      const stack = host?.querySelector<HTMLElement>("[data-smart-board-stack]") ?? host;
+      const h = Math.round(stack?.getBoundingClientRect().height ?? 0);
+      if (h < 40) {
+        setExpanded(false);
+      }
+    }, 520);
+    return () => window.clearTimeout(id);
+  }, [topped]);
   // Live min + expanded: ALWAYS width-square hug. Never budget-measure host height
   // into side (that feedback is the infinite zoom / postage-stamp collapse).
   const layoutMode: BoardStackLayoutMode = live ? "hug" : "budget";
@@ -535,14 +598,21 @@ export function SmartBoardHost({ active, popSignal = false, className, children 
           className={cn(
             "relative z-10 flex min-h-0 w-full min-w-0 flex-col",
             topped
-              ? // Same width as minimized stack - not viewport / column full-bleed.
-                "pointer-events-auto mx-auto h-auto min-h-0 max-w-full overflow-hidden bg-[var(--dama-card)]"
+              ? // Same width as minimized stack - always sized (never 0-width vanish).
+                "pointer-events-auto mx-auto h-auto min-h-0 w-full max-w-full overflow-hidden bg-[var(--dama-card)]"
               : live
                 ? "h-auto overflow-hidden"
                 : "h-full flex-1 overflow-hidden",
           )}
           style={
-            topped && toppedWidthPx > 0 ? { width: toppedWidthPx, maxWidth: "100%" } : undefined
+            topped
+              ? {
+                  width: toppedWidthPx > 0 ? toppedWidthPx : "min(100%, calc(100vw - 1.5rem))",
+                  maxWidth: "100%",
+                  // Guard against 0-height collapse after portal remount.
+                  minHeight: toppedWidthPx > 0 ? Math.round(toppedWidthPx * 0.55) : 280,
+                }
+              : undefined
           }
         >
           {children}

@@ -92,10 +92,14 @@ function useChessBoardStack(
       typeof window !== "undefined" && window.visualViewport
         ? Math.floor(window.visualViewport.width)
         : Number.POSITIVE_INFINITY;
-    const w = Math.max(
+    let w = Math.max(
       0,
       Math.min(clientW, rectW || Number.POSITIVE_INFINITY, vvW || Number.POSITIVE_INFINITY),
     );
+    // Portal remount can briefly report 0 - never leave side stuck (invisible board).
+    if (w < 1 && typeof window !== "undefined") {
+      w = Math.max(280, Math.min(window.innerWidth - 24, 560));
+    }
     if (w < 1) return;
 
     const h = Math.floor(host.clientHeight);

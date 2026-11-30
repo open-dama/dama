@@ -98,7 +98,6 @@ class _SmartBoardShellState extends State<SmartBoardShell>
   Offset? _fabPos;
 
   late final AnimationController _anim;
-  late final Animation<double> _fade;
   late final Animation<Offset> _slide;
 
   static const _animMs = Duration(milliseconds: 340);
@@ -160,7 +159,6 @@ class _SmartBoardShellState extends State<SmartBoardShell>
     super.initState();
     SmartBoardShell.suppressExpand.addListener(_onSuppressExpand);
     _anim = AnimationController(vsync: this, duration: _animMs);
-    _fade = CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic);
     _slide = Tween<Offset>(
       begin: const Offset(0, -0.04),
       end: Offset.zero,
@@ -171,17 +169,21 @@ class _SmartBoardShellState extends State<SmartBoardShell>
     if (_overlayOwnsBoard && _portal.isShowing) {
       if (_anim.status != AnimationStatus.completed &&
           _anim.status != AnimationStatus.forward) {
-        _anim.forward();
+        // Snap visible - fade-from-0 left the board invisible until hot restart.
+        _anim.value = 1.0;
       }
       return;
     }
     _captureInlineBoardWidth();
+    // Never open at width 0 (board vanishes until hot restart).
+    if (_inlineBoardWidth <= 0) {
+      final media = MediaQuery.sizeOf(context);
+      _inlineBoardWidth = (media.width - 24).clamp(280.0, media.width);
+    }
     _overlayOwnsBoard = true;
     if (!_portal.isShowing) _portal.show();
-    if (_anim.status != AnimationStatus.completed &&
-        _anim.status != AnimationStatus.forward) {
-      _anim.forward();
-    }
+    // Instant show on open - opacity fade made first-paint boards invisible.
+    _anim.value = 1.0;
     _scheduleSpacerSync();
   }
 
@@ -264,6 +266,12 @@ class _SmartBoardShellState extends State<SmartBoardShell>
     if (w <= 0) return;
     if ((w - _inlineBoardWidth).abs() <= 1) return;
     setState(() => _inlineBoardWidth = w);
+  }
+
+  /// Never open overlay at width 0 (board vanishes until hot restart).
+  double _overlayMaxWidth(Size media) {
+    if (_inlineBoardWidth > 0) return _inlineBoardWidth;
+    return (media.width - 24).clamp(280.0, media.width);
   }
 
   void _scheduleFabSync() {
@@ -349,7 +357,12 @@ class _SmartBoardShellState extends State<SmartBoardShell>
       _collapsed = false;
       _prevPopSignal = widget.popSignal;
       _toggleLockUntil = DateTime.now().add(_toggleLock);
-      _syncPortal(force: true);
+      // Paint one inline frame, capture width, then overlay (avoids 0-width vanish).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _captureInlineBoardWidth();
+        _syncPortal(force: true);
+      });
       return;
     }
     if (!widget.active && oldWidget.active) {
@@ -363,7 +376,11 @@ class _SmartBoardShellState extends State<SmartBoardShell>
     if (widget.active && widget.popSignal && !_prevPopSignal) {
       _collapsed = false;
       _toggleLockUntil = DateTime.now().add(_toggleLock);
-      _syncPortal(force: true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _captureInlineBoardWidth();
+        _syncPortal(force: true);
+      });
     }
     _prevPopSignal = widget.popSignal;
   }
@@ -533,32 +550,26 @@ class _SmartBoardShellState extends State<SmartBoardShell>
               (stableH - pad.bottom - railMin).clamp(280.0, stableH);
           return Align(
             alignment: Alignment.topCenter,
-            child: FadeTransition(
-              opacity: _fade,
-              child: SlideTransition(
-                position: _slide,
-                child: Material(
-                  color: Colors.transparent,
-                  elevation: 0,
-                  child: Padding(
-                    // Status-bar only; board card covers the app bar below it.
-                    padding: EdgeInsets.only(top: pad.top),
-                    child: Material(
-                      color: tokens.card,
-                      elevation: 2,
-                      shadowColor: Colors.black.withValues(alpha: 0.12),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          // Same width as minimized in-tree board (web toppedWidthPx).
-                          // Fallback keeps side gutters - never full-bleed media.width.
-                          maxWidth: _inlineBoardWidth > 0
-                              ? _inlineBoardWidth
-                              : (media.width - 24).clamp(280.0, media.width),
-                          maxHeight:
-                              (maxBoardH - pad.top).clamp(280.0, maxBoardH),
-                        ),
-                        child: _boardColumn(expanded: true),
+            child: SlideTransition(
+              position: _slide,
+              child: Material(
+                color: Colors.transparent,
+                elevation: 0,
+                child: Padding(
+                  // Status-bar only; board card covers the app bar below it.
+                  padding: EdgeInsets.only(top: pad.top),
+                  child: Material(
+                    color: tokens.card,
+                    elevation: 2,
+                    shadowColor: Colors.black.withValues(alpha: 0.12),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        // Same width as minimized in-tree board (web toppedWidthPx).
+                        maxWidth: _overlayMaxWidth(media),
+                        maxHeight:
+                            (maxBoardH - pad.top).clamp(280.0, maxBoardH),
                       ),
+                      child: _boardColumn(expanded: true),
                     ),
                   ),
                 ),
