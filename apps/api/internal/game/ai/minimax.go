@@ -138,15 +138,20 @@ func evaluate(state *engine.State, aiPlayer int) float64 {
 	score := materialFromBits(mine) - materialFromBits(theirs)
 
 	// Positional center bonus still walks dark squares (men only).
-	for r := 0; r < engine.BoardSize; r++ {
-		for c := 0; c < engine.BoardSize; c++ {
+	size := state.Size
+	if size <= 0 {
+		size = len(state.Board)
+	}
+	mid := float64(size-1) / 2
+	for r := 0; r < size; r++ {
+		for c := 0; c < size; c++ {
 			p := state.Board[r][c]
 			if p == nil || p.K {
 				continue
 			}
-			dr := math.Abs(float64(r) - 4.5)
-			dc := math.Abs(float64(c) - 4.5)
-			centerBonus := (4.5 - dr + 4.5 - dc) * 0.02
+			dr := math.Abs(float64(r) - mid)
+			dc := math.Abs(float64(c) - mid)
+			centerBonus := (mid - dr + mid - dc) * 0.02
 			if p.P == aiPlayer {
 				score += centerBonus
 			} else {

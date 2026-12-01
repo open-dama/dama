@@ -1,12 +1,21 @@
 /// `GET /game/rules` payload.
 class GameRules {
-  const GameRules({this.piecesPerSide, this.variant});
+  const GameRules({
+    this.size,
+    this.setupRows,
+    this.piecesPerSide,
+    this.variant,
+  });
 
+  final int? size;
+  final int? setupRows;
   final int? piecesPerSide;
   final String? variant;
 
   factory GameRules.fromJson(Map<String, dynamic> json) {
     return GameRules(
+      size: (json['size'] as num?)?.toInt(),
+      setupRows: (json['setup_rows'] as num?)?.toInt(),
       piecesPerSide: (json['pieces_per_side'] as num?)?.toInt(),
       variant: json['variant']?.toString(),
     );

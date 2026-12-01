@@ -155,8 +155,7 @@ func TestInsufficientMaterialDrawOnTimeKingVsKing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var empty Board
-	st.Board = empty
+	st.Board = newEmptyBoard(st.Size)
 	st.Board[0][1] = &Piece{P: PlayerOne, K: true}
 	st.Board[9][0] = &Piece{P: PlayerTwo, K: true}
 	if !InsufficientMaterialDrawOnTime(st, PlayerTwo) {
@@ -173,8 +172,7 @@ func TestInsufficientMaterialDrawOnTimeNoPieces(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var empty Board
-	st.Board = empty
+	st.Board = newEmptyBoard(st.Size)
 	st.Board[0][1] = &Piece{P: PlayerOne, K: false}
 	if !InsufficientMaterialDrawOnTime(st, PlayerTwo) {
 		t.Fatal("zero pieces for winner candidate must draw on time")

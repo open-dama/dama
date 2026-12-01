@@ -116,6 +116,8 @@ class _HomePageState extends State<HomePage> {
   StreamSubscription<void>? _otpSessionSub;
   int? _aiDepth;
   String _clockLabel = '';
+  int? _previewBoardSize;
+  int? _previewSetupRows;
   BoardViewMode _boardView = BoardViewMode.flat2d;
   BoardPaletteId _boardPaletteId = BoardPaletteId.forest;
   PiecePaletteId _piecePaletteId = PiecePaletteId.whiteBlack;
@@ -156,6 +158,7 @@ class _HomePageState extends State<HomePage> {
     _applyOpponentFromUri(widget.launchUri);
     _applyRailFromUri(widget.launchUri);
     unawaited(_loadProgressionClock());
+    unawaited(_loadBoardRules());
     unawaited(_loadBoardView());
     unawaited(_loadBoardPalette());
     unawaited(_loadPiecePalette());
@@ -369,6 +372,46 @@ class _HomePageState extends State<HomePage> {
   Future<void> _setPiecePalette(PiecePaletteId id) async {
     setState(() => _piecePaletteId = id);
     await writePiecePaletteId(id);
+  }
+
+  Future<void> _loadBoardRules() async {
+    try {
+      final cached = QueryCache.read<GameRules>(
+        CacheKeys.boardRulesPayload,
+        maxAge: QueryCache.platformTtl,
+        allowStale: true,
+      );
+      final cachedSize = cached?.size;
+      final cachedRows = cached?.setupRows;
+      if (cachedSize != null &&
+          cachedSize > 0 &&
+          cachedRows != null &&
+          cachedRows > 0 &&
+          mounted) {
+        setState(() {
+          _previewBoardSize = cachedSize;
+          _previewSetupRows = cachedRows;
+        });
+      }
+      final res = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/game/rules'),
+      );
+      if (res.statusCode >= 300) return;
+      final rules = GameRules.fromJson(
+        jsonDecode(res.body) as Map<String, dynamic>,
+      );
+      QueryCache.write(CacheKeys.boardRulesPayload, rules);
+      final size = rules.size;
+      final rows = rules.setupRows;
+      if (!mounted) return;
+      if (size == null || size <= 0 || rows == null || rows <= 0) {
+        return;
+      }
+      setState(() {
+        _previewBoardSize = size;
+        _previewSetupRows = rows;
+      });
+    } catch (_) {}
   }
 
   Future<void> _loadProgressionClock() async {
@@ -1286,6 +1329,8 @@ class _HomePageState extends State<HomePage> {
                             clockSeconds: _clockSeconds,
                             timeControlPresets: _timeControlPresets,
                             timeControlsLoading: _timeControlsLoading,
+                            previewBoardSize: _previewBoardSize,
+                            previewSetupRows: _previewSetupRows,
                             boardView: _boardView,
                             onBoardView: _setBoardView,
                             boardPaletteId: _boardPaletteId,
@@ -1477,6 +1522,8 @@ class _HomePlayHub extends StatefulWidget {
     this.clockSeconds,
     this.timeControlPresets = const [],
     this.timeControlsLoading = false,
+    this.previewBoardSize,
+    this.previewSetupRows,
     required this.boardView,
     required this.onBoardView,
     required this.boardPaletteId,
@@ -1512,6 +1559,8 @@ class _HomePlayHub extends StatefulWidget {
   final int? clockSeconds;
   final List<MatchClockPreset> timeControlPresets;
   final bool timeControlsLoading;
+  final int? previewBoardSize;
+  final int? previewSetupRows;
   final BoardViewMode boardView;
   final Future<void> Function(BoardViewMode) onBoardView;
   final BoardPaletteId boardPaletteId;
@@ -1654,6 +1703,11 @@ class _HomePlayHubState extends State<_HomePlayHub> {
                   label2d: w.railChrome.boardView2d,
                   label3d: w.railChrome.boardView3d,
                 );
+                final size = w.previewBoardSize;
+                final setup = w.previewSetupRows;
+                if (size == null || size <= 0 || setup == null || setup <= 0) {
+                  return BoardAreaSkeleton(size: size);
+                }
                 if (w.boardView == BoardViewMode.flat2d) {
                   return _HomePreviewBoard(
                     opponentLabel: oppLabel,
@@ -1661,6 +1715,8 @@ class _HomePlayHubState extends State<_HomePlayHub> {
                     clockLabel: w.clockLabel,
                     boardViewToggle: toggle,
                     vsLabel: w.railChrome.vsSeparator,
+                    boardSize: size,
+                    setupRows: setup,
                   );
                 }
                 return _HomePreviewBoard3D(
@@ -1669,6 +1725,8 @@ class _HomePlayHubState extends State<_HomePlayHub> {
                   clockLabel: w.clockLabel,
                   boardViewToggle: toggle,
                   vsLabel: w.railChrome.vsSeparator,
+                  boardSize: size,
+                  setupRows: setup,
                 );
               },
             ),
@@ -1963,7 +2021,10 @@ class _HomePlayHubState extends State<_HomePlayHub> {
   }
 }
 
-List<List<dynamic>> _previewStartingBoard({int size = 10, int setupRows = 4}) {
+List<List<dynamic>> _previewStartingBoard({
+  required int size,
+  required int setupRows,
+}) {
   final board = List.generate(
     size,
     (_) => List<dynamic>.filled(size, null),
@@ -1988,6 +2049,8 @@ class _HomePreviewBoard3D extends StatefulWidget {
     required this.clockLabel,
     required this.boardViewToggle,
     this.vsLabel = '',
+    required this.boardSize,
+    required this.setupRows,
   });
 
   final String opponentLabel;
@@ -1995,6 +2058,8 @@ class _HomePreviewBoard3D extends StatefulWidget {
   final String clockLabel;
   final Widget boardViewToggle;
   final String vsLabel;
+  final int boardSize;
+  final int setupRows;
 
   @override
   State<_HomePreviewBoard3D> createState() => _HomePreviewBoard3DState();
@@ -2005,7 +2070,9 @@ class _HomePreviewBoard3DState extends State<_HomePreviewBoard3D> {
 
   @override
   Widget build(BuildContext context) {
-    final board = _previewStartingBoard();
+    final size = widget.boardSize;
+    final setup = widget.setupRows;
+    final board = _previewStartingBoard(size: size, setupRows: setup);
     final frame = PlayBoardFrame(
       vsLabel: widget.vsLabel,
       topSeat: widget.opponentLabel.trim().isNotEmpty
@@ -2028,7 +2095,7 @@ class _HomePreviewBoard3DState extends State<_HomePreviewBoard3D> {
           : const SizedBox.shrink(),
       board: DraughtsBoard3D(
         board: board,
-        boardSize: 10,
+        boardSize: widget.boardSize,
         legalMoves: const [],
         selectedRow: null,
         selectedCol: null,
@@ -2062,6 +2129,8 @@ class _HomePreviewBoard extends StatelessWidget {
     required this.clockLabel,
     required this.boardViewToggle,
     this.vsLabel = '',
+    required this.boardSize,
+    required this.setupRows,
   });
 
   final String opponentLabel;
@@ -2069,24 +2138,26 @@ class _HomePreviewBoard extends StatelessWidget {
   final String clockLabel;
   final Widget boardViewToggle;
   final String vsLabel;
+  final int boardSize;
+  final int setupRows;
 
-  static const _size = 10;
-  static const _setupRows = 4;
-
-  /// FMJD dark-square start - same contract as web `buildInitialBoard`.
-  static List<List<dynamic>> _initialBoard() {
+  /// Dark-square start - same contract as web `buildInitialBoard`.
+  static List<List<dynamic>> _initialBoard({
+    required int size,
+    required int setupRows,
+  }) {
     final board = <List<dynamic>>[];
-    for (var row = 0; row < _size; row++) {
+    for (var row = 0; row < size; row++) {
       final line = <dynamic>[];
-      for (var col = 0; col < _size; col++) {
+      for (var col = 0; col < size; col++) {
         final playable = (row + col).isOdd;
         if (!playable) {
           line.add(null);
           continue;
         }
-        if (row < _setupRows) {
+        if (row < setupRows) {
           line.add(<String, dynamic>{'p': 2, 'k': false});
-        } else if (row >= _size - _setupRows) {
+        } else if (row >= size - setupRows) {
           line.add(<String, dynamic>{'p': 1, 'k': false});
         } else {
           line.add(null);
@@ -2121,8 +2192,8 @@ class _HomePreviewBoard extends StatelessWidget {
           : const SizedBox.shrink(),
       // Live DraughtsBoard2D surface (quietShade + Neo pieces) - not flat circles.
       board: DraughtsBoard2D(
-        board: _initialBoard(),
-        boardSize: _size,
+        board: _initialBoard(size: boardSize, setupRows: setupRows),
+        boardSize: boardSize,
         legalMoves: const [],
         selectedRow: null,
         selectedCol: null,

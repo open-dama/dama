@@ -18,43 +18,46 @@ function ShimmerBlock({
   return <div className={cn("dama-shimmer", className)} style={style} aria-hidden />;
 }
 
-/**
- * Live dama board is 10×10 - shimmer plane matches that grid.
- * Card shell + `.dama-shimmer` track only - never `--dama-board-dark` / board palette.
- */
-const BOARD_SKELETON_SIZE = 10;
-
-const BOARD_SKELETON_CELLS: { row: number; col: number }[] = (() => {
+function skeletonCells(size: number): { row: number; col: number }[] {
   const cells: { row: number; col: number }[] = [];
-  for (let row = 0; row < BOARD_SKELETON_SIZE; row += 1) {
-    for (let col = 0; col < BOARD_SKELETON_SIZE; col += 1) {
+  for (let row = 0; row < size; row += 1) {
+    for (let col = 0; col < size; col += 1) {
       cells.push({ row, col });
     }
   }
   return cells;
-})();
+}
 
-export function BoardAreaSkeleton() {
+/**
+ * Board shimmer. When `boardSize` is known (board_rules / game.size), paint that grid.
+ * When unknown, paint a solid plane - never invent 8 or 10.
+ */
+export function BoardAreaSkeleton({ boardSize }: { boardSize?: number | null } = {}) {
+  const size = typeof boardSize === "number" && boardSize > 0 ? boardSize : null;
   return (
     <div
       className="h-full w-full min-h-0 overflow-hidden rounded-sm border border-[var(--dama-border)] bg-[var(--dama-card)] p-1"
       aria-hidden
     >
-      <div
-        className="grid h-full w-full gap-0.5"
-        style={{ gridTemplateColumns: `repeat(${BOARD_SKELETON_SIZE}, 1fr)` }}
-      >
-        {BOARD_SKELETON_CELLS.map((cell) => (
-          <ShimmerBlock
-            key={`${cell.row}-${cell.col}`}
-            className={cn(
-              "h-full w-full min-h-0 rounded-[1px]",
-              (cell.row + cell.col) % 2 === 1 ? "opacity-90" : "opacity-55",
-            )}
-            style={{ borderRadius: 1 }}
-          />
-        ))}
-      </div>
+      {size == null ? (
+        <ShimmerBlock className="h-full w-full min-h-0 rounded-[1px]" style={{ borderRadius: 1 }} />
+      ) : (
+        <div
+          className="grid h-full w-full gap-0.5"
+          style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}
+        >
+          {skeletonCells(size).map((cell) => (
+            <ShimmerBlock
+              key={`${cell.row}-${cell.col}`}
+              className={cn(
+                "h-full w-full min-h-0 rounded-[1px]",
+                (cell.row + cell.col) % 2 === 1 ? "opacity-90" : "opacity-55",
+              )}
+              style={{ borderRadius: 1 }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -105,9 +108,12 @@ export function BoardPlaneLoading() {
 export function BoardColumnSkeleton({
   showTopTrailing = true,
   bottomClockActive = true,
+  boardSize,
 }: {
   showTopTrailing?: boolean;
   bottomClockActive?: boolean;
+  /** From board_rules.size or game.size - omit until known (no client invent). */
+  boardSize?: number | null;
 }) {
   return (
     <BoardStackLayoutContext.Provider value="budget">
@@ -115,7 +121,7 @@ export function BoardColumnSkeleton({
         <PlayBoardColumn
           header={<BoardSeatBarSkeleton showTrailing={showTopTrailing} clockActive={false} />}
           footer={<BoardSeatBarSkeleton clockActive={bottomClockActive} />}
-          board={<BoardAreaSkeleton />}
+          board={<BoardAreaSkeleton boardSize={boardSize} />}
         />
       </div>
     </BoardStackLayoutContext.Provider>
@@ -147,7 +153,7 @@ function PlayHubRailSkeleton() {
 }
 
 /** Home / live / spectate hub: full column (seats + board) + scrollable rail. */
-export function PlayHubSkeleton() {
+export function PlayHubSkeleton({ boardSize }: { boardSize?: number | null } = {}) {
   return (
     <div
       className="grid h-full min-h-0 max-h-full w-full flex-1 items-stretch gap-3 max-lg:flex max-lg:h-full max-lg:min-h-0 max-lg:flex-col max-lg:overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] lg:gap-4"
@@ -160,7 +166,7 @@ export function PlayHubSkeleton() {
           "lg:!h-full lg:!max-h-none lg:min-h-0",
         )}
       >
-        <BoardColumnSkeleton showTopTrailing bottomClockActive />
+        <BoardColumnSkeleton showTopTrailing bottomClockActive boardSize={boardSize} />
       </div>
       <PlayHubRailSkeleton />
     </div>

@@ -6,7 +6,7 @@ import (
 	"dama/apps/api/internal/game/engine"
 )
 
-// Bitboards pack the 50 dark squares of the FMJD 10x10 board into uint64 lanes.
+// Bitboards pack dark squares of an allowlisted board (8→32, 10→50) into uint64 lanes.
 // Used by the VS-AI evaluator (material counts) alongside alpha-beta search.
 type Bitboards struct {
 	Men   uint64
@@ -16,8 +16,12 @@ type Bitboards struct {
 func packPlayer(state *engine.State, player int) Bitboards {
 	var bb Bitboards
 	var bit uint
-	for r := 0; r < engine.BoardSize; r++ {
-		for c := 0; c < engine.BoardSize; c++ {
+	size := state.Size
+	if size <= 0 {
+		size = len(state.Board)
+	}
+	for r := 0; r < size; r++ {
+		for c := 0; c < size; c++ {
 			if (r+c)%2 != 1 {
 				continue
 			}

@@ -1614,7 +1614,7 @@ export function LivePlayHub({
       game,
       yourPlayer,
       replayIndex,
-      boardRulesQuery.data?.pieces_per_side ?? 20,
+      boardRulesQuery.data?.pieces_per_side ?? null,
     );
   }, [boardRulesQuery.data?.pieces_per_side, game, replayIndex, yourPlayer]);
 
@@ -2221,7 +2221,7 @@ export function LivePlayHub({
             yourPlayer: null,
             seatClock: null,
             opponentSeatClock: null,
-            boardNode: <BoardAreaSkeleton />,
+            boardNode: <BoardAreaSkeleton boardSize={game?.size ?? boardRulesQuery.data?.size} />,
             boardControls: null,
             historyNode: null,
             metaNode: null,
@@ -2285,7 +2285,7 @@ export function LivePlayHub({
             yourPlayer: null,
             seatClock: null,
             opponentSeatClock: null,
-            boardNode: <BoardAreaSkeleton />,
+            boardNode: <BoardAreaSkeleton boardSize={boardRulesQuery.data?.size} />,
             boardControls: null,
             historyNode: null,
             metaNode: null,
@@ -2301,7 +2301,7 @@ export function LivePlayHub({
         </>
       );
     }
-    return <PlayHubSkeleton />;
+    return <PlayHubSkeleton boardSize={boardRulesQuery.data?.size} />;
   }
 
   const guestSeats = pieceSeatNames(piecePalette);
@@ -2650,7 +2650,7 @@ export function LivePlayHub({
     ) : showBoardSkeleton ? (
       // Standalone host swaps the whole column to BoardColumnSkeleton; embedded
       // HomePlayHub uses boardHydrating → full BoardColumnSkeleton (never this stamp alone).
-      <BoardAreaSkeleton />
+      <BoardAreaSkeleton boardSize={game?.size ?? boardRulesQuery.data?.size} />
     ) : (
       <div className="flex aspect-square w-full items-center justify-center border border-dashed border-[var(--dama-border)] bg-[var(--dama-card)]">
         <p className="text-sm text-[var(--dama-muted)]">{chrome.board_waiting}</p>
@@ -3055,7 +3055,11 @@ export function LivePlayHub({
       >
         <FetchProgressBar active={busy || startGameMutation.isPending} />
         {showBoardSkeleton ? (
-          <BoardColumnSkeleton showTopTrailing bottomClockActive={false} />
+          <BoardColumnSkeleton
+            showTopTrailing
+            bottomClockActive={false}
+            boardSize={game?.size ?? boardRulesQuery.data?.size}
+          />
         ) : (
           <PlayBoardColumn
             desktopHeader={

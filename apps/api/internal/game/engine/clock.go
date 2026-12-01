@@ -136,9 +136,10 @@ func countKingsMen(board *Board, player int) (kings, men int) {
 	if board == nil {
 		return 0, 0
 	}
-	for row := 0; row < BoardSize; row++ {
-		for col := 0; col < BoardSize; col++ {
-			cell := board[row][col]
+	size := board.size()
+	for row := 0; row < size; row++ {
+		for col := 0; col < size; col++ {
+			cell := (*board)[row][col]
 			if cell == nil || cell.P != player {
 				continue
 			}

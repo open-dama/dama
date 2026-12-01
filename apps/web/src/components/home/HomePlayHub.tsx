@@ -832,8 +832,9 @@ export function HomePlayHub({
   };
 
   const previewBoard = useMemo(() => {
-    const size = rulesQuery.data?.size ?? 10;
-    const setup = rulesQuery.data?.setup_rows ?? 4;
+    const size = rulesQuery.data?.size;
+    const setup = rulesQuery.data?.setup_rows;
+    if (size == null || size <= 0 || setup == null || setup <= 0) return [];
     return buildInitialBoard(size, setup);
   }, [rulesQuery.data?.size, rulesQuery.data?.setup_rows]);
 
@@ -1414,7 +1415,11 @@ export function HomePlayHub({
                 localEnrolledIds={localEnrolledIds}
               />
             ) : fullColumnShimmer ? (
-              <BoardColumnSkeleton showTopTrailing bottomClockActive={false} />
+              <BoardColumnSkeleton
+                showTopTrailing
+                bottomClockActive={false}
+                boardSize={rulesQuery.data?.size}
+              />
             ) : (
               // idle3dHydrating uses fullColumnHost height above + visible Scene3D here
               // (offscreen WebGL often never paints → infinite shimmer).
@@ -1487,13 +1492,17 @@ export function HomePlayHub({
                 board={
                   liveActive && live ? (
                     live.boardNode
-                  ) : boardView === "2d" ? (
+                  ) : boardView === "2d" &&
+                    rulesQuery.data?.size != null &&
+                    rulesQuery.data.size > 0 &&
+                    rulesQuery.data.setup_rows != null &&
+                    rulesQuery.data.setup_rows > 0 ? (
                     <HomePreviewBoard
                       opponentLabel=""
                       playerLabel=""
                       clockLabel=""
-                      boardSize={rulesQuery.data?.size ?? 10}
-                      setupRows={rulesQuery.data?.setup_rows ?? 4}
+                      boardSize={rulesQuery.data.size}
+                      setupRows={rulesQuery.data.setup_rows}
                     />
                   ) : previewBoard.length > 0 ? (
                     <DraughtsScene3D
@@ -1510,7 +1519,7 @@ export function HomePlayHub({
                       onPaintReady={onPreview3dPaintReady}
                     />
                   ) : (
-                    <BoardAreaSkeleton />
+                    <BoardAreaSkeleton boardSize={rulesQuery.data?.size} />
                   )
                 }
                 coverOverlay={liveActive ? live?.boardCoverOverlay : undefined}

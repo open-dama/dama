@@ -374,8 +374,9 @@ export default function SpectateHub({
   }, [game, history, replayIndex]);
 
   const previewBoard = useMemo(() => {
-    const size = boardRulesQuery.data?.size ?? 10;
-    const setup = boardRulesQuery.data?.setup_rows ?? 4;
+    const size = boardRulesQuery.data?.size;
+    const setup = boardRulesQuery.data?.setup_rows;
+    if (size == null || size <= 0 || setup == null || setup <= 0) return [];
     return buildInitialBoard(size, setup);
   }, [boardRulesQuery.data?.size, boardRulesQuery.data?.setup_rows]);
 
@@ -404,7 +405,12 @@ export default function SpectateHub({
 
   const { yourCaptures, opponentCaptures } = useMemo(() => {
     if (!game) return { yourCaptures: 0, opponentCaptures: 0 };
-    return getMatchCaptureScores(game, 1, replayIndex, boardRulesQuery.data?.pieces_per_side ?? 20);
+    return getMatchCaptureScores(
+      game,
+      1,
+      replayIndex,
+      boardRulesQuery.data?.pieces_per_side ?? null,
+    );
   }, [boardRulesQuery.data?.pieces_per_side, game, replayIndex]);
 
   // After game-id swap, allow land again once the new board session is mounted.
@@ -1057,15 +1063,21 @@ export default function SpectateHub({
       </div>
     );
   } else if (showBoardSkeleton) {
-    boardInner = <BoardAreaSkeleton />;
-  } else if (boardView === "2d") {
+    boardInner = <BoardAreaSkeleton boardSize={boardRulesQuery.data?.size} />;
+  } else if (
+    boardView === "2d" &&
+    boardRulesQuery.data?.size != null &&
+    boardRulesQuery.data.size > 0 &&
+    boardRulesQuery.data.setup_rows != null &&
+    boardRulesQuery.data.setup_rows > 0
+  ) {
     boardInner = (
       <HomePreviewBoard
         opponentLabel=""
         playerLabel=""
         clockLabel=""
-        boardSize={boardRulesQuery.data?.size ?? 10}
-        setupRows={boardRulesQuery.data?.setup_rows ?? 4}
+        boardSize={boardRulesQuery.data.size}
+        setupRows={boardRulesQuery.data.setup_rows}
       />
     );
   } else if (previewBoard.length > 0) {
@@ -1172,7 +1184,11 @@ export default function SpectateHub({
         )}
       >
         {fullColumnShimmer ? (
-          <BoardColumnSkeleton showTopTrailing bottomClockActive={false} />
+          <BoardColumnSkeleton
+            showTopTrailing
+            bottomClockActive={false}
+            boardSize={game?.size ?? boardRulesQuery.data?.size}
+          />
         ) : (
           <PlayBoardColumn
             desktopHeader={

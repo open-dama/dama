@@ -754,7 +754,7 @@ class _DraughtsBoard2DState extends State<DraughtsBoard2D>
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
     final size = widget.boardSize;
-    if (size <= 0) return const BoardAreaSkeleton();
+    if (size <= 0) return BoardAreaSkeleton(size: size > 0 ? size : null);
 
     // Always paint _renderBoard (web `renderBoard.length ? renderBoard : board`).
     // Switching to widget.board when idle rewound landed pieces if parent lagged
