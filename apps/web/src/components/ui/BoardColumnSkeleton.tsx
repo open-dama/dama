@@ -18,6 +18,12 @@ function ShimmerBlock({
   return <div className={cn("dama-shimmer", className)} style={style} aria-hidden />;
 }
 
+/**
+ * Live board shimmer is always a checker plane (never a solid block - that caused
+ * old→new skeleton flash). Prefer `boardSize` from board_rules / game.size when known;
+ * otherwise match prior 10×10 shimmer grid design.
+ * Card shell + `.dama-shimmer` track only - never `--dama-board-dark` / board palette.
+ */
 function skeletonCells(size: number): { row: number; col: number }[] {
   const cells: { row: number; col: number }[] = [];
   for (let row = 0; row < size; row += 1) {
@@ -28,36 +34,29 @@ function skeletonCells(size: number): { row: number; col: number }[] {
   return cells;
 }
 
-/**
- * Board shimmer. When `boardSize` is known (board_rules / game.size), paint that grid.
- * When unknown, paint a solid plane - never invent 8 or 10.
- */
 export function BoardAreaSkeleton({ boardSize }: { boardSize?: number | null } = {}) {
-  const size = typeof boardSize === "number" && boardSize > 0 ? boardSize : null;
+  const size = typeof boardSize === "number" && boardSize > 0 ? boardSize : 10;
+  const cells = skeletonCells(size);
   return (
     <div
       className="h-full w-full min-h-0 overflow-hidden rounded-sm border border-[var(--dama-border)] bg-[var(--dama-card)] p-1"
       aria-hidden
     >
-      {size == null ? (
-        <ShimmerBlock className="h-full w-full min-h-0 rounded-[1px]" style={{ borderRadius: 1 }} />
-      ) : (
-        <div
-          className="grid h-full w-full gap-0.5"
-          style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}
-        >
-          {skeletonCells(size).map((cell) => (
-            <ShimmerBlock
-              key={`${cell.row}-${cell.col}`}
-              className={cn(
-                "h-full w-full min-h-0 rounded-[1px]",
-                (cell.row + cell.col) % 2 === 1 ? "opacity-90" : "opacity-55",
-              )}
-              style={{ borderRadius: 1 }}
-            />
-          ))}
-        </div>
-      )}
+      <div
+        className="grid h-full w-full gap-0.5"
+        style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}
+      >
+        {cells.map((cell) => (
+          <ShimmerBlock
+            key={`${cell.row}-${cell.col}`}
+            className={cn(
+              "h-full w-full min-h-0 rounded-[1px]",
+              (cell.row + cell.col) % 2 === 1 ? "opacity-90" : "opacity-55",
+            )}
+            style={{ borderRadius: 1 }}
+          />
+        ))}
+      </div>
     </div>
   );
 }
