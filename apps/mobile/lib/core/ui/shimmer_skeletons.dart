@@ -742,80 +742,61 @@ class BoardSeatBarSkeleton extends StatelessWidget {
 }
 
 /// Checkerboard plane only (web [BoardAreaSkeleton]).
-/// When [size] is known (board_rules / game.size), paint that grid.
-/// When unknown, paint a solid plane - never invent 8 or 10.
+/// Always a checker plane (never a solid block - that caused old→new flash).
+/// Prefer [size] from board_rules / game.size when known; otherwise prior 10×10 shimmer.
 class BoardAreaSkeleton extends StatelessWidget {
   const BoardAreaSkeleton({super.key, this.wrapRoot = true, this.size});
 
   final bool wrapRoot;
 
-  /// From board_rules.size or game.size; null until known.
+  /// From board_rules.size or game.size; null/invalid → prior 10×10 shimmer grid.
   final int? size;
 
   @override
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
-    final n = size;
-    final Widget grid;
-    if (n == null || n <= 0) {
-      grid = DecoratedBox(
-        decoration: BoxDecoration(
-          color: tokens.card,
-          borderRadius: BorderRadius.circular(2),
-          border: Border.all(color: tokens.border),
-        ),
-        child: const Padding(
-          padding: EdgeInsets.all(4),
-          child: SizedBox.expand(
-            child: ShimmerBox(
-              borderRadius: BorderRadius.all(Radius.circular(1)),
-            ),
-          ),
-        ),
-      );
-    } else {
-      grid = DecoratedBox(
-        decoration: BoxDecoration(
-          color: tokens.card,
-          borderRadius: BorderRadius.circular(2),
-          border: Border.all(color: tokens.border),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: Column(
-            children: [
-              for (var r = 0; r < n; r++)
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(bottom: r == n - 1 ? 0 : 2),
-                    child: Row(
-                      children: [
-                        for (var col = 0; col < n; col++)
-                          Expanded(
-                            child: Padding(
-                              padding:
-                                  EdgeInsets.only(right: col == n - 1 ? 0 : 2),
-                              child: Opacity(
-                                opacity: (r + col).isOdd ? 0.9 : 0.55,
-                                child: const SizedBox.expand(
-                                  child: ShimmerBox(
-                                    borderRadius: BorderRadius.all(
-                                      Radius.circular(1),
-                                    ),
+    final n = (size != null && size! > 0) ? size! : 10;
+    final grid = DecoratedBox(
+      decoration: BoxDecoration(
+        color: tokens.card,
+        borderRadius: BorderRadius.circular(2),
+        border: Border.all(color: tokens.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Column(
+          children: [
+            for (var r = 0; r < n; r++)
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: r == n - 1 ? 0 : 2),
+                  child: Row(
+                    children: [
+                      for (var col = 0; col < n; col++)
+                        Expanded(
+                          child: Padding(
+                            padding:
+                                EdgeInsets.only(right: col == n - 1 ? 0 : 2),
+                            child: Opacity(
+                              opacity: (r + col).isOdd ? 0.9 : 0.55,
+                              child: const SizedBox.expand(
+                                child: ShimmerBox(
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(1),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
-      );
-    }
+      ),
+    );
     return wrapRoot ? _shimmerRoot(grid) : grid;
   }
 }
