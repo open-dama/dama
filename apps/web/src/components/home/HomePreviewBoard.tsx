@@ -63,10 +63,10 @@ type HomePreviewBoardProps = {
   playerLabel?: string;
   clockLabel?: string;
   className?: string;
-  /** FMJD size (default 10). */
-  boardSize?: number;
-  /** Setup rows per side (default 4). */
-  setupRows?: number;
+  /** From board_rules.size (required - no client invent). */
+  boardSize: number;
+  /** From board_rules.setup_rows (required - no client invent). */
+  setupRows: number;
 };
 
 /**
@@ -78,8 +78,8 @@ export function HomePreviewBoard({
   playerLabel,
   clockLabel,
   className,
-  boardSize = 10,
-  setupRows = 4,
+  boardSize,
+  setupRows,
 }: HomePreviewBoardProps) {
   const top = (opponentLabel || "").trim();
   const bottom = (playerLabel || "").trim();

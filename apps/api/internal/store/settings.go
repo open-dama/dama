@@ -12,11 +12,15 @@ import (
 	"time"
 
 	"dama/apps/api/internal/db"
+	"dama/apps/api/internal/game/engine"
 )
 
 // Soft-reload interval so pause_enabled / pause_duration_seconds changes on one
 // API replica are picked up by others without a process restart.
 const matchClockReloadMinInterval = 5 * time.Second
+
+// Soft-reload interval so board_rules admin/SQL heals are picked up without restart.
+const boardRulesReloadMinInterval = 5 * time.Second
 
 var errIncompleteCurrency = errors.New("currency config incomplete")
 
@@ -754,6 +758,8 @@ type SettingsStore struct {
 	// Soft TTL so pause_enabled / pause_duration_seconds (and other match_clock
 	// knobs) pick up admin writes from another API replica without a restart.
 	progressionLoadedAt time.Time
+	// Soft TTL so board_rules heals (admin save / migration) propagate without restart.
+	boardRulesLoadedAt time.Time
 }
 
 func NewSettingsStore(handle *db.Handle) *SettingsStore {
@@ -2577,6 +2583,35 @@ func (s *SettingsStore) SetMatchClock(ctx context.Context, cfg MatchClockConfig)
 	return nil
 }
 
+// ValidateBoardRulesConfig enforces allowlisted draughts sizes (8 or 10) and
+// matching setup_rows / pieces_per_side for the engine.
+func ValidateBoardRulesConfig(cfg BoardRulesConfig) error {
+	if !engine.AllowedBoardSize(cfg.Size) {
+		return fmt.Errorf("board_rules.size must be 8 or 10 (got %d)", cfg.Size)
+	}
+	if cfg.SetupRows <= 0 || cfg.SetupRows*2 >= cfg.Size {
+		return fmt.Errorf(
+			"board_rules.setup_rows must be between 1 and %d for board size %d",
+			(cfg.Size/2)-1,
+			cfg.Size,
+		)
+	}
+	wantPieces := cfg.SetupRows * (cfg.Size / 2)
+	if cfg.PiecesPerSide != wantPieces {
+		return fmt.Errorf(
+			"board_rules.pieces_per_side must be %d for setup_rows=%d on a %dx%d board",
+			wantPieces,
+			cfg.SetupRows,
+			cfg.Size,
+			cfg.Size,
+		)
+	}
+	if strings.TrimSpace(cfg.Variant) == "" {
+		return errors.New("board_rules.variant required")
+	}
+	return nil
+}
+
 func (s *SettingsStore) ReloadBoardRules(ctx context.Context) error {
 	if s.db == nil || !s.db.Ready() {
 		return nil
@@ -2590,31 +2625,49 @@ func (s *SettingsStore) ReloadBoardRules(ctx context.Context) error {
 	if err := json.Unmarshal(raw, &cfg); err != nil {
 		return err
 	}
-	if cfg.Size <= 0 || cfg.PiecesPerSide <= 0 || cfg.SetupRows <= 0 || cfg.Variant == "" {
-		return errors.New("board_rules incomplete in platform_settings")
+	if err := ValidateBoardRulesConfig(cfg); err != nil {
+		return err
 	}
 	cfg.Source = "database"
 	s.mu.Lock()
 	s.board = cfg
+	s.boardRulesLoadedAt = time.Now()
 	s.mu.Unlock()
 	return nil
 }
 
+func (s *SettingsStore) refreshBoardRulesIfStale() {
+	if s == nil || s.db == nil || !s.db.Ready() {
+		return
+	}
+	s.mu.Lock()
+	last := s.boardRulesLoadedAt
+	if !last.IsZero() && time.Since(last) < boardRulesReloadMinInterval {
+		s.mu.Unlock()
+		return
+	}
+	// Stamp attempt time even when reload fails so we do not hammer Postgres.
+	s.boardRulesLoadedAt = time.Now()
+	s.mu.Unlock()
+	_ = s.ReloadBoardRules(context.Background())
+}
+
 func (s *SettingsStore) BoardRules() BoardRulesConfig {
+	s.refreshBoardRulesIfStale()
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.board
 }
 
 func (s *SettingsStore) SetBoardRules(ctx context.Context, cfg BoardRulesConfig) error {
-	if cfg.Size <= 0 || cfg.PiecesPerSide <= 0 || cfg.SetupRows <= 0 || cfg.Variant == "" {
-		return errors.New("board_rules requires size, pieces_per_side, setup_rows, variant")
+	if err := ValidateBoardRulesConfig(cfg); err != nil {
+		return err
 	}
 	payload := map[string]any{
 		"size":            cfg.Size,
 		"pieces_per_side": cfg.PiecesPerSide,
 		"setup_rows":      cfg.SetupRows,
-		"variant":         cfg.Variant,
+		"variant":         strings.TrimSpace(cfg.Variant),
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {
@@ -2631,9 +2684,11 @@ func (s *SettingsStore) SetBoardRules(ctx context.Context, cfg BoardRulesConfig)
 	if err != nil {
 		return err
 	}
+	cfg.Variant = strings.TrimSpace(cfg.Variant)
 	cfg.Source = "database"
 	s.mu.Lock()
 	s.board = cfg
+	s.boardRulesLoadedAt = time.Now()
 	s.mu.Unlock()
 	return nil
 }

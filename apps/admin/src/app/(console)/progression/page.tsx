@@ -2568,18 +2568,28 @@ export default function ConsoleProgressionPage() {
                 <>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <Field id="board-size" label={chrome.board_size_label}>
-                      <Input
-                        id="board-size"
-                        type="number"
-                        min={1}
-                        value={boardSize}
-                        onChange={(e) => {
-                          const digits = sanitizeIntegerInput(e.target.value);
-                          setBoardSize(digits === "" ? 0 : Number(digits));
+                      <Select
+                        value={boardSize === 8 || boardSize === 10 ? String(boardSize) : undefined}
+                        onValueChange={(value) => {
+                          const size = Number(value);
+                          if (size !== 8 && size !== 10) return;
+                          // Same formula as ValidateBoardRulesConfig: setup_rows=(size/2)-1,
+                          // pieces_per_side=setup_rows*(size/2). No invented constants.
+                          const setup = size / 2 - 1;
+                          setBoardSize(size);
+                          setSetupRows(setup);
+                          setPiecesPerSide(setup * (size / 2));
                         }}
-                        inputMode="numeric"
                         disabled={!isAdmin || saveBoard.isPending}
-                      />
+                      >
+                        <SelectTrigger id="board-size">
+                          <SelectValue placeholder={chrome.board_size_label} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="8">8 × 8</SelectItem>
+                          <SelectItem value="10">10 × 10</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </Field>
                     <Field id="board-pieces" label={chrome.pieces_per_side_label}>
                       <Input
@@ -2603,7 +2613,11 @@ export default function ConsoleProgressionPage() {
                         value={setupRows ?? ""}
                         onChange={(e) => {
                           const digits = sanitizeIntegerInput(e.target.value);
-                          setSetupRows(digits === "" ? null : Number(digits));
+                          const next = digits === "" ? null : Number(digits);
+                          setSetupRows(next);
+                          if (next != null && boardSize != null && boardSize > 0) {
+                            setPiecesPerSide(next * (boardSize / 2));
+                          }
                         }}
                         inputMode="numeric"
                         disabled={!isAdmin || saveBoard.isPending}

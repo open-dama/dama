@@ -844,7 +844,10 @@ class _DraughtsBoard3DState extends State<DraughtsBoard3D>
   @override
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
-    if (widget.boardSize <= 0) return const BoardAreaSkeleton();
+    if (widget.boardSize <= 0) {
+      return BoardAreaSkeleton(
+          size: widget.boardSize > 0 ? widget.boardSize : null);
+    }
 
     // Always paint _renderBoard (web `renderBoard.length ? renderBoard : board`).
     // Switching to widget.board when idle rewound landed pieces if parent lagged

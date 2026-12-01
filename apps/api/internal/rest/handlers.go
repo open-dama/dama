@@ -134,7 +134,7 @@ func (a *API) StartGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rules := a.Settings.BoardRules()
-	if rules.Source != "database" || rules.Size != engine.BoardSize || rules.SetupRows <= 0 || rules.Variant == "" {
+	if rules.Source != "database" || !engine.AllowedBoardSize(rules.Size) || rules.SetupRows <= 0 || rules.Variant == "" {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "board rules unavailable"})
 		return
 	}
@@ -186,7 +186,7 @@ func (a *API) StartGame(w http.ResponseWriter, r *http.Request) {
 	}
 
 	id := uuid.NewString()
-	state, err := engine.InitialState(req.Mode, req.AISearchDepth, rules.SetupRows, rules.Variant)
+	state, err := engine.InitialStateSized(req.Mode, req.AISearchDepth, rules.Size, rules.SetupRows, rules.Variant)
 	if err != nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "unable to initialize board"})
 		return

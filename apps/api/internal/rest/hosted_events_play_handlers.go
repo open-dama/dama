@@ -123,11 +123,11 @@ func (a *HostedEventsAPI) startEventMatchGame(
 		return nil, errors.New("games unavailable")
 	}
 	rules := a.Settings.BoardRules()
-	if rules.Source != "database" || rules.Size != engine.BoardSize || rules.SetupRows <= 0 || rules.Variant == "" {
+	if rules.Source != "database" || !engine.AllowedBoardSize(rules.Size) || rules.SetupRows <= 0 || rules.Variant == "" {
 		return nil, errors.New("board rules unavailable")
 	}
 	gameID := uuid.NewString()
-	state, err := engine.InitialState("pvp", 0, rules.SetupRows, rules.Variant)
+	state, err := engine.InitialStateSized("pvp", 0, rules.Size, rules.SetupRows, rules.Variant)
 	if err != nil {
 		return nil, err
 	}

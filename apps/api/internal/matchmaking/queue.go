@@ -179,13 +179,13 @@ func (q *Queue) CreateDirectMatch(player1, player2 WaitingPlayer, timeControlSec
 		return nil, fmt.Errorf("board rules unavailable")
 	}
 	rules := q.settings.BoardRules()
-	if rules.Source != "database" || rules.Size != engine.BoardSize || rules.SetupRows <= 0 || rules.Variant == "" {
+	if rules.Source != "database" || !engine.AllowedBoardSize(rules.Size) || rules.SetupRows <= 0 || rules.Variant == "" {
 		return nil, fmt.Errorf("board rules unavailable")
 	}
 	id := uuid.NewString()
 	p1 := player1.UserID
 	p2 := player2.UserID
-	state, err := engine.InitialState("pvp", 0, rules.SetupRows, rules.Variant)
+	state, err := engine.InitialStateSized("pvp", 0, rules.Size, rules.SetupRows, rules.Variant)
 	if err != nil {
 		return nil, err
 	}

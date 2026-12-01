@@ -1,4 +1,4 @@
-// Package engine implements FMJD International Draughts (10x10).
+// Package engine implements draughts rules for allowlisted board sizes (8×8, 10×10 FMJD).
 package engine
 
 import (
@@ -7,12 +7,16 @@ import (
 )
 
 const (
-	BoardSize      = 10
-	PlayerOne      = 1
-	PlayerTwo      = 2
-	Draw           = 0
-	FiftyMoveLimit = 50
+	// DefaultBoardSize is FMJD International (10x10). Prefer rules.size at game create.
+	DefaultBoardSize = 10
+	PlayerOne        = 1
+	PlayerTwo        = 2
+	Draw             = 0
+	FiftyMoveLimit   = 50
 )
+
+// BoardSize is the legacy FMJD default; prefer state.Size / len(board).
+const BoardSize = DefaultBoardSize
 
 var allDiagonals = [][2]int{{-1, -1}, {-1, 1}, {1, -1}, {1, 1}}
 
@@ -22,8 +26,26 @@ type Piece struct {
 	K bool `json:"k"`
 }
 
-// Board is a 10x10 grid; nil cells are empty (or light squares).
-type Board [BoardSize][BoardSize]*Piece
+// Board is a size×size grid; nil cells are empty (or light squares).
+// JSON shape matches client game.board ([][]cell). Size is stamped on State.Size.
+type Board [][]*Piece
+
+// AllowedBoardSize is the server allowlist for platform_settings.board_rules.size.
+func AllowedBoardSize(size int) bool {
+	return size == 8 || size == 10
+}
+
+func newEmptyBoard(size int) Board {
+	b := make(Board, size)
+	for r := range b {
+		b[r] = make([]*Piece, size)
+	}
+	return b
+}
+
+func (b Board) size() int {
+	return len(b)
+}
 
 // Move is a single legal transition (possibly multi-capture as one sequence).
 type Move struct {
@@ -101,15 +123,15 @@ const (
 	PauseActorOrg     = "organizer"
 )
 
-func IsPlayable(row, col int) bool {
-	return row >= 0 && row < BoardSize && col >= 0 && col < BoardSize && (row+col)%2 == 1
+func IsPlayable(size, row, col int) bool {
+	return size > 0 && row >= 0 && row < size && col >= 0 && col < size && (row+col)%2 == 1
 }
 
-func promoteRow(player int) int {
+func promoteRow(size, player int) int {
 	if player == PlayerOne {
 		return 0
 	}
-	return BoardSize - 1
+	return size - 1
 }
 
 func manForwardDirs(player int) [][2]int {
@@ -120,18 +142,26 @@ func manForwardDirs(player int) [][2]int {
 }
 
 func pieceAt(board *Board, row, col int) *Piece {
-	if !IsPlayable(row, col) {
+	if board == nil {
 		return nil
 	}
-	return board[row][col]
+	size := board.size()
+	if !IsPlayable(size, row, col) {
+		return nil
+	}
+	return (*board)[row][col]
 }
 
 func cloneBoard(src *Board) Board {
-	var dst Board
-	for r := 0; r < BoardSize; r++ {
-		for c := 0; c < BoardSize; c++ {
-			if src[r][c] != nil {
-				p := *src[r][c]
+	if src == nil {
+		return nil
+	}
+	size := src.size()
+	dst := newEmptyBoard(size)
+	for r := 0; r < size; r++ {
+		for c := 0; c < size; c++ {
+			if (*src)[r][c] != nil {
+				p := *(*src)[r][c]
 				dst[r][c] = &p
 			}
 		}
@@ -149,21 +179,24 @@ func cloneState(s *State) *State {
 	return &out
 }
 
-// InitialBoard places pieces using FMJD dark-square setup for the given setup row count.
-// setupRows must come from platform_settings.board_rules (typically 4 for FMJD 10x10).
-func InitialBoard(setupRows int) (Board, error) {
-	if setupRows <= 0 || setupRows*2 >= BoardSize {
-		return Board{}, fmt.Errorf("invalid setup_rows for board size %d", BoardSize)
+// InitialBoard places pieces using dark-square setup for the given board size / setup rows.
+// size + setupRows come from platform_settings.board_rules (10/4 FMJD or 8/3 classic).
+func InitialBoard(size, setupRows int) (Board, error) {
+	if !AllowedBoardSize(size) {
+		return nil, fmt.Errorf("unsupported board size %d", size)
 	}
-	var board Board
-	for row := 0; row < BoardSize; row++ {
-		for col := 0; col < BoardSize; col++ {
-			if !IsPlayable(row, col) {
+	if setupRows <= 0 || setupRows*2 >= size {
+		return nil, fmt.Errorf("invalid setup_rows for board size %d", size)
+	}
+	board := newEmptyBoard(size)
+	for row := 0; row < size; row++ {
+		for col := 0; col < size; col++ {
+			if !IsPlayable(size, row, col) {
 				continue
 			}
 			if row < setupRows {
 				board[row][col] = &Piece{P: PlayerTwo, K: false}
-			} else if row >= BoardSize-setupRows {
+			} else if row >= size-setupRows {
 				board[row][col] = &Piece{P: PlayerOne, K: false}
 			}
 		}
@@ -171,11 +204,15 @@ func InitialBoard(setupRows int) (Board, error) {
 	return board, nil
 }
 
-// InitialState creates a fresh FMJD game using database-backed setup rows / variant label.
-// aiDepth must already be validated against the database feature-flag allow-list
-// by the API layer. The engine stores the value as-is (no hard-coded remap).
+// InitialState creates a fresh game using database-backed setup rows / variant (default 10x10).
+// Prefer InitialStateSized when board_rules.size is available.
 func InitialState(mode string, aiDepth, setupRows int, variant string) (*State, error) {
-	board, err := InitialBoard(setupRows)
+	return InitialStateSized(mode, aiDepth, DefaultBoardSize, setupRows, variant)
+}
+
+// InitialStateSized creates a game for an allowlisted board size.
+func InitialStateSized(mode string, aiDepth, size, setupRows int, variant string) (*State, error) {
+	board, err := InitialBoard(size, setupRows)
 	if err != nil {
 		return nil, err
 	}
@@ -184,7 +221,7 @@ func InitialState(mode string, aiDepth, setupRows int, variant string) (*State, 
 	}
 	state := &State{
 		Variant:        variant,
-		Size:           BoardSize,
+		Size:           size,
 		Board:          board,
 		Turn:           PlayerOne,
 		Mode:           mode,
@@ -205,8 +242,9 @@ func InitialState(mode string, aiDepth, setupRows int, variant string) (*State, 
 
 func positionHash(state *State) string {
 	parts := make([]byte, 0, 256)
-	for row := 0; row < BoardSize; row++ {
-		for col := 0; col < BoardSize; col++ {
+	size := state.Board.size()
+	for row := 0; row < size; row++ {
+		for col := 0; col < size; col++ {
 			cell := state.Board[row][col]
 			if cell == nil {
 				continue
@@ -338,7 +376,7 @@ func manCaptureSequences(board *Board, row, col, player, startRow, startCol int,
 		dr, dc := d[0], d[1]
 		midR, midC := row+dr, col+dc
 		landR, landC := row+2*dr, col+2*dc
-		if !IsPlayable(landR, landC) {
+		if !IsPlayable(board.size(), landR, landC) {
 			continue
 		}
 		mid := pieceAt(board, midR, midC)
@@ -354,7 +392,7 @@ func manCaptureSequences(board *Board, row, col, player, startRow, startCol int,
 		nextBoard := cloneBoard(board)
 		nextBoard[row][col] = nil
 		nextBoard[midR][midC] = nil
-		promotesNow := landR == promoteRow(player)
+		promotesNow := landR == promoteRow(board.size(), player)
 		promotedFlag := promoted || promotesNow
 		nextBoard[landR][landC] = &Piece{P: player, K: promotesNow}
 
@@ -390,11 +428,11 @@ func kingCaptureSequences(board *Board, row, col, player, startRow, startCol int
 	for _, d := range allDiagonals {
 		dr, dc := d[0], d[1]
 		scanR, scanC := row+dr, col+dc
-		for IsPlayable(scanR, scanC) && pieceAt(board, scanR, scanC) == nil {
+		for IsPlayable(board.size(), scanR, scanC) && pieceAt(board, scanR, scanC) == nil {
 			scanR += dr
 			scanC += dc
 		}
-		if !IsPlayable(scanR, scanC) {
+		if !IsPlayable(board.size(), scanR, scanC) {
 			continue
 		}
 		target := pieceAt(board, scanR, scanC)
@@ -403,7 +441,7 @@ func kingCaptureSequences(board *Board, row, col, player, startRow, startCol int
 		}
 
 		landR, landC := scanR+dr, scanC+dc
-		for IsPlayable(landR, landC) && pieceAt(board, landR, landC) == nil {
+		for IsPlayable(board.size(), landR, landC) && pieceAt(board, landR, landC) == nil {
 			foundJump = true
 			nextBoard := cloneBoard(board)
 			nextBoard[row][col] = nil
@@ -447,7 +485,7 @@ func kingStepMoves(board *Board, row, col, player int) []Move {
 	var moves []Move
 	for _, d := range allDiagonals {
 		nr, nc := row+d[0], col+d[1]
-		for IsPlayable(nr, nc) && pieceAt(board, nr, nc) == nil {
+		for IsPlayable(board.size(), nr, nc) && pieceAt(board, nr, nc) == nil {
 			m := Move{FromRow: row, FromCol: col, ToRow: nr, ToCol: nc, Captures: [][2]int{}}
 			m.syncCoords()
 			moves = append(moves, m)
@@ -466,14 +504,14 @@ func manStepMoves(board *Board, row, col, player int) []Move {
 	var moves []Move
 	for _, d := range manForwardDirs(player) {
 		nr, nc := row+d[0], col+d[1]
-		if IsPlayable(nr, nc) && pieceAt(board, nr, nc) == nil {
+		if IsPlayable(board.size(), nr, nc) && pieceAt(board, nr, nc) == nil {
 			m := Move{
 				FromRow:  row,
 				FromCol:  col,
 				ToRow:    nr,
 				ToCol:    nc,
 				Captures: [][2]int{},
-				Promotes: nr == promoteRow(player),
+				Promotes: nr == promoteRow(board.size(), player),
 			}
 			m.syncCoords()
 			moves = append(moves, m)
@@ -513,9 +551,10 @@ func LegalMoves(state *State) []Move {
 		return out
 	}
 
+	size := board.size()
 	var captureMoves, stepMoves []Move
-	for row := 0; row < BoardSize; row++ {
-		for col := 0; col < BoardSize; col++ {
+	for row := 0; row < size; row++ {
+		for col := 0; col < size; col++ {
 			piece := pieceAt(board, row, col)
 			if piece == nil || piece.P != player {
 				continue
@@ -579,17 +618,17 @@ func ApplyMove(state *State, move Move) (*State, error) {
 	next := cloneState(state)
 	board := &next.Board
 	player := next.Turn
-	piece := board[move.FromRow][move.FromCol]
+	piece := (*board)[move.FromRow][move.FromCol]
 	if piece == nil {
 		return nil, fmt.Errorf("no piece at source")
 	}
 
-	board[move.FromRow][move.FromCol] = nil
+	(*board)[move.FromRow][move.FromCol] = nil
 	for _, c := range move.Captures {
-		board[c[0]][c[1]] = nil
+		(*board)[c[0]][c[1]] = nil
 	}
 	isKing := piece.K || move.Promotes
-	board[move.ToRow][move.ToCol] = &Piece{P: player, K: isKing}
+	(*board)[move.ToRow][move.ToCol] = &Piece{P: player, K: isKing}
 
 	next.MoveCount++
 	entry := map[string]any{
@@ -620,10 +659,14 @@ func FindMove(state *State, fromRow, fromCol, toRow, toCol int) *Move {
 }
 
 func CountPieces(board *Board, player int) int {
+	if board == nil {
+		return 0
+	}
 	total := 0
-	for row := 0; row < BoardSize; row++ {
-		for col := 0; col < BoardSize; col++ {
-			cell := board[row][col]
+	size := board.size()
+	for row := 0; row < size; row++ {
+		for col := 0; col < size; col++ {
+			cell := (*board)[row][col]
 			if cell != nil && cell.P == player {
 				total++
 			}
@@ -663,12 +706,16 @@ func GameOutcome(state *State) *int {
 
 // PublicBoard serializes nil-safe board cells for JSON APIs.
 func PublicBoard(board *Board) [][]any {
-	out := make([][]any, BoardSize)
-	for r := 0; r < BoardSize; r++ {
-		out[r] = make([]any, BoardSize)
-		for c := 0; c < BoardSize; c++ {
-			if board[r][c] != nil {
-				out[r][c] = board[r][c]
+	if board == nil {
+		return nil
+	}
+	size := board.size()
+	out := make([][]any, size)
+	for r := 0; r < size; r++ {
+		out[r] = make([]any, size)
+		for c := 0; c < size; c++ {
+			if (*board)[r][c] != nil {
+				out[r][c] = (*board)[r][c]
 			} else {
 				out[r][c] = nil
 			}

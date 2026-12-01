@@ -742,58 +742,80 @@ class BoardSeatBarSkeleton extends StatelessWidget {
 }
 
 /// Checkerboard plane only (web [BoardAreaSkeleton]).
-/// Standard shimmer card shell - no board-palette tint. Grid is 10×10 like live dama.
+/// When [size] is known (board_rules / game.size), paint that grid.
+/// When unknown, paint a solid plane - never invent 8 or 10.
 class BoardAreaSkeleton extends StatelessWidget {
-  /// Default 10×10 matches the live dama board grid (card shell, not board-dark tint).
-  const BoardAreaSkeleton({super.key, this.wrapRoot = true, this.size = 10});
+  const BoardAreaSkeleton({super.key, this.wrapRoot = true, this.size});
 
   final bool wrapRoot;
-  final int size;
+
+  /// From board_rules.size or game.size; null until known.
+  final int? size;
 
   @override
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
-    final grid = DecoratedBox(
-      decoration: BoxDecoration(
-        color: tokens.card,
-        borderRadius: BorderRadius.circular(2),
-        border: Border.all(color: tokens.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: Column(
-          children: [
-            for (var r = 0; r < size; r++)
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: r == size - 1 ? 0 : 2),
-                  child: Row(
-                    children: [
-                      for (var col = 0; col < size; col++)
-                        Expanded(
-                          child: Padding(
-                            padding:
-                                EdgeInsets.only(right: col == size - 1 ? 0 : 2),
-                            child: Opacity(
-                              opacity: (r + col).isOdd ? 0.9 : 0.55,
-                              child: const SizedBox.expand(
-                                child: ShimmerBox(
-                                  borderRadius: BorderRadius.all(
-                                    Radius.circular(1),
+    final n = size;
+    final Widget grid;
+    if (n == null || n <= 0) {
+      grid = DecoratedBox(
+        decoration: BoxDecoration(
+          color: tokens.card,
+          borderRadius: BorderRadius.circular(2),
+          border: Border.all(color: tokens.border),
+        ),
+        child: const Padding(
+          padding: EdgeInsets.all(4),
+          child: SizedBox.expand(
+            child: ShimmerBox(
+              borderRadius: BorderRadius.all(Radius.circular(1)),
+            ),
+          ),
+        ),
+      );
+    } else {
+      grid = DecoratedBox(
+        decoration: BoxDecoration(
+          color: tokens.card,
+          borderRadius: BorderRadius.circular(2),
+          border: Border.all(color: tokens.border),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Column(
+            children: [
+              for (var r = 0; r < n; r++)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: r == n - 1 ? 0 : 2),
+                    child: Row(
+                      children: [
+                        for (var col = 0; col < n; col++)
+                          Expanded(
+                            child: Padding(
+                              padding:
+                                  EdgeInsets.only(right: col == n - 1 ? 0 : 2),
+                              child: Opacity(
+                                opacity: (r + col).isOdd ? 0.9 : 0.55,
+                                child: const SizedBox.expand(
+                                  child: ShimmerBox(
+                                    borderRadius: BorderRadius.all(
+                                      Radius.circular(1),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
-      ),
-    );
+      );
+    }
     return wrapRoot ? _shimmerRoot(grid) : grid;
   }
 }
@@ -806,11 +828,15 @@ class BoardColumnSkeleton extends StatelessWidget {
     this.showTopTrailing = true,
     this.bottomClockActive = true,
     this.wrapRoot = true,
+    this.boardSize,
   });
 
   final bool showTopTrailing;
   final bool bottomClockActive;
   final bool wrapRoot;
+
+  /// From board_rules.size or game.size; null until known.
+  final int? boardSize;
 
   static const double _seatGap = 2;
   static const double _seatRowH = 40;
@@ -849,7 +875,7 @@ class BoardColumnSkeleton extends StatelessWidget {
                 SizedBox(
                   width: side,
                   height: side,
-                  child: const BoardAreaSkeleton(wrapRoot: false),
+                  child: BoardAreaSkeleton(wrapRoot: false, size: boardSize),
                 ),
                 const SizedBox(height: _seatGap),
                 SizedBox(
