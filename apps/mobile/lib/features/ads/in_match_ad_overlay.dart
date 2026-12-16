@@ -197,9 +197,10 @@ class _InMatchAdOverlayState extends State<InMatchAdOverlay> {
         _schedule(minFirst - elapsed);
         return;
       }
-      final sinceLast = _lastShownAt == null
-          ? null
-          : DateTime.now().difference(_lastShownAt!).inSeconds;
+      final sinceLast =
+          _lastShownAt == null
+              ? null
+              : DateTime.now().difference(_lastShownAt!).inSeconds;
       final viewer = await AdViewerSession.viewerKey();
       final session = await AdViewerSession.sessionKey();
       // Parity with lobby: do not eligibility/impress without keys (freq + session caps).
@@ -260,7 +261,8 @@ class _InMatchAdOverlayState extends State<InMatchAdOverlay> {
           }
           return;
         }
-        final width = MediaQuery.maybeSizeOf(context)?.width ??
+        final width =
+            MediaQuery.maybeSizeOf(context)?.width ??
             bp.tabletMax.toDouble() + 1;
         final viewportSlot = resolveViewportSlot(width, bp);
         final picked = pickCampaignCreative(

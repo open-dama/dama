@@ -49,8 +49,8 @@ class _ViewportCreativesEditorState extends State<ViewportCreativesEditor> {
   bool get _locked => widget.disabled || _busySlot != null;
 
   Map<String, String> get _authHeaders => {
-        'Authorization': 'Bearer ${widget.accessToken}',
-      };
+    'Authorization': 'Bearer ${widget.accessToken}',
+  };
 
   Future<void> _uploadImage(ViewportCreativeSlot slot, XFile file) async {
     if (_campaignId.isEmpty) return;
@@ -232,13 +232,15 @@ class _ViewportCreativesEditorState extends State<ViewportCreativesEditor> {
     final tokens = damaColorsOf(context);
     final source = viewportSourceFromCampaignJson(widget.campaign);
 
-    final slots = <({
-      ViewportCreativeSlot slot,
-      String label,
-      String ratioLabel,
-      String hint,
-      IconData icon,
-    })>[
+    final slots = <
+      ({
+        ViewportCreativeSlot slot,
+        String label,
+        String ratioLabel,
+        String hint,
+        IconData icon,
+      })
+    >[
       (
         slot: ViewportCreativeSlot.desktop,
         label: _c('viewport_desktop_label'),
@@ -397,65 +399,66 @@ class _ViewportSlotSection extends StatelessWidget {
                             width: 2,
                           ),
                         ),
-                        child: hasVideo
-                            ? Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.play_circle_outline,
-                                    size: 36,
-                                    color: tokens.danger,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    _c('viewport_video_badge'),
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: tokens.onSurfaceMuted,
+                        child:
+                            hasVideo
+                                ? Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.play_circle_outline,
+                                      size: 36,
+                                      color: tokens.danger,
                                     ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    videoId,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontFamily: 'monospace',
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : hasImage
-                                ? ClipRRect(
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: Image.network(
-                                      imgSrc,
-                                      fit: BoxFit.contain,
-                                    ),
-                                  )
-                                : Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        Icons.upload_outlined,
-                                        size: 28,
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      _c('viewport_video_badge'),
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
                                         color: tokens.onSurfaceMuted,
                                       ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        _c('viewport_preview_empty'),
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.bold,
-                                          letterSpacing: 1,
-                                          color: tokens.onSurfaceMuted,
-                                        ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      videoId,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontFamily: 'monospace',
+                                        fontSize: 11,
                                       ),
-                                    ],
+                                    ),
+                                  ],
+                                )
+                                : hasImage
+                                ? ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.network(
+                                    imgSrc,
+                                    fit: BoxFit.contain,
                                   ),
+                                )
+                                : Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.upload_outlined,
+                                      size: 28,
+                                      color: tokens.onSurfaceMuted,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      _c('viewport_preview_empty'),
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 1,
+                                        color: tokens.onSurfaceMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                       ),
                       if (busy)
                         DecoratedBox(

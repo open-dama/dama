@@ -5,9 +5,10 @@ String sanitizeDecimalInput(String raw, {int maxDecimals = 2}) {
   if (dot != -1) {
     final whole = s.substring(0, dot + 1);
     final frac = s.substring(dot + 1).replaceAll('.', '');
-    s = frac.length > maxDecimals
-        ? '$whole${frac.substring(0, maxDecimals)}'
-        : '$whole$frac';
+    s =
+        frac.length > maxDecimals
+            ? '$whole${frac.substring(0, maxDecimals)}'
+            : '$whole$frac';
   }
   if (s.startsWith('.')) s = '0$s';
   return s;

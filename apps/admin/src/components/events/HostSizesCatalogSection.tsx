@@ -35,6 +35,7 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useDeferredDialogValue } from "@/hooks/use-deferred-dialog-selection";
 import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
 import { useUrlSkip } from "@/hooks/useUrlSkip";
+import { focusEventsCatalogField } from "@/lib/events-catalog-field-validation";
 import { sanitizeIntegerInput } from "@/lib/sanitize-integer-input";
 import {
   classicSeatCeiling,
@@ -44,6 +45,7 @@ import {
 import type { EventsAdminChrome } from "@/types/events-admin-chrome";
 import type { EventsCatalogFormat, EventsCatalogSize } from "@/types/events-catalog";
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 type SizeFormMode = { kind: "create" } | { kind: "edit"; size: EventsCatalogSize };
 
@@ -339,30 +341,75 @@ export function HostSizesCatalogSection({
     const etAmt = Number(ethiopiaFee);
     const glAmt = Number(globalFee);
     const formatsForSave = unlimited && arenaFormatId ? [arenaFormatId] : allowedFormats;
-    if (!label.trim() || !(etAmt > 0) || !(glAmt > 0) || !formatsForSave.length) {
+    if (!isEditing && !sizeId.trim()) {
+      const msg = (chrome.err_size_id_required || "").trim();
+      if (msg) toast.error(msg);
+      focusEventsCatalogField("host-size-id");
+      return;
+    }
+    if (!label.trim()) {
+      const msg = (chrome.sizes_toast_failed || "").trim();
+      if (msg) toast.error(msg);
+      focusEventsCatalogField("host-size-label");
+      return;
+    }
+    if (!(etAmt > 0) || !(glAmt > 0)) {
+      const msg = (chrome.err_host_fee_dual_required || "").trim();
+      if (msg) toast.error(msg);
+      focusEventsCatalogField(etAmt > 0 ? "host-size-gl-fee" : "host-size-et-fee");
+      return;
+    }
+    if (!formatsForSave.length) {
+      const msg = (chrome.err_unlimited_arena_only || "").trim();
+      const fallback = (chrome.sizes_toast_failed || "").trim();
+      if (msg || fallback) toast.error(msg || fallback);
       return;
     }
     let maxPayload: number | null = null;
     if (unlimited) {
-      if (!arenaFormatId) return;
+      if (!arenaFormatId) {
+        const msg = (chrome.err_unlimited_arena_only || "").trim();
+        if (msg) toast.error(msg);
+        return;
+      }
       const raw = maxPlayers.trim();
       if (raw !== "") {
         const maxP = Number(raw);
-        if (!(maxP >= 2)) return;
+        if (!(maxP >= 2)) {
+          const msg = (chrome.err_unlimited_max_high_or_empty || "").trim();
+          if (msg) toast.error(msg);
+          focusEventsCatalogField("host-size-max");
+          return;
+        }
         // Unlimited mode: empty (null) or high safety only; classic-range would save as fixed Arena.
         const ceiling = classicSeatCeiling(swissRoundsByMaxPlayers);
-        if (ceiling >= 2 && maxP <= ceiling) return;
+        if (ceiling >= 2 && maxP <= ceiling) {
+          const msg = (chrome.err_unlimited_max_high_or_empty || "").trim();
+          if (msg) toast.error(msg);
+          focusEventsCatalogField("host-size-max");
+          return;
+        }
         maxPayload = maxP;
       }
     } else {
       const maxP = Number(maxPlayers);
-      if (!(maxP >= 2)) return;
+      if (!(maxP >= 2)) {
+        const msg = (chrome.err_unlimited_arena_only || "").trim();
+        const fallback = (chrome.sizes_toast_failed || "").trim();
+        if (msg || fallback) toast.error(fallback || msg);
+        focusEventsCatalogField("host-size-max");
+        return;
+      }
       // Fixed classic sizes must stay at or below the DB swiss ceiling.
       const ceiling = classicSeatCeiling(swissRoundsByMaxPlayers);
-      if (ceiling >= 2 && maxP > ceiling) return;
+      if (ceiling >= 2 && maxP > ceiling) {
+        const msg = (chrome.err_unlimited_arena_only || "").trim();
+        if (msg) toast.error(msg);
+        focusEventsCatalogField("host-size-max");
+        return;
+      }
       maxPayload = maxP;
     }
-    if (!isEditing && !sizeId.trim()) return;
     const payload = {
       label: label.trim(),
       enabled,

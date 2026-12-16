@@ -22,7 +22,7 @@ import 'package:http/http.dart' as http;
 /// Ops hub (web `/dashboard` parity): professional KPI metrics + recent matches.
 class DashboardPage extends StatefulWidget {
   DashboardPage({super.key, required this.accessToken, ApiConfig? config})
-      : config = config ?? ApiConfig.defaults;
+    : config = config ?? ApiConfig.defaults;
 
   final String accessToken;
   final ApiConfig config;
@@ -153,28 +153,37 @@ class _DashboardPageState extends State<DashboardPage> {
       setState(() {
         _userId = (user['id'] as String?)?.trim();
         _username = (user['username'] as String?)?.trim();
-        _countryCode = (user['country_code'] as String?)?.trim() ??
+        _countryCode =
+            (user['country_code'] as String?)?.trim() ??
             (user['countryCode'] as String?)?.trim();
-        _rating = user['rating'] is int
-            ? user['rating'] as int
-            : int.tryParse('${user['rating']}');
-        _xp = user['xp'] is int
-            ? user['xp'] as int
-            : int.tryParse('${user['xp']}');
-        _wins = user['wins'] is int
-            ? user['wins'] as int
-            : int.tryParse('${user['wins']}');
-        _losses = user['losses'] is int
-            ? user['losses'] as int
-            : int.tryParse('${user['losses']}');
-        _draws = user['draws'] is int
-            ? user['draws'] as int
-            : int.tryParse('${user['draws']}');
-        _avatarThumb = (user['avatar_thumb_url'] as String?)?.trim() ??
+        _rating =
+            user['rating'] is int
+                ? user['rating'] as int
+                : int.tryParse('${user['rating']}');
+        _xp =
+            user['xp'] is int
+                ? user['xp'] as int
+                : int.tryParse('${user['xp']}');
+        _wins =
+            user['wins'] is int
+                ? user['wins'] as int
+                : int.tryParse('${user['wins']}');
+        _losses =
+            user['losses'] is int
+                ? user['losses'] as int
+                : int.tryParse('${user['losses']}');
+        _draws =
+            user['draws'] is int
+                ? user['draws'] as int
+                : int.tryParse('${user['draws']}');
+        _avatarThumb =
+            (user['avatar_thumb_url'] as String?)?.trim() ??
             (user['avatarThumbUrl'] as String?)?.trim();
-        _hostTrustTier = (user['host_trust_tier'] as String?)?.trim() ??
+        _hostTrustTier =
+            (user['host_trust_tier'] as String?)?.trim() ??
             (user['hostTrustTier'] as String?)?.trim();
-        _hostTrustBadge = (user['host_trust_badge'] as String?)?.trim() ??
+        _hostTrustBadge =
+            (user['host_trust_badge'] as String?)?.trim() ??
             (user['hostTrustBadge'] as String?)?.trim();
       });
     } catch (_) {}
@@ -191,11 +200,12 @@ class _DashboardPageState extends State<DashboardPage> {
       );
       if (walletChrome == null || !walletChrome.isReady) return;
       final empty = walletChrome.emptyValue;
-      final pending = walletChrome.balancePending.isNotEmpty
-          ? walletChrome.balancePending
-          : (walletChrome.walletUnavailable.isNotEmpty
-              ? walletChrome.walletUnavailable
-              : empty);
+      final pending =
+          walletChrome.balancePending.isNotEmpty
+              ? walletChrome.balancePending
+              : (walletChrome.walletUnavailable.isNotEmpty
+                  ? walletChrome.walletUnavailable
+                  : empty);
       final balLabel = walletChrome.balanceLabel.trim();
       if (balLabel.isEmpty) return;
 
@@ -235,9 +245,10 @@ class _DashboardPageState extends State<DashboardPage> {
       if (walletRes.statusCode >= 300) {
         setState(() {
           _walletBalLabel = balLabel;
-          _walletBalance = walletChrome.walletUnavailable.isNotEmpty
-              ? walletChrome.walletUnavailable
-              : pending;
+          _walletBalance =
+              walletChrome.walletUnavailable.isNotEmpty
+                  ? walletChrome.walletUnavailable
+                  : pending;
         });
         return;
       }
@@ -300,10 +311,11 @@ class _DashboardPageState extends State<DashboardPage> {
         return;
       }
       final map = jsonDecode(res.body) as Map<String, dynamic>;
-      final list = (map['matches'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(_MyMatchRow.fromJson)
-          .toList();
+      final list =
+          (map['matches'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(_MyMatchRow.fromJson)
+              .toList();
       if (!mounted) return;
       setState(() {
         _matches = list;
@@ -383,20 +395,21 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
-    final loadingBell = widget.accessToken.trim().isNotEmpty
-        ? NotificationBellButton(
-            accessToken: widget.accessToken,
-            onNavigateHref: (href) {
-              unawaited(
-                navigateNotificationHref(
-                  context,
-                  href: href,
-                  accessToken: widget.accessToken,
-                ),
-              );
-            },
-          )
-        : null;
+    final loadingBell =
+        widget.accessToken.trim().isNotEmpty
+            ? NotificationBellButton(
+              accessToken: widget.accessToken,
+              onNavigateHref: (href) {
+                unawaited(
+                  navigateNotificationHref(
+                    context,
+                    href: href,
+                    accessToken: widget.accessToken,
+                  ),
+                );
+              },
+            )
+            : null;
     if (_navLoading) {
       return Scaffold(
         appBar: AppBar(
@@ -422,9 +435,10 @@ class _DashboardPageState extends State<DashboardPage> {
 
     final historyTitle = nav.dashboardHistoryTitle;
     final historyEmpty = nav.dashboardHistoryEmpty;
-    final historyUnavailable = _historyUnavailable.isNotEmpty
-        ? _historyUnavailable
-        : nav.dashboardHistoryUnavailable;
+    final historyUnavailable =
+        _historyUnavailable.isNotEmpty
+            ? _historyUnavailable
+            : nav.dashboardHistoryUnavailable;
     final inspect = _inspect;
     final ratingLabel = (inspect?.labelRating ?? '').trim();
     final xpLabel = (inspect?.labelXp ?? '').trim();
@@ -438,21 +452,24 @@ class _DashboardPageState extends State<DashboardPage> {
     final kpiReady = winsN != null && lossesN != null && drawsN != null;
     final played = kpiReady ? winsN + lossesN + drawsN : 0;
     final percentSuffix = nav.dashboardPercentSuffix.trim();
-    final winRate = kpiReady && played > 0 && percentSuffix.isNotEmpty
-        ? '${((winsN / played) * 1000).round() / 10}$percentSuffix'
-        : empty;
+    final winRate =
+        kpiReady && played > 0 && percentSuffix.isNotEmpty
+            ? '${((winsN / played) * 1000).round() / 10}$percentSuffix'
+            : empty;
     final winsDisplay = winsN != null ? '$winsN' : empty;
     final lossesDisplay = lossesN != null ? '$lossesN' : empty;
     final drawsDisplay = drawsN != null ? '$drawsN' : empty;
-    final sep = (inspect?.seatMetaSeparator ?? '').isNotEmpty
-        ? inspect!.seatMetaSeparator
-        : nav.dashboardMatchesJoiner;
-    final matchesHint = kpiReady &&
-            played > 0 &&
-            nav.dashboardMatchesJoiner.isNotEmpty &&
-            nav.dashboardMatchesSuffix.isNotEmpty
-        ? '$played${nav.dashboardMatchesJoiner}${nav.dashboardMatchesSuffix}'
-        : null;
+    final sep =
+        (inspect?.seatMetaSeparator ?? '').isNotEmpty
+            ? inspect!.seatMetaSeparator
+            : nav.dashboardMatchesJoiner;
+    final matchesHint =
+        kpiReady &&
+                played > 0 &&
+                nav.dashboardMatchesJoiner.isNotEmpty &&
+                nav.dashboardMatchesSuffix.isNotEmpty
+            ? '$played${nav.dashboardMatchesJoiner}${nav.dashboardMatchesSuffix}'
+            : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -610,17 +627,18 @@ class _DashboardPageState extends State<DashboardPage> {
                   context,
                   _walletBalLabel!,
                   _walletBalance!,
-                  onTap: nav.dashboardWalletHref.isNotEmpty
-                      ? () {
-                          unawaited(
-                            navigateNotificationHref(
-                              context,
-                              href: nav.dashboardWalletHref,
-                              accessToken: widget.accessToken,
-                            ),
-                          );
-                        }
-                      : null,
+                  onTap:
+                      nav.dashboardWalletHref.isNotEmpty
+                          ? () {
+                            unawaited(
+                              navigateNotificationHref(
+                                context,
+                                href: nav.dashboardWalletHref,
+                                accessToken: widget.accessToken,
+                              ),
+                            );
+                          }
+                          : null,
                 ),
             ],
           ),
@@ -639,8 +657,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   child: Text(
                     historyTitle,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 if (nav.dashboardTransactionsAction.isNotEmpty &&
@@ -670,25 +688,26 @@ class _DashboardPageState extends State<DashboardPage> {
           else
             ..._matches.map((m) {
               final draw = m.isDraw;
-              final won = !draw &&
+              final won =
+                  !draw &&
                   m.winnerId != null &&
                   m.winnerId!.isNotEmpty &&
                   _userId != null &&
                   m.winnerId == _userId;
-              final lost = !draw &&
+              final lost =
+                  !draw &&
                   m.winnerId != null &&
                   m.winnerId!.isNotEmpty &&
                   _userId != null &&
                   m.winnerId != _userId;
-              final outcome = draw
-                  ? (inspect?.outcomeDraw ?? inspect?.labelDraws ?? empty)
-                  : won
+              final outcome =
+                  draw
+                      ? (inspect?.outcomeDraw ?? inspect?.labelDraws ?? empty)
+                      : won
                       ? (inspect?.outcomeWin ?? inspect?.labelWins ?? empty)
                       : lost
-                          ? (inspect?.outcomeLoss ??
-                              inspect?.labelLosses ??
-                              empty)
-                          : empty;
+                      ? (inspect?.outcomeLoss ?? inspect?.labelLosses ?? empty)
+                      : empty;
               final when = (m.finishedAt ?? '').trim();
               final meta = [
                 if ((m.mode ?? '').trim().isNotEmpty) m.mode!.trim(),

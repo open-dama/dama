@@ -188,32 +188,34 @@ class _PlayerShellState extends State<PlayerShell> {
           if (byKey[k] != null) byKey[k]!,
       ];
       // Fallback: never keep legacy Events browse beside Tournaments (web filterPlayerNavLinks parity).
-      final filtered = primary.length >= 3
-          ? primary
-          : raw.where((l) {
-              final k = l.routeKey.trim();
-              if (k == 'events' || k == 'events_public') return false;
-              final path = (l.href ?? '').trim().split('?').first;
-              if (path == '/events/public' ||
-                  path.startsWith('/events/public/')) {
-                return false;
-              }
-              return true;
-            }).toList();
+      final filtered =
+          primary.length >= 3
+              ? primary
+              : raw.where((l) {
+                final k = l.routeKey.trim();
+                if (k == 'events' || k == 'events_public') return false;
+                final path = (l.href ?? '').trim().split('?').first;
+                if (path == '/events/public' ||
+                    path.startsWith('/events/public/')) {
+                  return false;
+                }
+                return true;
+              }).toList();
       // Web mapPlayerNavDisplayTitles parity - Tournaments tab Event-sport fail-open.
-      final tabs = filtered.map((l) {
-        if (l.routeKey.trim() != 'tournaments') return l;
-        final next = softTournamentsPageTitle(l.title);
-        if (next == l.title) return l;
-        return ClientNavLink(
-          title: next,
-          routeKey: l.routeKey,
-          href: l.href,
-          body: l.body,
-          bodyWhenVsAi: l.bodyWhenVsAi,
-          cta: l.cta,
-        );
-      }).toList();
+      final tabs =
+          filtered.map((l) {
+            if (l.routeKey.trim() != 'tournaments') return l;
+            final next = softTournamentsPageTitle(l.title);
+            if (next == l.title) return l;
+            return ClientNavLink(
+              title: next,
+              routeKey: l.routeKey,
+              href: l.href,
+              body: l.body,
+              bodyWhenVsAi: l.bodyWhenVsAi,
+              cta: l.cta,
+            );
+          }).toList();
       final isManual = await fetchIsManualTransferRoute();
       final rail = filterManualTransferNavLinks(
         pickDesktopRailLinks(payload),
@@ -458,9 +460,10 @@ class _PlayerShellState extends State<PlayerShell> {
 
   void _openRailMenu() {
     if (_railLinks.isEmpty) return;
-    final selected = _tabs.isEmpty
-        ? null
-        : _tabs[_index.clamp(0, _tabs.length - 1)].routeKey;
+    final selected =
+        _tabs.isEmpty
+            ? null
+            : _tabs[_index.clamp(0, _tabs.length - 1)].routeKey;
     unawaited(
       showPlayerDesktopRailSheet(
         context: context,
@@ -496,11 +499,12 @@ class _PlayerShellState extends State<PlayerShell> {
       await PlayerShellController.instance.withCriticalFlowOverlay(
         () => Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => EventsShell(
-              accessToken: hostToken,
-              initialRouteKey: 'events_list',
-              initialOpenCreate: true,
-            ),
+            builder:
+                (_) => EventsShell(
+                  accessToken: hostToken,
+                  initialRouteKey: 'events_list',
+                  initialOpenCreate: true,
+                ),
           ),
         ),
       );
@@ -604,9 +608,10 @@ class _PlayerShellState extends State<PlayerShell> {
       labelType: NavigationRailLabelType.all,
       leading: Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: _brandName.isNotEmpty
-            ? DamaBrandTitle(title: _brandName, markSize: 26)
-            : const DamaBrandMark(size: 26),
+        child:
+            _brandName.isNotEmpty
+                ? DamaBrandTitle(title: _brandName, markSize: 26)
+                : const DamaBrandMark(size: 26),
       ),
       destinations: [
         for (final link in _railLinks)
@@ -669,35 +674,36 @@ class _PlayerShellState extends State<PlayerShell> {
                         ),
                     ],
                   );
-                  final scaffold = wide
-                      ? Scaffold(
-                          body: Row(
-                            children: [
-                              _buildWideRail(selectedRail),
-                              const VerticalDivider(width: 1),
-                              Expanded(child: body),
-                            ],
-                          ),
-                        )
-                      : Scaffold(
-                          body: body,
-                          bottomNavigationBar: CollapsibleBottomNavFab(
-                            selectedIndex: idx,
-                            onDestinationSelected: _onDestinationSelected,
-                            destinations: [
-                              for (final tab in _tabs)
-                                NavigationDestination(
-                                  icon: Icon(
-                                    _iconFor(tab.routeKey, selected: false),
+                  final scaffold =
+                      wide
+                          ? Scaffold(
+                            body: Row(
+                              children: [
+                                _buildWideRail(selectedRail),
+                                const VerticalDivider(width: 1),
+                                Expanded(child: body),
+                              ],
+                            ),
+                          )
+                          : Scaffold(
+                            body: body,
+                            bottomNavigationBar: CollapsibleBottomNavFab(
+                              selectedIndex: idx,
+                              onDestinationSelected: _onDestinationSelected,
+                              destinations: [
+                                for (final tab in _tabs)
+                                  NavigationDestination(
+                                    icon: Icon(
+                                      _iconFor(tab.routeKey, selected: false),
+                                    ),
+                                    selectedIcon: Icon(
+                                      _iconFor(tab.routeKey, selected: true),
+                                    ),
+                                    label: _destinationLabel(tab),
                                   ),
-                                  selectedIcon: Icon(
-                                    _iconFor(tab.routeKey, selected: true),
-                                  ),
-                                  label: _destinationLabel(tab),
-                                ),
-                            ],
-                          ),
-                        );
+                              ],
+                            ),
+                          );
                   return scaffold;
                 },
               ),
@@ -738,14 +744,15 @@ class _AuthRequiredPlaceholderState extends State<_AuthRequiredPlaceholder> {
     final label = (_chrome?.navSignInLabel ?? '').trim();
     return Scaffold(
       body: Center(
-        child: label.isEmpty
-            ? const SizedBox.shrink()
-            : FilledButton(
-                onPressed: () {
-                  showSignInDialog(context);
-                },
-                child: Text(label),
-              ),
+        child:
+            label.isEmpty
+                ? const SizedBox.shrink()
+                : FilledButton(
+                  onPressed: () {
+                    showSignInDialog(context);
+                  },
+                  child: Text(label),
+                ),
       ),
     );
   }

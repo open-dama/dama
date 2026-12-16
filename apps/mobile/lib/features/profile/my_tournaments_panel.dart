@@ -128,11 +128,12 @@ class MyTournamentsPanelState extends State<MyTournamentsPanel> {
         return;
       }
       final json = jsonDecode(res.body) as Map<String, dynamic>;
-      final list = (json['tournaments'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .map(RestTournament.fromJson)
-          .where((t) => t.id.isNotEmpty)
-          .toList();
+      final list =
+          (json['tournaments'] as List<dynamic>? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .map(RestTournament.fromJson)
+              .where((t) => t.id.isNotEmpty)
+              .toList();
       final metaMap = json['meta'];
       final meta =
           metaMap is Map<String, dynamic> ? SkipMeta.fromJson(metaMap) : null;
@@ -153,12 +154,13 @@ class MyTournamentsPanelState extends State<MyTournamentsPanel> {
     unawaited(
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => TournamentsPage(
-            accessToken: widget.accessToken,
-            config: widget.config,
-            focusId: t.id,
-            initialSource: 'official',
-          ),
+          builder:
+              (_) => TournamentsPage(
+                accessToken: widget.accessToken,
+                config: widget.config,
+                focusId: t.id,
+                initialSource: 'official',
+              ),
         ),
       ),
     );
@@ -219,15 +221,17 @@ class MyTournamentsPanelState extends State<MyTournamentsPanel> {
                 if (prizeAmt != null && prizeAmt > 0) {
                   final cur = (t.viewerPrizeCurrency ?? '').trim();
                   final sep = tChrome.amountCurrencySeparator;
-                  final amt = cur.isNotEmpty && sep.isNotEmpty
-                      ? '$prizeAmt$sep$cur'
-                      : '$prizeAmt';
+                  final amt =
+                      cur.isNotEmpty && sep.isNotEmpty
+                          ? '$prizeAmt$sep$cur'
+                          : '$prizeAmt';
                   metaParts.add('${tChrome.myTournamentsPrizeLabel} $amt');
                 }
                 final sep = tChrome.metaSeparator;
-                final metaSubtitle = sep.isNotEmpty && metaParts.isNotEmpty
-                    ? metaParts.join(sep)
-                    : '';
+                final metaSubtitle =
+                    sep.isNotEmpty && metaParts.isNotEmpty
+                        ? metaParts.join(sep)
+                        : '';
                 final cta = resolveCupCardCta(
                   CupLifecycleFields(
                     startedAt: t.startedAt,
@@ -237,21 +241,23 @@ class MyTournamentsPanelState extends State<MyTournamentsPanel> {
                   isFree: t.isFree,
                   labels: _ctaLabels(tChrome),
                 );
-                final actionLabel = cta.label.trim().isNotEmpty
-                    ? cta.label
-                    : tChrome.myTournamentsOpenAction;
+                final actionLabel =
+                    cta.label.trim().isNotEmpty
+                        ? cta.label
+                        : tChrome.myTournamentsOpenAction;
                 return ListTile(
                   dense: true,
                   title: Text(t.title, overflow: TextOverflow.ellipsis),
-                  subtitle: metaSubtitle.isEmpty
-                      ? null
-                      : Text(
-                          metaSubtitle,
-                          style: TextStyle(
-                            color: tokens.onSurfaceMuted,
-                            fontSize: 12,
+                  subtitle:
+                      metaSubtitle.isEmpty
+                          ? null
+                          : Text(
+                            metaSubtitle,
+                            style: TextStyle(
+                              color: tokens.onSurfaceMuted,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
                   trailing: OutlinedButton(
                     onPressed: () => _open(t),
                     child: Text(actionLabel),

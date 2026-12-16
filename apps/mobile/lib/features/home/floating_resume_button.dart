@@ -262,11 +262,12 @@ class _FloatingResumeButtonState extends State<FloatingResumeButton>
     final mode = session.mode.toLowerCase() == 'pvp' ? 'pvp' : 'ai';
     await nav.push(
       MaterialPageRoute(
-        builder: (_) => MatchBoardPage(
-          accessToken: token,
-          gameId: session.gameId,
-          mode: mode,
-        ),
+        builder:
+            (_) => MatchBoardPage(
+              accessToken: token,
+              gameId: session.gameId,
+              mode: mode,
+            ),
       ),
     );
   }
@@ -300,9 +301,10 @@ class _FloatingResumeButtonState extends State<FloatingResumeButton>
                 remainingLine,
                 style: TextStyle(
                   // Light: brand. Dark: primary text.
-                  color: theme.brightness == Brightness.dark
-                      ? theme.colorScheme.onSurface
-                      : tokens.brand,
+                  color:
+                      theme.brightness == Brightness.dark
+                          ? theme.colorScheme.onSurface
+                          : tokens.brand,
                   fontWeight: FontWeight.w700,
                   fontFeatures: const [FontFeature.tabularFigures()],
                   fontSize: 12,

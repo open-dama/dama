@@ -154,9 +154,10 @@ class ChatMessageBubble extends StatelessWidget {
     final wallpaperPeer = Color.lerp(tokens.surfaceMuted, tokens.bone, 0.35)!;
     final mineBg = tokens.card;
     final peerBg = wallpaperPeer;
-    final seenNums = seenTotal > 0 && seenTotal >= seenCount
-        ? '$seenCount/$seenTotal'
-        : '$seenCount';
+    final seenNums =
+        seenTotal > 0 && seenTotal >= seenCount
+            ? '$seenCount/$seenTotal'
+            : '$seenCount';
     final seenPrefix = seenByPrefix.trim();
     final seenSemantics =
         seenPrefix.isEmpty ? seenNums : '$seenPrefix $seenNums';
@@ -181,27 +182,30 @@ class ChatMessageBubble extends StatelessWidget {
     final failedAria = receiptFailedAria.trim();
     final retryAction = receiptRetryAction.trim();
     final canRetryFailed = mine && receiptFailed && onRetry != null;
-    final showMetaRow = timeLabel.isNotEmpty ||
+    final showMetaRow =
+        timeLabel.isNotEmpty ||
         (showReceipt && mine) ||
         showSeenCount ||
         (mine && (receiptPending || receiptFailed));
 
     final avatarFace = DamaUserAvatar(imageUrl: avatarThumbUrl, radius: 14);
-    final avatar = onSenderTap == null
-        ? avatarFace
-        : InkWell(
-            onTap: onSenderTap,
-            customBorder: const CircleBorder(),
-            child: avatarFace,
-          );
+    final avatar =
+        onSenderTap == null
+            ? avatarFace
+            : InkWell(
+              onTap: onSenderTap,
+              customBorder: const CircleBorder(),
+              child: avatarFace,
+            );
 
     final bubble = AnimatedContainer(
       duration: const Duration(milliseconds: 280),
       curve: Curves.easeOut,
       decoration: BoxDecoration(
-        color: highlighted
-            ? tokens.brand.withValues(alpha: 0.12)
-            : Colors.transparent,
+        color:
+            highlighted
+                ? tokens.brand.withValues(alpha: 0.12)
+                : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
@@ -269,9 +273,10 @@ class ChatMessageBubble extends StatelessWidget {
                     children: [
                       if (preview.isNotEmpty)
                         InkWell(
-                          onTap: jumpId.isNotEmpty && onJumpToReply != null
-                              ? () => onJumpToReply!(jumpId)
-                              : null,
+                          onTap:
+                              jumpId.isNotEmpty && onJumpToReply != null
+                                  ? () => onJumpToReply!(jumpId)
+                                  : null,
                           borderRadius: BorderRadius.circular(8),
                           child: Container(
                             width: double.infinity,
@@ -313,12 +318,13 @@ class ChatMessageBubble extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(bottom: 6),
                           child: GestureDetector(
-                            onTap: () => showChatMediaLightbox(
-                              context,
-                              resolvedImage,
-                              title: mediaLightboxTitle,
-                              closeAria: mediaLightboxCloseAria,
-                            ),
+                            onTap:
+                                () => showChatMediaLightbox(
+                                  context,
+                                  resolvedImage,
+                                  title: mediaLightboxTitle,
+                                  closeAria: mediaLightboxCloseAria,
+                                ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(8),
                               child: Image.network(
@@ -408,9 +414,10 @@ class ChatMessageBubble extends StatelessWidget {
                                   failedGlyph.isNotEmpty &&
                                   failedAria.isNotEmpty)
                                 Semantics(
-                                  label: retryAction.isNotEmpty
-                                      ? '$failedAria. $retryAction'
-                                      : failedAria,
+                                  label:
+                                      retryAction.isNotEmpty
+                                          ? '$failedAria. $retryAction'
+                                          : failedAria,
                                   button: canRetryFailed,
                                   child: Text(
                                     failedGlyph,
@@ -435,9 +442,10 @@ class ChatMessageBubble extends StatelessWidget {
                                       fontSize: 11,
                                       height: 1,
                                       letterSpacing: -1.2,
-                                      color: receiptIsRead
-                                          ? tokens.brand
-                                          : tokens.onSurfaceMuted,
+                                      color:
+                                          receiptIsRead
+                                              ? tokens.brand
+                                              : tokens.onSurfaceMuted,
                                     ),
                                   ),
                                 ),
@@ -459,9 +467,10 @@ class ChatMessageBubble extends StatelessWidget {
                           // Own reaction: tap deletes anytime. Peer chips are display-only
                           // (add/replace via React → full emoji picker; one per user).
                           InkWell(
-                            onTap: canReact && onReact != null && r.reacted
-                                ? () => onReact!(r.emoji)
-                                : null,
+                            onTap:
+                                canReact && onReact != null && r.reacted
+                                    ? () => onReact!(r.emoji)
+                                    : null,
                             borderRadius: BorderRadius.circular(999),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
@@ -469,14 +478,16 @@ class ChatMessageBubble extends StatelessWidget {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: r.reacted
-                                    ? tokens.brand.withValues(alpha: 0.15)
-                                    : tokens.card.withValues(alpha: 0.9),
+                                color:
+                                    r.reacted
+                                        ? tokens.brand.withValues(alpha: 0.15)
+                                        : tokens.card.withValues(alpha: 0.9),
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
-                                  color: r.reacted
-                                      ? tokens.brand.withValues(alpha: 0.45)
-                                      : tokens.borderSubtle,
+                                  color:
+                                      r.reacted
+                                          ? tokens.brand.withValues(alpha: 0.45)
+                                          : tokens.borderSubtle,
                                 ),
                               ),
                               child: Text(
@@ -529,8 +540,8 @@ class ChatMessageBubble extends StatelessWidget {
                             emojiCatalog != null &&
                             reactActionLabel.trim().isNotEmpty)
                           TextButton.icon(
-                            onPressed: () =>
-                                unawaited(_openReactPicker(context)),
+                            onPressed:
+                                () => unawaited(_openReactPicker(context)),
                             icon: Icon(
                               Icons.add_reaction_outlined,
                               size: 14,
@@ -568,9 +579,12 @@ class ChatMessageBubble extends StatelessWidget {
     if (!canRetryFailed) return bubble;
     return Semantics(
       button: true,
-      label: retryAction.isNotEmpty
-          ? (failedAria.isNotEmpty ? '$failedAria. $retryAction' : retryAction)
-          : failedAria,
+      label:
+          retryAction.isNotEmpty
+              ? (failedAria.isNotEmpty
+                  ? '$failedAria. $retryAction'
+                  : retryAction)
+              : failedAria,
       child: GestureDetector(
         onTap: onRetry,
         behavior: HitTestBehavior.opaque,
@@ -583,9 +597,10 @@ class ChatMessageBubble extends StatelessWidget {
   Future<void> _openReactPicker(BuildContext context) async {
     final catalog = emojiCatalog;
     if (catalog == null || onReact == null) return;
-    final label = reactActionLabel.trim().isNotEmpty
-        ? reactActionLabel.trim()
-        : reactMoreAria.trim();
+    final label =
+        reactActionLabel.trim().isNotEmpty
+            ? reactActionLabel.trim()
+            : reactMoreAria.trim();
     // Fail-closed: chrome must supply react aria (no English hardcoded fallback).
     if (label.isEmpty) return;
     await showChatEmojiPicker(

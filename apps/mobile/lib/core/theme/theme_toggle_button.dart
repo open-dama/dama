@@ -93,8 +93,8 @@ class _ThemeToggleButtonState extends State<ThemeToggleButton> {
           tooltip: tip.isNotEmpty ? tip : chrome.ariaLabel,
           onPressed: () {
             context.read<ThemeCubit>().setMode(
-                  isDark ? ThemeMode.light : ThemeMode.dark,
-                );
+              isDark ? ThemeMode.light : ThemeMode.dark,
+            );
           },
           // Sun when dark (switch to light); moon when light (switch to dark).
           icon: Icon(

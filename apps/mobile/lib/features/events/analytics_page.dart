@@ -47,7 +47,7 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
         chrome = EventsOrganizerChrome.fromJson(map);
         unavailable =
             (map['events_organizer_chrome_unavailable'] as String?)?.trim() ??
-                '';
+            '';
       }
       if (chrome == null) {
         if (!mounted) return;

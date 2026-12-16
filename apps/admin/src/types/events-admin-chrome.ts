@@ -195,6 +195,16 @@ export type EventsAdminChrome = {
   err_size_id_exists?: string;
   err_size_not_found?: string;
   err_host_fee_dual_required?: string;
+  err_min_players_required?: string;
+  err_format_label_required?: string;
+  err_format_enabled_required?: string;
+  err_report_reason_label_required?: string;
+  err_join_code_length?: string;
+  err_public_host_fee_multiplier?: string;
+  err_entry_fee_commission?: string;
+  err_swiss_rounds_required?: string;
+  err_groups_knockout_size?: string;
+  err_groups_knockout_advance?: string;
 };
 
 const EVENTS_ADMIN_CHROME_KEYS: (keyof EventsAdminChrome)[] = [
@@ -368,6 +378,16 @@ const EVENTS_ADMIN_CHROME_KEYS: (keyof EventsAdminChrome)[] = [
   "err_size_id_exists",
   "err_size_not_found",
   "err_host_fee_dual_required",
+  "err_min_players_required",
+  "err_format_label_required",
+  "err_format_enabled_required",
+  "err_report_reason_label_required",
+  "err_join_code_length",
+  "err_public_host_fee_multiplier",
+  "err_entry_fee_commission",
+  "err_swiss_rounds_required",
+  "err_groups_knockout_size",
+  "err_groups_knockout_advance",
 ];
 
 function chromeFieldReady(key: string, v: unknown): boolean {

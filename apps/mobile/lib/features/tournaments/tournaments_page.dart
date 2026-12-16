@@ -192,7 +192,7 @@ class _TournamentsPageState extends State<TournamentsPage> {
       } catch (_) {}
       final fromBody =
           (map?['tournaments_player_chrome_unavailable'] as String?)?.trim() ??
-              '';
+          '';
       PaymentModalChrome? payChrome;
       if (payRes.statusCode == 200) {
         try {
@@ -261,7 +261,8 @@ class _TournamentsPageState extends State<TournamentsPage> {
         ),
       );
     }
-    final sourceReady = chrome.filterSourceLabel.isNotEmpty &&
+    final sourceReady =
+        chrome.filterSourceLabel.isNotEmpty &&
         chrome.filterSourceAllLabel.isNotEmpty &&
         chrome.filterSourceOfficialLabel.isNotEmpty &&
         chrome.filterSourceCommunityLabel.isNotEmpty;
@@ -401,37 +402,40 @@ class _TournamentsPageState extends State<TournamentsPage> {
     }
 
     EventEntryFilter mapEntry(TournamentEntryFilter f) => switch (f) {
-          TournamentEntryFilter.all => EventEntryFilter.all,
-          TournamentEntryFilter.free => EventEntryFilter.free,
-          TournamentEntryFilter.paid => EventEntryFilter.paid,
-        };
+      TournamentEntryFilter.all => EventEntryFilter.all,
+      TournamentEntryFilter.free => EventEntryFilter.free,
+      TournamentEntryFilter.paid => EventEntryFilter.paid,
+    };
 
     Widget lists;
     if (showOfficial && showCommunity) {
       // Shared Official filters drive Community list on All tab (web parity).
       lists = BlocProvider(
-        create: (_) => TournamentsCubit(
-          accessToken: widget.accessToken,
-          config: widget.config,
-          chrome: chrome,
-        )..load(),
+        create:
+            (_) => TournamentsCubit(
+              accessToken: widget.accessToken,
+              config: widget.config,
+              chrome: chrome,
+            )..load(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(child: officialPane()),
             Expanded(
               child: BlocBuilder<TournamentsCubit, TournamentsState>(
-                buildWhen: (prev, next) =>
-                    prev.entryFilter != next.entryFilter ||
-                    prev.searchQ != next.searchQ ||
-                    prev.lifecycle != next.lifecycle ||
-                    prev.mine != next.mine,
-                builder: (context, state) => communityPane(
-                  controlledEntry: mapEntry(state.entryFilter),
-                  controlledSearch: state.searchQ,
-                  controlledLifecycle: state.lifecycle,
-                  controlledMine: state.mine,
-                ),
+                buildWhen:
+                    (prev, next) =>
+                        prev.entryFilter != next.entryFilter ||
+                        prev.searchQ != next.searchQ ||
+                        prev.lifecycle != next.lifecycle ||
+                        prev.mine != next.mine,
+                builder:
+                    (context, state) => communityPane(
+                      controlledEntry: mapEntry(state.entryFilter),
+                      controlledSearch: state.searchQ,
+                      controlledLifecycle: state.lifecycle,
+                      controlledMine: state.mine,
+                    ),
               ),
             ),
           ],
@@ -439,11 +443,12 @@ class _TournamentsPageState extends State<TournamentsPage> {
       );
     } else if (showOfficial) {
       lists = BlocProvider(
-        create: (_) => TournamentsCubit(
-          accessToken: widget.accessToken,
-          config: widget.config,
-          chrome: chrome,
-        )..load(),
+        create:
+            (_) => TournamentsCubit(
+              accessToken: widget.accessToken,
+              config: widget.config,
+              chrome: chrome,
+            )..load(),
         child: officialPane(),
       );
     } else {
@@ -464,13 +469,14 @@ class _TournamentsPageState extends State<TournamentsPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [if (sourceReady) sourceChips(), Expanded(child: lists)],
       ),
-      floatingActionButton: compactPlayRail && fabLabel.isNotEmpty
-          ? FloatingActionButton.extended(
-              onPressed: () => unawaited(showPlayRailSheet(context)),
-              icon: const Icon(Icons.layers_outlined),
-              label: Text(fabLabel),
-            )
-          : null,
+      floatingActionButton:
+          compactPlayRail && fabLabel.isNotEmpty
+              ? FloatingActionButton.extended(
+                onPressed: () => unawaited(showPlayRailSheet(context)),
+                icon: const Icon(Icons.layers_outlined),
+                label: Text(fabLabel),
+              )
+              : null,
     );
   }
 }
@@ -723,10 +729,11 @@ class _TournamentsViewState extends State<_TournamentsView> {
       if (!context.mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => SpectatePage(
-            accessToken: token?.trim(),
-            initialGameId: liveGameId,
-          ),
+          builder:
+              (_) => SpectatePage(
+                accessToken: token?.trim(),
+                initialGameId: liveGameId,
+              ),
         ),
       );
       return;
@@ -827,9 +834,10 @@ class _TournamentsViewState extends State<_TournamentsView> {
               ChoiceChip(
                 label: Text(_lifecycleChipLabel(chrome, phase)),
                 selected: state.lifecycle == phase,
-                onSelected: state.busy
-                    ? null
-                    : (_) => context.read<TournamentsCubit>().setLifecycle(
+                onSelected:
+                    state.busy
+                        ? null
+                        : (_) => context.read<TournamentsCubit>().setLifecycle(
                           phase,
                         ),
               ),
@@ -837,9 +845,10 @@ class _TournamentsViewState extends State<_TournamentsView> {
               FilterChip(
                 label: Text(chrome.filterMineLabel),
                 selected: state.mine,
-                onSelected: state.busy
-                    ? null
-                    : (v) => context.read<TournamentsCubit>().setMine(v),
+                onSelected:
+                    state.busy
+                        ? null
+                        : (v) => context.read<TournamentsCubit>().setMine(v),
               ),
           ],
         ),
@@ -861,19 +870,21 @@ class _TournamentsViewState extends State<_TournamentsView> {
               ChoiceChip(
                 label: Text(switch (f) {
                   TournamentEntryFilter.all => softTournamentsFilterEntryAll(
-                      chrome.filterAllLabel,
-                    ),
+                    chrome.filterAllLabel,
+                  ),
                   TournamentEntryFilter.free => softTournamentsFilterEntryFree(
-                      chrome.filterFreeLabel,
-                    ),
+                    chrome.filterFreeLabel,
+                  ),
                   TournamentEntryFilter.paid => softTournamentsFilterEntryPaid(
-                      chrome.filterPaidLabel,
-                    ),
+                    chrome.filterPaidLabel,
+                  ),
                 }),
                 selected: state.entryFilter == f,
-                onSelected: state.busy
-                    ? null
-                    : (_) => context.read<TournamentsCubit>().setEntryFilter(f),
+                onSelected:
+                    state.busy
+                        ? null
+                        : (_) =>
+                            context.read<TournamentsCubit>().setEntryFilter(f),
               ),
           ],
         ),
@@ -922,12 +933,13 @@ class _TournamentsViewState extends State<_TournamentsView> {
             ),
             textInputAction: TextInputAction.search,
             onChanged: state.busy ? null : _onSearchChanged,
-            onSubmitted: state.busy
-                ? null
-                : (v) {
-                    _searchDebounce?.cancel();
-                    context.read<TournamentsCubit>().setSearchQ(v);
-                  },
+            onSubmitted:
+                state.busy
+                    ? null
+                    : (v) {
+                      _searchDebounce?.cancel();
+                      context.read<TournamentsCubit>().setSearchQ(v);
+                    },
           ),
         ),
       ],
@@ -959,13 +971,14 @@ class _TournamentsViewState extends State<_TournamentsView> {
             Semantics(
               button: true,
               expanded: _filtersOpen,
-              label: _filtersOpen
-                  ? softTournamentsFiltersToggleHideAria(
-                      chrome.filtersToggleHideAria,
-                    )
-                  : softTournamentsFiltersToggleShowAria(
-                      chrome.filtersToggleShowAria,
-                    ),
+              label:
+                  _filtersOpen
+                      ? softTournamentsFiltersToggleHideAria(
+                        chrome.filtersToggleHideAria,
+                      )
+                      : softTournamentsFiltersToggleShowAria(
+                        chrome.filtersToggleShowAria,
+                      ),
               child: OutlinedButton(
                 onPressed: () {
                   setState(() {
@@ -1080,9 +1093,10 @@ class _TournamentsViewState extends State<_TournamentsView> {
             // Reserved 2px slot - never insert/remove progress (pagination layout jump).
             SizedBox(
               height: 2,
-              child: state.softFetching
-                  ? const LinearProgressIndicator(minHeight: 2)
-                  : const SizedBox.expand(),
+              child:
+                  state.softFetching
+                      ? const LinearProgressIndicator(minHeight: 2)
+                      : const SizedBox.expand(),
             ),
             Expanded(
               child: NotificationListener<ScrollNotification>(
@@ -1161,16 +1175,18 @@ class _TournamentsViewState extends State<_TournamentsView> {
                                     finishedLabel:
                                         chrome.filterLifecycleFinishedLabel,
                                   ),
-                                  fallback: t.statusLabel.isNotEmpty
-                                      ? t.statusLabel
-                                      : t.status,
+                                  fallback:
+                                      t.statusLabel.isNotEmpty
+                                          ? t.statusLabel
+                                          : t.status,
                                 ),
                                 sourceBadge: widget.sourceBadge,
                                 prizePoolLabels:
                                     PrizePoolCardLabels.fromTournaments(chrome),
-                                onEnroll: t.id.isEmpty
-                                    ? null
-                                    : () => _onCta(context, t),
+                                onEnroll:
+                                    t.id.isEmpty
+                                        ? null
+                                        : () => _onCta(context, t),
                               );
                             },
                           ),
@@ -1179,8 +1195,10 @@ class _TournamentsViewState extends State<_TournamentsView> {
                             meta: meta,
                             busy: state.softFetching,
                             padding: const EdgeInsets.fromLTRB(0, 32, 0, 32),
-                            onSkip: (skip) =>
-                                context.read<TournamentsCubit>().goSkip(skip),
+                            onSkip:
+                                (skip) => context
+                                    .read<TournamentsCubit>()
+                                    .goSkip(skip),
                           )
                         else
                           const SizedBox(height: 24),

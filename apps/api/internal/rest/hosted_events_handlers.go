@@ -3722,10 +3722,47 @@ func (a *HostedEventsAPI) ConsoleCatalogPut(w http.ResponseWriter, r *http.Reque
 	}
 	body.Sizes = append([]store.EventsCatalogSize{}, current.Sizes...)
 	if err := a.Settings.SetEventsCatalog(r.Context(), body); err != nil {
-		writeEventsAdminErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_catalog_invalid")
+		log.Printf("events catalog put: SetEventsCatalog: %v", err)
+		writeEventsAdminErr(w, a.Settings, r.Context(), http.StatusBadRequest, eventsCatalogInvalidKey(err))
 		return
 	}
 	writeJSON(w, http.StatusOK, a.Settings.EventsCatalog())
+}
+
+// eventsCatalogInvalidKey maps store validation errors to events_admin_chrome keys.
+func eventsCatalogInvalidKey(err error) string {
+	if err == nil {
+		return "err_catalog_invalid"
+	}
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "min_players_to_start"):
+		return "err_min_players_required"
+	case strings.Contains(msg, "format.") && strings.Contains(msg, "label"):
+		return "err_format_label_required"
+	case strings.Contains(msg, "at least one enabled format"):
+		return "err_format_enabled_required"
+	case strings.Contains(msg, "report_reason_labels") ||
+		strings.Contains(msg, "report_reason_codes") ||
+		(strings.Contains(msg, "missing label") && strings.Contains(msg, "report_reason")):
+		return "err_report_reason_label_required"
+	case strings.Contains(msg, "join_code_length"):
+		return "err_join_code_length"
+	case strings.Contains(msg, "public_host_fee_multiplier"):
+		return "err_public_host_fee_multiplier"
+	case strings.Contains(msg, "entry_fee_commission_percent"):
+		return "err_entry_fee_commission"
+	case strings.Contains(msg, "swiss_rounds_by_max_players"):
+		return "err_swiss_rounds_required"
+	case strings.Contains(msg, "groups_knockout_target_group_size"):
+		return "err_groups_knockout_size"
+	case strings.Contains(msg, "groups_knockout_advance_per_group"):
+		return "err_groups_knockout_advance"
+	case strings.Contains(msg, "host_fee") || strings.Contains(msg, "payment_currency"):
+		return "err_host_fee_dual_required"
+	default:
+		return "err_catalog_invalid"
+	}
 }
 
 type eventsCatalogSizeBody struct {

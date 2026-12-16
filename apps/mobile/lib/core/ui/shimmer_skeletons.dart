@@ -245,7 +245,8 @@ class LeaderboardSkeleton extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Theme.of(
+              color:
+                  Theme.of(
                     context,
                   ).extension<DamaColors>()?.gold.withValues(alpha: 0.35) ??
                   const Color(0x59D4AF37),
@@ -254,7 +255,8 @@ class LeaderboardSkeleton extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final twoCol = constraints.maxWidth >= 560;
-              final tile = (int i) => Row(
+              final tile =
+                  (int i) => Row(
                     children: [
                       ShimmerBox(
                         width: 22,
@@ -338,13 +340,14 @@ class TournamentListSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final crossAxisCount = width >= 1100
-        ? 5
-        : width >= 800
+    final crossAxisCount =
+        width >= 1100
+            ? 5
+            : width >= 800
             ? 4
             : width >= 560
-                ? 3
-                : 2;
+            ? 3
+            : 2;
     return _shimmerRoot(
       GridView.builder(
         shrinkWrap: true,
@@ -946,9 +949,10 @@ class PlayHubSkeleton extends StatelessWidget {
                 Expanded(child: boardAndSeats),
                 const SizedBox(height: 12),
                 SizedBox(
-                  height: (constraints.maxHeight.isFinite
-                      ? (constraints.maxHeight * 0.42).clamp(280.0, 520.0)
-                      : 320.0),
+                  height:
+                      (constraints.maxHeight.isFinite
+                          ? (constraints.maxHeight * 0.42).clamp(280.0, 520.0)
+                          : 320.0),
                   child: rail,
                 ),
               ],
@@ -1157,7 +1161,8 @@ class MatchVoteSkeleton extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: Theme.of(context).extension<DamaColors>()?.borderSubtle ??
+            color:
+                Theme.of(context).extension<DamaColors>()?.borderSubtle ??
                 const Color(0x22FFFFFF),
           ),
         ),
@@ -1240,7 +1245,8 @@ class CorrectVotersSkeleton extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: Theme.of(context).extension<DamaColors>()?.borderSubtle ??
+            color:
+                Theme.of(context).extension<DamaColors>()?.borderSubtle ??
                 const Color(0x22FFFFFF),
           ),
         ),

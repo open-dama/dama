@@ -241,9 +241,10 @@ Future<SendDmRequestResult?> sendDmRequest({
       threadId = (request['thread_id'] as String?)?.trim() ?? '';
     }
     if (threadId.isEmpty) return null;
-    final requestStatus = request is Map<String, dynamic>
-        ? ((request['status'] as String?)?.trim() ?? '')
-        : '';
+    final requestStatus =
+        request is Map<String, dynamic>
+            ? ((request['status'] as String?)?.trim() ?? '')
+            : '';
     // Pending DM request still locks compose until accept (message echo ≠ accepted).
     final canCompose =
         request is! Map<String, dynamic> || requestStatus == 'accepted';
@@ -388,9 +389,9 @@ enum DmMessagesFetchKind { ok, failed }
 class DmMessagesFetchResult {
   const DmMessagesFetchResult._(this.kind, this.messages);
   const DmMessagesFetchResult.ok(List<DmMessage> messages)
-      : this._(DmMessagesFetchKind.ok, messages);
+    : this._(DmMessagesFetchKind.ok, messages);
   const DmMessagesFetchResult.failed()
-      : this._(DmMessagesFetchKind.failed, const []);
+    : this._(DmMessagesFetchKind.failed, const []);
 
   final DmMessagesFetchKind kind;
   final List<DmMessage> messages;

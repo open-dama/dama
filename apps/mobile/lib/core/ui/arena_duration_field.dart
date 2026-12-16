@@ -227,9 +227,10 @@ class _ArenaDurationFieldState extends State<ArenaDurationField> {
         const SizedBox(height: 8),
         if (_mode == ArenaDurationMode.endsAt)
           ChromeDateTimeField(
-            label: chrome.endsAtLabel.trim().isNotEmpty
-                ? chrome.endsAtLabel
-                : label,
+            label:
+                chrome.endsAtLabel.trim().isNotEmpty
+                    ? chrome.endsAtLabel
+                    : label,
             valueText: _endsAt != null ? formatLocalDateTimeMask(_endsAt!) : '',
             hintText: chrome.endsAtPlaceholder,
             helperText: showErr.isNotEmpty ? showErr : null,
@@ -277,21 +278,23 @@ class _ArenaDurationFieldState extends State<ArenaDurationField> {
                       value: _unit,
                       isExpanded: true,
                       isDense: true,
-                      onChanged: !widget.enabled
-                          ? null
-                          : (v) {
-                              if (v == null) return;
-                              setState(() => _unit = v);
-                              _emitLength();
-                            },
-                      items: ArenaDurationUnit.values
-                          .map(
-                            (u) => DropdownMenuItem(
-                              value: u,
-                              child: Text(_unitLabel(u)),
-                            ),
-                          )
-                          .toList(),
+                      onChanged:
+                          !widget.enabled
+                              ? null
+                              : (v) {
+                                if (v == null) return;
+                                setState(() => _unit = v);
+                                _emitLength();
+                              },
+                      items:
+                          ArenaDurationUnit.values
+                              .map(
+                                (u) => DropdownMenuItem(
+                                  value: u,
+                                  child: Text(_unitLabel(u)),
+                                ),
+                              )
+                              .toList(),
                     ),
                   ),
                 ),

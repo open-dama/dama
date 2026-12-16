@@ -46,21 +46,24 @@ Future<void> navigateNotificationHref(
   // Guest-safe Tournament discovery → shell tab (web Official|Community|All parity).
   // Must run before the empty-token gate so join-page Community CTA / invite
   // `/events/join` works for guests (signed-in Hosting Join tab is EventsShell).
-  final isCommunityDiscovery = view == 'events' ||
+  final isCommunityDiscovery =
+      view == 'events' ||
       path.contains('/events/public') ||
       path.contains('/events/join') ||
       (view == 'tournaments' && sourceRaw == 'community');
-  final isTournamentDiscovery = view == 'tournaments' ||
+  final isTournamentDiscovery =
+      view == 'tournaments' ||
       path == '/tournaments' ||
       path.startsWith('/tournaments/');
   if (isCommunityDiscovery || isTournamentDiscovery) {
-    final source = isCommunityDiscovery
-        ? 'community'
-        : ((sourceRaw == 'official' ||
-                sourceRaw == 'community' ||
-                sourceRaw == 'all')
-            ? sourceRaw
-            : (eventCode.isNotEmpty ? 'community' : 'all'));
+    final source =
+        isCommunityDiscovery
+            ? 'community'
+            : ((sourceRaw == 'official' ||
+                    sourceRaw == 'community' ||
+                    sourceRaw == 'all')
+                ? sourceRaw
+                : (eventCode.isNotEmpty ? 'community' : 'all'));
     PlayerShellController.instance.openTournaments(
       source: source,
       focusId: focusId.isNotEmpty ? focusId : null,
@@ -127,7 +130,8 @@ Future<void> navigateNotificationHref(
     } else if (path.contains('transfer')) {
       routeKey = 'ads_transfer';
     }
-    final moneyRoute = routeKey == 'ads_wallet' ||
+    final moneyRoute =
+        routeKey == 'ads_wallet' ||
         routeKey == 'ads_receipts' ||
         routeKey == 'ads_transactions' ||
         routeKey == 'ads_transfer';
@@ -142,7 +146,8 @@ Future<void> navigateNotificationHref(
               : null,
       focusPayout:
           routeKey == 'ads_wallet' && focusPayoutQuery && focusId.isEmpty,
-      focusTopUp: routeKey == 'ads_wallet' &&
+      focusTopUp:
+          routeKey == 'ads_wallet' &&
           focusTopUpQuery &&
           focusId.isEmpty &&
           !focusPayoutQuery,
@@ -170,7 +175,8 @@ Future<void> navigateNotificationHref(
     } else if (path.contains('/join') || eventCode.isNotEmpty) {
       routeKey = 'events_join';
     }
-    final moneyRoute = routeKey == 'events_wallet' ||
+    final moneyRoute =
+        routeKey == 'events_wallet' ||
         routeKey == 'events_receipts' ||
         routeKey == 'events_transactions' ||
         routeKey == 'events_transfer';
@@ -181,14 +187,16 @@ Future<void> navigateNotificationHref(
       initialJoinCode: eventCode.isNotEmpty ? eventCode : null,
       initialEventId: !moneyRoute && focusId.isNotEmpty ? focusId : null,
       initialOpenCreate: openCreate && routeKey == 'events_list',
-      initialMoneyFocusId: (routeKey == 'events_receipts' ||
-                  routeKey == 'events_transactions') &&
-              focusId.isNotEmpty
-          ? focusId
-          : null,
+      initialMoneyFocusId:
+          (routeKey == 'events_receipts' ||
+                      routeKey == 'events_transactions') &&
+                  focusId.isNotEmpty
+              ? focusId
+              : null,
       focusPayout:
           routeKey == 'events_wallet' && focusPayoutQuery && focusId.isEmpty,
-      focusTopUp: routeKey == 'events_wallet' &&
+      focusTopUp:
+          routeKey == 'events_wallet' &&
           focusTopUpQuery &&
           focusId.isEmpty &&
           !focusPayoutQuery,

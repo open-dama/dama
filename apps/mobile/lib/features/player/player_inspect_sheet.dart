@@ -189,7 +189,7 @@ class _PlayerInspectBodyState extends State<_PlayerInspectBody> {
         if (chrome == null) {
           _error =
               (map?['profile_inspect_chrome_unavailable'] as String?)?.trim() ??
-                  '';
+              '';
         }
       });
       if (chrome != null && chrome.listPageSizeInt > 0) {
@@ -220,10 +220,11 @@ class _PlayerInspectBodyState extends State<_PlayerInspectBody> {
         return;
       }
       final json = jsonDecode(res.body) as Map<String, dynamic>;
-      final list = (json['matches'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .map(RestMatchSummary.fromJson)
-          .toList();
+      final list =
+          (json['matches'] as List<dynamic>? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .map(RestMatchSummary.fromJson)
+              .toList();
       final metaMap = json['meta'];
       final meta =
           metaMap is Map<String, dynamic> ? SkipMeta.fromJson(metaMap) : null;
@@ -255,10 +256,11 @@ class _PlayerInspectBodyState extends State<_PlayerInspectBody> {
         return;
       }
       final json = jsonDecode(res.body) as Map<String, dynamic>;
-      final list = (json['tournament_placements'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .map(TournamentPlacementEntry.fromJson)
-          .toList();
+      final list =
+          (json['tournament_placements'] as List<dynamic>? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .map(TournamentPlacementEntry.fromJson)
+              .toList();
       final metaMap = json['meta'];
       final meta =
           metaMap is Map<String, dynamic> ? SkipMeta.fromJson(metaMap) : null;
@@ -474,14 +476,16 @@ class _PlayerInspectBodyState extends State<_PlayerInspectBody> {
                   Builder(
                     builder: (context) {
                       final rail = _railChrome!;
-                      final status = p.playing
-                          ? rail.playingLabel
-                          : p.online
+                      final status =
+                          p.playing
+                              ? rail.playingLabel
+                              : p.online
                               ? rail.onlineLabel
                               : rail.offlineLabel;
-                      final color = p.playing
-                          ? tokens.playing
-                          : p.online
+                      final color =
+                          p.playing
+                              ? tokens.playing
+                              : p.online
                               ? tokens.online
                               : tokens.offline;
                       return Row(
@@ -532,10 +536,11 @@ class _PlayerInspectBodyState extends State<_PlayerInspectBody> {
                                 nav.pop();
                                 nav.push(
                                   MaterialPageRoute(
-                                    builder: (_) => SpectatePage(
-                                      accessToken: token,
-                                      initialGameId: gid,
-                                    ),
+                                    builder:
+                                        (_) => SpectatePage(
+                                          accessToken: token,
+                                          initialGameId: gid,
+                                        ),
                                   ),
                                 );
                               },
@@ -571,28 +576,29 @@ class _PlayerInspectBodyState extends State<_PlayerInspectBody> {
                               onPressed: () {
                                 final token =
                                     ctx.read<AuthCubit>().state.token?.trim() ??
-                                        '';
+                                    '';
                                 if (token.isEmpty) return;
                                 final messenger = ScaffoldMessenger.of(ctx);
                                 final navContext = ctx;
                                 unawaited(() async {
                                   final composed =
                                       await showComposeMessageSheet(
-                                    navContext,
-                                    chrome: rail,
-                                    accessToken: token,
-                                    toUserId: p.id,
-                                    username: p.username,
-                                    avatarThumbUrl: p.avatarThumbUrl,
-                                    hostTrustBadge: p.hostTrustBadge,
-                                    hostTrustTier: p.hostTrustTier,
-                                  );
+                                        navContext,
+                                        chrome: rail,
+                                        accessToken: token,
+                                        toUserId: p.id,
+                                        username: p.username,
+                                        avatarThumbUrl: p.avatarThumbUrl,
+                                        hostTrustBadge: p.hostTrustBadge,
+                                        hostTrustTier: p.hostTrustTier,
+                                      );
                                   if (composed == null || !mounted) return;
                                   await followComposeMessageResult(
                                     navContext,
                                     chrome: rail,
                                     accessToken: token,
-                                    userId: ctx
+                                    userId:
+                                        ctx
                                             .read<AuthCubit>()
                                             .state
                                             .userId
@@ -612,21 +618,22 @@ class _PlayerInspectBodyState extends State<_PlayerInspectBody> {
                             const SizedBox(height: 8),
                           ],
                           FilledButton.icon(
-                            onPressed: signedIn
-                                ? () {
-                                    Navigator.of(ctx).pop(
-                                      PlayerChallengeRequest(
-                                        id: p.id,
-                                        username: p.username,
-                                        rating: p.rating,
-                                        countryCode: p.countryCode,
-                                        avatarThumbUrl: p.avatarThumbUrl,
-                                        hostTrustTier: p.hostTrustTier,
-                                        hostTrustBadge: p.hostTrustBadge,
-                                      ),
-                                    );
-                                  }
-                                : null,
+                            onPressed:
+                                signedIn
+                                    ? () {
+                                      Navigator.of(ctx).pop(
+                                        PlayerChallengeRequest(
+                                          id: p.id,
+                                          username: p.username,
+                                          rating: p.rating,
+                                          countryCode: p.countryCode,
+                                          avatarThumbUrl: p.avatarThumbUrl,
+                                          hostTrustTier: p.hostTrustTier,
+                                          hostTrustBadge: p.hostTrustBadge,
+                                        ),
+                                      );
+                                    }
+                                    : null,
                             icon: const Icon(
                               Icons.sports_martial_arts_outlined,
                               size: 18,
@@ -699,16 +706,17 @@ class _PlayerInspectBodyState extends State<_PlayerInspectBody> {
                 else
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      final listH = MediaQuery.sizeOf(context).height < 700
-                          ? 200.0
-                          : 260.0;
+                      final listH =
+                          MediaQuery.sizeOf(context).height < 700
+                              ? 200.0
+                              : 260.0;
                       return SizedBox(
                         height: listH,
                         width: constraints.maxWidth,
                         child: ListView.separated(
                           itemCount: _matches.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 8),
+                          separatorBuilder:
+                              (_, __) => const SizedBox(height: 8),
                           itemBuilder: (context, i) {
                             final m = _matches[i];
                             final outcome = m.outcomeLabel(
@@ -720,9 +728,10 @@ class _PlayerInspectBodyState extends State<_PlayerInspectBody> {
                             final mode = m.mode?.trim() ?? '';
                             final p1 = m.player1?.username.trim() ?? '';
                             final p2 = m.player2?.username.trim() ?? '';
-                            final moves = m.moveCount != null
-                                ? '${m.moveCount}${chrome.labelValueSeparator}${chrome.gameHistoryMovesCol}'
-                                : '';
+                            final moves =
+                                m.moveCount != null
+                                    ? '${m.moveCount}${chrome.labelValueSeparator}${chrome.gameHistoryMovesCol}'
+                                    : '';
                             return DecoratedBox(
                               decoration: BoxDecoration(
                                 border: Border.all(color: tokens.border),
@@ -828,16 +837,17 @@ class _PlayerInspectBodyState extends State<_PlayerInspectBody> {
                 else
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      final listH = MediaQuery.sizeOf(context).height < 700
-                          ? 180.0
-                          : 240.0;
+                      final listH =
+                          MediaQuery.sizeOf(context).height < 700
+                              ? 180.0
+                              : 240.0;
                       return SizedBox(
                         height: listH,
                         width: constraints.maxWidth,
                         child: ListView.separated(
                           itemCount: _placements.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 8),
+                          separatorBuilder:
+                              (_, __) => const SizedBox(height: 8),
                           itemBuilder: (context, i) {
                             final t = _placements[i];
                             final free = t.isFree ? chrome.freeSuffix : '';

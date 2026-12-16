@@ -63,6 +63,11 @@ import { useIsConsoleRole } from "@/hooks/useIsConsoleRole";
 import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
 import { useUrlSkip } from "@/hooks/useUrlSkip";
 import { restClient } from "@/lib/api";
+import {
+  eventsCatalogFieldError,
+  firstEventsCatalogFieldIssue,
+  focusEventsCatalogField,
+} from "@/lib/events-catalog-field-validation";
 import { hostReputationLine } from "@/lib/host-reputation-line";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { resolvePublicMediaUrl } from "@/lib/resolve-public-media-url";
@@ -76,6 +81,7 @@ import type { EventsCatalogConfig, EventsCatalogFormat } from "@/types/events-ca
 import type { HostedEventConsoleRow } from "@/types/hosted-events-console";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 function parseSearchDebounceMs(raw: string | undefined): number {
   const n = Number.parseInt(String(raw || "").trim(), 10);
@@ -271,6 +277,7 @@ export default function ConsoleEventsCatalogPage() {
   }
 
   const [draft, setDraft] = useState<EventsCatalogConfig | null>(null);
+  const [catalogAttempted, setCatalogAttempted] = useState(false);
 
   const swissRoundsByMax = draft?.swiss_rounds_by_max_players || {};
 
@@ -550,6 +557,7 @@ export default function ConsoleEventsCatalogPage() {
   useEffect(() => {
     if (!catalogQuery.data) return;
     setDraft(cloneCatalog(catalogQuery.data));
+    setCatalogAttempted(false);
   }, [catalogQuery.data]);
 
   useEffect(() => {
@@ -1727,7 +1735,16 @@ export default function ConsoleEventsCatalogPage() {
           <>
             <div className="space-y-4 rounded-xl border border-[var(--dama-border)] bg-[var(--dama-card)] p-5">
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field id="events-join-code-length" label={chrome.join_code_length_label}>
+                <Field
+                  id="events-join-code-length"
+                  label={chrome.join_code_length_label}
+                  error={eventsCatalogFieldError(
+                    draft,
+                    "events-join-code-length",
+                    chrome,
+                    catalogAttempted,
+                  )}
+                >
                   <Input
                     id="events-join-code-length"
                     type="number"
@@ -1748,6 +1765,16 @@ export default function ConsoleEventsCatalogPage() {
                     }}
                     inputMode="numeric"
                     disabled={busy}
+                    aria-invalid={
+                      eventsCatalogFieldError(
+                        draft,
+                        "events-join-code-length",
+                        chrome,
+                        catalogAttempted,
+                      )
+                        ? true
+                        : undefined
+                    }
                   />
                 </Field>
                 {draft.force_auto_approve && (chrome.force_auto_approve_note || "").trim() ? (
@@ -1780,6 +1807,14 @@ export default function ConsoleEventsCatalogPage() {
                   id="events-entry-commission"
                   label={chrome.entry_fee_commission_label}
                   className="sm:col-span-2"
+                  description={chrome.entry_fee_commission_blurb}
+                  descriptionWrap
+                  error={eventsCatalogFieldError(
+                    draft,
+                    "events-entry-commission",
+                    chrome,
+                    catalogAttempted,
+                  )}
                 >
                   <AmountInput
                     id="events-entry-commission"
@@ -1797,14 +1832,19 @@ export default function ConsoleEventsCatalogPage() {
                     disabled={busy}
                     maxDecimals={2}
                   />
-                  <p className="mt-1 text-xs text-[var(--dama-muted)]">
-                    {chrome.entry_fee_commission_blurb}
-                  </p>
                 </Field>
                 <Field
                   id="events-public-host-mult"
                   label={chrome.public_host_fee_multiplier_label}
                   className="sm:col-span-2"
+                  description={chrome.public_host_fee_multiplier_blurb}
+                  descriptionWrap
+                  error={eventsCatalogFieldError(
+                    draft,
+                    "events-public-host-mult",
+                    chrome,
+                    catalogAttempted,
+                  )}
                 >
                   <AmountInput
                     id="events-public-host-mult"
@@ -1821,9 +1861,6 @@ export default function ConsoleEventsCatalogPage() {
                     disabled={busy}
                     maxDecimals={4}
                   />
-                  <p className="mt-1 text-xs text-[var(--dama-muted)]">
-                    {chrome.public_host_fee_multiplier_blurb}
-                  </p>
                 </Field>
               </div>
             </div>
@@ -1848,6 +1885,14 @@ export default function ConsoleEventsCatalogPage() {
                     <Field
                       id={`events-report-reason-label-${code}`}
                       label={chrome.catalog_item_label}
+                      description={chrome.catalog_item_label_blurb}
+                      descriptionWrap
+                      error={eventsCatalogFieldError(
+                        draft,
+                        `events-report-reason-label-${code}`,
+                        chrome,
+                        catalogAttempted,
+                      )}
                     >
                       <Input
                         id={`events-report-reason-label-${code}`}
@@ -1867,10 +1912,17 @@ export default function ConsoleEventsCatalogPage() {
                         }}
                         disabled={busy}
                         autoComplete="off"
+                        aria-invalid={
+                          eventsCatalogFieldError(
+                            draft,
+                            `events-report-reason-label-${code}`,
+                            chrome,
+                            catalogAttempted,
+                          )
+                            ? true
+                            : undefined
+                        }
                       />
-                      <p className="mt-1 text-xs text-[var(--dama-muted)]">
-                        {chrome.catalog_item_label_blurb}
-                      </p>
                     </Field>
                   </li>
                 ))}
@@ -1908,17 +1960,35 @@ export default function ConsoleEventsCatalogPage() {
                         </label>
                       </div>
                     </div>
-                    <Field id={`events-format-label-${f.id}`} label={chrome.catalog_item_label}>
+                    <Field
+                      id={`events-format-label-${f.id}`}
+                      label={chrome.catalog_item_label}
+                      description={chrome.catalog_item_label_blurb}
+                      descriptionWrap
+                      error={eventsCatalogFieldError(
+                        draft,
+                        `events-format-label-${f.id}`,
+                        chrome,
+                        catalogAttempted,
+                      )}
+                    >
                       <Input
                         id={`events-format-label-${f.id}`}
                         value={f.label}
                         onChange={(e) => updateFormat(f.id, { label: e.target.value })}
                         disabled={busy}
                         autoComplete="off"
+                        aria-invalid={
+                          eventsCatalogFieldError(
+                            draft,
+                            `events-format-label-${f.id}`,
+                            chrome,
+                            catalogAttempted,
+                          )
+                            ? true
+                            : undefined
+                        }
                       />
-                      <p className="mt-1 text-xs text-[var(--dama-muted)]">
-                        {chrome.catalog_item_label_blurb}
-                      </p>
                     </Field>
                   </li>
                 ))}
@@ -1960,6 +2030,12 @@ export default function ConsoleEventsCatalogPage() {
                           <Field
                             id={`events-swiss-rounds-${maxKey}`}
                             label={chrome.swiss_rounds_label}
+                            error={eventsCatalogFieldError(
+                              draft,
+                              `events-swiss-rounds-${maxKey}`,
+                              chrome,
+                              catalogAttempted,
+                            )}
                           >
                             <Input
                               id={`events-swiss-rounds-${maxKey}`}
@@ -1993,7 +2069,16 @@ export default function ConsoleEventsCatalogPage() {
               (chrome.groups_advance_label || "").trim() ? (
                 <div className="grid gap-3 border-t border-[var(--dama-border)] pt-4 sm:grid-cols-2">
                   {(chrome.groups_size_label || "").trim() ? (
-                    <Field id="events-groups-size" label={chrome.groups_size_label}>
+                    <Field
+                      id="events-groups-size"
+                      label={chrome.groups_size_label}
+                      error={eventsCatalogFieldError(
+                        draft,
+                        "events-groups-size",
+                        chrome,
+                        catalogAttempted,
+                      )}
+                    >
                       <Input
                         id="events-groups-size"
                         type="number"
@@ -2013,11 +2098,30 @@ export default function ConsoleEventsCatalogPage() {
                         }}
                         inputMode="numeric"
                         disabled={busy}
+                        aria-invalid={
+                          eventsCatalogFieldError(
+                            draft,
+                            "events-groups-size",
+                            chrome,
+                            catalogAttempted,
+                          )
+                            ? true
+                            : undefined
+                        }
                       />
                     </Field>
                   ) : null}
                   {(chrome.groups_advance_label || "").trim() ? (
-                    <Field id="events-groups-advance" label={chrome.groups_advance_label}>
+                    <Field
+                      id="events-groups-advance"
+                      label={chrome.groups_advance_label}
+                      error={eventsCatalogFieldError(
+                        draft,
+                        "events-groups-advance",
+                        chrome,
+                        catalogAttempted,
+                      )}
+                    >
                       <Input
                         id="events-groups-advance"
                         type="number"
@@ -2037,6 +2141,16 @@ export default function ConsoleEventsCatalogPage() {
                         }}
                         inputMode="numeric"
                         disabled={busy}
+                        aria-invalid={
+                          eventsCatalogFieldError(
+                            draft,
+                            "events-groups-advance",
+                            chrome,
+                            catalogAttempted,
+                          )
+                            ? true
+                            : undefined
+                        }
                       />
                     </Field>
                   ) : null}
@@ -2051,7 +2165,16 @@ export default function ConsoleEventsCatalogPage() {
                   <div key={`min-${f.id}`} className="space-y-1">
                     <p className="text-sm text-[var(--dama-text)]">{(f.label || "").trim()}</p>
                     <p className="font-mono text-xs text-[var(--dama-muted)]">{f.id}</p>
-                    <Field id={`events-min-players-${f.id}`} label={chrome.min_players_label}>
+                    <Field
+                      id={`events-min-players-${f.id}`}
+                      label={chrome.min_players_label}
+                      error={eventsCatalogFieldError(
+                        draft,
+                        `events-min-players-${f.id}`,
+                        chrome,
+                        catalogAttempted,
+                      )}
+                    >
                       <Input
                         id={`events-min-players-${f.id}`}
                         type="number"
@@ -2064,6 +2187,16 @@ export default function ConsoleEventsCatalogPage() {
                         }}
                         inputMode="numeric"
                         disabled={busy}
+                        aria-invalid={
+                          eventsCatalogFieldError(
+                            draft,
+                            `events-min-players-${f.id}`,
+                            chrome,
+                            catalogAttempted,
+                          )
+                            ? true
+                            : undefined
+                        }
                       />
                     </Field>
                   </div>
@@ -2078,10 +2211,20 @@ export default function ConsoleEventsCatalogPage() {
               disabled={busy}
               onClick={() => {
                 if (!draft) return;
+                setCatalogAttempted(true);
+                const issue = firstEventsCatalogFieldIssue(draft);
+                if (issue) {
+                  const msg = (chrome[issue.errorKey] || "").trim();
+                  if (msg) toast.error(msg);
+                  focusEventsCatalogField(issue.fieldId);
+                  return;
+                }
                 // Host sizes are owned by DataTable CRUD APIs. Server CatalogPut preserves DB sizes;
                 // client must not send a stale sizes array that could race with size edits.
                 const { sizes: _sizesOmit, ...rest } = draft;
-                save.mutate(cloneCatalog({ ...rest, sizes: [] }));
+                save.mutate(cloneCatalog({ ...rest, sizes: [] }), {
+                  onSuccess: () => setCatalogAttempted(false),
+                });
               }}
             >
               {chrome.save_action}

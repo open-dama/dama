@@ -64,21 +64,21 @@ class AuthState extends Equatable {
 
   @override
   List<Object?> get props => [
-        token,
-        userId,
-        username,
-        role,
-        displayName,
-        avatarUrl,
-        loading,
-        error,
-      ];
+    token,
+    userId,
+    username,
+    role,
+    displayName,
+    avatarUrl,
+    loading,
+    error,
+  ];
 }
 
 class AuthCubit extends Cubit<AuthState> {
   AuthCubit({String? origin})
-      : origin = origin ?? ApiConfig.baseUrl,
-        super(const AuthState());
+    : origin = origin ?? ApiConfig.baseUrl,
+      super(const AuthState());
 
   final String origin;
   AuthProvidersChrome? _chrome;
@@ -119,9 +119,10 @@ class AuthCubit extends Cubit<AuthState> {
     if (!SupabaseConfig.isConfigured) {
       emit(
         state.copyWith(
-          error: (chrome?.missingSupabaseEnv ?? '').trim().isNotEmpty
-              ? chrome!.missingSupabaseEnv
-              : (chrome?.authProvidersUnavailable ?? ''),
+          error:
+              (chrome?.missingSupabaseEnv ?? '').trim().isNotEmpty
+                  ? chrome!.missingSupabaseEnv
+                  : (chrome?.authProvidersUnavailable ?? ''),
         ),
       );
       return;
@@ -210,10 +211,11 @@ class AuthCubit extends Cubit<AuthState> {
         emit(state.copyWith(loading: false, error: _failMsg()));
         return;
       }
-      final meta = SupabaseConfig.isConfigured
-          ? (supabaseClient.auth.currentUser?.userMetadata ??
-              const <String, dynamic>{})
-          : const <String, dynamic>{};
+      final meta =
+          SupabaseConfig.isConfigured
+              ? (supabaseClient.auth.currentUser?.userMetadata ??
+                  const <String, dynamic>{})
+              : const <String, dynamic>{};
       String metaStr(List<String> keys) {
         for (final k in keys) {
           final v = meta[k];
@@ -224,7 +226,8 @@ class AuthCubit extends Cubit<AuthState> {
 
       final googleName = metaStr(const ['full_name', 'name', 'user_name']);
       final googleAvatar = metaStr(const ['avatar_url', 'picture', 'avatar']);
-      final apiAvatar = (user['avatar_thumb_url'] as String?)?.trim() ??
+      final apiAvatar =
+          (user['avatar_thumb_url'] as String?)?.trim() ??
           (user['avatar_full_url'] as String?)?.trim() ??
           '';
       QueryCache.clear();
@@ -236,9 +239,10 @@ class AuthCubit extends Cubit<AuthState> {
           role: role,
           displayName: googleName.isNotEmpty ? googleName : null,
           // Prefer uploaded game avatar; fall back to OAuth photo.
-          avatarUrl: apiAvatar.isNotEmpty
-              ? apiAvatar
-              : (googleAvatar.isNotEmpty ? googleAvatar : null),
+          avatarUrl:
+              apiAvatar.isNotEmpty
+                  ? apiAvatar
+                  : (googleAvatar.isNotEmpty ? googleAvatar : null),
         ),
       );
     } catch (_) {

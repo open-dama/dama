@@ -164,12 +164,13 @@ class _GoLivePanelState extends State<GoLivePanel> {
       if (!mounted) return;
       if (res.statusCode != 200 && res.statusCode != 201) {
         final map = jsonDecode(res.body);
-        final msg = map is Map && map['error'] is String
-            ? (map['error'] as String).trim()
-            : _soft(
-                widget.chrome.goLiveToastGenerateFailed,
-                'Could not generate',
-              );
+        final msg =
+            map is Map && map['error'] is String
+                ? (map['error'] as String).trim()
+                : _soft(
+                  widget.chrome.goLiveToastGenerateFailed,
+                  'Could not generate',
+                );
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(msg)));
@@ -264,9 +265,7 @@ class _GoLivePanelState extends State<GoLivePanel> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            _soft(widget.chrome.toastCopyFailed, 'Could not copy'),
-          ),
+          content: Text(_soft(widget.chrome.toastCopyFailed, 'Could not copy')),
         ),
       );
     }
@@ -346,10 +345,12 @@ class _GoLivePanelState extends State<GoLivePanel> {
         child: Text(_error, style: TextStyle(color: tokens.danger)),
       );
     }
-    final hasCore = _active &&
+    final hasCore =
+        _active &&
         (_boardUrl ?? '').isNotEmpty &&
         (_overlayUrl ?? '').isNotEmpty;
-    final hasPacks = _active &&
+    final hasPacks =
+        _active &&
         ((_chatUrl ?? '').isNotEmpty ||
             (_voteUrl ?? '').isNotEmpty ||
             (_tickerUrl ?? '').isNotEmpty ||

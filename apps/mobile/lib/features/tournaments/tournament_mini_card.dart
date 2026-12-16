@@ -87,35 +87,40 @@ class TournamentMiniCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
     final images = tournament.carouselImages;
-    final poolLines = prizePoolLabels != null
-        ? restTournamentPrizePoolLines(tournament, prizePoolLabels!)
-        : const <String>[];
+    final poolLines =
+        prizePoolLabels != null
+            ? restTournamentPrizePoolLines(tournament, prizePoolLabels!)
+            : const <String>[];
     final feeAmt = tournament.entryFeeAmount;
     final feeCur = tournament.entryFeeCurrency.trim();
-    final entry = tournament.isFree
-        ? freeLabel
-        : (feeAmt != null &&
+    final entry =
+        tournament.isFree
+            ? freeLabel
+            : (feeAmt != null &&
                 feeCur.isNotEmpty &&
                 amountCurrencySeparator.isNotEmpty)
             ? '$feeAmt$amountCurrencySeparator$feeCur'
             : emptyValue;
-    final status = (statusLabel ??
-            (tournament.statusLabel.isNotEmpty
-                ? tournament.statusLabel
-                : tournament.status))
-        .trim();
+    final status =
+        (statusLabel ??
+                (tournament.statusLabel.isNotEmpty
+                    ? tournament.statusLabel
+                    : tournament.status))
+            .trim();
     final players = tournament.playersCount;
-    final fillLeft = players != null
-        ? '$players'
-        : (emptyValue.isNotEmpty ? emptyValue : '');
+    final fillLeft =
+        players != null
+            ? '$players'
+            : (emptyValue.isNotEmpty ? emptyValue : '');
     final fillRight = seatCapFillRight(
       tournament.maxPlayers,
       tournament.seatCapUnlimited,
       unlimitedPlayersLabel,
     );
-    final playersLine = fillRight != null
-        ? '$fillLeft/$fillRight $playersLabel'.trim()
-        : '$fillLeft $playersLabel'.trim();
+    final playersLine =
+        fillRight != null
+            ? '$fillLeft/$fillRight $playersLabel'.trim()
+            : '$fillLeft $playersLabel'.trim();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -251,13 +256,14 @@ class TournamentMiniCardGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final crossAxisCount = width >= 1100
-        ? 5
-        : width >= 800
+    final crossAxisCount =
+        width >= 1100
+            ? 5
+            : width >= 800
             ? 4
             : width >= 560
-                ? 3
-                : 2;
+            ? 3
+            : 2;
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),

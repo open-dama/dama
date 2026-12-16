@@ -101,9 +101,10 @@ class _MediaDropzoneState extends State<MediaDropzone> {
         ),
         const SizedBox(height: 8),
         Material(
-          color: showInvalid
-              ? tokens.danger.withValues(alpha: 0.05)
-              : tokens.surfaceMuted,
+          color:
+              showInvalid
+                  ? tokens.danger.withValues(alpha: 0.05)
+                  : tokens.surfaceMuted,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -117,133 +118,134 @@ class _MediaDropzoneState extends State<MediaDropzone> {
                     horizontal: 16,
                     vertical: 20,
                   ),
-                  child: showBusy
-                      ? Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              width: 28,
-                              height: 28,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: tokens.onSurfaceMuted,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              widget.chrome.uploadingLabel,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: tokens.onSurfaceMuted,
-                              ),
-                            ),
-                          ],
-                        )
-                      : _hasPreview
+                  child:
+                      showBusy
                           ? Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: SizedBox(
-                                    height: 96,
-                                    width: 144,
-                                    child: (widget.localPath ?? '')
-                                            .trim()
-                                            .isNotEmpty
-                                        ? Image.file(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                width: 28,
+                                height: 28,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: tokens.onSurfaceMuted,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                widget.chrome.uploadingLabel,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: tokens.onSurfaceMuted,
+                                ),
+                              ),
+                            ],
+                          )
+                          : _hasPreview
+                          ? Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: SizedBox(
+                                  height: 96,
+                                  width: 144,
+                                  child:
+                                      (widget.localPath ?? '').trim().isNotEmpty
+                                          ? Image.file(
                                             File(widget.localPath!.trim()),
                                             fit: BoxFit.cover,
                                           )
-                                        : Image.network(
+                                          : Image.network(
                                             widget.previewUrl!.trim(),
                                             fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) => Icon(
-                                              Icons.broken_image_outlined,
-                                              color: tokens.onSurfaceMuted,
-                                            ),
+                                            errorBuilder:
+                                                (_, __, ___) => Icon(
+                                                  Icons.broken_image_outlined,
+                                                  color: tokens.onSurfaceMuted,
+                                                ),
                                           ),
-                                  ),
                                 ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  widget.chrome.selectedLabel,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: tokens.onSurfaceMuted,
-                                  ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                widget.chrome.selectedLabel,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: tokens.onSurfaceMuted,
                                 ),
-                              ],
-                            )
+                              ),
+                            ],
+                          )
                           : Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: tokens.border),
-                                    color: tokens.card,
-                                  ),
-                                  child: Icon(
-                                    Icons.upload_outlined,
-                                    size: 20,
-                                    color: tokens.onSurfaceMuted,
-                                  ),
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: tokens.border),
+                                  color: tokens.card,
                                 ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  widget.chrome.dropTitle,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: scheme.onSurface,
-                                  ),
+                                child: Icon(
+                                  Icons.upload_outlined,
+                                  size: 20,
+                                  color: tokens.onSurfaceMuted,
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  widget.chrome.dropHint,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: tokens.onSurfaceMuted,
-                                  ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                widget.chrome.dropTitle,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: scheme.onSurface,
                                 ),
-                                const SizedBox(height: 12),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: tokens.border),
-                                    color: tokens.card,
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.add_photo_alternate_outlined,
-                                        size: 14,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                widget.chrome.dropHint,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: tokens.onSurfaceMuted,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: tokens.border),
+                                  color: tokens.card,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.add_photo_alternate_outlined,
+                                      size: 14,
+                                      color: scheme.onSurface,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      widget.chrome.browseAction,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
                                         color: scheme.onSurface,
                                       ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        widget.chrome.browseAction,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500,
-                                          color: scheme.onSurface,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
+                          ),
                 ),
               ),
             ),
@@ -284,10 +286,11 @@ class _DashedBorderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
+    final paint =
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2;
     final rrect = RRect.fromRectAndRadius(
       Offset.zero & size,
       Radius.circular(radius),

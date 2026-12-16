@@ -233,11 +233,12 @@ class _PublicEventsBrowseState extends State<PublicEventsBrowse> {
         return;
       }
       final body = jsonDecode(res.body) as Map<String, dynamic>;
-      final rows = (body['events'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(HostedEvent.fromJson)
-          .where((e) => e.id.isNotEmpty)
-          .toList();
+      final rows =
+          (body['events'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(HostedEvent.fromJson)
+              .where((e) => e.id.isNotEmpty)
+              .toList();
       final metaRaw = body['meta'];
       final meta =
           metaRaw is Map<String, dynamic> ? SkipMeta.fromJson(metaRaw) : null;
@@ -280,19 +281,20 @@ class _PublicEventsBrowseState extends State<PublicEventsBrowse> {
               ChoiceChip(
                 label: Text(switch (f) {
                   EventEntryFilter.all => softTournamentsFilterEntryAll(
-                      widget.filterAllLabel,
-                    ),
+                    widget.filterAllLabel,
+                  ),
                   EventEntryFilter.free => softTournamentsFilterEntryFree(
-                      widget.filterFreeLabel,
-                    ),
+                    widget.filterFreeLabel,
+                  ),
                   EventEntryFilter.paid => softTournamentsFilterEntryPaid(
-                      widget.filterPaidLabel,
-                    ),
+                    widget.filterPaidLabel,
+                  ),
                 }),
                 selected: _entryFilter == f,
-                onSelected: _loading || _softFetching
-                    ? null
-                    : (_) => _setEntryFilter(f),
+                onSelected:
+                    _loading || _softFetching
+                        ? null
+                        : (_) => _setEntryFilter(f),
               ),
           ],
         ),
@@ -305,22 +307,24 @@ class _PublicEventsBrowseState extends State<PublicEventsBrowse> {
             border: const OutlineInputBorder(),
             suffixIcon: IconButton(
               icon: const Icon(Icons.search),
-              onPressed: _loading || _softFetching
-                  ? null
-                  : () {
-                      _searchDebounce?.cancel();
-                      unawaited(_applySearch(_searchCtrl.text));
-                    },
+              onPressed:
+                  _loading || _softFetching
+                      ? null
+                      : () {
+                        _searchDebounce?.cancel();
+                        unawaited(_applySearch(_searchCtrl.text));
+                      },
             ),
           ),
           textInputAction: TextInputAction.search,
           onChanged: _loading || _softFetching ? null : _onSearchChanged,
-          onSubmitted: _loading || _softFetching
-              ? null
-              : (v) {
-                  _searchDebounce?.cancel();
-                  unawaited(_applySearch(v));
-                },
+          onSubmitted:
+              _loading || _softFetching
+                  ? null
+                  : (v) {
+                    _searchDebounce?.cancel();
+                    unawaited(_applySearch(v));
+                  },
         ),
       ],
     );
@@ -348,8 +352,8 @@ class _PublicEventsBrowseState extends State<PublicEventsBrowse> {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              onPressed: () =>
-                  setState(() => _filtersVisible = !_filtersVisible),
+              onPressed:
+                  () => setState(() => _filtersVisible = !_filtersVisible),
               icon: Icon(
                 _filtersVisible ? Icons.expand_less : Icons.expand_more,
                 size: 18,
@@ -375,9 +379,10 @@ class _PublicEventsBrowseState extends State<PublicEventsBrowse> {
         // Reserved 2px slot - never insert/remove progress (pagination layout jump).
         SizedBox(
           height: 2,
-          child: _softFetching
-              ? const LinearProgressIndicator(minHeight: 2)
-              : const SizedBox.expand(),
+          child:
+              _softFetching
+                  ? const LinearProgressIndicator(minHeight: 2)
+                  : const SizedBox.expand(),
         ),
         const SizedBox(height: 12),
         if (_loading)
@@ -445,55 +450,58 @@ class _PublicEventsBrowseState extends State<PublicEventsBrowse> {
                   statusLabel:
                       ev.statusLabel.isNotEmpty ? ev.statusLabel : ev.status,
                   prizePoolLabels: widget.prizePoolLabels,
-                  onOpen: widget.onOpen != null
-                      ? () => widget.onOpen!(ev)
-                      : (widget.onJoin != null
-                          ? () => widget.onJoin!(ev)
-                          : null),
+                  onOpen:
+                      widget.onOpen != null
+                          ? () => widget.onOpen!(ev)
+                          : (widget.onJoin != null
+                              ? () => widget.onJoin!(ev)
+                              : null),
                   onJoin:
                       widget.onJoin != null ? () => widget.onJoin!(ev) : null,
-                  ctaSlot: showReport
-                      ? Row(
-                          children: [
-                            Expanded(
-                              child: FilledButton(
-                                onPressed: widget.onJoin != null
-                                    ? () => widget.onJoin!(ev)
-                                    : null,
-                                style: FilledButton.styleFrom(
-                                  padding: EdgeInsets.zero,
-                                  backgroundColor: tokens.gold,
-                                  foregroundColor: tokens.onGold,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
+                  ctaSlot:
+                      showReport
+                          ? Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton(
+                                  onPressed:
+                                      widget.onJoin != null
+                                          ? () => widget.onJoin!(ev)
+                                          : null,
+                                  style: FilledButton.styleFrom(
+                                    padding: EdgeInsets.zero,
+                                    backgroundColor: tokens.gold,
+                                    foregroundColor: tokens.onGold,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    textStyle: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                  child: Text(ctaLabel),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton(
+                                onPressed: () => widget.onReport!(ev),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  minimumSize: const Size(0, 32),
+                                  textStyle: const TextStyle(fontSize: 12),
+                                ),
+                                child: Text(
+                                  softCommunityReportAction(
+                                    widget.reportAction,
                                   ),
                                 ),
-                                child: Text(ctaLabel),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            OutlinedButton(
-                              onPressed: () => widget.onReport!(ev),
-                              style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                                minimumSize: const Size(0, 32),
-                                textStyle: const TextStyle(fontSize: 12),
-                              ),
-                              child: Text(
-                                softCommunityReportAction(
-                                  widget.reportAction,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      : null,
+                            ],
+                          )
+                          : null,
                 );
               },
             ),

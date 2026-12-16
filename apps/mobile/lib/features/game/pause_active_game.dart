@@ -19,15 +19,17 @@ void _writeGameStateMerged(String gid, GameStatePayload payload) {
     maxAge: QueryCache.sessionTtl,
     allowStale: true,
   );
-  final priorPly = prior == null
-      ? 0
-      : (prior.moveCount > 0 ? prior.moveCount : prior.moveHistory.length);
+  final priorPly =
+      prior == null
+          ? 0
+          : (prior.moveCount > 0 ? prior.moveCount : prior.moveHistory.length);
   final nextPly =
       payload.moveCount > 0 ? payload.moveCount : payload.moveHistory.length;
   // Keep painted board when history did not shrink (mid pick→put / same-ply pause).
-  final board = (prior?.board != null && nextPly >= priorPly)
-      ? prior!.board
-      : payload.board;
+  final board =
+      (prior?.board != null && nextPly >= priorPly)
+          ? prior!.board
+          : payload.board;
   QueryCache.write(CacheKeys.gameState(id), payload.copyWith(board: board));
 }
 
@@ -78,9 +80,10 @@ String pauseFailureLabel(
     specific = (chrome?.errOfficiallyPaused ?? '').trim();
   }
   if (specific.isNotEmpty) return specific;
-  final fallback = kind == PauseFailKind.resume
-      ? chrome?.toastResumeFailed
-      : chrome?.toastPauseFailed;
+  final fallback =
+      kind == PauseFailKind.resume
+          ? chrome?.toastResumeFailed
+          : chrome?.toastPauseFailed;
   return (fallback ?? '').trim();
 }
 
@@ -259,7 +262,8 @@ Future<GameStatePayload?> pauseGameOnLeave(
     }
     if (err is PauseGameException && isLeavePauseSilentError(err.errorKey)) {
       final key = err.errorKey.trim().toLowerCase();
-      final otpOrAuth = key == 'unauthorized' ||
+      final otpOrAuth =
+          key == 'unauthorized' ||
           key == 'err_unauthorized' ||
           key == 'err_verification_required' ||
           key == 'err_verification_unavailable';

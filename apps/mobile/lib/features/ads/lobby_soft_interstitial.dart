@@ -129,7 +129,7 @@ class _LobbySoftInterstitialState extends State<LobbySoftInterstitial>
     final softOn = pb['lobby_soft_interstitial_enabled'] == true;
     final idleSec =
         int.tryParse(pb['lobby_idle_threshold_seconds']?.toString() ?? '') ??
-            90;
+        90;
     final scheduleRaw = pb['schedule_chrome'];
     Map<String, String>? scheduleChrome;
     ViewportBreakpoints? breakpoints;

@@ -88,17 +88,22 @@ class RailPlayer {
       rating: ratingRaw.toInt(),
       wins: (json['wins'] as num?)?.toInt(),
       losses: (json['losses'] as num?)?.toInt(),
-      avatarThumbUrl: (json['avatar_thumb_url'] as String?)?.trim() ??
+      avatarThumbUrl:
+          (json['avatar_thumb_url'] as String?)?.trim() ??
           (json['avatarThumbUrl'] as String?)?.trim(),
       online: json['online'] == true,
       playing: json['playing'] == true,
-      playingGameId: (json['playing_game_id'] as String?)?.trim() ??
+      playingGameId:
+          (json['playing_game_id'] as String?)?.trim() ??
           (json['playingGameId'] as String?)?.trim(),
-      countryCode: (json['country_code'] as String?)?.trim() ??
+      countryCode:
+          (json['country_code'] as String?)?.trim() ??
           (json['countryCode'] as String?)?.trim(),
-      hostTrustTier: (json['host_trust_tier'] as String?)?.trim() ??
+      hostTrustTier:
+          (json['host_trust_tier'] as String?)?.trim() ??
           (json['hostTrustTier'] as String?)?.trim(),
-      hostTrustBadge: (json['host_trust_badge'] as String?)?.trim() ??
+      hostTrustBadge:
+          (json['host_trust_badge'] as String?)?.trim() ??
           (json['hostTrustBadge'] as String?)?.trim(),
     );
   }
@@ -406,62 +411,65 @@ class _PlayRailPanelState extends State<PlayRailPanel>
   }
 
   void _applyLiveAvatar(String userId, String? thumb, String? full) {
-    final next = (thumb ?? '').trim().isNotEmpty
-        ? (thumb ?? '').trim()
-        : (full ?? '').trim();
+    final next =
+        (thumb ?? '').trim().isNotEmpty
+            ? (thumb ?? '').trim()
+            : (full ?? '').trim();
     final clear = (thumb ?? '').trim().isEmpty && (full ?? '').trim().isEmpty;
     var changed = false;
     List<RailPlayer> patchPlayers(List<RailPlayer> src) {
       var touched = false;
-      final out = src.map((p) {
-        if (p.id != userId) return p;
-        touched = true;
-        return p.copyWith(
-          avatarThumbUrl: clear ? null : next,
-          clearAvatar: clear,
-        );
-      }).toList();
+      final out =
+          src.map((p) {
+            if (p.id != userId) return p;
+            touched = true;
+            return p.copyWith(
+              avatarThumbUrl: clear ? null : next,
+              clearAvatar: clear,
+            );
+          }).toList();
       if (touched) changed = true;
       return touched ? out : src;
     }
 
     final nextPlayers = patchPlayers(_players);
-    final nextLive = _liveGames.map((g) {
-      var gTouched = false;
-      _LiveSeat patchSeat(_LiveSeat s) {
-        if (s.id != userId) return s;
-        gTouched = true;
-        changed = true;
-        return _LiveSeat(
-          id: s.id,
-          username: s.username,
-          avatarThumbUrl: clear ? null : next,
-          rating: s.rating,
-          wins: s.wins,
-          losses: s.losses,
-          draws: s.draws,
-          countryCode: s.countryCode,
-          hostTrustTier: s.hostTrustTier,
-          hostTrustBadge: s.hostTrustBadge,
-        );
-      }
+    final nextLive =
+        _liveGames.map((g) {
+          var gTouched = false;
+          _LiveSeat patchSeat(_LiveSeat s) {
+            if (s.id != userId) return s;
+            gTouched = true;
+            changed = true;
+            return _LiveSeat(
+              id: s.id,
+              username: s.username,
+              avatarThumbUrl: clear ? null : next,
+              rating: s.rating,
+              wins: s.wins,
+              losses: s.losses,
+              draws: s.draws,
+              countryCode: s.countryCode,
+              hostTrustTier: s.hostTrustTier,
+              hostTrustBadge: s.hostTrustBadge,
+            );
+          }
 
-      final seats = g.seats.map(patchSeat).toList();
-      final viewers = g.viewers.map(patchSeat).toList();
-      if (!gTouched) return g;
-      return _LiveGameRow(
-        id: g.id,
-        line1: g.line1,
-        line2: g.line2,
-        p1Name: g.p1Name,
-        p2Name: g.p2Name,
-        seats: seats,
-        viewers: viewers,
-        spectatorCount: g.spectatorCount,
-        moveCount: g.moveCount,
-        timeControlSeconds: g.timeControlSeconds,
-      );
-    }).toList();
+          final seats = g.seats.map(patchSeat).toList();
+          final viewers = g.viewers.map(patchSeat).toList();
+          if (!gTouched) return g;
+          return _LiveGameRow(
+            id: g.id,
+            line1: g.line1,
+            line2: g.line2,
+            p1Name: g.p1Name,
+            p2Name: g.p2Name,
+            seats: seats,
+            viewers: viewers,
+            spectatorCount: g.spectatorCount,
+            moveCount: g.moveCount,
+            timeControlSeconds: g.timeControlSeconds,
+          );
+        }).toList();
 
     RailChallengeOpponent? nextOpp = _challengeOpponent;
     if (nextOpp != null && (nextOpp.id ?? '') == userId) {
@@ -480,42 +488,44 @@ class _PlayRailPanelState extends State<PlayRailPanel>
     }
 
     var dmTouched = false;
-    final nextDms = _dmRequests.map((r) {
-      final p = r.player;
-      if (p == null || p.id != userId) return r;
-      dmTouched = true;
-      changed = true;
-      return DmRequestRow(
-        id: r.id,
-        status: r.status,
-        side: r.side,
-        preview: r.preview,
-        threadId: r.threadId,
-        player: p.copyWith(
-          avatarThumbUrl: clear ? null : next,
-          clearAvatar: clear,
-        ),
-      );
-    }).toList();
+    final nextDms =
+        _dmRequests.map((r) {
+          final p = r.player;
+          if (p == null || p.id != userId) return r;
+          dmTouched = true;
+          changed = true;
+          return DmRequestRow(
+            id: r.id,
+            status: r.status,
+            side: r.side,
+            preview: r.preview,
+            threadId: r.threadId,
+            player: p.copyWith(
+              avatarThumbUrl: clear ? null : next,
+              clearAvatar: clear,
+            ),
+          );
+        }).toList();
 
     final nextOppSearch = patchPlayers(_opponentSearchResults);
     final nextSpectators = patchPlayers(_liveSpectators);
 
     List<_FriendRequestEntry> patchFriendRows(List<_FriendRequestEntry> src) {
       var touched = false;
-      final out = src.map((r) {
-        if (r.player.id != userId) return r;
-        touched = true;
-        return _FriendRequestEntry(
-          id: r.id,
-          status: r.status,
-          incoming: r.incoming,
-          player: r.player.copyWith(
-            avatarThumbUrl: clear ? null : next,
-            clearAvatar: clear,
-          ),
-        );
-      }).toList();
+      final out =
+          src.map((r) {
+            if (r.player.id != userId) return r;
+            touched = true;
+            return _FriendRequestEntry(
+              id: r.id,
+              status: r.status,
+              incoming: r.incoming,
+              player: r.player.copyWith(
+                avatarThumbUrl: clear ? null : next,
+                clearAvatar: clear,
+              ),
+            );
+          }).toList();
       if (touched) changed = true;
       return touched ? out : src;
     }
@@ -576,7 +586,8 @@ class _PlayRailPanelState extends State<PlayRailPanel>
 
   void _notifyChallengeOpponentPresent() {
     final chip = (_challengeOpponent?.username ?? '').trim().isNotEmpty;
-    final typing = _opponentQueryCtrl.text.trim().isNotEmpty ||
+    final typing =
+        _opponentQueryCtrl.text.trim().isNotEmpty ||
         _opponentSearch.trim().isNotEmpty;
     final present = chip || typing;
     widget.onChallengeOpponentPresentChanged?.call(present);
@@ -763,11 +774,12 @@ class _PlayRailPanelState extends State<PlayRailPanel>
           return;
         }
         final map = jsonDecode(res.body) as Map<String, dynamic>;
-        final list = (map['players'] as List<dynamic>? ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(RailPlayer.fromJson)
-            .whereType<RailPlayer>()
-            .toList();
+        final list =
+            (map['players'] as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(RailPlayer.fromJson)
+                .whereType<RailPlayer>()
+                .toList();
         for (final p in list) {
           if (seen.contains(p.id)) continue;
           seen.add(p.id);
@@ -962,8 +974,8 @@ class _PlayRailPanelState extends State<PlayRailPanel>
             shrinkWrap: true,
             padding: const EdgeInsets.symmetric(vertical: 4),
             itemCount: suggestions.length,
-            separatorBuilder: (_, __) =>
-                Divider(height: 1, color: tokens.borderSubtle),
+            separatorBuilder:
+                (_, __) => Divider(height: 1, color: tokens.borderSubtle),
             itemBuilder: (context, i) {
               final p = suggestions[i];
               return KeyedSubtree(
@@ -1029,14 +1041,16 @@ class _PlayRailPanelState extends State<PlayRailPanel>
     RailPlayer p, {
     required VoidCallback onTap,
   }) {
-    final statusLabel = p.playing
-        ? c.playingLabel
-        : p.online
+    final statusLabel =
+        p.playing
+            ? c.playingLabel
+            : p.online
             ? c.onlineLabel
             : c.offlineLabel;
-    final statusColor = p.playing
-        ? tokens.playing
-        : p.online
+    final statusColor =
+        p.playing
+            ? tokens.playing
+            : p.online
             ? tokens.online
             : tokens.offline;
     return Material(
@@ -1164,11 +1178,12 @@ class _PlayRailPanelState extends State<PlayRailPanel>
           return;
         }
         final map = jsonDecode(res.body) as Map<String, dynamic>;
-        final list = (map['players'] as List<dynamic>? ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(RailPlayer.fromJson)
-            .whereType<RailPlayer>()
-            .toList();
+        final list =
+            (map['players'] as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(RailPlayer.fromJson)
+                .whereType<RailPlayer>()
+                .toList();
         for (final p in list) {
           if (seen.contains(p.id)) continue;
           seen.add(p.id);
@@ -1216,9 +1231,9 @@ class _PlayRailPanelState extends State<PlayRailPanel>
 
   String? _challengeShareUrl(String token) {
     final origin = widget.railChrome.webAppOrigin.trim().replaceAll(
-          RegExp(r'/$'),
-          '',
-        );
+      RegExp(r'/$'),
+      '',
+    );
     if (origin.isEmpty) return null;
     return '$origin/?challenge=${Uri.encodeComponent(token)}';
   }
@@ -1374,17 +1389,20 @@ class _PlayRailPanelState extends State<PlayRailPanel>
         if (reset) setState(() => _liveSpectators = const []);
         return;
       }
-      final raw = decoded['spectators'] as List<dynamic>? ??
+      final raw =
+          decoded['spectators'] as List<dynamic>? ??
           decoded['viewers'] as List<dynamic>? ??
           const [];
-      final list = raw
-          .whereType<Map>()
-          .map((e) => RailPlayer.fromJson(Map<String, dynamic>.from(e)))
-          .whereType<RailPlayer>()
-          .toList();
-      final meta = decoded['meta'] is Map<String, dynamic>
-          ? decoded['meta'] as Map<String, dynamic>
-          : null;
+      final list =
+          raw
+              .whereType<Map>()
+              .map((e) => RailPlayer.fromJson(Map<String, dynamic>.from(e)))
+              .whereType<RailPlayer>()
+              .toList();
+      final meta =
+          decoded['meta'] is Map<String, dynamic>
+              ? decoded['meta'] as Map<String, dynamic>
+              : null;
       final page = _pageMeta(meta, skip: skip, pageLen: list.length);
       setState(() {
         if (reset) {
@@ -1464,17 +1482,18 @@ class _PlayRailPanelState extends State<PlayRailPanel>
       }
       final map = jsonDecode(res.body) as Map<String, dynamic>;
       final c = widget.railChrome;
-      final list = (map['games'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(
-            (e) => _LiveGameRow.fromJson(
-              e,
-              parenOpen: c.ratingParenOpen,
-              parenClose: c.ratingParenClose,
-            ),
-          )
-          .whereType<_LiveGameRow>()
-          .toList();
+      final list =
+          (map['games'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(
+                (e) => _LiveGameRow.fromJson(
+                  e,
+                  parenOpen: c.ratingParenOpen,
+                  parenClose: c.ratingParenClose,
+                ),
+              )
+              .whereType<_LiveGameRow>()
+              .toList();
       if (mounted) {
         setState(() {
           if (reset) {
@@ -1486,9 +1505,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
               ...list.where((g) => !seen.contains(g.id)),
             ];
           }
-          final meta = map['meta'] is Map<String, dynamic>
-              ? map['meta'] as Map<String, dynamic>
-              : null;
+          final meta =
+              map['meta'] is Map<String, dynamic>
+                  ? map['meta'] as Map<String, dynamic>
+                  : null;
           final page = _pageMeta(meta, skip: skip, pageLen: list.length);
           _liveNextSkip = page.nextSkip;
           _liveHasMore = page.hasMore;
@@ -1571,11 +1591,12 @@ class _PlayRailPanelState extends State<PlayRailPanel>
         return;
       }
       final map = jsonDecode(res.body) as Map<String, dynamic>;
-      final list = (map['matches'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(_HistoryRow.fromJson)
-          .whereType<_HistoryRow>()
-          .toList();
+      final list =
+          (map['matches'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(_HistoryRow.fromJson)
+              .whereType<_HistoryRow>()
+              .toList();
       if (mounted) {
         setState(() {
           if (reset) {
@@ -1587,9 +1608,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
               ...list.where((m) => !seen.contains(m.id)),
             ];
           }
-          final meta = map['meta'] is Map<String, dynamic>
-              ? map['meta'] as Map<String, dynamic>
-              : null;
+          final meta =
+              map['meta'] is Map<String, dynamic>
+                  ? map['meta'] as Map<String, dynamic>
+                  : null;
           final page = _pageMeta(meta, skip: skip, pageLen: list.length);
           _historyNextSkip = page.nextSkip;
           _historyHasMore = page.hasMore;
@@ -1689,11 +1711,12 @@ class _PlayRailPanelState extends State<PlayRailPanel>
           return;
         }
         final map = jsonDecode(res.body) as Map<String, dynamic>;
-        final list = (map['friends'] as List<dynamic>? ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(RailPlayer.fromJson)
-            .whereType<RailPlayer>()
-            .toList();
+        final list =
+            (map['friends'] as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(RailPlayer.fromJson)
+                .whereType<RailPlayer>()
+                .toList();
         if (!stillCurrent()) return;
         setState(() {
           if (append) {
@@ -1762,11 +1785,12 @@ class _PlayRailPanelState extends State<PlayRailPanel>
           return;
         }
         final map = jsonDecode(res.body) as Map<String, dynamic>;
-        final list = (map['requests'] as List<dynamic>? ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(_FriendRequestEntry.fromPagedJson)
-            .whereType<_FriendRequestEntry>()
-            .toList();
+        final list =
+            (map['requests'] as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(_FriendRequestEntry.fromPagedJson)
+                .whereType<_FriendRequestEntry>()
+                .toList();
         if (!stillCurrent()) return;
         setState(() {
           if (append) {
@@ -1828,11 +1852,12 @@ class _PlayRailPanelState extends State<PlayRailPanel>
           return;
         }
         final map = jsonDecode(res.body) as Map<String, dynamic>;
-        final list = (map['players'] as List<dynamic>? ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(RailPlayer.fromJson)
-            .whereType<RailPlayer>()
-            .toList();
+        final list =
+            (map['players'] as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(RailPlayer.fromJson)
+                .whereType<RailPlayer>()
+                .toList();
         if (!stillCurrent()) return;
         setState(() {
           if (append) {
@@ -1844,9 +1869,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
           } else {
             _players = list;
           }
-          final meta = map['meta'] is Map<String, dynamic>
-              ? map['meta'] as Map<String, dynamic>
-              : null;
+          final meta =
+              map['meta'] is Map<String, dynamic>
+                  ? map['meta'] as Map<String, dynamic>
+                  : null;
           final page = _pageMeta(meta, skip: skip, pageLen: list.length);
           _playersNextSkip = page.nextSkip;
           _playersHasMore = page.hasMore;
@@ -2021,10 +2047,12 @@ class _PlayRailPanelState extends State<PlayRailPanel>
       }
       if (!mounted) return false;
       final map = jsonDecode(res.body) as Map<String, dynamic>;
-      final incoming = (map['incoming'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>();
-      final outgoing = (map['outgoing'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>();
+      final incoming =
+          (map['incoming'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>();
+      final outgoing =
+          (map['outgoing'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>();
       final entries = <_FriendRequestEntry>[];
       for (final row in incoming) {
         final e = _FriendRequestEntry.fromJson(row, incoming: true);
@@ -2075,16 +2103,18 @@ class _PlayRailPanelState extends State<PlayRailPanel>
       }
       if (!mounted) return false;
       final map = jsonDecode(res.body) as Map<String, dynamic>;
-      final ids = (map['friends'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map((e) => (e['id'] ?? e['user_id'] ?? '').toString())
-          .where((id) => id.isNotEmpty)
-          .toSet();
-      final membership = (map['friends'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(RailPlayer.fromJson)
-          .whereType<RailPlayer>()
-          .toList();
+      final ids =
+          (map['friends'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map((e) => (e['id'] ?? e['user_id'] ?? '').toString())
+              .where((id) => id.isNotEmpty)
+              .toSet();
+      final membership =
+          (map['friends'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(RailPlayer.fromJson)
+              .whereType<RailPlayer>()
+              .toList();
       if (mounted) {
         setState(() {
           _friendIds = ids;
@@ -2283,8 +2313,8 @@ class _PlayRailPanelState extends State<PlayRailPanel>
     unawaited(
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) =>
-              SpectatePage(accessToken: token, initialGameId: gameId),
+          builder:
+              (_) => SpectatePage(accessToken: token, initialGameId: gameId),
         ),
       ),
     );
@@ -2354,15 +2384,16 @@ class _PlayRailPanelState extends State<PlayRailPanel>
           body = const SizedBox.shrink();
         }
 
-        final Widget? pinnedSub = !pinChrome
-            ? null
-            : widget.tab == 0
+        final Widget? pinnedSub =
+            !pinChrome
+                ? null
+                : widget.tab == 0
                 ? _newGameSubTabs(context, tokens, c)
                 : widget.tab == 1
-                    ? _gamesSubTabs(context, tokens, c)
-                    : widget.tab == 2
-                        ? _playersSubTabs(context, tokens, c)
-                        : null;
+                ? _gamesSubTabs(context, tokens, c)
+                : widget.tab == 2
+                ? _playersSubTabs(context, tokens, c)
+                : null;
 
         final mainTabs = SegmentedButton<int>(
           segments: [
@@ -2410,52 +2441,53 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                 _railWasNearBottom = near;
                 return false;
               },
-              child: pinChrome
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Material(
-                          color: tokens.card,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                            child: mainTabs,
-                          ),
-                        ),
-                        if (pinnedSub != null)
+              child:
+                  pinChrome
+                      ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
                           Material(
                             color: tokens.card,
                             child: Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                12,
-                                8,
-                                12,
-                                0,
-                              ),
-                              child: pinnedSub,
+                              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                              child: mainTabs,
                             ),
                           ),
-                        Expanded(
-                          child: SingleChildScrollView(
-                            controller: _railScrollController,
-                            clipBehavior: Clip.hardEdge,
-                            padding: playRailScrollPadding(context),
-                            child: body,
+                          if (pinnedSub != null)
+                            Material(
+                              color: tokens.card,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  8,
+                                  12,
+                                  0,
+                                ),
+                                child: pinnedSub,
+                              ),
+                            ),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              controller: _railScrollController,
+                              clipBehavior: Clip.hardEdge,
+                              padding: playRailScrollPadding(context),
+                              child: body,
+                            ),
                           ),
-                        ),
-                      ],
-                    )
-                  : SingleChildScrollView(
-                      controller: _railScrollController,
-                      padding: playRailScrollPadding(context),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          mainTabs,
-                          const SizedBox(height: 12),
-                          body,
                         ],
+                      )
+                      : SingleChildScrollView(
+                        controller: _railScrollController,
+                        padding: playRailScrollPadding(context),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            mainTabs,
+                            const SizedBox(height: 12),
+                            body,
+                          ],
+                        ),
                       ),
-                    ),
             ),
           );
         }
@@ -2535,9 +2567,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
           else ...[
             ChromeSelectField(
               label: play.practiceDepthLabel,
-              valueLabel: widget.aiDepth == null
-                  ? ''
-                  : '${play.depthOptionPrefix} ${widget.aiDepth}',
+              valueLabel:
+                  widget.aiDepth == null
+                      ? ''
+                      : '${play.depthOptionPrefix} ${widget.aiDepth}',
               enabled: widget.flags.aiDepths.isNotEmpty,
               onTap: () async {
                 final picked = await showChromeOptionSheet<int>(
@@ -2559,16 +2592,17 @@ class _PlayRailPanelState extends State<PlayRailPanel>
             // Same Time picker as Challenge / matchmaking (guest practice allowed).
             _timeControlPicker(tokens, c, signedIn, requireAuth: false),
             FilledButton(
-              onPressed: widget.aiDepth == null
-                  ? null
-                  : () {
-                      final tc = _effectiveTc;
-                      if (tc == null || tc <= 0 || _presets.isEmpty) {
-                        _toast(c.toastTimeControlUnavailable);
-                        return;
-                      }
-                      unawaited(widget.onPlayAi(tc));
-                    },
+              onPressed:
+                  widget.aiDepth == null
+                      ? null
+                      : () {
+                        final tc = _effectiveTc;
+                        if (tc == null || tc <= 0 || _presets.isEmpty) {
+                          _toast(c.toastTimeControlUnavailable);
+                          return;
+                        }
+                        unawaited(widget.onPlayAi(tc));
+                      },
               child: Text(play.playComputerAction),
             ),
           ],
@@ -2704,8 +2738,8 @@ class _PlayRailPanelState extends State<PlayRailPanel>
     unawaited(
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) =>
-              MatchBoardPage(accessToken: token, gameId: id, mode: m),
+          builder:
+              (_) => MatchBoardPage(accessToken: token, gameId: id, mode: m),
         ),
       ),
     );
@@ -2775,9 +2809,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: widget.boardPaletteId == p.id
-                          ? tokens.gold
-                          : tokens.borderSubtle,
+                      color:
+                          widget.boardPaletteId == p.id
+                              ? tokens.gold
+                              : tokens.borderSubtle,
                       width: widget.boardPaletteId == p.id ? 2 : 1,
                     ),
                     gradient: LinearGradient(
@@ -2819,9 +2854,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: widget.piecePaletteId == p.id
-                          ? tokens.gold
-                          : tokens.borderSubtle,
+                      color:
+                          widget.piecePaletteId == p.id
+                              ? tokens.gold
+                              : tokens.borderSubtle,
                       width: widget.piecePaletteId == p.id ? 2 : 1,
                     ),
                   ),
@@ -2920,9 +2956,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
           )
         else ...[
           FilledButton.icon(
-            onPressed: _sendingChallenge || _presets.isEmpty
-                ? null
-                : () => _sendChallenge(openLink: false),
+            onPressed:
+                _sendingChallenge || _presets.isEmpty
+                    ? null
+                    : () => _sendChallenge(openLink: false),
             icon: const Icon(Icons.sports_martial_arts_outlined, size: 18),
             label: Text(
               _sendingChallenge ? c.sendingChallenge : c.sendChallengeAction,
@@ -2930,9 +2967,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: _sendingChallenge || _presets.isEmpty
-                ? null
-                : () => _copyChallengeLink(),
+            onPressed:
+                _sendingChallenge || _presets.isEmpty
+                    ? null
+                    : () => _copyChallengeLink(),
             icon: Icon(
               _copiedLink ? Icons.check : Icons.link,
               size: 18,
@@ -3031,12 +3069,14 @@ class _PlayRailPanelState extends State<PlayRailPanel>
             hintText: c.searchOpponentPlaceholder,
             prefixIcon: const Icon(Icons.search, size: 20),
             border: const OutlineInputBorder(),
-            errorText: _challengeAttempted &&
-                    (_challengeOpponent?.username ?? _opponentQueryCtrl.text)
-                        .trim()
-                        .isEmpty
-                ? c.toastEnterUsername
-                : null,
+            errorText:
+                _challengeAttempted &&
+                        (_challengeOpponent?.username ??
+                                _opponentQueryCtrl.text)
+                            .trim()
+                            .isEmpty
+                    ? c.toastEnterUsername
+                    : null,
           ),
           onComposeFocus: _requestComposeSheet,
           onTapOutside: (_) {},
@@ -3073,8 +3113,8 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                 shrinkWrap: true,
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 itemCount: _opponentSearchResults.length,
-                separatorBuilder: (_, __) =>
-                    Divider(height: 1, color: tokens.borderSubtle),
+                separatorBuilder:
+                    (_, __) => Divider(height: 1, color: tokens.borderSubtle),
                 itemBuilder: (context, i) {
                   final p = _opponentSearchResults[i];
                   return _typeaheadPlayerTile(
@@ -3097,9 +3137,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
     PlayRailChrome c,
     RailChallengeOpponent opponent,
   ) {
-    final statusColor = opponent.playing
-        ? tokens.playing
-        : opponent.online
+    final statusColor =
+        opponent.playing
+            ? tokens.playing
+            : opponent.online
             ? tokens.online
             : tokens.offline;
     return Container(
@@ -3232,14 +3273,16 @@ class _PlayRailPanelState extends State<PlayRailPanel>
         ],
       );
     }
-    final list = _gamesSub == 0
-        ? _liveGamesBody(tokens, c, expandBody)
-        : _historyBody(tokens, c, signedIn, myId, expandBody);
-    final searchHint = _gamesSub == 0
-        ? c.searchUsernamePlaceholder
-        : (c.searchOpponentPlaceholder.isNotEmpty
-            ? c.searchOpponentPlaceholder
-            : c.searchUsernamePlaceholder);
+    final list =
+        _gamesSub == 0
+            ? _liveGamesBody(tokens, c, expandBody)
+            : _historyBody(tokens, c, signedIn, myId, expandBody);
+    final searchHint =
+        _gamesSub == 0
+            ? c.searchUsernamePlaceholder
+            : (c.searchOpponentPlaceholder.isNotEmpty
+                ? c.searchOpponentPlaceholder
+                : c.searchUsernamePlaceholder);
     return Column(
       mainAxisSize: expandBody ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3298,8 +3341,8 @@ class _PlayRailPanelState extends State<PlayRailPanel>
       shrinkWrap: !expandBody,
       physics: expandBody ? null : const NeverScrollableScrollPhysics(),
       itemCount: _liveGames.length + (showFooter ? 1 : 0),
-      separatorBuilder: (_, __) =>
-          Divider(height: 1, color: tokens.borderSubtle),
+      separatorBuilder:
+          (_, __) => Divider(height: 1, color: tokens.borderSubtle),
       itemBuilder: (context, i) {
         if (i >= _liveGames.length) {
           return _infiniteListFooter(tokens, c, loading: _liveLoadingMore);
@@ -3307,9 +3350,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
         final g = _liveGames[i];
         final tc = _labelForSeconds(g.timeControlSeconds);
         final truncN = int.tryParse(c.idTruncateChars.trim()) ?? 0;
-        final shortId = truncN > 0 && g.id.length > truncN
-            ? '${g.id.substring(0, truncN)}${c.idTruncateSuffix}'
-            : g.id;
+        final shortId =
+            truncN > 0 && g.id.length > truncN
+                ? '${g.id.substring(0, truncN)}${c.idTruncateSuffix}'
+                : g.id;
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
@@ -3523,7 +3567,8 @@ class _PlayRailPanelState extends State<PlayRailPanel>
     final radius = roundedFace ? BorderRadius.circular(8) : null;
     final stack = SizedBox(
       height: size,
-      width: size +
+      width:
+          size +
           (visible.length + (overflow > 0 ? 1 : 0) - 1).clamp(0, 8) * step,
       child: Stack(
         clipBehavior: Clip.none,
@@ -3533,9 +3578,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
             Positioned(
               left: i * step,
               child: GestureDetector(
-                onTap: enableBio
-                    ? () => _showSeatBio(context, tokens, c, visible[i])
-                    : null,
+                onTap:
+                    enableBio
+                        ? () => _showSeatBio(context, tokens, c, visible[i])
+                        : null,
                 child: Container(
                   width: size,
                   height: size,
@@ -3668,8 +3714,8 @@ class _PlayRailPanelState extends State<PlayRailPanel>
       shrinkWrap: !expandBody,
       physics: expandBody ? null : const NeverScrollableScrollPhysics(),
       itemCount: visible.length + (showFooter ? 1 : 0),
-      separatorBuilder: (_, __) =>
-          Divider(height: 1, color: tokens.borderSubtle),
+      separatorBuilder:
+          (_, __) => Divider(height: 1, color: tokens.borderSubtle),
       itemBuilder: (context, i) {
         if (i >= visible.length) {
           return _infiniteListFooter(
@@ -3763,21 +3809,23 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                               if (!ctx.mounted) return;
                               await showDialog<void>(
                                 context: ctx,
-                                builder: (dCtx) => AlertDialog(
-                                  backgroundColor: tokens.card,
-                                  title: Text(c.qrPreviewAria),
-                                  content: Image.memory(
-                                    res.bodyBytes,
-                                    width: 240,
-                                    height: 240,
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.of(dCtx).pop(),
-                                      child: Text(c.qrLightboxCloseAria),
+                                builder:
+                                    (dCtx) => AlertDialog(
+                                      backgroundColor: tokens.card,
+                                      title: Text(c.qrPreviewAria),
+                                      content: Image.memory(
+                                        res.bodyBytes,
+                                        width: 240,
+                                        height: 240,
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed:
+                                              () => Navigator.of(dCtx).pop(),
+                                          child: Text(c.qrLightboxCloseAria),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
                               );
                             } catch (_) {
                               if (!ctx.mounted) return;
@@ -3793,13 +3841,14 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                               width: 160,
                               height: 160,
                               fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => Padding(
-                                padding: const EdgeInsets.all(24),
-                                child: Text(
-                                  c.qrUnavailable,
-                                  style: TextStyle(color: tokens.danger),
-                                ),
-                              ),
+                              errorBuilder:
+                                  (_, __, ___) => Padding(
+                                    padding: const EdgeInsets.all(24),
+                                    child: Text(
+                                      c.qrUnavailable,
+                                      style: TextStyle(color: tokens.danger),
+                                    ),
+                                  ),
                             ),
                           ),
                         ),
@@ -3823,59 +3872,61 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                         const SizedBox(width: 8),
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: qrFailed || qrDownloading
-                                ? null
-                                : () async {
-                                    setSheet(() => qrDownloading = true);
-                                    try {
-                                      final res = await http.get(
-                                        Uri.parse(qrUrl),
-                                      );
-                                      if (res.statusCode != 200)
-                                        throw Exception('qr');
-                                      if (!ctx.mounted) return;
-                                      final cd =
-                                          res.headers['content-disposition'] ??
-                                              '';
-                                      final match = RegExp(
-                                        r'filename="?([^";]+)"?',
-                                        caseSensitive: false,
-                                      ).firstMatch(cd);
-                                      final filename =
-                                          (match?.group(1) ?? '').trim();
-                                      if (filename.isEmpty) {
-                                        throw Exception('qr filename');
-                                      }
-                                      await shareBytesAsFile(
-                                        bytes: res.bodyBytes,
-                                        filename: filename,
-                                        mimeType: 'image/png',
-                                      );
-                                    } catch (_) {
-                                      if (!ctx.mounted) return;
-                                      ScaffoldMessenger.of(ctx).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            c.toastQrDownloadFailed,
+                            onPressed:
+                                qrFailed || qrDownloading
+                                    ? null
+                                    : () async {
+                                      setSheet(() => qrDownloading = true);
+                                      try {
+                                        final res = await http.get(
+                                          Uri.parse(qrUrl),
+                                        );
+                                        if (res.statusCode != 200)
+                                          throw Exception('qr');
+                                        if (!ctx.mounted) return;
+                                        final cd =
+                                            res.headers['content-disposition'] ??
+                                            '';
+                                        final match = RegExp(
+                                          r'filename="?([^";]+)"?',
+                                          caseSensitive: false,
+                                        ).firstMatch(cd);
+                                        final filename =
+                                            (match?.group(1) ?? '').trim();
+                                        if (filename.isEmpty) {
+                                          throw Exception('qr filename');
+                                        }
+                                        await shareBytesAsFile(
+                                          bytes: res.bodyBytes,
+                                          filename: filename,
+                                          mimeType: 'image/png',
+                                        );
+                                      } catch (_) {
+                                        if (!ctx.mounted) return;
+                                        ScaffoldMessenger.of(ctx).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              c.toastQrDownloadFailed,
+                                            ),
                                           ),
-                                        ),
-                                      );
-                                    } finally {
-                                      if (ctx.mounted) {
-                                        setSheet(() => qrDownloading = false);
+                                        );
+                                      } finally {
+                                        if (ctx.mounted) {
+                                          setSheet(() => qrDownloading = false);
+                                        }
                                       }
-                                    }
-                                  },
-                            icon: qrDownloading
-                                ? SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: tokens.brand,
-                                    ),
-                                  )
-                                : const Icon(Icons.qr_code_2, size: 18),
+                                    },
+                            icon:
+                                qrDownloading
+                                    ? SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: tokens.brand,
+                                      ),
+                                    )
+                                    : const Icon(Icons.qr_code_2, size: 18),
                             label: Text(
                               qrDownloading
                                   ? c.downloadQrPending
@@ -3931,17 +3982,18 @@ class _PlayRailPanelState extends State<PlayRailPanel>
       shrinkWrap: !expandBody,
       physics: expandBody ? null : const NeverScrollableScrollPhysics(),
       itemCount: _history.length + (showFooter ? 1 : 0),
-      separatorBuilder: (_, __) =>
-          Divider(height: 1, color: tokens.borderSubtle),
+      separatorBuilder:
+          (_, __) => Divider(height: 1, color: tokens.borderSubtle),
       itemBuilder: (context, i) {
         if (i >= _history.length) {
           return _infiniteListFooter(tokens, c, loading: _historyLoadingMore);
         }
         final row = _history[i];
         final modeKey = (row.mode ?? '').trim().toLowerCase();
-        final modeLabel = modeKey == 'ai'
-            ? c.modeAi
-            : modeKey == 'pvp'
+        final modeLabel =
+            modeKey == 'ai'
+                ? c.modeAi
+                : modeKey == 'pvp'
                 ? c.modePvp
                 : '';
         final meta = [
@@ -3983,9 +4035,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
         (2, c.subAllPlayers, Icons.person_search_outlined),
       ],
       badges: {
-        1: _friendRequests
-            .where((e) => e.incoming && e.status == 'pending')
-            .length,
+        1:
+            _friendRequests
+                .where((e) => e.incoming && e.status == 'pending')
+                .length,
         3: _dmUnreadTotal > 0 ? _dmUnreadTotal : _dmPendingIncoming,
       },
       badgeAriaFmts: {
@@ -4107,8 +4160,8 @@ class _PlayRailPanelState extends State<PlayRailPanel>
       shrinkWrap: !expandBody,
       physics: expandBody ? null : const NeverScrollableScrollPhysics(),
       itemCount: visible.length + (showFooter ? 1 : 0),
-      separatorBuilder: (_, __) =>
-          Divider(height: 1, color: tokens.borderSubtle),
+      separatorBuilder:
+          (_, __) => Divider(height: 1, color: tokens.borderSubtle),
       itemBuilder: (context, i) {
         if (i >= visible.length) {
           return _infiniteListFooter(tokens, c, loading: _playersLoadingMore);
@@ -4368,23 +4421,24 @@ class _PlayRailPanelState extends State<PlayRailPanel>
       shrinkWrap: !expandBody,
       physics: expandBody ? null : const NeverScrollableScrollPhysics(),
       itemCount: visible.length + (showFooter ? 1 : 0),
-      separatorBuilder: (_, __) =>
-          Divider(height: 1, color: tokens.borderSubtle),
+      separatorBuilder:
+          (_, __) => Divider(height: 1, color: tokens.borderSubtle),
       itemBuilder: (context, i) {
         if (i >= visible.length) {
           return _infiniteListFooter(tokens, c, loading: _dmLoadingMore);
         }
         final row = visible[i];
         final p = row.player;
-        final statusLabel = row.status == 'denied'
-            ? c.dmRequestDeniedLabel
-            : row.status == 'cancelled'
+        final statusLabel =
+            row.status == 'denied'
+                ? c.dmRequestDeniedLabel
+                : row.status == 'cancelled'
                 ? c.dmRequestCancelledLabel
                 : row.status == 'pending' && row.side == 'in'
-                    ? c.dmRequestPendingLabel
-                    : row.status == 'pending' && row.side == 'out'
-                        ? c.dmRequestOutgoingLabel
-                        : '';
+                ? c.dmRequestPendingLabel
+                : row.status == 'pending' && row.side == 'out'
+                ? c.dmRequestOutgoingLabel
+                : '';
         final unreadLabel = _formatDmUnreadBadge(c, row.unreadCount);
         Future<void> openThread() async {
           final tid = (row.threadId ?? '').trim();
@@ -4412,9 +4466,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
           color: Colors.transparent,
           child: InkWell(
             onTap: canOpen ? () => unawaited(openThread()) : null,
-            onLongPress: p == null
-                ? null
-                : () => unawaited(showPlayerInspectSheet(context, p.id)),
+            onLongPress:
+                p == null
+                    ? null
+                    : () => unawaited(showPlayerInspectSheet(context, p.id)),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
               child: Row(
@@ -4429,9 +4484,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                         Text(
                           p?.username ?? '',
                           style: TextStyle(
-                            fontWeight: row.unreadCount > 0
-                                ? FontWeight.w800
-                                : FontWeight.w600,
+                            fontWeight:
+                                row.unreadCount > 0
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
                           ),
                         ),
                         HostTrustBadge(
@@ -4445,12 +4501,14 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontWeight: row.unreadCount > 0
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            color: row.unreadCount > 0
-                                ? Theme.of(context).colorScheme.onSurface
-                                : tokens.onSurfaceMuted,
+                            fontWeight:
+                                row.unreadCount > 0
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                            color:
+                                row.unreadCount > 0
+                                    ? Theme.of(context).colorScheme.onSurface
+                                    : tokens.onSurfaceMuted,
                           ),
                         ),
                         if (statusLabel.isNotEmpty)
@@ -4582,8 +4640,8 @@ class _PlayRailPanelState extends State<PlayRailPanel>
       shrinkWrap: !expandBody,
       physics: expandBody ? null : const NeverScrollableScrollPhysics(),
       itemCount: visible.length + (showFooter ? 1 : 0),
-      separatorBuilder: (_, __) =>
-          Divider(height: 1, color: tokens.borderSubtle),
+      separatorBuilder:
+          (_, __) => Divider(height: 1, color: tokens.borderSubtle),
       itemBuilder: (context, i) {
         if (i >= visible.length) {
           return _infiniteListFooter(tokens, c, loading: _playersLoadingMore);
@@ -4591,9 +4649,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
         final row = visible[i];
         final p = row.player;
         final rowBusy = _busyRequestId == row.id;
-        final statusLabel = row.status == 'denied'
-            ? c.friendRequestDeniedLabel
-            : row.incoming
+        final statusLabel =
+            row.status == 'denied'
+                ? c.friendRequestDeniedLabel
+                : row.incoming
                 ? c.friendRequestPendingLabel
                 : c.friendRequestOutgoingLabel;
         return Padding(
@@ -4615,9 +4674,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                       children: [
                         Flexible(
                           child: InkWell(
-                            onTap: () => unawaited(
-                              showPlayerInspectSheet(context, p.id),
-                            ),
+                            onTap:
+                                () => unawaited(
+                                  showPlayerInspectSheet(context, p.id),
+                                ),
                             child: Text(
                               _formatPlayerNameDisplay(p.username, c),
                               maxLines: 1,
@@ -4669,8 +4729,8 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                   ),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                onPressed: () =>
-                    unawaited(showPlayerInspectSheet(context, p.id)),
+                onPressed:
+                    () => unawaited(showPlayerInspectSheet(context, p.id)),
                 child: Text(c.viewProfileAction),
               ),
               if (row.incoming && row.status == 'pending') ...[
@@ -4718,12 +4778,13 @@ class _PlayRailPanelState extends State<PlayRailPanel>
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Center(
-        child: loading
-            ? Text(
-                c.loadingMore,
-                style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
-              )
-            : const SizedBox(height: 14),
+        child:
+            loading
+                ? Text(
+                  c.loadingMore,
+                  style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
+                )
+                : const SizedBox(height: 14),
       ),
     );
   }
@@ -4734,14 +4795,16 @@ class _PlayRailPanelState extends State<PlayRailPanel>
     RailPlayer p,
     bool signedIn,
   ) {
-    final statusLabel = p.playing
-        ? c.playingLabel
-        : p.online
+    final statusLabel =
+        p.playing
+            ? c.playingLabel
+            : p.online
             ? c.onlineLabel
             : c.offlineLabel;
-    final statusColor = p.playing
-        ? tokens.playing
-        : p.online
+    final statusColor =
+        p.playing
+            ? tokens.playing
+            : p.online
             ? tokens.online
             : tokens.offline;
     final playingGid = (p.playingGameId ?? '').trim();
@@ -4884,14 +4947,16 @@ class _PlayRailPanelState extends State<PlayRailPanel>
     RailPlayer p,
     bool signedIn,
   ) async {
-    final statusLabel = p.playing
-        ? c.playingLabel
-        : p.online
+    final statusLabel =
+        p.playing
+            ? c.playingLabel
+            : p.online
             ? c.onlineLabel
             : c.offlineLabel;
-    final statusColor = p.playing
-        ? tokens.playing
-        : p.online
+    final statusColor =
+        p.playing
+            ? tokens.playing
+            : p.online
             ? tokens.online
             : tokens.offline;
     final playingGid = (p.playingGameId ?? '').trim();
@@ -5052,7 +5117,8 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                       Builder(
                         builder: (_) {
                           final isFriend = _friendIds.contains(p.id);
-                          final pending = !isFriend &&
+                          final pending =
+                              !isFriend &&
                               _outgoingPendingUserIds.contains(p.id);
                           if (pending) {
                             return Padding(
@@ -5068,16 +5134,17 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                             );
                           }
                           return OutlinedButton.icon(
-                            onPressed: _addingFriend
-                                ? null
-                                : () {
-                                    Navigator.of(ctx).pop();
-                                    if (isFriend) {
-                                      _removeFriend(p.id);
-                                    } else {
-                                      _addFriend(p.id);
-                                    }
-                                  },
+                            onPressed:
+                                _addingFriend
+                                    ? null
+                                    : () {
+                                      Navigator.of(ctx).pop();
+                                      if (isFriend) {
+                                        _removeFriend(p.id);
+                                      } else {
+                                        _addFriend(p.id);
+                                      }
+                                    },
                             icon: Icon(
                               isFriend
                                   ? Icons.person_remove_outlined
@@ -5139,12 +5206,13 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                     ],
                     const SizedBox(height: 8),
                     FilledButton.icon(
-                      onPressed: signedIn
-                          ? () {
-                              Navigator.of(ctx).pop();
-                              _openChallengeFor(p);
-                            }
-                          : null,
+                      onPressed:
+                          signedIn
+                              ? () {
+                                Navigator.of(ctx).pop();
+                                _openChallengeFor(p);
+                              }
+                              : null,
                       icon: const Icon(Icons.sports_esports_outlined, size: 18),
                       label: Text(
                         c.challengeAction,
@@ -5180,9 +5248,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
               builder: (context) {
                 final count = badges[t.$1] ?? 0;
                 final fmt = (badgeAriaFmts[t.$1] ?? '').trim();
-                final semantic = count > 0 && fmt.contains('{count}')
-                    ? fmt.replaceAll('{count}', '$count')
-                    : t.$2;
+                final semantic =
+                    count > 0 && fmt.contains('{count}')
+                        ? fmt.replaceAll('{count}', '$count')
+                        : t.$2;
                 return Semantics(
                   button: true,
                   selected: selected == t.$1,
@@ -5194,9 +5263,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                       decoration: BoxDecoration(
                         border: Border(
                           bottom: BorderSide(
-                            color: selected == t.$1
-                                ? tokens.gold
-                                : tokens.borderSubtle,
+                            color:
+                                selected == t.$1
+                                    ? tokens.gold
+                                    : tokens.borderSubtle,
                             width: selected == t.$1 ? 2 : 1,
                           ),
                         ),
@@ -5219,9 +5289,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13,
-                                color: selected == t.$1
-                                    ? null
-                                    : tokens.onSurfaceMuted,
+                                color:
+                                    selected == t.$1
+                                        ? null
+                                        : tokens.onSurfaceMuted,
                               ),
                             ),
                           ),

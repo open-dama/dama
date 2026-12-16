@@ -45,11 +45,12 @@ class _SplashGateState extends State<SplashGate>
     if (!mounted) return;
     if (chrome == null || !chrome.isReady) {
       setState(() {
-        _unavailable = chrome?.appShellUnavailable.trim().isNotEmpty == true
-            ? chrome!.appShellUnavailable
-            : (chrome?.splashUnavailable.trim().isNotEmpty == true
-                ? chrome!.splashUnavailable
-                : '');
+        _unavailable =
+            chrome?.appShellUnavailable.trim().isNotEmpty == true
+                ? chrome!.appShellUnavailable
+                : (chrome?.splashUnavailable.trim().isNotEmpty == true
+                    ? chrome!.splashUnavailable
+                    : '');
         _done = true;
       });
       return;
