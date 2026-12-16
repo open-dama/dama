@@ -308,10 +308,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       allowStale: true,
     );
     if (prior == null) return;
-    QueryCache.write(
-      CacheKeys.gameState(gid),
-      prior.copyWith(board: board),
-    );
+    QueryCache.write(CacheKeys.gameState(gid), prior.copyWith(board: board));
   }
 
   /// Land commit from 2D/3D boards. Skip rebuild when content already matches
@@ -595,9 +592,12 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     final missing = ids.where((id) => !next.containsKey(id)).toList();
     if (missing.isEmpty) {
       if (!mounted) return;
-      setState(() => _seatPlayers
-        ..clear()
-        ..addAll(next));
+      setState(
+        () =>
+            _seatPlayers
+              ..clear()
+              ..addAll(next),
+      );
       return;
     }
     for (final id in missing) {
@@ -615,9 +615,12 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       } catch (_) {}
     }
     if (!mounted) return;
-    setState(() => _seatPlayers
-      ..clear()
-      ..addAll(next));
+    setState(
+      () =>
+          _seatPlayers
+            ..clear()
+            ..addAll(next),
+    );
   }
 
   Future<void> _showMatchIntroAfterSeats(String gameId) async {
@@ -671,8 +674,10 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     return _moveHistory[idx].boardAfter ?? _board;
   }
 
-  void _applyBoardPayload(GameStatePayload payload,
-      {bool authoritative = false}) {
+  void _applyBoardPayload(
+    GameStatePayload payload, {
+    bool authoritative = false,
+  }) {
     // Freeze parent board while history grows so the scene can animate plies.
     // Turn/legal/must_continue still update from the server, but highlights are
     // gated on _boardPlySynced so they do not flash onto a frozen pre-ply board.
@@ -704,9 +709,12 @@ class _MatchBoardPageState extends State<MatchBoardPage>
         if (BoardPlyFlight.isActive) {
           // Keep painted board under the fly (web same-ply freeze parity).
         } else {
-          final lastAfter = incomingHist.isNotEmpty
-              ? incomingHist.last.boardAfter
-              : (_moveHistory.isNotEmpty ? _moveHistory.last.boardAfter : null);
+          final lastAfter =
+              incomingHist.isNotEmpty
+                  ? incomingHist.last.boardAfter
+                  : (_moveHistory.isNotEmpty
+                      ? _moveHistory.last.boardAfter
+                      : null);
           if (lastAfter == null ||
               lastAfter.isEmpty ||
               _boardsMatch(_board, lastAfter)) {
@@ -762,7 +770,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       unawaited(_hydrateSeatPlayers());
     }
     final gid = (payload.gameId ?? '').trim();
-    final seatsReady = widget.mode == 'ai' ||
+    final seatsReady =
+        widget.mode == 'ai' ||
         ((_player1Id ?? '').isNotEmpty && (_player2Id ?? '').isNotEmpty);
     if ((widget.mode == 'pvp' || widget.mode == 'ai') &&
         gid.isNotEmpty &&
@@ -835,8 +844,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       if (label.isNotEmpty && mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(label)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(label)));
         });
       }
     }
@@ -844,9 +854,10 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     // Clock endings: ForcedOutcome / clock_draw own the result - never invent a board wipe winner.
     final clockOwned = _endReason == 'clock_flag' || _endReason == 'clock_draw';
     if (_outcome == null && !_draw && !clockOwned) {
-      final after = incomingHist.isNotEmpty
-          ? incomingHist.last.boardAfter
-          : payload.board;
+      final after =
+          incomingHist.isNotEmpty
+              ? incomingHist.last.boardAfter
+              : payload.board;
       if (after != null) {
         final wipe = winnerFromBoard(after);
         if (wipe != null) _outcome = wipe;
@@ -901,7 +912,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
   /// Server pause when leaving the visible board (tab dispose or covered push).
   void _pauseBecauseLeftSurface() {
     final pauseId = (_gameId ?? '').trim();
-    final shouldPause = pauseId.isNotEmpty &&
+    final shouldPause =
+        pauseId.isNotEmpty &&
         _pauseEnabled &&
         _outcome == null &&
         !_draw &&
@@ -915,11 +927,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     final chrome = _chrome;
     unawaited(() async {
       try {
-        final payload = await pauseGameOnLeave(
-          token,
-          pauseId,
-          mode: mode,
-        );
+        final payload = await pauseGameOnLeave(token, pauseId, mode: mode);
         if (payload == null || toastPaused.isEmpty) return;
         messenger?.showSnackBar(SnackBar(content: Text(toastPaused)));
       } on PauseGameException catch (e) {
@@ -994,20 +1002,22 @@ class _MatchBoardPageState extends State<MatchBoardPage>
         if (role.isNotEmpty && name.isNotEmpty) {
           final bannerFmt =
               (_officialPauseChrome?.bannerResumedFmt ?? '').trim();
-          final banner = bannerFmt.isEmpty
-              ? ''
-              : bannerFmt
-                  .replaceAll('{role}', role)
-                  .replaceAll('{name}', name)
-                  .trim();
+          final banner =
+              bannerFmt.isEmpty
+                  ? ''
+                  : bannerFmt
+                      .replaceAll('{role}', role)
+                      .replaceAll('{name}', name)
+                      .trim();
           if (banner.isNotEmpty) _resumeBanner = banner;
           final toastFmt = (_chrome?.officialResumedToastFmt ?? '').trim();
-          final toast = toastFmt.isEmpty
-              ? ''
-              : toastFmt
-                  .replaceAll('{role}', role)
-                  .replaceAll('{name}', name)
-                  .trim();
+          final toast =
+              toastFmt.isEmpty
+                  ? ''
+                  : toastFmt
+                      .replaceAll('{role}', role)
+                      .replaceAll('{name}', name)
+                      .trim();
           if (toast.isNotEmpty) _pendingAutoResumeToast = toast;
         }
         return;
@@ -1031,9 +1041,10 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       unawaited(
         PlaySessionStore.instance.patchPaused(
           true,
-          pauseExpiresAtUnixMs: payload.pauseExpiresAtUnixMs > 0
-              ? payload.pauseExpiresAtUnixMs
-              : null,
+          pauseExpiresAtUnixMs:
+              payload.pauseExpiresAtUnixMs > 0
+                  ? payload.pauseExpiresAtUnixMs
+                  : null,
           pauseKind: payload.pauseKind,
         ),
       );
@@ -1207,24 +1218,27 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       });
       final msg = chrome.toastPaused.trim();
       if (msg.isNotEmpty && mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
       }
     } on PauseGameException catch (e) {
       if (!mounted) return;
       final msg = pauseFailureLabel(chrome, e.errorKey, PauseFailKind.pause);
       setState(() => _pausing = false);
       if (msg.isNotEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
       }
     } catch (_) {
       if (!mounted) return;
       final msg = pauseFailureLabel(chrome, '', PauseFailKind.pause);
       setState(() => _pausing = false);
       if (msg.isNotEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
       }
     }
   }
@@ -1235,8 +1249,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     if (_isOfficialPause) {
       final msg = chrome.errOfficiallyPaused.trim();
       if (msg.isNotEmpty && mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
       }
       return;
     }
@@ -1255,8 +1270,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       PlaySessionStore.instance.takeManualResume();
       final msg = chrome.toastResumed.trim();
       if (msg.isNotEmpty && mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
       }
     } on PauseGameException catch (e) {
       PlaySessionStore.instance.takeManualResume();
@@ -1264,8 +1280,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       final msg = pauseFailureLabel(chrome, e.errorKey, PauseFailKind.resume);
       setState(() => _resuming = false);
       if (msg.isNotEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
       }
     } catch (_) {
       PlaySessionStore.instance.takeManualResume();
@@ -1273,14 +1290,16 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       final msg = pauseFailureLabel(chrome, '', PauseFailKind.resume);
       setState(() => _resuming = false);
       if (msg.isNotEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
       }
     }
   }
 
   Widget _pauseControls(PlayChrome chrome) {
-    final playing = (_gameId ?? '').isNotEmpty &&
+    final playing =
+        (_gameId ?? '').isNotEmpty &&
         _outcome == null &&
         !_draw &&
         !_gameOverVisible;
@@ -1289,8 +1308,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     // MatchPauseOverlay owns pause copy when cover chrome + VS are ready (rail optional).
     final vsReady =
         (_railChrome?.matchIntroVsLabel.trim().isNotEmpty ?? false) ||
-            chrome.matchIntroVsLabel.trim().isNotEmpty;
-    final overlayOwnsCopy = _paused &&
+        chrome.matchIntroVsLabel.trim().isNotEmpty;
+    final overlayOwnsCopy =
+        _paused &&
         vsReady &&
         chrome.pauseOverlayAria.trim().isNotEmpty &&
         (_isOfficialPause
@@ -1311,9 +1331,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
               Text(
                 lines[i],
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: i == 0 ? tokens.brand : tokens.onSurfaceMuted,
-                      fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400,
-                    ),
+                  color: i == 0 ? tokens.brand : tokens.onSurfaceMuted,
+                  fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400,
+                ),
               ),
             ],
           ],
@@ -1322,10 +1342,11 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     }
     // When admin disables pause, still show Resume if already paused.
     final canPause = _pauseEnabled;
-    final label = (_paused
-            ? chrome.resumeGameAction
-            : (canPause ? chrome.pauseGameAction : ''))
-        .trim();
+    final label =
+        (_paused
+                ? chrome.resumeGameAction
+                : (canPause ? chrome.pauseGameAction : ''))
+            .trim();
     final pendingLabel =
         (_paused ? chrome.resumeGamePending : chrome.pauseGamePending).trim();
     final blurb =
@@ -1344,9 +1365,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
           if (blurb.isNotEmpty)
             Text(
               blurb,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: tokens.onSurfaceMuted,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: tokens.onSurfaceMuted),
             ),
           if (remainingLine.isNotEmpty) ...[
             if (blurb.isNotEmpty) const SizedBox(height: 4),
@@ -1549,12 +1570,14 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       final official = (_chrome?.errOfficiallyPaused ?? '').trim();
       final specific = (_chrome?.errGamePaused ?? '').trim();
       final blurb = (_chrome?.gamePausedBlurb ?? '').trim();
-      final label = _isOfficialPause && official.isNotEmpty
-          ? official
-          : (specific.isNotEmpty ? specific : blurb);
+      final label =
+          _isOfficialPause && official.isNotEmpty
+              ? official
+              : (specific.isNotEmpty ? specific : blurb);
       if (label.isNotEmpty && mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(label)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(label)));
       }
       return;
     }
@@ -1654,7 +1677,11 @@ class _MatchBoardPageState extends State<MatchBoardPage>
   }
 
   Future<void> _submitMoveViaRest(
-      int fromR, int fromC, int toR, int toC) async {
+    int fromR,
+    int fromC,
+    int toR,
+    int toC,
+  ) async {
     final id = (_gameId ?? '').trim();
     if (id.isEmpty || !mounted) {
       _moveSubmitLock = false;
@@ -1689,8 +1716,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
           if (label.isNotEmpty) _error = label;
         });
         if (label.isNotEmpty) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(label)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(label)));
         }
         return;
       }
@@ -1699,7 +1727,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       );
       // Deferred AI: human ack may still leave the computer seat on turn.
       final yp = _yourPlayer;
-      final thinking = widget.mode == 'ai' &&
+      final thinking =
+          widget.mode == 'ai' &&
           yp != null &&
           payload.turn != yp &&
           payload.outcome == null &&
@@ -1756,8 +1785,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     }
 
     tick();
-    _awaitingReplyWatch =
-        Timer.periodic(const Duration(milliseconds: 500), (_) {
+    _awaitingReplyWatch = Timer.periodic(const Duration(milliseconds: 500), (
+      _,
+    ) {
       tick();
     });
   }
@@ -1792,7 +1822,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       // OR await-reply saw a shorter tip repeatedly (server tip rewind → permanent freeze).
       var authoritative = rewindGhost;
       if (payload.moveCount < tip && !authoritative) {
-        final awaitingReply = _outcome == null &&
+        final awaitingReply =
+            _outcome == null &&
             !_draw &&
             !_paused &&
             (_aiThinking ||
@@ -1824,7 +1855,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
             _mustContinue = payload.mustContinue;
             _busy = false;
             final yp = _yourPlayer;
-            _aiThinking = widget.mode == 'ai' &&
+            _aiThinking =
+                widget.mode == 'ai' &&
                 yp != null &&
                 payload.turn != yp &&
                 payload.outcome == null &&
@@ -1835,7 +1867,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
         return;
       }
       final yp = _yourPlayer;
-      final thinking = widget.mode == 'ai' &&
+      final thinking =
+          widget.mode == 'ai' &&
           yp != null &&
           payload.turn != yp &&
           payload.outcome == null &&
@@ -1973,11 +2006,10 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       final results = await Future.wait([
         http.get(Uri.parse('${ApiConfig.baseUrl}/api/v1/public/play-chrome')),
         http.get(
-            Uri.parse('${ApiConfig.baseUrl}/api/v1/public/play-rail-chrome')),
+          Uri.parse('${ApiConfig.baseUrl}/api/v1/public/play-rail-chrome'),
+        ),
         http.get(
-          Uri.parse(
-            '${ApiConfig.baseUrl}/api/v1/public/official-pause-chrome',
-          ),
+          Uri.parse('${ApiConfig.baseUrl}/api/v1/public/official-pause-chrome'),
         ),
       ]);
       Map<String, dynamic>? map;
@@ -2115,9 +2147,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     final origin = rail.webAppOrigin.trim().replaceAll(RegExp(r'/$'), '');
     if (origin.isEmpty) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(rail.toastCopyFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(rail.toastCopyFailed)));
       return;
     }
     // Share is for watchers - same spectate deep-link as SpectatePage (not seat resume).
@@ -2134,17 +2166,17 @@ class _MatchBoardPageState extends State<MatchBoardPage>
         await Clipboard.setData(ClipboardData(text: url));
         if (!mounted) return;
         setState(() => _shareCopied = true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(rail.copiedAction)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(rail.copiedAction)));
         Future<void>.delayed(const Duration(seconds: 2), () {
           if (mounted) setState(() => _shareCopied = false);
         });
       } catch (_) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(rail.toastCopyFailed)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(rail.toastCopyFailed)));
       }
     }
   }
@@ -2179,11 +2211,13 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       });
     }
     try {
-      final res =
-          await http.get(Uri.parse('${ApiConfig.baseUrl}/api/v1/game/rules'));
+      final res = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/game/rules'),
+      );
       if (res.statusCode >= 300) return;
-      final rules =
-          GameRules.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+      final rules = GameRules.fromJson(
+        jsonDecode(res.body) as Map<String, dynamic>,
+      );
       QueryCache.write(CacheKeys.boardRulesPayload, rules);
       if (!mounted) return;
       setState(() {
@@ -2210,8 +2244,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       });
     }
     try {
-      final res =
-          await http.get(Uri.parse('${ApiConfig.baseUrl}/api/v1/progression'));
+      final res = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/progression'),
+      );
       if (res.statusCode >= 300) return;
       final progression = ProgressionConfig.fromJson(
         jsonDecode(res.body) as Map<String, dynamic>,
@@ -2253,9 +2288,10 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       } else if (activeSeat == 2) {
         p2 = (_clockSyncP2Ms - elapsed).clamp(0, 1 << 62);
       }
-      final active = activeSeat == 1
-          ? p1
-          : activeSeat == 2
+      final active =
+          activeSeat == 1
+              ? p1
+              : activeSeat == 2
               ? p2
               : 1;
       setState(() {
@@ -2409,7 +2445,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     }
     if (msg['type'] == 'welcome') {
       setState(
-          () => _status = '${_chrome?.statusWsPrefix ?? ''}${msg['room']}');
+        () => _status = '${_chrome?.statusWsPrefix ?? ''}${msg['room']}',
+      );
       return;
     }
     if (msg['type'] == 'ai_thinking') {
@@ -2434,17 +2471,19 @@ class _MatchBoardPageState extends State<MatchBoardPage>
         final specific = (_chrome?.errGamePaused ?? '').trim();
         final blurb = (_chrome?.gamePausedBlurb ?? '').trim();
         final preferOfficial = errKey == 'err_officially_paused';
-        final label = preferOfficial && official.isNotEmpty
-            ? official
-            : (specific.isNotEmpty ? specific : blurb);
+        final label =
+            preferOfficial && official.isNotEmpty
+                ? official
+                : (specific.isNotEmpty ? specific : blurb);
         setState(() {
           _busy = false;
           _aiThinking = false;
           if (label.isNotEmpty) _error = label;
         });
         if (label.isNotEmpty && mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(label)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(label)));
         }
         return;
       }
@@ -2467,8 +2506,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
           _aiThinking = false;
         });
         if (label.isNotEmpty && mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(label)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(label)));
         }
         return;
       }
@@ -2498,7 +2538,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
           );
         }
         final yp = _yourPlayer;
-        final thinking = widget.mode == 'ai' &&
+        final thinking =
+            widget.mode == 'ai' &&
             yp != null &&
             payload.turn != yp &&
             payload.outcome == null &&
@@ -2523,20 +2564,21 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     _stopConfirmOpen = true;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(chrome.stopGameConfirmTitle),
-        content: Text(chrome.stopGameConfirmDescription),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(chrome.stopGameConfirmCancel),
+      builder:
+          (ctx) => AlertDialog(
+            title: Text(chrome.stopGameConfirmTitle),
+            content: Text(chrome.stopGameConfirmDescription),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(chrome.stopGameConfirmCancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(chrome.stopGameConfirmConfirm),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(chrome.stopGameConfirmConfirm),
-          ),
-        ],
-      ),
     );
     _stopConfirmOpen = false;
     if (ok != true || !mounted) return;
@@ -2544,8 +2586,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     if (_isOfficialPause) {
       final msg = chrome.errOfficiallyPaused.trim();
       if (msg.isNotEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
       }
       return;
     }
@@ -2567,17 +2610,18 @@ class _MatchBoardPageState extends State<MatchBoardPage>
           } catch (_) {}
           final official = chrome.errOfficiallyPaused.trim();
           final stopFail = chrome.stopGameFailed.trim();
-          final msg = (errKey == 'err_officially_paused' && official.isNotEmpty)
-              ? official
-              : stopFail;
+          final msg =
+              (errKey == 'err_officially_paused' && official.isNotEmpty)
+                  ? official
+                  : stopFail;
           setState(() {
             _error = msg;
             _abandoning = false;
           });
           if (msg.isNotEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(msg)),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(msg)));
           }
           // Stay on board under official pause (web LivePlayHub isOfficialPause parity),
           // including races where error_key is missing but local state already flipped.
@@ -2604,9 +2648,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
         _busy = false;
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(chrome.stopGameSuccess)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(chrome.stopGameSuccess)));
       }
       // Embedded VS-AI: return to Play lobby after stop (web HomePlayHub parity).
       if (widget.mode == 'ai' && widget.onClose != null) {
@@ -2623,9 +2667,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
             _abandoning = false;
           });
           if (official.isNotEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(official)),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(official)));
           }
           return;
         }
@@ -2635,9 +2679,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
           _abandoning = false;
         });
         if (stopFail.isNotEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(stopFail)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(stopFail)));
         }
         if (widget.mode == 'ai' && widget.onClose != null) {
           widget.onClose!();
@@ -2755,12 +2799,13 @@ class _MatchBoardPageState extends State<MatchBoardPage>
         },
         child: Scaffold(
           appBar: AppBar(
-            leading: widget.onClose != null
-                ? IconButton(
-                    icon: const BackButtonIcon(),
-                    onPressed: widget.onClose,
-                  )
-                : null,
+            leading:
+                widget.onClose != null
+                    ? IconButton(
+                      icon: const BackButtonIcon(),
+                      onPressed: widget.onClose,
+                    )
+                    : null,
             title: chrome == null ? null : Text(chrome.liveBoardTitle),
             actions: const [NotificationAppBarActions()],
           ),
@@ -2791,12 +2836,13 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       },
       child: Scaffold(
         appBar: AppBar(
-          leading: widget.onClose != null
-              ? IconButton(
-                  icon: const BackButtonIcon(),
-                  onPressed: widget.onClose,
-                )
-              : null,
+          leading:
+              widget.onClose != null
+                  ? IconButton(
+                    icon: const BackButtonIcon(),
+                    onPressed: widget.onClose,
+                  )
+                  : null,
           title: Text(
             titleSize == null
                 ? chrome.liveBoardTitle
@@ -2825,9 +2871,10 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                 _board != null &&
                 !_isOfficialPause)
               TextButton(
-                onPressed: _abandoning
-                    ? null
-                    : () => unawaited(_confirmAbandon(chrome)),
+                onPressed:
+                    _abandoning
+                        ? null
+                        : () => unawaited(_confirmAbandon(chrome)),
                 child: Text(
                   _abandoning ? chrome.stopGamePending : chrome.stopGameAction,
                 ),
@@ -2857,7 +2904,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                   label: Text(
                     _chatUnread > 99 ? '99+' : '$_chatUnread',
                     style: const TextStyle(
-                        fontSize: 10, fontWeight: FontWeight.w700),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   child: const Icon(Icons.chat_bubble_outline),
                 ),
@@ -2896,58 +2945,56 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                       children: [
                         Text(
                           chrome.gameOverTitle,
-                          style:
-                              Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w600),
                         ),
                         if (_outcomeMessage(chrome) != null) ...[
                           const SizedBox(height: 4),
                           Text(
                             _outcomeMessage(chrome)!,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                  color: damaColorsOf(context).onSurfaceMuted,
-                                ),
+                            style: Theme.of(
+                              context,
+                            ).textTheme.bodySmall?.copyWith(
+                              color: damaColorsOf(context).onSurfaceMuted,
+                            ),
                           ),
                         ],
                         if (widget.mode != 'pvp') ...[
                           const SizedBox(height: 10),
                           FilledButton(
-                            onPressed: _busy
-                                ? null
-                                : () {
-                                    // Wait out pick→put, then bump epoch so dispose land is dropped.
-                                    unawaited(() async {
-                                      await BoardPlyFlight.waitUntilIdle();
-                                      if (!mounted) return;
-                                      _plyLandEpoch++;
-                                      setState(() {
-                                        _outcome = null;
-                                        _draw = false;
-                                        _gameOverVisible = false;
-                                        _gameEndFxPlayed = false;
-                                        _replayIndex = null;
-                                        _board = null;
-                                        _matchResultVisible = false;
-                                        _matchIntroVisible = false;
-                                        _matchIntroSeenGameId = null;
-                                        _matchIntroPendingGameId = null;
-                                        _moveHistory = const [];
-                                        _gameId = null;
-                                        _bindActiveBoard(null);
-                                        _paused = false;
-                                        _pauseKind = '';
-                                        _pauseReasonLabel = '';
-                                        _pauseNote = '';
-                                        _pauseActorRole = '';
-                                        _pauseActorDisplayName = '';
-                                      });
-                                      await _startAiGame();
-                                    }());
-                                  },
+                            onPressed:
+                                _busy
+                                    ? null
+                                    : () {
+                                      // Wait out pick→put, then bump epoch so dispose land is dropped.
+                                      unawaited(() async {
+                                        await BoardPlyFlight.waitUntilIdle();
+                                        if (!mounted) return;
+                                        _plyLandEpoch++;
+                                        setState(() {
+                                          _outcome = null;
+                                          _draw = false;
+                                          _gameOverVisible = false;
+                                          _gameEndFxPlayed = false;
+                                          _replayIndex = null;
+                                          _board = null;
+                                          _matchResultVisible = false;
+                                          _matchIntroVisible = false;
+                                          _matchIntroSeenGameId = null;
+                                          _matchIntroPendingGameId = null;
+                                          _moveHistory = const [];
+                                          _gameId = null;
+                                          _bindActiveBoard(null);
+                                          _paused = false;
+                                          _pauseKind = '';
+                                          _pauseReasonLabel = '';
+                                          _pauseNote = '';
+                                          _pauseActorRole = '';
+                                          _pauseActorDisplayName = '';
+                                        });
+                                        await _startAiGame();
+                                      }());
+                                    },
                             child: Text(chrome.restartAction),
                           ),
                         ],
@@ -2955,8 +3002,10 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                     ),
                   ],
                   if (_error != null && _error!.isNotEmpty)
-                    Text(_error!,
-                        style: TextStyle(color: damaColorsOf(context).danger)),
+                    Text(
+                      _error!,
+                      style: TextStyle(color: damaColorsOf(context).danger),
+                    ),
                   if (_resumeBanner.trim().isNotEmpty) ...[
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -2978,21 +3027,20 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                               Expanded(
                                 child: Text(
                                   _resumeBanner,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall
-                                      ?.copyWith(
-                                        color: damaColorsOf(context).brand,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.bodySmall?.copyWith(
+                                    color: damaColorsOf(context).brand,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                               if ((_officialPauseChrome?.confirmCancel ?? '')
                                   .trim()
                                   .isNotEmpty)
                                 TextButton(
-                                  onPressed: () =>
-                                      setState(() => _resumeBanner = ''),
+                                  onPressed:
+                                      () => setState(() => _resumeBanner = ''),
                                   child: Text(
                                     _officialPauseChrome!.confirmCancel.trim(),
                                   ),
@@ -3009,7 +3057,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                       accessToken: widget.accessToken,
                       gameId: (_gameId ?? '').trim(),
                       chrome: _officialPauseChrome,
-                      enabled: _paused ||
+                      enabled:
+                          _paused ||
                           _resumeBanner.trim().isNotEmpty ||
                           (_outcome != null || _draw),
                       refreshToken: _pauseActivityRefresh,
@@ -3029,7 +3078,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                       yourCaptures: _yourCaptures,
                       opponentCaptures: _opponentCaptures,
                       isBusy: _busy || _abandoning || _pausing || _resuming,
-                      opponentThinking: !_paused &&
+                      opponentThinking:
+                          !_paused &&
                           !_clockOwnedEnd &&
                           _replayIndex == null &&
                           _yourPlayer != null &&
@@ -3051,11 +3101,13 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                   Builder(
                     builder: (context) {
                       final hasBoard = _board != null && _boardSize > 0;
-                      final compact = MediaQuery.sizeOf(context).width <=
+                      final compact =
+                          MediaQuery.sizeOf(context).width <=
                           kSmartBoardCompactMaxWidth;
                       final shell = SmartBoardShell(
                         active: hasBoard,
-                        popSignal: hasBoard &&
+                        popSignal:
+                            hasBoard &&
                             _gameStartedAt != null &&
                             _outcome == null &&
                             !_draw,
@@ -3071,7 +3123,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                             blackPieces: _blackPieces,
                             piecesPerSide: _piecesPerSide,
                             clockLabel: oppClockLabel,
-                            clockActive: _outcome == null &&
+                            clockActive:
+                                _outcome == null &&
                                 !_draw &&
                                 !_paused &&
                                 !_clockOwnedEnd &&
@@ -3084,16 +3137,17 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                             capturedSuffix: _profileChrome?.capturedSuffix,
                             ratingParenOpen: _railChrome?.ratingParenOpen,
                             ratingParenClose: _railChrome?.ratingParenClose,
-                            trailing: _railChrome != null
-                                ? CompactBoardViewToggle(
-                                    selected: _boardView,
-                                    onChanged: _setBoardView,
-                                    label2d: _railChrome!.boardView2d,
-                                    label3d: _railChrome!.boardView3d,
-                                  )
-                                : null,
-                            onChallenge: (req) =>
-                                openCreateGameChallenge(context, req),
+                            trailing:
+                                _railChrome != null
+                                    ? CompactBoardViewToggle(
+                                      selected: _boardView,
+                                      onChanged: _setBoardView,
+                                      label2d: _railChrome!.boardView2d,
+                                      label3d: _railChrome!.boardView3d,
+                                    )
+                                    : null,
+                            onChallenge:
+                                (req) => openCreateGameChallenge(context, req),
                           ),
                           bottomSeat: MatchSeatAvatars(
                             layout: MatchSeatBarLayout.sideColumn,
@@ -3105,7 +3159,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                             blackPieces: _blackPieces,
                             piecesPerSide: _piecesPerSide,
                             clockLabel: yourClockLabel,
-                            clockActive: _outcome == null &&
+                            clockActive:
+                                _outcome == null &&
                                 !_draw &&
                                 !_paused &&
                                 !_clockOwnedEnd &&
@@ -3117,104 +3172,121 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                             capturedSuffix: _profileChrome?.capturedSuffix,
                             ratingParenOpen: _railChrome?.ratingParenOpen,
                             ratingParenClose: _railChrome?.ratingParenClose,
-                            onChallenge: (req) =>
-                                openCreateGameChallenge(context, req),
+                            onChallenge:
+                                (req) => openCreateGameChallenge(context, req),
                           ),
                           board: BoardPaletteScope(
                             board: boardPaletteById(_boardPaletteId),
                             piece: piecePaletteById(_piecePaletteId),
                             child: KeyedSubtree(
                               key: ValueKey(_gameId ?? 'idle'),
-                              child: _boardView == BoardViewMode.flat2d
-                                  ? DraughtsBoard2D(
-                                      board: _displayBoard!,
-                                      boardSize: _boardSize,
-                                      legalMoves: _replayIndex != null ||
-                                              !_showMoveHighlights
-                                          ? const []
-                                          : _legalMoves,
-                                      selectedRow: _replayIndex != null ||
-                                              !_showMoveHighlights
-                                          ? null
-                                          : _selectedRow,
-                                      selectedCol: _replayIndex != null ||
-                                              !_showMoveHighlights
-                                          ? null
-                                          : _selectedCol,
-                                      mustContinueRow: _replayIndex != null ||
-                                              !_showMoveHighlights
-                                          ? null
-                                          : (_mustContinue != null &&
-                                                  _mustContinue!.length >= 2
-                                              ? _mustContinue![0]
-                                              : null),
-                                      mustContinueCol: _replayIndex != null ||
-                                              !_showMoveHighlights
-                                          ? null
-                                          : (_mustContinue != null &&
-                                                  _mustContinue!.length >= 2
-                                              ? _mustContinue![1]
-                                              : null),
-                                      onSelectSquare: _onSquareTap,
-                                      // Once a live board is painted, never gate taps on
-                                      // start/hydrate `_busy` or `_boardPlySynced`
-                                      // (web boardInputEnabled parity).
-                                      interactive: _boardInputEnabled,
-                                      yourPlayer: _yourPlayer,
-                                      flipBoard: _flipBoard,
-                                      moveHistory: _replayIndex != null
-                                          ? const []
-                                          : _moveHistory,
-                                      replayMode: _replayIndex != null,
-                                      illegalShakeKey: _illegalShakeKey,
-                                      // Keep land sync even after game-over UI / during
-                                      // replay scrub - displayBoard is historical; tip
-                                      // must still land in `_board`/`_liveBoard`.
-                                      onPlyAnimated: _handlePlyAnimated,
-                                    )
-                                  : DraughtsBoard3D(
-                                      board: _displayBoard!,
-                                      boardSize: _boardSize,
-                                      legalMoves: _replayIndex != null ||
-                                              !_showMoveHighlights
-                                          ? const []
-                                          : _legalMoves,
-                                      selectedRow: _replayIndex != null ||
-                                              !_showMoveHighlights
-                                          ? null
-                                          : _selectedRow,
-                                      selectedCol: _replayIndex != null ||
-                                              !_showMoveHighlights
-                                          ? null
-                                          : _selectedCol,
-                                      mustContinueRow: _replayIndex != null ||
-                                              !_showMoveHighlights
-                                          ? null
-                                          : (_mustContinue != null &&
-                                                  _mustContinue!.length >= 2
-                                              ? _mustContinue![0]
-                                              : null),
-                                      mustContinueCol: _replayIndex != null ||
-                                              !_showMoveHighlights
-                                          ? null
-                                          : (_mustContinue != null &&
-                                                  _mustContinue!.length >= 2
-                                              ? _mustContinue![1]
-                                              : null),
-                                      onSelectSquare: _onSquareTap,
-                                      interactive: _boardInputEnabled,
-                                      yourPlayer: _yourPlayer,
-                                      flipBoard: _flipBoard,
-                                      moveHistory: _replayIndex != null
-                                          ? const []
-                                          : _moveHistory,
-                                      replayMode: _replayIndex != null,
-                                      illegalShakeKey: _illegalShakeKey,
-                                      // Keep land sync even after game-over UI / during
-                                      // replay scrub - displayBoard is historical; tip
-                                      // must still land in `_board`/`_liveBoard`.
-                                      onPlyAnimated: _handlePlyAnimated,
-                                    ),
+                              child:
+                                  _boardView == BoardViewMode.flat2d
+                                      ? DraughtsBoard2D(
+                                        board: _displayBoard!,
+                                        boardSize: _boardSize,
+                                        legalMoves:
+                                            _replayIndex != null ||
+                                                    !_showMoveHighlights
+                                                ? const []
+                                                : _legalMoves,
+                                        selectedRow:
+                                            _replayIndex != null ||
+                                                    !_showMoveHighlights
+                                                ? null
+                                                : _selectedRow,
+                                        selectedCol:
+                                            _replayIndex != null ||
+                                                    !_showMoveHighlights
+                                                ? null
+                                                : _selectedCol,
+                                        mustContinueRow:
+                                            _replayIndex != null ||
+                                                    !_showMoveHighlights
+                                                ? null
+                                                : (_mustContinue != null &&
+                                                        _mustContinue!.length >=
+                                                            2
+                                                    ? _mustContinue![0]
+                                                    : null),
+                                        mustContinueCol:
+                                            _replayIndex != null ||
+                                                    !_showMoveHighlights
+                                                ? null
+                                                : (_mustContinue != null &&
+                                                        _mustContinue!.length >=
+                                                            2
+                                                    ? _mustContinue![1]
+                                                    : null),
+                                        onSelectSquare: _onSquareTap,
+                                        // Once a live board is painted, never gate taps on
+                                        // start/hydrate `_busy` or `_boardPlySynced`
+                                        // (web boardInputEnabled parity).
+                                        interactive: _boardInputEnabled,
+                                        yourPlayer: _yourPlayer,
+                                        flipBoard: _flipBoard,
+                                        moveHistory:
+                                            _replayIndex != null
+                                                ? const []
+                                                : _moveHistory,
+                                        replayMode: _replayIndex != null,
+                                        illegalShakeKey: _illegalShakeKey,
+                                        // Keep land sync even after game-over UI / during
+                                        // replay scrub - displayBoard is historical; tip
+                                        // must still land in `_board`/`_liveBoard`.
+                                        onPlyAnimated: _handlePlyAnimated,
+                                      )
+                                      : DraughtsBoard3D(
+                                        board: _displayBoard!,
+                                        boardSize: _boardSize,
+                                        legalMoves:
+                                            _replayIndex != null ||
+                                                    !_showMoveHighlights
+                                                ? const []
+                                                : _legalMoves,
+                                        selectedRow:
+                                            _replayIndex != null ||
+                                                    !_showMoveHighlights
+                                                ? null
+                                                : _selectedRow,
+                                        selectedCol:
+                                            _replayIndex != null ||
+                                                    !_showMoveHighlights
+                                                ? null
+                                                : _selectedCol,
+                                        mustContinueRow:
+                                            _replayIndex != null ||
+                                                    !_showMoveHighlights
+                                                ? null
+                                                : (_mustContinue != null &&
+                                                        _mustContinue!.length >=
+                                                            2
+                                                    ? _mustContinue![0]
+                                                    : null),
+                                        mustContinueCol:
+                                            _replayIndex != null ||
+                                                    !_showMoveHighlights
+                                                ? null
+                                                : (_mustContinue != null &&
+                                                        _mustContinue!.length >=
+                                                            2
+                                                    ? _mustContinue![1]
+                                                    : null),
+                                        onSelectSquare: _onSquareTap,
+                                        interactive: _boardInputEnabled,
+                                        yourPlayer: _yourPlayer,
+                                        flipBoard: _flipBoard,
+                                        moveHistory:
+                                            _replayIndex != null
+                                                ? const []
+                                                : _moveHistory,
+                                        replayMode: _replayIndex != null,
+                                        illegalShakeKey: _illegalShakeKey,
+                                        // Keep land sync even after game-over UI / during
+                                        // replay scrub - displayBoard is historical; tip
+                                        // must still land in `_board`/`_liveBoard`.
+                                        onPlyAnimated: _handlePlyAnimated,
+                                      ),
                             ),
                           ),
                           coverOverlay: _boardCoverOverlay(chrome),
@@ -3293,58 +3365,58 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     }
 
     MatchIntroPlayer topSeat() => MatchIntroPlayer(
-          username: trunc(_opponentDisplayName(chrome)),
-          avatarUrl: () {
-            if (widget.mode != 'pvp') return null;
-            final yp = _yourPlayer;
-            final oppId = yp == 1 ? _player2Id : _player1Id;
-            return _seatPlayers[oppId ?? '']?.avatarFullUrl ??
-                _seatPlayers[oppId ?? '']?.avatarThumbUrl;
-          }(),
-          countryCode: () {
-            if (widget.mode != 'pvp') return null;
-            final yp = _yourPlayer;
-            final oppId = yp == 1 ? _player2Id : _player1Id;
-            return _seatPlayers[oppId ?? '']?.countryCode;
-          }(),
-          hostTrustTier: () {
-            if (widget.mode != 'pvp') return null;
-            final yp = _yourPlayer;
-            final oppId = yp == 1 ? _player2Id : _player1Id;
-            return _seatPlayers[oppId ?? '']?.hostTrustTier;
-          }(),
-          hostTrustBadge: () {
-            if (widget.mode != 'pvp') return null;
-            final yp = _yourPlayer;
-            final oppId = yp == 1 ? _player2Id : _player1Id;
-            return _seatPlayers[oppId ?? '']?.hostTrustBadge;
-          }(),
-        );
+      username: trunc(_opponentDisplayName(chrome)),
+      avatarUrl: () {
+        if (widget.mode != 'pvp') return null;
+        final yp = _yourPlayer;
+        final oppId = yp == 1 ? _player2Id : _player1Id;
+        return _seatPlayers[oppId ?? '']?.avatarFullUrl ??
+            _seatPlayers[oppId ?? '']?.avatarThumbUrl;
+      }(),
+      countryCode: () {
+        if (widget.mode != 'pvp') return null;
+        final yp = _yourPlayer;
+        final oppId = yp == 1 ? _player2Id : _player1Id;
+        return _seatPlayers[oppId ?? '']?.countryCode;
+      }(),
+      hostTrustTier: () {
+        if (widget.mode != 'pvp') return null;
+        final yp = _yourPlayer;
+        final oppId = yp == 1 ? _player2Id : _player1Id;
+        return _seatPlayers[oppId ?? '']?.hostTrustTier;
+      }(),
+      hostTrustBadge: () {
+        if (widget.mode != 'pvp') return null;
+        final yp = _yourPlayer;
+        final oppId = yp == 1 ? _player2Id : _player1Id;
+        return _seatPlayers[oppId ?? '']?.hostTrustBadge;
+      }(),
+    );
 
     MatchIntroPlayer bottomSeat() => MatchIntroPlayer(
-          username: trunc(_yourDisplayName(chrome)),
-          avatarUrl: () {
-            final yp = _yourPlayer;
-            final youId = yp == 2 ? _player2Id : _player1Id;
-            return _seatPlayers[youId ?? '']?.avatarFullUrl ??
-                _seatPlayers[youId ?? '']?.avatarThumbUrl;
-          }(),
-          countryCode: () {
-            final yp = _yourPlayer;
-            final youId = yp == 2 ? _player2Id : _player1Id;
-            return _seatPlayers[youId ?? '']?.countryCode;
-          }(),
-          hostTrustTier: () {
-            final yp = _yourPlayer;
-            final youId = yp == 2 ? _player2Id : _player1Id;
-            return _seatPlayers[youId ?? '']?.hostTrustTier;
-          }(),
-          hostTrustBadge: () {
-            final yp = _yourPlayer;
-            final youId = yp == 2 ? _player2Id : _player1Id;
-            return _seatPlayers[youId ?? '']?.hostTrustBadge;
-          }(),
-        );
+      username: trunc(_yourDisplayName(chrome)),
+      avatarUrl: () {
+        final yp = _yourPlayer;
+        final youId = yp == 2 ? _player2Id : _player1Id;
+        return _seatPlayers[youId ?? '']?.avatarFullUrl ??
+            _seatPlayers[youId ?? '']?.avatarThumbUrl;
+      }(),
+      countryCode: () {
+        final yp = _yourPlayer;
+        final youId = yp == 2 ? _player2Id : _player1Id;
+        return _seatPlayers[youId ?? '']?.countryCode;
+      }(),
+      hostTrustTier: () {
+        final yp = _yourPlayer;
+        final youId = yp == 2 ? _player2Id : _player1Id;
+        return _seatPlayers[youId ?? '']?.hostTrustTier;
+      }(),
+      hostTrustBadge: () {
+        final yp = _yourPlayer;
+        final youId = yp == 2 ? _player2Id : _player1Id;
+        return _seatPlayers[youId ?? '']?.hostTrustBadge;
+      }(),
+    );
 
     if (_paused &&
         (_outcome == null && !_draw) &&
@@ -3359,28 +3431,33 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       if (aria.isNotEmpty && status.isNotEmpty && vs.isNotEmpty) {
         final role = _pauseByRoleLabel(chrome);
         final name = _pauseActorDisplayName.trim();
-        final byFmt = _isOfficialPause
-            ? chrome.officialPausedByFmt
-            : chrome.playerPausedByFmt;
+        final byFmt =
+            _isOfficialPause
+                ? chrome.officialPausedByFmt
+                : chrome.playerPausedByFmt;
         // Fail closed: never show hollow "Paused by ·" (fmt needs both role and name).
-        final byLine = (role.isNotEmpty && name.isNotEmpty)
-            ? _applyPauseFmt(byFmt, role: role, name: name)
-            : '';
+        final byLine =
+            (role.isNotEmpty && name.isNotEmpty)
+                ? _applyPauseFmt(byFmt, role: role, name: name)
+                : '';
         final reason = _pauseReasonLabel.trim();
-        final reasonLine = _isOfficialPause && reason.isNotEmpty
-            ? _applyPauseFmt(chrome.officialPausedReasonFmt, reason: reason)
-            : '';
+        final reasonLine =
+            _isOfficialPause && reason.isNotEmpty
+                ? _applyPauseFmt(chrome.officialPausedReasonFmt, reason: reason)
+                : '';
         final note = _pauseNote.trim();
-        final noteLine = _isOfficialPause && note.isNotEmpty
-            ? _applyPauseFmt(chrome.officialPausedNoteFmt, note: note)
-            : '';
+        final noteLine =
+            _isOfficialPause && note.isNotEmpty
+                ? _applyPauseFmt(chrome.officialPausedNoteFmt, note: note)
+                : '';
         return MatchPauseOverlay(
           vsLabel: vs,
           ariaLabel: aria,
           statusLabel: status,
-          bannerLine: _isOfficialPause
-              ? chrome.officialPausedBlurb.trim()
-              : chrome.gamePausedBlurb.trim(),
+          bannerLine:
+              _isOfficialPause
+                  ? chrome.officialPausedBlurb.trim()
+                  : chrome.gamePausedBlurb.trim(),
           byLine: byLine,
           reasonLine: reasonLine,
           noteLine: noteLine,
@@ -3404,9 +3481,10 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     if (_matchIntroVisible && (widget.mode == 'pvp' || widget.mode == 'ai')) {
       // Hard fail-open: intro cover must never outlive its cap (stuck active → freeze).
       // Overlay is IgnorePointer (timed) so the board stays tappable under the VS design.
-      final introVs = (rail?.matchIntroVsLabel.trim().isNotEmpty == true
-          ? rail!.matchIntroVsLabel.trim()
-          : chrome.matchIntroVsLabel.trim());
+      final introVs =
+          (rail?.matchIntroVsLabel.trim().isNotEmpty == true
+              ? rail!.matchIntroVsLabel.trim()
+              : chrome.matchIntroVsLabel.trim());
       // Cap intro so misconfigured chrome cannot cover the board forever.
       // Roster parity: missing duration still shows the full cinematic (fallback 3500).
       final introRaw = int.tryParse(rail?.matchIntroDurationMs ?? '') ?? 0;
@@ -3449,9 +3527,10 @@ class _MatchBoardPageState extends State<MatchBoardPage>
         return null;
       }
       return MatchResultOverlay(
-        tone: _draw
-            ? MatchResultTone.draw
-            : (_yourPlayer != null && _outcome == _yourPlayer)
+        tone:
+            _draw
+                ? MatchResultTone.draw
+                : (_yourPlayer != null && _outcome == _yourPlayer)
                 ? MatchResultTone.win
                 : MatchResultTone.loss,
         title: chrome.gameOverTitle,

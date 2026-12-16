@@ -38,13 +38,14 @@ Future<void> showJoinEventDialog(
 }) {
   return showDialog<void>(
     context: context,
-    builder: (_) => Dialog.fullscreen(
-      child: JoinEventPage(
-        accessToken: accessToken,
-        initialCode: initialCode,
-        embedded: true,
-      ),
-    ),
+    builder:
+        (_) => Dialog.fullscreen(
+          child: JoinEventPage(
+            accessToken: accessToken,
+            initialCode: initialCode,
+            embedded: true,
+          ),
+        ),
   );
 }
 
@@ -152,14 +153,10 @@ class _JoinEventPageState extends State<JoinEventPage> {
     try {
       final results = await Future.wait([
         http.get(
-          Uri.parse(
-            '${ApiConfig.baseUrl}/api/v1/public/events-player-chrome',
-          ),
+          Uri.parse('${ApiConfig.baseUrl}/api/v1/public/events-player-chrome'),
         ),
         http.get(
-          Uri.parse(
-            '${ApiConfig.baseUrl}/api/v1/public/payment-modal-chrome',
-          ),
+          Uri.parse('${ApiConfig.baseUrl}/api/v1/public/payment-modal-chrome'),
         ),
         http.get(Uri.parse('${ApiConfig.baseUrl}/api/v1/events/catalog')),
       ]);
@@ -278,46 +275,49 @@ class _JoinEventPageState extends State<JoinEventPage> {
         );
         if (bRes.statusCode < 300) {
           final body = jsonDecode(bRes.body) as Map<String, dynamic>;
-          bracket = (body['bracket'] as List<dynamic>? ?? const [])
-              .whereType<Map<String, dynamic>>()
-              .map(HostedBracketMatch.fromJson)
-              .toList();
+          bracket =
+              (body['bracket'] as List<dynamic>? ?? const [])
+                  .whereType<Map<String, dynamic>>()
+                  .map(HostedBracketMatch.fromJson)
+                  .toList();
         }
       } catch (_) {}
       try {
         final eRes = await http.get(
           Uri.parse('${ApiConfig.baseUrl}/api/v1/events/${ev.id}/entries'),
-          headers: widget.accessToken.trim().isNotEmpty
-              ? {'Authorization': 'Bearer ${widget.accessToken}'}
-              : const {},
+          headers:
+              widget.accessToken.trim().isNotEmpty
+                  ? {'Authorization': 'Bearer ${widget.accessToken}'}
+                  : const {},
         );
         if (eRes.statusCode < 300) {
           final body = jsonDecode(eRes.body) as Map<String, dynamic>;
-          entries = (body['entries'] as List<dynamic>? ?? const [])
-              .whereType<Map<String, dynamic>>()
-              .map(HostedEventEntry.fromJson)
-              .toList();
+          entries =
+              (body['entries'] as List<dynamic>? ?? const [])
+                  .whereType<Map<String, dynamic>>()
+                  .map(HostedEventEntry.fromJson)
+                  .toList();
         }
       } catch (_) {}
       List<HostedStandingRow> standings = const [];
       final placedCount = entries.where((e) => e.placement != null).length;
-      final fetchStandings = (ev.finishedAt ?? '').trim().isNotEmpty ||
+      final fetchStandings =
+          (ev.finishedAt ?? '').trim().isNotEmpty ||
           placedCount > 0 ||
           bracket.isNotEmpty;
       if (fetchStandings) {
         try {
           setState(() => _standingsLoading = true);
           final sRes = await http.get(
-            Uri.parse(
-              '${ApiConfig.baseUrl}/api/v1/events/${ev.id}/standings',
-            ),
+            Uri.parse('${ApiConfig.baseUrl}/api/v1/events/${ev.id}/standings'),
           );
           if (sRes.statusCode < 300) {
             final body = jsonDecode(sRes.body) as Map<String, dynamic>;
-            standings = (body['standings'] as List<dynamic>? ?? const [])
-                .whereType<Map<String, dynamic>>()
-                .map(HostedStandingRow.fromJson)
-                .toList();
+            standings =
+                (body['standings'] as List<dynamic>? ?? const [])
+                    .whereType<Map<String, dynamic>>()
+                    .map(HostedStandingRow.fromJson)
+                    .toList();
           }
         } catch (_) {}
       }
@@ -382,8 +382,9 @@ class _JoinEventPageState extends State<JoinEventPage> {
       chrome.resultCardLogoTextGap.trim().isNotEmpty;
 
   List<ResultCardPlacement> get _resultCardPlacements {
-    final placed = _entries.where((e) => e.placement != null).toList()
-      ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
+    final placed =
+        _entries.where((e) => e.placement != null).toList()
+          ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
     return placed
         .map(
           (e) => ResultCardPlacement(
@@ -451,23 +452,25 @@ class _JoinEventPageState extends State<JoinEventPage> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.resultCardImageFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.resultCardImageFailed)));
     }
   }
 
   Future<void> _shareWinnersText(EventsPlayerChrome chrome) async {
-    final placed = _entries.where((e) => e.placement != null).toList()
-      ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
+    final placed =
+        _entries.where((e) => e.placement != null).toList()
+          ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
     if (placed.isEmpty) return;
     final sep = chrome.metaSeparator;
-    final lines = placed
-        .map(
-          (e) =>
-              '${e.placement}$sep${e.username.isNotEmpty ? e.username : chrome.emptyValue}',
-        )
-        .toList();
+    final lines =
+        placed
+            .map(
+              (e) =>
+                  '${e.placement}$sep${e.username.isNotEmpty ? e.username : chrome.emptyValue}',
+            )
+            .toList();
     final ev = _event;
     final header = <String>[
       if (ev != null && ev.title.trim().isNotEmpty) ev.title.trim(),
@@ -688,10 +691,7 @@ class _JoinEventPageState extends State<JoinEventPage> {
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
     if (_chromeLoading) {
-      return const Padding(
-        padding: EdgeInsets.zero,
-        child: WalletSkeleton(),
-      );
+      return const Padding(padding: EdgeInsets.zero, child: WalletSkeleton());
     }
     final chrome = _chrome;
     if (chrome == null) {
@@ -775,7 +775,8 @@ class _JoinEventPageState extends State<JoinEventPage> {
             final bal = wallet.balance;
             final canAfford =
                 fee == null || fee <= 0 || (bal != null && bal >= fee);
-            final showTopUp = _needsTopUp ||
+            final showTopUp =
+                _needsTopUp ||
                 (fee != null && fee > 0 && bal != null && !canAfford);
 
             // Full-width portal body (same as other player pages). Dialog
@@ -786,14 +787,16 @@ class _JoinEventPageState extends State<JoinEventPage> {
               return const SizedBox.shrink();
             }
             return ListView(
-              padding:
-                  EdgeInsets.symmetric(horizontal: insetH, vertical: insetV),
+              padding: EdgeInsets.symmetric(
+                horizontal: insetH,
+                vertical: insetV,
+              ),
               children: [
                 Text(
                   softCommunityJoinTitle(chrome.joinTitle),
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -806,25 +809,31 @@ class _JoinEventPageState extends State<JoinEventPage> {
                   textCapitalization: TextCapitalization.characters,
                   decoration: InputDecoration(
                     labelText: softCommunityCodeLabel(chrome.codeLabel),
-                    hintText:
-                        softCommunityCodePlaceholder(chrome.codePlaceholder),
+                    hintText: softCommunityCodePlaceholder(
+                      chrome.codePlaceholder,
+                    ),
                     border: const OutlineInputBorder(),
-                    errorText: _joinAttempted && _codeCtrl.text.trim().isEmpty
-                        ? (chrome.errCodeRequired.isNotEmpty
-                            ? softCommunityErrCodeRequired(
-                                chrome.errCodeRequired)
-                            : null)
-                        : null,
-                    suffixIcon: _loadingEvent
-                        ? const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          )
-                        : null,
+                    errorText:
+                        _joinAttempted && _codeCtrl.text.trim().isEmpty
+                            ? (chrome.errCodeRequired.isNotEmpty
+                                ? softCommunityErrCodeRequired(
+                                  chrome.errCodeRequired,
+                                )
+                                : null)
+                            : null,
+                    suffixIcon:
+                        _loadingEvent
+                            ? const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            )
+                            : null,
                   ),
                   onChanged: _onCodeChanged,
                   onSubmitted: (_) => _lookup(_codeCtrl.text),
@@ -879,8 +888,9 @@ class _JoinEventPageState extends State<JoinEventPage> {
                       wallet.routeProvider != 'manual_transfer') ...[
                     TextField(
                       controller: _amountCtrl,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       inputFormatters: [
                         FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
                       ],
@@ -894,8 +904,9 @@ class _JoinEventPageState extends State<JoinEventPage> {
                         if (s != v) {
                           _amountCtrl.value = TextEditingValue(
                             text: s,
-                            selection:
-                                TextSelection.collapsed(offset: s.length),
+                            selection: TextSelection.collapsed(
+                              offset: s.length,
+                            ),
                           );
                         }
                         context.read<WalletCubit>().setAmountText(s);
@@ -904,11 +915,12 @@ class _JoinEventPageState extends State<JoinEventPage> {
                     ),
                     const SizedBox(height: 8),
                     FilledButton(
-                      onPressed: wallet.loading ||
-                              wallet.country.trim().isEmpty ||
-                              parsePositiveDecimal(_amountCtrl.text) == null
-                          ? null
-                          : () => context.read<WalletCubit>().checkout(),
+                      onPressed:
+                          wallet.loading ||
+                                  wallet.country.trim().isEmpty ||
+                                  parsePositiveDecimal(_amountCtrl.text) == null
+                              ? null
+                              : () => context.read<WalletCubit>().checkout(),
                       child: Text(
                         wallet.loading
                             ? (_payChrome!.checkoutPending.trim().isNotEmpty
@@ -931,14 +943,15 @@ class _JoinEventPageState extends State<JoinEventPage> {
                           final base = moneyBasePathFromHref(href);
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => WalletPage(
-                                token: widget.accessToken,
-                                moneyBasePath: base,
-                                showOrganizerPayoutBlurb: base.isNotEmpty,
-                                focusPayout: focus.focusPayout,
-                                focusTopUp: focus.focusTopUp,
-                                focusPayoutHistoryId: focus.historyId,
-                              ),
+                              builder:
+                                  (_) => WalletPage(
+                                    token: widget.accessToken,
+                                    moneyBasePath: base,
+                                    showOrganizerPayoutBlurb: base.isNotEmpty,
+                                    focusPayout: focus.focusPayout,
+                                    focusTopUp: focus.focusTopUp,
+                                    focusPayoutHistoryId: focus.historyId,
+                                  ),
                             ),
                           );
                         } else {
@@ -977,16 +990,20 @@ class _JoinEventPageState extends State<JoinEventPage> {
                   )
                 else
                   FilledButton(
-                    onPressed: _joining
-                        ? null
-                        : () => _join(context.read<WalletCubit>()),
-                    child: _joining
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(softTournamentsJoinAction(chrome.joinAction)),
+                    onPressed:
+                        _joining
+                            ? null
+                            : () => _join(context.read<WalletCubit>()),
+                    child:
+                        _joining
+                            ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                            : Text(
+                              softTournamentsJoinAction(chrome.joinAction),
+                            ),
                   ),
                 if (ev != null) ...[
                   const SizedBox(height: 20),
@@ -1011,18 +1028,19 @@ class _JoinEventPageState extends State<JoinEventPage> {
                         padding: const EdgeInsets.only(bottom: 12),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: images.isEmpty
-                              ? AspectRatio(
-                                  aspectRatio: 16 / 10,
-                                  child: ColoredBox(color: fallback),
-                                )
-                              : GalleryCarousel(
-                                  images: images,
-                                  semanticsLabel: softCommunityCarouselAria(
-                                    chrome.carouselAria,
+                          child:
+                              images.isEmpty
+                                  ? AspectRatio(
+                                    aspectRatio: 16 / 10,
+                                    child: ColoredBox(color: fallback),
+                                  )
+                                  : GalleryCarousel(
+                                    images: images,
+                                    semanticsLabel: softCommunityCarouselAria(
+                                      chrome.carouselAria,
+                                    ),
+                                    aspectRatio: 16 / 10,
                                   ),
-                                  aspectRatio: 16 / 10,
-                                ),
                         ),
                       );
                     },
@@ -1065,19 +1083,22 @@ class _JoinEventPageState extends State<JoinEventPage> {
                         PrizePoolCardLabels.fromPlayer(chrome),
                       );
                       final empty = chrome.emptyValue;
-                      final approved = ev.approvedCount != null
-                          ? '${ev.approvedCount}'
-                          : empty;
-                      final playersLbl =
-                          softTournamentsPlayersLabel(chrome.playersLabel);
+                      final approved =
+                          ev.approvedCount != null
+                              ? '${ev.approvedCount}'
+                              : empty;
+                      final playersLbl = softTournamentsPlayersLabel(
+                        chrome.playersLabel,
+                      );
                       final fillRight = seatCapFillRight(
                         ev.maxPlayers,
                         ev.seatCapUnlimited,
                         chrome.unlimitedPlayersLabel,
                       );
-                      final playersLine = fillRight != null
-                          ? '$approved/$fillRight $playersLbl'.trim()
-                          : '$approved $playersLbl'.trim();
+                      final playersLine =
+                          fillRight != null
+                              ? '$approved/$fillRight $playersLbl'.trim()
+                              : '$approved $playersLbl'.trim();
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1155,18 +1176,18 @@ class _JoinEventPageState extends State<JoinEventPage> {
                     const SizedBox(height: 8),
                     OutlinedButton(
                       onPressed: () => _report(ev),
-                      child:
-                          Text(softCommunityReportAction(chrome.reportAction)),
+                      child: Text(
+                        softCommunityReportAction(chrome.reportAction),
+                      ),
                     ),
                   ],
                   if (_entries.any((e) => e.placement != null)) ...[
                     const SizedBox(height: 16),
                     Text(
                       softCommunityWinnersTitle(chrome.winnersTitle),
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w600),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -1178,13 +1199,17 @@ class _JoinEventPageState extends State<JoinEventPage> {
                             onPressed: () => _shareWinnersText(chrome),
                             child: Text(
                               softCommunityShareResultAction(
-                                  chrome.shareResultAction),
+                                chrome.shareResultAction,
+                              ),
                             ),
                           ),
                         if (_resultCardImageReady(chrome)) ...[
                           OutlinedButton(
-                            onPressed: () => _shareResultCardImage(chrome,
-                                preferShare: true),
+                            onPressed:
+                                () => _shareResultCardImage(
+                                  chrome,
+                                  preferShare: true,
+                                ),
                             child: Text(
                               softCommunityResultCardShareImageAction(
                                 chrome.resultCardShareImageAction,
@@ -1192,8 +1217,11 @@ class _JoinEventPageState extends State<JoinEventPage> {
                             ),
                           ),
                           OutlinedButton(
-                            onPressed: () => _shareResultCardImage(chrome,
-                                preferShare: false),
+                            onPressed:
+                                () => _shareResultCardImage(
+                                  chrome,
+                                  preferShare: false,
+                                ),
                             child: Text(
                               softCommunityResultCardDownloadAction(
                                 chrome.resultCardDownloadAction,
@@ -1233,11 +1261,13 @@ class _JoinEventPageState extends State<JoinEventPage> {
                     const SizedBox(height: 16),
                     EventBracketView(
                       matches: _bracket,
-                      bracketTitle:
-                          softCommunityBracketTitle(chrome.bracketTitle),
+                      bracketTitle: softCommunityBracketTitle(
+                        chrome.bracketTitle,
+                      ),
                       startGameAction: '',
-                      openMatchAction:
-                          softCommunitySpectateAction(chrome.spectateAction),
+                      openMatchAction: softCommunitySpectateAction(
+                        chrome.spectateAction,
+                      ),
                       metaSeparator: chrome.metaSeparator,
                       byeLabel: chrome.bracketByeLabel,
                       vsLabel: chrome.bracketVsLabel,
@@ -1261,10 +1291,11 @@ class _JoinEventPageState extends State<JoinEventPage> {
                         if (gid.isEmpty) return;
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => SpectatePage(
-                              accessToken: widget.accessToken,
-                              initialGameId: gid,
-                            ),
+                            builder:
+                                (_) => SpectatePage(
+                                  accessToken: widget.accessToken,
+                                  initialGameId: gid,
+                                ),
                           ),
                         );
                       },
@@ -1272,12 +1303,14 @@ class _JoinEventPageState extends State<JoinEventPage> {
                   ],
                 ],
                 if (_catalog?.publicEventsEnabled == true &&
-                    softCommunityPublicListTitle(chrome.publicListTitle)
-                        .isNotEmpty) ...[
+                    softCommunityPublicListTitle(
+                      chrome.publicListTitle,
+                    ).isNotEmpty) ...[
                   const SizedBox(height: 28),
                   // Browse lives on Tournaments → Community (no second public list).
-                  if (softCommunityPublicListBlurb(chrome.publicListBlurb)
-                      .isNotEmpty)
+                  if (softCommunityPublicListBlurb(
+                    chrome.publicListBlurb,
+                  ).isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(

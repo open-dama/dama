@@ -453,8 +453,9 @@ class OfficialPauseChrome {
       bulkSelectedResumeAction: s('bulk_selected_resume_action'),
       bulkSelectedResumePending: s('bulk_selected_resume_pending'),
       bulkSelectedResumeConfirmTitle: s('bulk_selected_resume_confirm_title'),
-      bulkSelectedResumeConfirmDescription:
-          s('bulk_selected_resume_confirm_description'),
+      bulkSelectedResumeConfirmDescription: s(
+        'bulk_selected_resume_confirm_description',
+      ),
       bulkSelectedResumeConfirm: s('bulk_selected_resume_confirm'),
       toastBulkResumed: s('toast_bulk_resumed'),
       toastBulkResumePartial: s('toast_bulk_resume_partial'),

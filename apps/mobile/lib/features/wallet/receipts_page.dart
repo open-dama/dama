@@ -20,11 +20,7 @@ import 'package:http/http.dart' as http;
 /// Player receipts list (web `/receipts` parity) with optional deep-link focus.
 /// All copy from `GET /public/wallet-chrome` + client-nav (fail closed).
 class ReceiptsPage extends StatefulWidget {
-  const ReceiptsPage({
-    super.key,
-    required this.accessToken,
-    this.focusId,
-  });
+  const ReceiptsPage({super.key, required this.accessToken, this.focusId});
 
   final String accessToken;
   final String? focusId;
@@ -138,9 +134,9 @@ class _ReceiptsPageState extends State<ReceiptsPage> {
         });
         return;
       }
-      final uri =
-          Uri.parse('${ApiConfig.defaults.restUrl}/payments/receipts/mine')
-              .replace(
+      final uri = Uri.parse(
+        '${ApiConfig.defaults.restUrl}/payments/receipts/mine',
+      ).replace(
         queryParameters: {
           'skip': '$_skip',
           'limit': '$limit',
@@ -155,7 +151,8 @@ class _ReceiptsPageState extends State<ReceiptsPage> {
         },
       );
       if (!mounted) return;
-      final receiptsReady = chrome != null &&
+      final receiptsReady =
+          chrome != null &&
           title.isNotEmpty &&
           chrome.listEmptyReceipts.trim().isNotEmpty &&
           chrome.listDetailTitle.trim().isNotEmpty &&
@@ -181,12 +178,16 @@ class _ReceiptsPageState extends State<ReceiptsPage> {
         if (row != null) list.add(row);
       }
       final metaRaw = map['meta'];
-      final meta = metaRaw is Map<String, dynamic>
-          ? PayoutListMeta.fromJson(metaRaw)
-          : null;
-      final metaSkip = metaRaw is Map<String, dynamic>
-          ? (metaRaw['skip'] is num ? (metaRaw['skip'] as num).toInt() : null)
-          : null;
+      final meta =
+          metaRaw is Map<String, dynamic>
+              ? PayoutListMeta.fromJson(metaRaw)
+              : null;
+      final metaSkip =
+          metaRaw is Map<String, dynamic>
+              ? (metaRaw['skip'] is num
+                  ? (metaRaw['skip'] as num).toInt()
+                  : null)
+              : null;
       final adoptSeek =
           focus.isNotEmpty && _skip == 0 && metaSkip != null && metaSkip >= 0;
       setState(() {
@@ -238,8 +239,9 @@ class _ReceiptsPageState extends State<ReceiptsPage> {
     if (!chrome.receiptDocumentReady) {
       final msg = (chrome.walletLoadFailed).trim();
       if (msg.isNotEmpty && context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
       }
       return;
     }
@@ -247,24 +249,25 @@ class _ReceiptsPageState extends State<ReceiptsPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (ctx) => SizedBox(
-        height: MediaQuery.sizeOf(ctx).height * 0.92,
-        child: PaymentReceiptDocumentSheet(
-          accessToken: widget.accessToken,
-          chrome: chrome,
-          id: row.id,
-          amount: row.amount,
-          currency: row.currency,
-          status: row.status,
-          reference: row.reference,
-          createdAt: row.createdAt,
-          reviewedAt: row.reviewedAt,
-          provider: row.provider,
-          receiptUrl: row.receiptUrl,
-          billToName: billToName,
-          autoDownload: download,
-        ),
-      ),
+      builder:
+          (ctx) => SizedBox(
+            height: MediaQuery.sizeOf(ctx).height * 0.92,
+            child: PaymentReceiptDocumentSheet(
+              accessToken: widget.accessToken,
+              chrome: chrome,
+              id: row.id,
+              amount: row.amount,
+              currency: row.currency,
+              status: row.status,
+              reference: row.reference,
+              createdAt: row.createdAt,
+              reviewedAt: row.reviewedAt,
+              provider: row.provider,
+              receiptUrl: row.receiptUrl,
+              billToName: billToName,
+              autoDownload: download,
+            ),
+          ),
     );
   }
 
@@ -303,15 +306,18 @@ class _ReceiptsPageState extends State<ReceiptsPage> {
     final amountSep = chrome.amountCurrencySeparator;
     final statusCode = receiptDisplayStatusCode(status: row.status);
     final statusDisp = chrome.statusLabel(statusCode);
-    final title = chrome.listDetailTitle.trim().isNotEmpty
-        ? chrome.listDetailTitle.trim()
-        : chrome.receiptDocumentTitle.trim();
-    final closeLabel = chrome.dialogCloseLabel.trim().isNotEmpty
-        ? chrome.dialogCloseLabel.trim()
-        : chrome.cancelAction.trim();
-    final openDoc = chrome.receiptOpenDocumentAction.trim().isNotEmpty
-        ? chrome.receiptOpenDocumentAction.trim()
-        : chrome.receiptDocumentTitle.trim();
+    final title =
+        chrome.listDetailTitle.trim().isNotEmpty
+            ? chrome.listDetailTitle.trim()
+            : chrome.receiptDocumentTitle.trim();
+    final closeLabel =
+        chrome.dialogCloseLabel.trim().isNotEmpty
+            ? chrome.dialogCloseLabel.trim()
+            : chrome.cancelAction.trim();
+    final openDoc =
+        chrome.receiptOpenDocumentAction.trim().isNotEmpty
+            ? chrome.receiptOpenDocumentAction.trim()
+            : chrome.receiptDocumentTitle.trim();
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -352,110 +358,111 @@ class _ReceiptsPageState extends State<ReceiptsPage> {
           initialChildSize: 0.72,
           minChildSize: 0.4,
           maxChildSize: 0.92,
-          builder: (ctx, scroll) => Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                    if (closeLabel.isNotEmpty)
-                      TextButton(
-                        onPressed: () => Navigator.of(ctx).pop(),
-                        child: Text(closeLabel),
-                      ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView(
-                  controller: scroll,
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  children: [
-                    rowKV(chrome.receiptLabelId, row.id),
-                    rowKV(
-                      chrome.listColAmount,
-                      row.amount.isNotEmpty && row.currency.isNotEmpty
-                          ? '${row.amount}$amountSep${row.currency}'
-                          : empty,
-                    ),
-                    rowKV(
-                      chrome.listColStatus,
-                      statusDisp.isNotEmpty ? statusDisp : empty,
-                      valueColor: paidStatusForeground(statusCode),
-                    ),
-                    rowKV(chrome.listColReference, row.reference),
-                    rowKV(
-                      chrome.receiptProviderLabel.trim().isNotEmpty
-                          ? chrome.receiptProviderLabel
-                          : chrome.receiptSectionPayment,
-                      row.provider,
-                    ),
-                    rowKV(
-                      chrome.receiptIntentIdLabel.trim().isNotEmpty
-                          ? chrome.receiptIntentIdLabel
-                          : '',
-                      row.intentId,
-                    ),
-                    rowKV(chrome.listColDate, row.createdAt),
-                    rowKV(
-                      chrome.receiptReviewedAtLabel.trim().isNotEmpty
-                          ? chrome.receiptReviewedAtLabel
-                          : chrome.receiptLabelPaidAt,
-                      row.reviewedAt,
-                    ),
-                    if (chrome.receiptProofLabel.trim().isNotEmpty ||
-                        chrome.receiptProofCaption.trim().isNotEmpty ||
-                        row.receiptUrl.isNotEmpty) ...[
-                      Text(
-                        chrome.receiptProofLabel.trim().isNotEmpty
-                            ? chrome.receiptProofLabel.trim()
-                            : (chrome.receiptProofCaption.trim().isNotEmpty
-                                ? chrome.receiptProofCaption.trim()
-                                : chrome.receiptSectionProof.trim()),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.4,
-                          color: tokens.onSurfaceMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      if (row.receiptUrl.isNotEmpty)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.network(
-                            row.receiptUrl,
-                            fit: BoxFit.contain,
-                            height: 220,
-                            errorBuilder: (_, __, ___) => Text(empty),
+          builder:
+              (ctx, scroll) => Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
                           ),
-                        )
-                      else
-                        Text(empty),
-                      const SizedBox(height: 16),
-                    ],
-                    if (chrome.receiptDocumentReady && openDoc.isNotEmpty)
-                      FilledButton(
-                        onPressed: () {
-                          Navigator.of(ctx).pop();
-                          unawaited(_showDocument(row));
-                        },
-                        child: Text(openDoc),
-                      ),
-                  ],
-                ),
+                        ),
+                        if (closeLabel.isNotEmpty)
+                          TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            child: Text(closeLabel),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      controller: scroll,
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      children: [
+                        rowKV(chrome.receiptLabelId, row.id),
+                        rowKV(
+                          chrome.listColAmount,
+                          row.amount.isNotEmpty && row.currency.isNotEmpty
+                              ? '${row.amount}$amountSep${row.currency}'
+                              : empty,
+                        ),
+                        rowKV(
+                          chrome.listColStatus,
+                          statusDisp.isNotEmpty ? statusDisp : empty,
+                          valueColor: paidStatusForeground(statusCode),
+                        ),
+                        rowKV(chrome.listColReference, row.reference),
+                        rowKV(
+                          chrome.receiptProviderLabel.trim().isNotEmpty
+                              ? chrome.receiptProviderLabel
+                              : chrome.receiptSectionPayment,
+                          row.provider,
+                        ),
+                        rowKV(
+                          chrome.receiptIntentIdLabel.trim().isNotEmpty
+                              ? chrome.receiptIntentIdLabel
+                              : '',
+                          row.intentId,
+                        ),
+                        rowKV(chrome.listColDate, row.createdAt),
+                        rowKV(
+                          chrome.receiptReviewedAtLabel.trim().isNotEmpty
+                              ? chrome.receiptReviewedAtLabel
+                              : chrome.receiptLabelPaidAt,
+                          row.reviewedAt,
+                        ),
+                        if (chrome.receiptProofLabel.trim().isNotEmpty ||
+                            chrome.receiptProofCaption.trim().isNotEmpty ||
+                            row.receiptUrl.isNotEmpty) ...[
+                          Text(
+                            chrome.receiptProofLabel.trim().isNotEmpty
+                                ? chrome.receiptProofLabel.trim()
+                                : (chrome.receiptProofCaption.trim().isNotEmpty
+                                    ? chrome.receiptProofCaption.trim()
+                                    : chrome.receiptSectionProof.trim()),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.4,
+                              color: tokens.onSurfaceMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          if (row.receiptUrl.isNotEmpty)
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Image.network(
+                                row.receiptUrl,
+                                fit: BoxFit.contain,
+                                height: 220,
+                                errorBuilder: (_, __, ___) => Text(empty),
+                              ),
+                            )
+                          else
+                            Text(empty),
+                          const SizedBox(height: 16),
+                        ],
+                        if (chrome.receiptDocumentReady && openDoc.isNotEmpty)
+                          FilledButton(
+                            onPressed: () {
+                              Navigator.of(ctx).pop();
+                              unawaited(_showDocument(row));
+                            },
+                            child: Text(openDoc),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
         );
       },
     );
@@ -473,7 +480,8 @@ class _ReceiptsPageState extends State<ReceiptsPage> {
     final searchPh = chrome?.listSearchPlaceholder ?? '';
     final transferLabel = (chrome?.linkManualTransferLabel ?? '').trim();
     final transferHref = (chrome?.linkManualTransferHref ?? '').trim();
-    final showTransferCta = _isManualTransfer &&
+    final showTransferCta =
+        _isManualTransfer &&
         transferLabel.isNotEmpty &&
         transferHref.isNotEmpty;
     return Scaffold(
@@ -496,137 +504,144 @@ class _ReceiptsPageState extends State<ReceiptsPage> {
           const NotificationAppBarActions(),
         ],
       ),
-      body: _loading && chrome == null
-          ? const Center(child: CircularProgressIndicator())
-          : _failed
+      body:
+          _loading && chrome == null
+              ? const Center(child: CircularProgressIndicator())
+              : _failed
               ? Center(
-                  child: Text(
-                    failMsg,
-                    style: TextStyle(color: tokens.danger),
-                  ),
-                )
+                child: Text(failMsg, style: TextStyle(color: tokens.danger)),
+              )
               : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                      child: TextField(
-                        controller: _searchCtrl,
-                        decoration: InputDecoration(
-                          labelText:
-                              searchLabel.isNotEmpty ? searchLabel : null,
-                          hintText: searchPh.isNotEmpty ? searchPh : null,
-                          border: const OutlineInputBorder(),
-                          prefixIcon: const Icon(Icons.search),
-                        ),
-                        onChanged: (_) => _onSearchChanged(),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: TextField(
+                      controller: _searchCtrl,
+                      decoration: InputDecoration(
+                        labelText: searchLabel.isNotEmpty ? searchLabel : null,
+                        hintText: searchPh.isNotEmpty ? searchPh : null,
+                        border: const OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.search),
                       ),
+                      onChanged: (_) => _onSearchChanged(),
                     ),
-                    if (_loading && _items.isEmpty)
-                      const Expanded(
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (_items.isEmpty)
-                      Expanded(
-                        child: Center(
-                          child: Text(
-                            emptyMsg,
-                            style: TextStyle(color: tokens.onSurfaceMuted),
-                          ),
+                  ),
+                  if (_loading && _items.isEmpty)
+                    const Expanded(
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_items.isEmpty)
+                    Expanded(
+                      child: Center(
+                        child: Text(
+                          emptyMsg,
+                          style: TextStyle(color: tokens.onSurfaceMuted),
                         ),
-                      )
-                    else
-                      Expanded(
-                        child: ListView(
-                          padding: const EdgeInsets.all(16),
-                          children: [
-                            for (var i = 0; i < _items.length; i++) ...[
-                              if (i > 0) const Divider(height: 1),
-                              Builder(
-                                builder: (context) {
-                                  final row = _items[i];
-                                  final focused =
-                                      (widget.focusId ?? '').trim() == row.id;
-                                  final amountSep =
-                                      (chrome?.amountCurrencySeparator ?? '');
-                                  final metaSep =
-                                      (chrome?.metaSeparator ?? '').isNotEmpty
-                                          ? chrome!.metaSeparator
-                                          : amountSep;
-                                  final empty =
-                                      (chrome?.emptyValue ?? '').trim();
-                                  final statusCode = receiptDisplayStatusCode(
-                                    status: row.status,
-                                  );
-                                  final statusDisp = chrome == null
-                                      ? ''
-                                      : chrome.statusLabel(statusCode);
-                                  final statusColor =
-                                      paidStatusForeground(statusCode);
-                                  return ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    selected: focused,
-                                    title: Text(
-                                      row.amount.isNotEmpty &&
-                                              row.currency.isNotEmpty
-                                          ? '${row.amount}$amountSep${row.currency}'
-                                          : empty,
+                      ),
+                    )
+                  else
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          for (var i = 0; i < _items.length; i++) ...[
+                            if (i > 0) const Divider(height: 1),
+                            Builder(
+                              builder: (context) {
+                                final row = _items[i];
+                                final focused =
+                                    (widget.focusId ?? '').trim() == row.id;
+                                final amountSep =
+                                    (chrome?.amountCurrencySeparator ?? '');
+                                final metaSep =
+                                    (chrome?.metaSeparator ?? '').isNotEmpty
+                                        ? chrome!.metaSeparator
+                                        : amountSep;
+                                final empty = (chrome?.emptyValue ?? '').trim();
+                                final statusCode = receiptDisplayStatusCode(
+                                  status: row.status,
+                                );
+                                final statusDisp =
+                                    chrome == null
+                                        ? ''
+                                        : chrome.statusLabel(statusCode);
+                                final statusColor = paidStatusForeground(
+                                  statusCode,
+                                );
+                                return ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  selected: focused,
+                                  title: Text(
+                                    row.amount.isNotEmpty &&
+                                            row.currency.isNotEmpty
+                                        ? '${row.amount}$amountSep${row.currency}'
+                                        : empty,
+                                  ),
+                                  subtitle: Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text:
+                                              statusDisp.isNotEmpty
+                                                  ? statusDisp
+                                                  : empty,
+                                          style:
+                                              statusColor != null
+                                                  ? TextStyle(
+                                                    color: statusColor,
+                                                  )
+                                                  : null,
+                                        ),
+                                        TextSpan(
+                                          text:
+                                              '$metaSep${row.reference.isNotEmpty ? row.reference : empty}',
+                                        ),
+                                      ],
                                     ),
-                                    subtitle: Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          TextSpan(
-                                            text: statusDisp.isNotEmpty
-                                                ? statusDisp
-                                                : empty,
-                                            style: statusColor != null
-                                                ? TextStyle(color: statusColor)
-                                                : null,
-                                          ),
-                                          TextSpan(
-                                            text:
-                                                '$metaSep${row.reference.isNotEmpty ? row.reference : empty}',
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    onTap: () => unawaited(_showDetail(row)),
-                                    trailing: chrome != null &&
-                                            chrome.receiptDocumentReady &&
-                                            chrome.receiptDownloadAction
-                                                .trim()
-                                                .isNotEmpty
-                                        ? IconButton(
+                                  ),
+                                  onTap: () => unawaited(_showDetail(row)),
+                                  trailing:
+                                      chrome != null &&
+                                              chrome.receiptDocumentReady &&
+                                              chrome.receiptDownloadAction
+                                                  .trim()
+                                                  .isNotEmpty
+                                          ? IconButton(
                                             tooltip:
                                                 chrome.receiptDownloadAction,
                                             icon: Icon(
                                               Icons.download_outlined,
                                               color: tokens.gold,
                                             ),
-                                            onPressed: () => unawaited(
-                                              _showDetail(row, download: true),
-                                            ),
+                                            onPressed:
+                                                () => unawaited(
+                                                  _showDetail(
+                                                    row,
+                                                    download: true,
+                                                  ),
+                                                ),
                                           )
-                                        : null,
-                                  );
-                                },
-                              ),
-                            ],
-                            if (showPager)
-                              SkipPrevNextBar(
-                                pageSummary: meta.pageSummary,
-                                prevActionLabel: meta.prevActionLabel,
-                                nextActionLabel: meta.nextActionLabel,
-                                prevSkip: meta.prevSkip,
-                                nextSkip: meta.nextSkip,
-                                busy: _loading,
-                                onSkip: _setSkip,
-                              ),
+                                          : null,
+                                );
+                              },
+                            ),
                           ],
-                        ),
+                          if (showPager)
+                            SkipPrevNextBar(
+                              pageSummary: meta.pageSummary,
+                              prevActionLabel: meta.prevActionLabel,
+                              nextActionLabel: meta.nextActionLabel,
+                              prevSkip: meta.prevSkip,
+                              nextSkip: meta.nextSkip,
+                              busy: _loading,
+                              onSkip: _setSkip,
+                            ),
+                        ],
                       ),
-                  ],
-                ),
+                    ),
+                ],
+              ),
     );
   }
 }
@@ -662,9 +677,10 @@ class _ReceiptRow {
     if (id.isEmpty) return null;
     return _ReceiptRow(
       id: id,
-      amount: map['amount'] is num
-          ? '${map['amount']}'
-          : (map['amount']?.toString().trim() ?? ''),
+      amount:
+          map['amount'] is num
+              ? '${map['amount']}'
+              : (map['amount']?.toString().trim() ?? ''),
       currency: (map['currency'] as String?)?.trim() ?? '',
       status: receiptDisplayStatusCode(
         displayStatus: (map['display_status'] as String?)?.trim() ?? '',

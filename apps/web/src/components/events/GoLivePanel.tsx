@@ -18,24 +18,42 @@ import { isApiClientError } from "@/lib/api-client-error";
 import {
   softGoLiveBlurb,
   softGoLiveBoardLinkLabel,
+  softGoLiveChatLinkLabel,
   softGoLiveCopyBoardAction,
+  softGoLiveCopyChatAction,
+  softGoLiveCopyDirectorAction,
+  softGoLiveCopyIntermissionAction,
   softGoLiveCopyOverlayAction,
+  softGoLiveCopyTickerAction,
+  softGoLiveCopyVoteAction,
+  softGoLiveDirectorLinkLabel,
   softGoLiveDisabledBlurb,
   softGoLiveExpiresLabel,
   softGoLiveGenerateAction,
   softGoLiveGeneratePending,
   softGoLiveInactiveBlurb,
+  softGoLiveIntermissionLinkLabel,
   softGoLiveNoLiveMatchBlurb,
   softGoLiveObsBoardHint,
+  softGoLiveObsChatHint,
+  softGoLiveObsDirectorHint,
+  softGoLiveObsIntermissionHint,
   softGoLiveObsOverlayHint,
+  softGoLiveObsTickerHint,
+  softGoLiveObsVoteHint,
   softGoLiveOverlayLinkLabel,
+  softGoLivePacksRegenerateBlurb,
+  softGoLivePacksSectionBlurb,
+  softGoLivePacksSectionTitle,
   softGoLivePinAction,
   softGoLiveRevokeAction,
   softGoLiveRevokePending,
   softGoLiveSelectMatchAuto,
   softGoLiveSelectMatchLabel,
+  softGoLiveTickerLinkLabel,
   softGoLiveTitle,
   softGoLiveVerifyRequiredBlurb,
+  softGoLiveVoteLinkLabel,
   softGoLiveYoutubeChecklistTitle,
   softGoLiveYoutubeStep1,
   softGoLiveYoutubeStep2,
@@ -54,6 +72,33 @@ type Props = {
   liveMatches: HostedBracketMatch[];
   goLiveFlagOn: boolean;
 };
+
+function LinkBlock({
+  label,
+  url,
+  hint,
+  copyLabel,
+  onCopy,
+}: {
+  label: string;
+  url: string;
+  hint: string;
+  copyLabel: string;
+  onCopy: () => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium">{label}</p>
+      <p className="break-all rounded-md border border-[var(--dama-border)] bg-[var(--dama-bg)] px-3 py-2 font-mono text-xs">
+        {url}
+      </p>
+      <p className="text-xs text-[var(--dama-muted)]">{hint}</p>
+      <Button size="sm" variant="outline" onClick={onCopy}>
+        {copyLabel}
+      </Button>
+    </div>
+  );
+}
 
 export function GoLivePanel({ eventId, token, chrome, liveMatches, goLiveFlagOn }: Props) {
   const statusQuery = useEventGoLiveQuery(eventId, token, goLiveFlagOn);
@@ -158,6 +203,19 @@ export function GoLivePanel({ eventId, token, chrome, liveMatches, goLiveFlagOn 
     (chrome.toast_copy_failed || "").trim() ||
     "Copy failed";
 
+  const boardUrl = (session?.board_url || "").trim();
+  const overlayUrl = (session?.overlay_url || "").trim();
+  const chatUrl = (session?.chat_url || "").trim();
+  const voteUrl = (session?.vote_url || "").trim();
+  const tickerUrl = (session?.ticker_url || "").trim();
+  const intermissionUrl = (session?.intermission_url || "").trim();
+  const directorUrl = (session?.director_url || "").trim();
+  const expiresAt = (session?.expires_at || "").trim();
+  const hasCore = Boolean(session?.active && boardUrl && overlayUrl);
+  const hasPacks = Boolean(
+    session?.active && (chatUrl || voteUrl || tickerUrl || intermissionUrl || directorUrl),
+  );
+
   return (
     <div className="space-y-5">
       <div>
@@ -256,48 +314,92 @@ export function GoLivePanel({ eventId, token, chrome, liveMatches, goLiveFlagOn 
         ) : null}
       </div>
 
-      {session?.active && session.board_url && session.overlay_url ? (
+      {hasCore ? (
         <div className="space-y-4">
-          <p className="text-xs text-[var(--dama-muted)]">
-            {softGoLiveExpiresLabel(chrome.go_live_expires_label)}:{" "}
-            {new Date(session.expires_at).toLocaleString()}
-          </p>
-          <div className="space-y-2">
-            <p className="text-sm font-medium">
-              {softGoLiveBoardLinkLabel(chrome.go_live_board_link_label)}
-            </p>
-            <p className="break-all rounded-md border border-[var(--dama-border)] bg-[var(--dama-bg)] px-3 py-2 font-mono text-xs">
-              {session.board_url}
-            </p>
+          {expiresAt ? (
             <p className="text-xs text-[var(--dama-muted)]">
-              {softGoLiveObsBoardHint(chrome.go_live_obs_board_hint)}
+              {softGoLiveExpiresLabel(chrome.go_live_expires_label)}:{" "}
+              {new Date(expiresAt).toLocaleString()}
             </p>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => copyText(session.board_url || "", copyFail)}
-            >
-              {softGoLiveCopyBoardAction(chrome.go_live_copy_board_action)}
-            </Button>
-          </div>
-          <div className="space-y-2">
-            <p className="text-sm font-medium">
-              {softGoLiveOverlayLinkLabel(chrome.go_live_overlay_link_label)}
-            </p>
-            <p className="break-all rounded-md border border-[var(--dama-border)] bg-[var(--dama-bg)] px-3 py-2 font-mono text-xs">
-              {session.overlay_url}
-            </p>
+          ) : null}
+          <LinkBlock
+            label={softGoLiveBoardLinkLabel(chrome.go_live_board_link_label)}
+            url={boardUrl}
+            hint={softGoLiveObsBoardHint(chrome.go_live_obs_board_hint)}
+            copyLabel={softGoLiveCopyBoardAction(chrome.go_live_copy_board_action)}
+            onCopy={() => copyText(boardUrl, copyFail)}
+          />
+          <LinkBlock
+            label={softGoLiveOverlayLinkLabel(chrome.go_live_overlay_link_label)}
+            url={overlayUrl}
+            hint={softGoLiveObsOverlayHint(chrome.go_live_obs_overlay_hint)}
+            copyLabel={softGoLiveCopyOverlayAction(chrome.go_live_copy_overlay_action)}
+            onCopy={() => copyText(overlayUrl, copyFail)}
+          />
+
+          {hasPacks ? (
+            <div className="space-y-4 border-t border-[var(--dama-border)] pt-4">
+              <div>
+                <p className="text-sm font-medium">
+                  {softGoLivePacksSectionTitle(chrome.go_live_packs_section_title)}
+                </p>
+                <p className="mt-1 text-xs text-[var(--dama-muted)]">
+                  {softGoLivePacksSectionBlurb(chrome.go_live_packs_section_blurb)}
+                </p>
+              </div>
+              {chatUrl ? (
+                <LinkBlock
+                  label={softGoLiveChatLinkLabel(chrome.go_live_chat_link_label)}
+                  url={chatUrl}
+                  hint={softGoLiveObsChatHint(chrome.go_live_obs_chat_hint)}
+                  copyLabel={softGoLiveCopyChatAction(chrome.go_live_copy_chat_action)}
+                  onCopy={() => copyText(chatUrl, copyFail)}
+                />
+              ) : null}
+              {voteUrl ? (
+                <LinkBlock
+                  label={softGoLiveVoteLinkLabel(chrome.go_live_vote_link_label)}
+                  url={voteUrl}
+                  hint={softGoLiveObsVoteHint(chrome.go_live_obs_vote_hint)}
+                  copyLabel={softGoLiveCopyVoteAction(chrome.go_live_copy_vote_action)}
+                  onCopy={() => copyText(voteUrl, copyFail)}
+                />
+              ) : null}
+              {tickerUrl ? (
+                <LinkBlock
+                  label={softGoLiveTickerLinkLabel(chrome.go_live_ticker_link_label)}
+                  url={tickerUrl}
+                  hint={softGoLiveObsTickerHint(chrome.go_live_obs_ticker_hint)}
+                  copyLabel={softGoLiveCopyTickerAction(chrome.go_live_copy_ticker_action)}
+                  onCopy={() => copyText(tickerUrl, copyFail)}
+                />
+              ) : null}
+              {intermissionUrl ? (
+                <LinkBlock
+                  label={softGoLiveIntermissionLinkLabel(chrome.go_live_intermission_link_label)}
+                  url={intermissionUrl}
+                  hint={softGoLiveObsIntermissionHint(chrome.go_live_obs_intermission_hint)}
+                  copyLabel={softGoLiveCopyIntermissionAction(
+                    chrome.go_live_copy_intermission_action,
+                  )}
+                  onCopy={() => copyText(intermissionUrl, copyFail)}
+                />
+              ) : null}
+              {directorUrl ? (
+                <LinkBlock
+                  label={softGoLiveDirectorLinkLabel(chrome.go_live_director_link_label)}
+                  url={directorUrl}
+                  hint={softGoLiveObsDirectorHint(chrome.go_live_obs_director_hint)}
+                  copyLabel={softGoLiveCopyDirectorAction(chrome.go_live_copy_director_action)}
+                  onCopy={() => copyText(directorUrl, copyFail)}
+                />
+              ) : null}
+            </div>
+          ) : (
             <p className="text-xs text-[var(--dama-muted)]">
-              {softGoLiveObsOverlayHint(chrome.go_live_obs_overlay_hint)}
+              {softGoLivePacksRegenerateBlurb(chrome.go_live_packs_regenerate_blurb)}
             </p>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => copyText(session.overlay_url || "", copyFail)}
-            >
-              {softGoLiveCopyOverlayAction(chrome.go_live_copy_overlay_action)}
-            </Button>
-          </div>
+          )}
         </div>
       ) : (
         <p className="text-sm text-[var(--dama-muted)]">

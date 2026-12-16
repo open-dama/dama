@@ -163,8 +163,9 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
     if (_payoutHistoryFocused || id.isEmpty) return;
     final ctx = _historyRowKey(id).currentContext;
     if (ctx == null) {
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => _scrollToHistoryRow(id));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _scrollToHistoryRow(id),
+      );
       return;
     }
     _payoutHistoryFocused = true;
@@ -297,91 +298,111 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
     _showFormSheet(
       context: context,
       title: c.topUpAction,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: _amountCtrl,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: _decimalFormatters,
-              decoration: InputDecoration(
-                labelText: c.topUpAmountLabel,
-                hintText: c.topUpAmountPlaceholder,
-                border: const OutlineInputBorder(),
-                errorText: _topUpAttempted &&
-                        parsePositiveDecimal(_amountCtrl.text) == null
-                    ? c.invalidTopUpAmount
-                    : null,
-              ),
-              enabled: !state.cashActionBlocked,
-              onChanged: (v) {
-                final s = sanitizeDecimalInput(v);
-                if (s != v) {
-                  _amountCtrl.value = TextEditingValue(
-                    text: s,
-                    selection: TextSelection.collapsed(offset: s.length),
-                  );
-                }
-                context.read<WalletCubit>().setAmountText(s);
-                if (_topUpAttempted) setSheet(() {});
-              },
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: state.cashActionBlocked || state.loading
-                  ? null
-                  : () async {
-                      setSheet(() => _topUpAttempted = true);
-                      if (parsePositiveDecimal(_amountCtrl.text) == null) {
-                        return;
-                      }
-                      final result =
-                          await context.read<WalletCubit>().checkout();
-                      if (ctx.mounted) Navigator.of(ctx).pop();
-                      if (!context.mounted || result == null) return;
-                      final provider = (result.route?.provider ??
-                              result.intent?.provider ??
-                              '')
-                          .trim()
-                          .toLowerCase();
-                      final status =
-                          (result.intent?.status ?? '').trim().toLowerCase();
-                      final manual = provider == 'manual_transfer' ||
-                          provider == 'manual' ||
-                          status == 'awaiting_receipt' ||
-                          result.banks.isNotEmpty;
-                      if (!manual) return;
-                      // Defer so the top-up sheet fully closes before Manual Transfer opens.
-                      await Future<void>.delayed(Duration.zero);
-                      if (!context.mounted) return;
-                      final href = (c.linkManualTransferHref).trim();
-                      if (href.isEmpty) return;
-                      final base = moneyHref(widget.moneyBasePath, href);
-                      final params = <String, String>{};
-                      final paid = result.intent?.amount;
-                      if (paid != null && paid > 0) {
-                        params['amount'] = '$paid';
-                      }
-                      final intentId = (result.intent?.id ?? '').trim();
-                      if (intentId.isNotEmpty) {
-                        params['intent_id'] = intentId;
-                      }
-                      final q = params.isEmpty
-                          ? ''
-                          : '?${Uri(queryParameters: params).query}';
-                      navigateNotificationHref(
-                        context,
-                        href: '$base$q',
-                        accessToken: widget.accessToken,
-                      );
-                    },
-              child: Text(c.topUpAction),
-            ),
-          ],
-        ),
-      ),
+      builder:
+          (ctx) => StatefulBuilder(
+            builder:
+                (ctx, setSheet) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _amountCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: _decimalFormatters,
+                      decoration: InputDecoration(
+                        labelText: c.topUpAmountLabel,
+                        hintText: c.topUpAmountPlaceholder,
+                        border: const OutlineInputBorder(),
+                        errorText:
+                            _topUpAttempted &&
+                                    parsePositiveDecimal(_amountCtrl.text) ==
+                                        null
+                                ? c.invalidTopUpAmount
+                                : null,
+                      ),
+                      enabled: !state.cashActionBlocked,
+                      onChanged: (v) {
+                        final s = sanitizeDecimalInput(v);
+                        if (s != v) {
+                          _amountCtrl.value = TextEditingValue(
+                            text: s,
+                            selection: TextSelection.collapsed(
+                              offset: s.length,
+                            ),
+                          );
+                        }
+                        context.read<WalletCubit>().setAmountText(s);
+                        if (_topUpAttempted) setSheet(() {});
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed:
+                          state.cashActionBlocked || state.loading
+                              ? null
+                              : () async {
+                                setSheet(() => _topUpAttempted = true);
+                                if (parsePositiveDecimal(_amountCtrl.text) ==
+                                    null) {
+                                  return;
+                                }
+                                final result =
+                                    await context
+                                        .read<WalletCubit>()
+                                        .checkout();
+                                if (ctx.mounted) Navigator.of(ctx).pop();
+                                if (!context.mounted || result == null) return;
+                                final provider =
+                                    (result.route?.provider ??
+                                            result.intent?.provider ??
+                                            '')
+                                        .trim()
+                                        .toLowerCase();
+                                final status =
+                                    (result.intent?.status ?? '')
+                                        .trim()
+                                        .toLowerCase();
+                                final manual =
+                                    provider == 'manual_transfer' ||
+                                    provider == 'manual' ||
+                                    status == 'awaiting_receipt' ||
+                                    result.banks.isNotEmpty;
+                                if (!manual) return;
+                                // Defer so the top-up sheet fully closes before Manual Transfer opens.
+                                await Future<void>.delayed(Duration.zero);
+                                if (!context.mounted) return;
+                                final href = (c.linkManualTransferHref).trim();
+                                if (href.isEmpty) return;
+                                final base = moneyHref(
+                                  widget.moneyBasePath,
+                                  href,
+                                );
+                                final params = <String, String>{};
+                                final paid = result.intent?.amount;
+                                if (paid != null && paid > 0) {
+                                  params['amount'] = '$paid';
+                                }
+                                final intentId =
+                                    (result.intent?.id ?? '').trim();
+                                if (intentId.isNotEmpty) {
+                                  params['intent_id'] = intentId;
+                                }
+                                final q =
+                                    params.isEmpty
+                                        ? ''
+                                        : '?${Uri(queryParameters: params).query}';
+                                navigateNotificationHref(
+                                  context,
+                                  href: '$base$q',
+                                  accessToken: widget.accessToken,
+                                );
+                              },
+                      child: Text(c.topUpAction),
+                    ),
+                  ],
+                ),
+          ),
     );
   }
 
@@ -394,86 +415,102 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
     _showFormSheet(
       context: context,
       title: title,
-      builder: (ctx) => BlocBuilder<WalletCubit, WalletState>(
-        builder: (ctx, live) {
-          return StatefulBuilder(
-            builder: (ctx, setSheet) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (widget.showOrganizerPayoutBlurb &&
-                    c.organizerPayoutSectionBlurb.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      c.organizerPayoutSectionBlurb,
-                      style: TextStyle(color: damaColorsOf(ctx).onSurfaceMuted),
+      builder:
+          (ctx) => BlocBuilder<WalletCubit, WalletState>(
+            builder: (ctx, live) {
+              return StatefulBuilder(
+                builder:
+                    (ctx, setSheet) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.showOrganizerPayoutBlurb &&
+                            c.organizerPayoutSectionBlurb.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(
+                              c.organizerPayoutSectionBlurb,
+                              style: TextStyle(
+                                color: damaColorsOf(ctx).onSurfaceMuted,
+                              ),
+                            ),
+                          ),
+                        TextField(
+                          controller: _providerCtrl,
+                          decoration: InputDecoration(
+                            labelText: c.payoutProviderLabel,
+                            border: const OutlineInputBorder(),
+                          ),
+                          onChanged: ctx.read<WalletCubit>().setPayoutProvider,
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _accountCtrl,
+                          decoration: InputDecoration(
+                            labelText: c.payoutAccountLabel,
+                            border: const OutlineInputBorder(),
+                          ),
+                          onChanged:
+                              ctx.read<WalletCubit>().setPayoutAccountName,
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _phoneCtrl,
+                          keyboardType: TextInputType.phone,
+                          decoration: InputDecoration(
+                            labelText:
+                                '${c.payoutPhoneLabel} ${c.payoutRequiredMarker}',
+                            hintText: c.payoutPhoneHint,
+                            border: const OutlineInputBorder(),
+                            errorText:
+                                _payoutMethodAttempted &&
+                                        _phoneCtrl.text.trim().length < 8
+                                    ? c.payoutPhoneRequired
+                                    : null,
+                          ),
+                          onChanged: (v) {
+                            ctx.read<WalletCubit>().setPayoutPhone(v);
+                            if (_payoutMethodAttempted) setSheet(() {});
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed:
+                              live.loading
+                                  ? null
+                                  : () async {
+                                    setSheet(
+                                      () => _payoutMethodAttempted = true,
+                                    );
+                                    if (_phoneCtrl.text.trim().length < 8)
+                                      return;
+                                    final cubit = ctx.read<WalletCubit>();
+                                    final ok =
+                                        isEdit
+                                            ? await cubit.updatePayoutMethod(
+                                              _activeMethod?.id ?? '',
+                                            )
+                                            : await cubit.createPayoutMethod();
+                                    if (ok && ctx.mounted)
+                                      Navigator.of(ctx).pop();
+                                  },
+                          child: Text(c.payoutSaveAction),
+                        ),
+                      ],
                     ),
-                  ),
-                TextField(
-                  controller: _providerCtrl,
-                  decoration: InputDecoration(
-                    labelText: c.payoutProviderLabel,
-                    border: const OutlineInputBorder(),
-                  ),
-                  onChanged: ctx.read<WalletCubit>().setPayoutProvider,
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _accountCtrl,
-                  decoration: InputDecoration(
-                    labelText: c.payoutAccountLabel,
-                    border: const OutlineInputBorder(),
-                  ),
-                  onChanged: ctx.read<WalletCubit>().setPayoutAccountName,
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _phoneCtrl,
-                  keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(
-                    labelText:
-                        '${c.payoutPhoneLabel} ${c.payoutRequiredMarker}',
-                    hintText: c.payoutPhoneHint,
-                    border: const OutlineInputBorder(),
-                    errorText: _payoutMethodAttempted &&
-                            _phoneCtrl.text.trim().length < 8
-                        ? c.payoutPhoneRequired
-                        : null,
-                  ),
-                  onChanged: (v) {
-                    ctx.read<WalletCubit>().setPayoutPhone(v);
-                    if (_payoutMethodAttempted) setSheet(() {});
-                  },
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: live.loading
-                      ? null
-                      : () async {
-                          setSheet(() => _payoutMethodAttempted = true);
-                          if (_phoneCtrl.text.trim().length < 8) return;
-                          final cubit = ctx.read<WalletCubit>();
-                          final ok = isEdit
-                              ? await cubit.updatePayoutMethod(
-                                  _activeMethod?.id ?? '',
-                                )
-                              : await cubit.createPayoutMethod();
-                          if (ok && ctx.mounted) Navigator.of(ctx).pop();
-                        },
-                  child: Text(c.payoutSaveAction),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+              );
+            },
+          ),
     );
   }
 
   void _openMethodCreateSheet(BuildContext context, WalletChrome c) {
     _seedMethodFields(null);
-    _openMethodFormSheet(context, c,
-        title: c.payoutMethodAddAction, isEdit: false);
+    _openMethodFormSheet(
+      context,
+      c,
+      title: c.payoutMethodAddAction,
+      isEdit: false,
+    );
   }
 
   void _openMethodEditSheet(
@@ -482,8 +519,12 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
     PayoutMethod method,
   ) {
     _seedMethodFields(method);
-    _openMethodFormSheet(context, c,
-        title: c.payoutMethodEditAction, isEdit: true);
+    _openMethodFormSheet(
+      context,
+      c,
+      title: c.payoutMethodEditAction,
+      isEdit: true,
+    );
   }
 
   void _openMethodDeleteSheet(
@@ -495,34 +536,36 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
     _showFormSheet(
       context: context,
       title: c.payoutMethodDeleteAction,
-      builder: (ctx) => BlocBuilder<WalletCubit, WalletState>(
-        builder: (ctx, live) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                c.payoutMethodDeleteConfirm,
-                style: TextStyle(color: damaColorsOf(ctx).onSurfaceMuted),
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: damaColorsOf(ctx).danger,
-                ),
-                onPressed: live.loading
-                    ? null
-                    : () async {
-                        final ok = await ctx
-                            .read<WalletCubit>()
-                            .deletePayoutMethod(method.id);
-                        if (ok && ctx.mounted) Navigator.of(ctx).pop();
-                      },
-                child: Text(c.payoutMethodDeleteAction),
-              ),
-            ],
-          );
-        },
-      ),
+      builder:
+          (ctx) => BlocBuilder<WalletCubit, WalletState>(
+            builder: (ctx, live) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    c.payoutMethodDeleteConfirm,
+                    style: TextStyle(color: damaColorsOf(ctx).onSurfaceMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: damaColorsOf(ctx).danger,
+                    ),
+                    onPressed:
+                        live.loading
+                            ? null
+                            : () async {
+                              final ok = await ctx
+                                  .read<WalletCubit>()
+                                  .deletePayoutMethod(method.id);
+                              if (ok && ctx.mounted) Navigator.of(ctx).pop();
+                            },
+                    child: Text(c.payoutMethodDeleteAction),
+                  ),
+                ],
+              );
+            },
+          ),
     );
   }
 
@@ -532,75 +575,89 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
       final msg =
           (cashChrome?.cashRmgUnavailable ?? state.cashDisabledError).trim();
       if (msg.isNotEmpty && context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
       }
       return;
     }
     _showFormSheet(
       context: context,
       title: cashChrome.ageGateTitle,
-      builder: (ctx) => BlocBuilder<WalletCubit, WalletState>(
-        builder: (ctx, live) {
-          return StatefulBuilder(
-            builder: (ctx, setSheet) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  cashChrome.ageGateBlurb,
-                  style: TextStyle(color: damaColorsOf(ctx).onSurfaceMuted),
-                ),
-                const SizedBox(height: 12),
-                ChromeDateField(
-                  label: cashChrome.ageGateDobLabel,
-                  valueText: _dobCtrl.text,
-                  hintText: cashChrome.ageGateDobPlaceholder.isNotEmpty
-                      ? cashChrome.ageGateDobPlaceholder
-                      : cashChrome.ageGateDobLabel,
-                  enabled: !live.loading,
-                  errorText: _ageAttempted && _dobCtrl.text.trim().isEmpty
-                      ? (cashChrome.ageRequiredError.trim().isNotEmpty
-                          ? cashChrome.ageRequiredError
-                          : cashChrome.ageGateFailed)
-                      : null,
-                  firstDate: DateTime(DateTime.now().year - 120),
-                  lastDate: DateTime.now(),
-                  initialDate: parseFlexibleDate(_dobCtrl.text) ??
-                      DateTime(
-                        DateTime.now().year - 21,
-                        DateTime.now().month,
-                        DateTime.now().day,
-                      ),
-                  onPicked: (picked) {
-                    setState(() {
-                      _dobCtrl.text = formatUsDate(picked);
-                      _ageAttempted = false;
-                    });
-                    setSheet(() {});
-                  },
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: live.loading
-                      ? null
-                      : () async {
-                          setSheet(() => _ageAttempted = true);
-                          if (_dobCtrl.text.trim().isEmpty) return;
-                          await ctx
-                              .read<WalletCubit>()
-                              .submitAgeGate(_dobCtrl.text);
-                          if (ctx.mounted &&
-                              !ctx.read<WalletCubit>().state.ageRequired) {
-                            Navigator.of(ctx).pop();
-                          }
-                        },
-                  child: Text(cashChrome.ageGateSubmitAction),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+      builder:
+          (ctx) => BlocBuilder<WalletCubit, WalletState>(
+            builder: (ctx, live) {
+              return StatefulBuilder(
+                builder:
+                    (ctx, setSheet) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          cashChrome.ageGateBlurb,
+                          style: TextStyle(
+                            color: damaColorsOf(ctx).onSurfaceMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        ChromeDateField(
+                          label: cashChrome.ageGateDobLabel,
+                          valueText: _dobCtrl.text,
+                          hintText:
+                              cashChrome.ageGateDobPlaceholder.isNotEmpty
+                                  ? cashChrome.ageGateDobPlaceholder
+                                  : cashChrome.ageGateDobLabel,
+                          enabled: !live.loading,
+                          errorText:
+                              _ageAttempted && _dobCtrl.text.trim().isEmpty
+                                  ? (cashChrome.ageRequiredError
+                                          .trim()
+                                          .isNotEmpty
+                                      ? cashChrome.ageRequiredError
+                                      : cashChrome.ageGateFailed)
+                                  : null,
+                          firstDate: DateTime(DateTime.now().year - 120),
+                          lastDate: DateTime.now(),
+                          initialDate:
+                              parseFlexibleDate(_dobCtrl.text) ??
+                              DateTime(
+                                DateTime.now().year - 21,
+                                DateTime.now().month,
+                                DateTime.now().day,
+                              ),
+                          onPicked: (picked) {
+                            setState(() {
+                              _dobCtrl.text = formatUsDate(picked);
+                              _ageAttempted = false;
+                            });
+                            setSheet(() {});
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed:
+                              live.loading
+                                  ? null
+                                  : () async {
+                                    setSheet(() => _ageAttempted = true);
+                                    if (_dobCtrl.text.trim().isEmpty) return;
+                                    await ctx.read<WalletCubit>().submitAgeGate(
+                                      _dobCtrl.text,
+                                    );
+                                    if (ctx.mounted &&
+                                        !ctx
+                                            .read<WalletCubit>()
+                                            .state
+                                            .ageRequired) {
+                                      Navigator.of(ctx).pop();
+                                    }
+                                  },
+                          child: Text(cashChrome.ageGateSubmitAction),
+                        ),
+                      ],
+                    ),
+              );
+            },
+          ),
     );
   }
 
@@ -619,92 +676,106 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
             final currency = (live.currencyLabel ?? '').trim();
             final payoutBlockedByKyc =
                 live.cashRmgPolicy?.requireDocumentKycForPayout == true &&
-                    !live.docKycApproved;
+                !live.docKycApproved;
             return StatefulBuilder(
-              builder: (ctx, setSheet) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!live.payoutPhoneReady)
-                    Text(
-                      c.payoutMethodsEmpty,
-                      style: TextStyle(color: tokens.onSurfaceMuted),
-                    )
-                  else ...[
-                    Text(
-                      live.firstPayoutMethod!.phone,
-                      style:
-                          TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
-                    ),
-                    if (live.firstPayoutMethod!.provider.trim().isNotEmpty)
-                      Text(
-                        '${c.parenOpen}${live.firstPayoutMethod!.provider}${c.parenClose}',
-                        style: TextStyle(
-                            color: tokens.onSurfaceMuted, fontSize: 12),
+              builder:
+                  (ctx, setSheet) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!live.payoutPhoneReady)
+                        Text(
+                          c.payoutMethodsEmpty,
+                          style: TextStyle(color: tokens.onSurfaceMuted),
+                        )
+                      else ...[
+                        Text(
+                          live.firstPayoutMethod!.phone,
+                          style: TextStyle(
+                            color: tokens.onSurfaceMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        if (live.firstPayoutMethod!.provider.trim().isNotEmpty)
+                          Text(
+                            '${c.parenOpen}${live.firstPayoutMethod!.provider}${c.parenClose}',
+                            style: TextStyle(
+                              color: tokens.onSurfaceMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                      ],
+                      if (payoutBlockedByKyc)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            c.documentKycRequired,
+                            style: TextStyle(color: tokens.onSurfaceMuted),
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _payoutAmountCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: _decimalFormatters,
+                        decoration: InputDecoration(
+                          labelText:
+                              currency.isEmpty
+                                  ? c.payoutAmountLabel
+                                  : '${c.payoutAmountLabel}${c.parenOpen}$currency${c.parenClose}',
+                          hintText: c.payoutAmountPlaceholder,
+                          border: const OutlineInputBorder(),
+                          errorText:
+                              _payoutAttempted &&
+                                      (currency.isEmpty ||
+                                          parsePositiveDecimal(
+                                                _payoutAmountCtrl.text,
+                                              ) ==
+                                              null)
+                                  ? c.payoutAmountCurrencyRequired
+                                  : null,
+                        ),
+                        enabled: live.payoutPhoneReady && !payoutBlockedByKyc,
+                        onChanged: (v) {
+                          final s = sanitizeDecimalInput(v);
+                          if (s != v) {
+                            _payoutAmountCtrl.value = TextEditingValue(
+                              text: s,
+                              selection: TextSelection.collapsed(
+                                offset: s.length,
+                              ),
+                            );
+                          }
+                          ctx.read<WalletCubit>().setPayoutAmountText(s);
+                          if (_payoutAttempted) setSheet(() {});
+                        },
                       ),
-                  ],
-                  if (payoutBlockedByKyc)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        c.documentKycRequired,
-                        style: TextStyle(color: tokens.onSurfaceMuted),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed:
+                            live.cashActionBlocked ||
+                                    live.loading ||
+                                    !live.payoutPhoneReady ||
+                                    live.payoutMethodsLoading ||
+                                    payoutBlockedByKyc
+                                ? null
+                                : () async {
+                                  setSheet(() => _payoutAttempted = true);
+                                  if (currency.isEmpty ||
+                                      parsePositiveDecimal(
+                                            _payoutAmountCtrl.text,
+                                          ) ==
+                                          null) {
+                                    return;
+                                  }
+                                  await ctx.read<WalletCubit>().requestPayout();
+                                  if (ctx.mounted) Navigator.of(ctx).pop();
+                                },
+                        child: Text(c.payoutRequestAction),
                       ),
-                    ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _payoutAmountCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: _decimalFormatters,
-                    decoration: InputDecoration(
-                      labelText: currency.isEmpty
-                          ? c.payoutAmountLabel
-                          : '${c.payoutAmountLabel}${c.parenOpen}$currency${c.parenClose}',
-                      hintText: c.payoutAmountPlaceholder,
-                      border: const OutlineInputBorder(),
-                      errorText: _payoutAttempted &&
-                              (currency.isEmpty ||
-                                  parsePositiveDecimal(
-                                          _payoutAmountCtrl.text) ==
-                                      null)
-                          ? c.payoutAmountCurrencyRequired
-                          : null,
-                    ),
-                    enabled: live.payoutPhoneReady && !payoutBlockedByKyc,
-                    onChanged: (v) {
-                      final s = sanitizeDecimalInput(v);
-                      if (s != v) {
-                        _payoutAmountCtrl.value = TextEditingValue(
-                          text: s,
-                          selection: TextSelection.collapsed(offset: s.length),
-                        );
-                      }
-                      ctx.read<WalletCubit>().setPayoutAmountText(s);
-                      if (_payoutAttempted) setSheet(() {});
-                    },
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: live.cashActionBlocked ||
-                            live.loading ||
-                            !live.payoutPhoneReady ||
-                            live.payoutMethodsLoading ||
-                            payoutBlockedByKyc
-                        ? null
-                        : () async {
-                            setSheet(() => _payoutAttempted = true);
-                            if (currency.isEmpty ||
-                                parsePositiveDecimal(_payoutAmountCtrl.text) ==
-                                    null) {
-                              return;
-                            }
-                            await ctx.read<WalletCubit>().requestPayout();
-                            if (ctx.mounted) Navigator.of(ctx).pop();
-                          },
-                    child: Text(c.payoutRequestAction),
-                  ),
-                ],
-              ),
             );
           },
         );
@@ -716,12 +787,13 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
     _showFormSheet(
       context: context,
       title: title,
-      builder: (ctx) => DocumentKycPanel(
-        accessToken: widget.accessToken,
-        onApprovedChange: (approved) {
-          ctx.read<WalletCubit>().setDocKycApproved(approved);
-        },
-      ),
+      builder:
+          (ctx) => DocumentKycPanel(
+            accessToken: widget.accessToken,
+            onApprovedChange: (approved) {
+              ctx.read<WalletCubit>().setDocKycApproved(approved);
+            },
+          ),
     );
   }
 
@@ -730,8 +802,9 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
     if (cashChrome == null || !cashChrome.isReady) {
       final msg = (cashChrome?.cashRmgUnavailable ?? '').trim();
       if (msg.isNotEmpty && context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
       }
       return;
     }
@@ -745,31 +818,31 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<WalletCubit, WalletState>(
-      listenWhen: (p, n) =>
-          p.checkoutMessage != n.checkoutMessage ||
-          p.error != n.error ||
-          p.country != n.country ||
-          p.chrome != n.chrome ||
-          p.chromeLoading != n.chromeLoading ||
-          p.cashGateLoaded != n.cashGateLoaded ||
-          p.locating != n.locating ||
-          p.loading != n.loading ||
-          p.amountText != n.amountText ||
-          p.payoutProvider != n.payoutProvider ||
-          p.payoutAccountName != n.payoutAccountName ||
-          p.payoutPhone != n.payoutPhone ||
-          p.payoutAmountText != n.payoutAmountText ||
-          p.myPayouts != n.myPayouts ||
-          p.payoutHistoryLoading != n.payoutHistoryLoading,
+      listenWhen:
+          (p, n) =>
+              p.checkoutMessage != n.checkoutMessage ||
+              p.error != n.error ||
+              p.country != n.country ||
+              p.chrome != n.chrome ||
+              p.chromeLoading != n.chromeLoading ||
+              p.cashGateLoaded != n.cashGateLoaded ||
+              p.locating != n.locating ||
+              p.loading != n.loading ||
+              p.amountText != n.amountText ||
+              p.payoutProvider != n.payoutProvider ||
+              p.payoutAccountName != n.payoutAccountName ||
+              p.payoutPhone != n.payoutPhone ||
+              p.payoutAmountText != n.payoutAmountText ||
+              p.myPayouts != n.myPayouts ||
+              p.payoutHistoryLoading != n.payoutHistoryLoading,
       listener: (context, state) {
         _syncControllers(state);
-        final msg = chromeOnlyUserMessage(
-          state.checkoutMessage ?? state.error,
-        );
+        final msg = chromeOnlyUserMessage(state.checkoutMessage ?? state.error);
         // One snackbar only - never raw API JSON envelopes.
         if (msg != null) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(msg)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(msg)));
         }
         final focusId = widget.focusPayoutHistoryId.trim();
         if (focusId.isNotEmpty &&
@@ -842,15 +915,16 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
           final unavailable = (state.error ?? '').trim();
           return Scaffold(
             appBar: AppBar(actions: const [NotificationAppBarActions()]),
-            body: unavailable.isEmpty
-                ? const SizedBox.shrink()
-                : Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      unavailable,
-                      style: TextStyle(color: tokens.onSurfaceMuted),
+            body:
+                unavailable.isEmpty
+                    ? const SizedBox.shrink()
+                    : Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        unavailable,
+                        style: TextStyle(color: tokens.onSurfaceMuted),
+                      ),
                     ),
-                  ),
           );
         }
 
@@ -1029,8 +1103,8 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
                                 .isNotEmpty) ...[
                               const SizedBox(height: 8),
                               OutlinedButton(
-                                onPressed: () =>
-                                    _openPhoneKycSheet(context, state),
+                                onPressed:
+                                    () => _openPhoneKycSheet(context, state),
                                 child: Text(cash!.phoneKycTitle.trim()),
                               ),
                             ],
@@ -1056,9 +1130,11 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
                         ),
                         const SizedBox(height: 8),
                         OutlinedButton(
-                          onPressed: state.locating
-                              ? null
-                              : () => context.read<WalletCubit>().autoLocate(),
+                          onPressed:
+                              state.locating
+                                  ? null
+                                  : () =>
+                                      context.read<WalletCubit>().autoLocate(),
                           child: Text(c.detectLocationAction),
                         ),
                       ],
@@ -1072,62 +1148,65 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
                     children: [
                       if (c.topUpAction.isNotEmpty)
                         FilledButton(
-                          onPressed: state.cashLocked
-                              ? null
-                              : () {
-                                  if (state.ageRequired) {
-                                    _openAgeGateSheet(context, state);
-                                    return;
-                                  }
-                                  if (state.phoneRequired) {
-                                    _openPhoneKycSheet(context, state);
-                                    return;
-                                  }
-                                  _openTopUpSheet(context, state, c);
-                                },
+                          onPressed:
+                              state.cashLocked
+                                  ? null
+                                  : () {
+                                    if (state.ageRequired) {
+                                      _openAgeGateSheet(context, state);
+                                      return;
+                                    }
+                                    if (state.phoneRequired) {
+                                      _openPhoneKycSheet(context, state);
+                                      return;
+                                    }
+                                    _openTopUpSheet(context, state, c);
+                                  },
                           child: Text(c.topUpAction),
                         ),
                       if (c.payoutRequestAction.isNotEmpty)
                         OutlinedButton(
-                          onPressed: state.cashLocked
-                              ? null
-                              : () {
-                                  if (state.ageRequired) {
-                                    _openAgeGateSheet(context, state);
-                                    return;
-                                  }
-                                  if (state.phoneRequired) {
-                                    _openPhoneKycSheet(context, state);
-                                    return;
-                                  }
-                                  _openPayoutRequestSheet(context, state, c);
-                                },
+                          onPressed:
+                              state.cashLocked
+                                  ? null
+                                  : () {
+                                    if (state.ageRequired) {
+                                      _openAgeGateSheet(context, state);
+                                      return;
+                                    }
+                                    if (state.phoneRequired) {
+                                      _openPhoneKycSheet(context, state);
+                                      return;
+                                    }
+                                    _openPayoutRequestSheet(context, state, c);
+                                  },
                           child: Text(c.payoutRequestAction),
                         ),
                       if (state.isManualTransfer &&
                           c.submitReceiptAction.isNotEmpty &&
                           c.linkManualTransferHref.isNotEmpty)
                         OutlinedButton(
-                          onPressed: state.cashLocked
-                              ? null
-                              : () {
-                                  if (state.ageRequired) {
-                                    _openAgeGateSheet(context, state);
-                                    return;
-                                  }
-                                  if (state.phoneRequired) {
-                                    _openPhoneKycSheet(context, state);
-                                    return;
-                                  }
-                                  navigateNotificationHref(
-                                    context,
-                                    href: moneyHref(
-                                      widget.moneyBasePath,
-                                      c.linkManualTransferHref,
-                                    ),
-                                    accessToken: widget.accessToken,
-                                  );
-                                },
+                          onPressed:
+                              state.cashLocked
+                                  ? null
+                                  : () {
+                                    if (state.ageRequired) {
+                                      _openAgeGateSheet(context, state);
+                                      return;
+                                    }
+                                    if (state.phoneRequired) {
+                                      _openPhoneKycSheet(context, state);
+                                      return;
+                                    }
+                                    navigateNotificationHref(
+                                      context,
+                                      href: moneyHref(
+                                        widget.moneyBasePath,
+                                        c.linkManualTransferHref,
+                                      ),
+                                      accessToken: widget.accessToken,
+                                    );
+                                  },
                           child: Text(c.submitReceiptAction),
                         ),
                       if (kycTitle.isNotEmpty)
@@ -1145,12 +1224,14 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
                       onAdd: () => _openMethodCreateSheet(context, c),
                       onEdit: (m) => _openMethodEditSheet(context, c, m),
                       onDelete: (m) => _openMethodDeleteSheet(context, c, m),
-                      onPrev: (skip) => context
-                          .read<WalletCubit>()
-                          .setPayoutMethodsSkip(skip),
-                      onNext: (skip) => context
-                          .read<WalletCubit>()
-                          .setPayoutMethodsSkip(skip),
+                      onPrev:
+                          (skip) => context
+                              .read<WalletCubit>()
+                              .setPayoutMethodsSkip(skip),
+                      onNext:
+                          (skip) => context
+                              .read<WalletCubit>()
+                              .setPayoutMethodsSkip(skip),
                     ),
                   if (c.payoutHistoryReady) ...[
                     const SizedBox(height: 12),
@@ -1159,12 +1240,14 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
                       state: state,
                       focusPayoutHistoryId: widget.focusPayoutHistoryId,
                       rowKeyFor: _historyRowKey,
-                      onPrev: (skip) => context
-                          .read<WalletCubit>()
-                          .setPayoutHistorySkip(skip),
-                      onNext: (skip) => context
-                          .read<WalletCubit>()
-                          .setPayoutHistorySkip(skip),
+                      onPrev:
+                          (skip) => context
+                              .read<WalletCubit>()
+                              .setPayoutHistorySkip(skip),
+                      onNext:
+                          (skip) => context
+                              .read<WalletCubit>()
+                              .setPayoutHistorySkip(skip),
                     ),
                   ],
                 ],
@@ -1245,19 +1328,23 @@ class _PayoutMethodsSection extends StatelessWidget {
     final tokens = damaColorsOf(context);
     return _WalletListSectionShell(
       title: chrome.payoutMethodSection,
-      trailing: chrome.payoutMethodAddAction.isNotEmpty
-          ? OutlinedButton(
-              onPressed: onAdd, child: Text(chrome.payoutMethodAddAction))
-          : null,
+      trailing:
+          chrome.payoutMethodAddAction.isNotEmpty
+              ? OutlinedButton(
+                onPressed: onAdd,
+                child: Text(chrome.payoutMethodAddAction),
+              )
+              : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Reserved 2px - never insert/remove progress (pager layout jump).
           SizedBox(
             height: 2,
-            child: state.payoutMethodsLoading
-                ? const LinearProgressIndicator(minHeight: 2)
-                : const SizedBox.expand(),
+            child:
+                state.payoutMethodsLoading
+                    ? const LinearProgressIndicator(minHeight: 2)
+                    : const SizedBox.expand(),
           ),
           if (state.payoutMethodsError.isNotEmpty)
             Text(
@@ -1294,18 +1381,19 @@ class _PayoutMethodsSection extends StatelessWidget {
                     if (key == 'edit') onEdit(m);
                     if (key == 'delete') onDelete(m);
                   },
-                  itemBuilder: (ctx) => [
-                    if (chrome.payoutMethodEditAction.isNotEmpty)
-                      PopupMenuItem(
-                        value: 'edit',
-                        child: Text(chrome.payoutMethodEditAction),
-                      ),
-                    if (chrome.payoutMethodDeleteAction.isNotEmpty)
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Text(chrome.payoutMethodDeleteAction),
-                      ),
-                  ],
+                  itemBuilder:
+                      (ctx) => [
+                        if (chrome.payoutMethodEditAction.isNotEmpty)
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: Text(chrome.payoutMethodEditAction),
+                          ),
+                        if (chrome.payoutMethodDeleteAction.isNotEmpty)
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text(chrome.payoutMethodDeleteAction),
+                          ),
+                      ],
                 ),
               ),
           ],
@@ -1441,11 +1529,12 @@ class _WalletTableRow extends StatelessWidget {
                 cells[i],
                 style: TextStyle(
                   fontSize: 12,
-                  color: (cellColors != null &&
-                          i < cellColors!.length &&
-                          cellColors![i] != null)
-                      ? cellColors![i]
-                      : tokens.onSurface,
+                  color:
+                      (cellColors != null &&
+                              i < cellColors!.length &&
+                              cellColors![i] != null)
+                          ? cellColors![i]
+                          : tokens.onSurface,
                 ),
               ),
             ),
@@ -1493,9 +1582,10 @@ class _PayoutHistorySection extends StatelessWidget {
           // Reserved 2px - never insert/remove progress (pager layout jump).
           SizedBox(
             height: 2,
-            child: state.payoutHistoryLoading
-                ? const LinearProgressIndicator(minHeight: 2)
-                : const SizedBox.expand(),
+            child:
+                state.payoutHistoryLoading
+                    ? const LinearProgressIndicator(minHeight: 2)
+                    : const SizedBox.expand(),
           ),
           if (state.payoutHistoryError.isNotEmpty)
             Text(

@@ -118,10 +118,10 @@ class AppShellChrome {
   bool get splashUsesWhiteMark => splashLogoInk.trim().toLowerCase() == 'white';
 
   List<({String title, String blurb})> get slides => [
-        (title: slide1Title, blurb: slide1Blurb),
-        (title: slide2Title, blurb: slide2Blurb),
-        (title: slide3Title, blurb: slide3Blurb),
-      ];
+    (title: slide1Title, blurb: slide1Blurb),
+    (title: slide2Title, blurb: slide2Blurb),
+    (title: slide3Title, blurb: slide3Blurb),
+  ];
 
   /// Parse #RRGGBB from DB; returns null if invalid (fail closed).
   Color? parseSplashBackgroundColor() {

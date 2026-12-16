@@ -53,8 +53,10 @@ Future<void> showComposeOpeningShell(
         canPop: false,
         child: Dialog(
           backgroundColor: tokens.card,
-          insetPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
           child: SizedBox(
             width: 420,
             height: 360,
@@ -68,8 +70,8 @@ Future<void> showComposeOpeningShell(
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 Expanded(
@@ -109,8 +111,10 @@ Future<void> showComposeOpeningShell(
                   child: Text(
                     chrome.dmChatLoading,
                     textAlign: TextAlign.center,
-                    style:
-                        TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
+                    style: TextStyle(
+                      color: tokens.onSurfaceMuted,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ],
@@ -135,11 +139,7 @@ Future<void> followComposeMessageResult(
   final uid = userId.trim();
   if (token.isEmpty || !context.mounted) return;
 
-  unawaited(showComposeOpeningShell(
-    context,
-    chrome: chrome,
-    draft: composed,
-  ));
+  unawaited(showComposeOpeningShell(context, chrome: chrome, draft: composed));
   final opened = await composed.opened;
   if (context.mounted) {
     Navigator.of(context, rootNavigator: true).pop();
@@ -147,9 +147,7 @@ Future<void> followComposeMessageResult(
   if (!context.mounted) return;
 
   if (opened == null) {
-    messenger?.showSnackBar(
-      SnackBar(content: Text(chrome.dmToastFailed)),
-    );
+    messenger?.showSnackBar(SnackBar(content: Text(chrome.dmToastFailed)));
     if (uid.isNotEmpty) {
       await resumeComposeOutboxIfNeeded(
         context,
@@ -192,22 +190,26 @@ Future<void> resumeComposeOutboxIfNeeded(
   final token = accessToken.trim();
   if (uid.isEmpty || token.isEmpty || !context.mounted) return;
   final items = await loadChatOutbox(uid);
-  final drafts = items
-      .where(
-        (i) =>
-            i.kind == ChatOutboxKind.dm &&
-            (i.threadId ?? '').trim().isEmpty &&
-            (i.toUserId ?? '').trim().isNotEmpty &&
-            (i.status == ChatOutboxStatus.pending ||
-                i.status == ChatOutboxStatus.failed ||
-                i.status == ChatOutboxStatus.sending),
-      )
-      .toList();
+  final drafts =
+      items
+          .where(
+            (i) =>
+                i.kind == ChatOutboxKind.dm &&
+                (i.threadId ?? '').trim().isEmpty &&
+                (i.toUserId ?? '').trim().isNotEmpty &&
+                (i.status == ChatOutboxStatus.pending ||
+                    i.status == ChatOutboxStatus.failed ||
+                    i.status == ChatOutboxStatus.sending),
+          )
+          .toList();
   if (drafts.isEmpty || !context.mounted) return;
   for (final d in drafts) {
     if (d.status == ChatOutboxStatus.sending) {
-      await updateChatOutboxItem(uid, d.clientId,
-          status: ChatOutboxStatus.pending);
+      await updateChatOutboxItem(
+        uid,
+        d.clientId,
+        status: ChatOutboxStatus.pending,
+      );
     }
   }
   drafts.sort((a, b) => a.createdAt.compareTo(b.createdAt));
@@ -225,40 +227,43 @@ Future<void> resumeComposeOutboxIfNeeded(
     opened: completer.future,
   );
   final failed = draft.status == ChatOutboxStatus.failed;
-  unawaited(showComposeOpeningShell(
-    context,
-    chrome: chrome,
-    draft: result,
-    receipt: failed ? 'failed' : 'pending',
-    onRetry: failed
-        ? () {
-            unawaited(() async {
-              await updateChatOutboxItem(
-                uid,
-                draft.clientId,
-                status: ChatOutboxStatus.pending,
-              );
-              final retry = await sendDmRequest(
-                token: token,
-                toUserId: toUserId,
-                body: draft.body,
-                imageUrl: draft.imageUrl,
-                clientId: draft.clientId,
-              );
-              if (retry != null) {
-                await dropChatOutboxMatchingServer(uid, [draft.clientId]);
-              } else {
-                await updateChatOutboxItem(
-                  uid,
-                  draft.clientId,
-                  status: ChatOutboxStatus.failed,
-                );
+  unawaited(
+    showComposeOpeningShell(
+      context,
+      chrome: chrome,
+      draft: result,
+      receipt: failed ? 'failed' : 'pending',
+      onRetry:
+          failed
+              ? () {
+                unawaited(() async {
+                  await updateChatOutboxItem(
+                    uid,
+                    draft.clientId,
+                    status: ChatOutboxStatus.pending,
+                  );
+                  final retry = await sendDmRequest(
+                    token: token,
+                    toUserId: toUserId,
+                    body: draft.body,
+                    imageUrl: draft.imageUrl,
+                    clientId: draft.clientId,
+                  );
+                  if (retry != null) {
+                    await dropChatOutboxMatchingServer(uid, [draft.clientId]);
+                  } else {
+                    await updateChatOutboxItem(
+                      uid,
+                      draft.clientId,
+                      status: ChatOutboxStatus.failed,
+                    );
+                  }
+                  if (!completer.isCompleted) completer.complete(retry);
+                }());
               }
-              if (!completer.isCompleted) completer.complete(retry);
-            }());
-          }
-        : null,
-  ));
+              : null,
+    ),
+  );
   if (!failed) {
     unawaited(() async {
       final opened = await sendDmRequest(
@@ -271,8 +276,11 @@ Future<void> resumeComposeOutboxIfNeeded(
       if (opened != null) {
         await dropChatOutboxMatchingServer(uid, [draft.clientId]);
       } else {
-        await updateChatOutboxItem(uid, draft.clientId,
-            status: ChatOutboxStatus.failed);
+        await updateChatOutboxItem(
+          uid,
+          draft.clientId,
+          status: ChatOutboxStatus.failed,
+        );
       }
       if (!completer.isCompleted) completer.complete(opened);
     }());
@@ -283,9 +291,9 @@ Future<void> resumeComposeOutboxIfNeeded(
   }
   if (!context.mounted) return;
   if (opened == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(chrome.dmToastFailed)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(chrome.dmToastFailed)));
     return;
   }
   final tid = opened.threadId.trim();
@@ -323,15 +331,16 @@ Future<ComposeMessageResult?> showComposeMessageSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: damaColorsOf(context).card,
-    builder: (_) => _ComposeBody(
-      chrome: chrome,
-      accessToken: accessToken,
-      toUserId: toUserId,
-      username: username,
-      avatarThumbUrl: avatarThumbUrl,
-      hostTrustBadge: hostTrustBadge,
-      hostTrustTier: hostTrustTier,
-    ),
+    builder:
+        (_) => _ComposeBody(
+          chrome: chrome,
+          accessToken: accessToken,
+          toUserId: toUserId,
+          username: username,
+          avatarThumbUrl: avatarThumbUrl,
+          hostTrustBadge: hostTrustBadge,
+          hostTrustTier: hostTrustTier,
+        ),
   );
 }
 
@@ -379,11 +388,7 @@ class _ComposeBodyState extends State<_ComposeBody> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _bindAvatarRt());
     // Telegram compose: caret ready when the sheet opens.
-    requestChatComposerFocus(
-      _focus,
-      enabled: true,
-      mounted: () => mounted,
-    );
+    requestChatComposerFocus(_focus, enabled: true, mounted: () => mounted);
   }
 
   void _bindAvatarRt() {
@@ -434,15 +439,15 @@ class _ComposeBodyState extends State<_ComposeBody> {
     });
     if (result.kind == ChatImagePickKind.cancelled) return;
     if (result.kind == ChatImagePickKind.notImage) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(widget.chrome.chatImageOnlyHint)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(widget.chrome.chatImageOnlyHint)));
       return;
     }
     if (result.kind == ChatImagePickKind.failed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(widget.chrome.dmToastFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(widget.chrome.dmToastFailed)));
     }
   }
 
@@ -527,8 +532,10 @@ class _ComposeBodyState extends State<_ComposeBody> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(c.dmModalTitle,
-                    style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  c.dmModalTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -554,8 +561,11 @@ class _ComposeBodyState extends State<_ComposeBody> {
                         ],
                       ),
                     ),
-                    Icon(Icons.mail_outline,
-                        color: tokens.onSurfaceMuted, size: 18),
+                    Icon(
+                      Icons.mail_outline,
+                      color: tokens.onSurfaceMuted,
+                      size: 18,
+                    ),
                   ],
                 ),
               ],
@@ -586,15 +596,17 @@ class _ComposeBodyState extends State<_ComposeBody> {
             onEmoji: () {
               final catalog = _emojiCatalog;
               if (catalog == null) return;
-              unawaited(showChatEmojiPicker(
-                context,
-                catalog: catalog,
-                searchPlaceholder: c.chatEmojiSearchPlaceholder,
-                searchEmptyLabel: c.chatEmojiSearchEmpty,
-                resultsPrefix: c.chatEmojiResultsPrefix,
-                ariaLabel: c.dmEmojiAria,
-                onPick: (e) => setState(() => _ctrl.text = '${_ctrl.text}$e'),
-              ));
+              unawaited(
+                showChatEmojiPicker(
+                  context,
+                  catalog: catalog,
+                  searchPlaceholder: c.chatEmojiSearchPlaceholder,
+                  searchEmptyLabel: c.chatEmojiSearchEmpty,
+                  resultsPrefix: c.chatEmojiResultsPrefix,
+                  ariaLabel: c.dmEmojiAria,
+                  onPick: (e) => setState(() => _ctrl.text = '${_ctrl.text}$e'),
+                ),
+              );
             },
             onSend: _send,
           ),

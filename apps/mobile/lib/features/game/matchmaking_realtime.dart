@@ -54,7 +54,7 @@ class MatchmakingRealtimeController extends ChangeNotifier {
 
   /// Called when another (or same) client uploads a new avatar.
   void Function(String userId, String? thumbUrl, String? fullUrl)?
-      onAvatarUpdated;
+  onAvatarUpdated;
 
   /// Monotonic seq so rails/seats can patch in-memory lists (QueryCache alone does not rebuild UI).
   int avatarEventSeq = 0;
@@ -136,10 +136,12 @@ class MatchmakingRealtimeController extends ChangeNotifier {
   Future<void> _loadChrome() async {
     try {
       final results = await Future.wait([
-        http.get(Uri.parse(
-            '${ApiConfig.defaults.restUrl}/public/matchmaking-chrome')),
         http.get(
-            Uri.parse('${ApiConfig.baseUrl}/api/v1/public/play-rail-chrome')),
+          Uri.parse('${ApiConfig.defaults.restUrl}/public/matchmaking-chrome'),
+        ),
+        http.get(
+          Uri.parse('${ApiConfig.baseUrl}/api/v1/public/play-rail-chrome'),
+        ),
         http.get(Uri.parse('${ApiConfig.baseUrl}/api/v1/progression')),
       ]);
       final mmRes = results[0];
@@ -247,7 +249,8 @@ class MatchmakingRealtimeController extends ChangeNotifier {
     try {
       final res = await http.get(
         Uri.parse(
-            '${ApiConfig.baseUrl}/api/v1/invites/${Uri.encodeComponent(id)}'),
+          '${ApiConfig.baseUrl}/api/v1/invites/${Uri.encodeComponent(id)}',
+        ),
         headers: {'Authorization': 'Bearer $token'},
       );
       if (res.statusCode != 200) return;
@@ -335,11 +338,12 @@ class MatchmakingRealtimeController extends ChangeNotifier {
             if (invite.id.isNotEmpty) {
               unawaited(InviteAlert.start());
               incoming = invite;
-              lastStatusToast = invite.fromUsername != null &&
-                      invite.fromUsername!.isNotEmpty &&
-                      _chrome != null
-                  ? '${_chrome!.inviteFromPrefix} ${invite.fromUsername}'
-                  : _chrome?.toastInviteReceived;
+              lastStatusToast =
+                  invite.fromUsername != null &&
+                          invite.fromUsername!.isNotEmpty &&
+                          _chrome != null
+                      ? '${_chrome!.inviteFromPrefix} ${invite.fromUsername}'
+                      : _chrome?.toastInviteReceived;
               notifyListeners();
             }
           }
@@ -455,19 +459,22 @@ class MatchmakingRealtimeController extends ChangeNotifier {
   void _patchPlayerCache(String userId, String? thumb, String? full) {
     final nextThumb = thumb?.trim();
     final nextFull = full?.trim();
-    final clear = (nextThumb == null || nextThumb.isEmpty) &&
+    final clear =
+        (nextThumb == null || nextThumb.isEmpty) &&
         (nextFull == null || nextFull.isEmpty);
     PublicPlayerCard patchCard(PublicPlayerCard p) {
       return p.copyWith(
         clearAvatar: clear,
-        avatarThumbUrl: clear
-            ? null
-            : (nextThumb != null && nextThumb.isNotEmpty
-                ? nextThumb
-                : nextFull),
-        avatarFullUrl: clear
-            ? null
-            : (nextFull != null && nextFull.isNotEmpty ? nextFull : null),
+        avatarThumbUrl:
+            clear
+                ? null
+                : (nextThumb != null && nextThumb.isNotEmpty
+                    ? nextThumb
+                    : nextFull),
+        avatarFullUrl:
+            clear
+                ? null
+                : (nextFull != null && nextFull.isNotEmpty ? nextFull : null),
       );
     }
 
@@ -485,11 +492,12 @@ class MatchmakingRealtimeController extends ChangeNotifier {
         player = patchCard(player);
         changed = true;
       }
-      final friends = cached.friendsPreview.map((f) {
-        if (f.id != userId) return f;
-        changed = true;
-        return patchCard(f);
-      }).toList();
+      final friends =
+          cached.friendsPreview.map((f) {
+            if (f.id != userId) return f;
+            changed = true;
+            return patchCard(f);
+          }).toList();
       if (!changed) continue;
       QueryCache.write(
         key,
@@ -649,10 +657,12 @@ class _MatchmakingRealtimeHostState extends State<MatchmakingRealtimeHost> {
     };
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final auth = context.read<AuthCubit>().state;
-      unawaited(_controller.bindToken(
-        auth.isAuthenticated ? auth.token : null,
-        userId: auth.userId,
-      ));
+      unawaited(
+        _controller.bindToken(
+          auth.isAuthenticated ? auth.token : null,
+          userId: auth.userId,
+        ),
+      );
     });
   }
 
@@ -662,18 +672,19 @@ class _MatchmakingRealtimeHostState extends State<MatchmakingRealtimeHost> {
     if (token == null || token.isEmpty) return;
     Navigator.of(context)
         .push(
-      MaterialPageRoute(
-        builder: (_) => MatchBoardPage(
-          accessToken: token,
-          gameId: gameId,
-          mode: 'pvp',
-        ),
-      ),
-    )
+          MaterialPageRoute(
+            builder:
+                (_) => MatchBoardPage(
+                  accessToken: token,
+                  gameId: gameId,
+                  mode: 'pvp',
+                ),
+          ),
+        )
         .whenComplete(() {
-      // Board route owned soft via ModalRoute; drop latch when returning to lobby.
-      _controller.clearEnteringMatch();
-    });
+          // Board route owned soft via ModalRoute; drop latch when returning to lobby.
+          _controller.clearEnteringMatch();
+        });
   }
 
   void _onCtrl() {
@@ -698,9 +709,10 @@ class _MatchmakingRealtimeHostState extends State<MatchmakingRealtimeHost> {
 
   void _showIncomingDialog(MatchInvite invite, MatchmakingChrome chrome) {
     _incomingDialogOpen = true;
-    final title = chrome.directInviteTitle.isNotEmpty
-        ? chrome.directInviteTitle
-        : chrome.toastInviteReceived;
+    final title =
+        chrome.directInviteTitle.isNotEmpty
+            ? chrome.directInviteTitle
+            : chrome.toastInviteReceived;
     final body = _controller.formatIncomingInviteBody(invite);
     showDialog<void>(
       context: context,
@@ -727,9 +739,10 @@ class _MatchmakingRealtimeHostState extends State<MatchmakingRealtimeHost> {
               content: Text(desc.isNotEmpty ? desc : body),
               actions: [
                 TextButton(
-                  onPressed: c.inviteActionBusy || inv == null
-                      ? null
-                      : () => c.declineIncoming(),
+                  onPressed:
+                      c.inviteActionBusy || inv == null
+                          ? null
+                          : () => c.declineIncoming(),
                   child: Text(
                     c.inviteActionBusy
                         ? labels.declinePending
@@ -737,9 +750,10 @@ class _MatchmakingRealtimeHostState extends State<MatchmakingRealtimeHost> {
                   ),
                 ),
                 FilledButton(
-                  onPressed: c.inviteActionBusy || inv == null
-                      ? null
-                      : () => c.acceptIncoming(),
+                  onPressed:
+                      c.inviteActionBusy || inv == null
+                          ? null
+                          : () => c.acceptIncoming(),
                   child: Text(
                     c.inviteActionBusy
                         ? labels.acceptPending
@@ -779,9 +793,10 @@ class _MatchmakingRealtimeHostState extends State<MatchmakingRealtimeHost> {
               });
             }
             final to = (c.outgoingToUsername ?? '').trim();
-            final blurb = to.isNotEmpty
-                ? '${ch.outgoingInviteBlurb}${ch.metaSeparator}$to'
-                : ch.outgoingInviteBlurb;
+            final blurb =
+                to.isNotEmpty
+                    ? '${ch.outgoingInviteBlurb}${ch.metaSeparator}$to'
+                    : ch.outgoingInviteBlurb;
             return AlertDialog(
               title: Text(title),
               content: Text(blurb),
@@ -822,15 +837,18 @@ class _MatchmakingRealtimeHostState extends State<MatchmakingRealtimeHost> {
   @override
   Widget build(BuildContext context) {
     return BlocListener<AuthCubit, AuthState>(
-      listenWhen: (a, b) =>
-          a.token != b.token ||
-          a.isAuthenticated != b.isAuthenticated ||
-          a.userId != b.userId,
+      listenWhen:
+          (a, b) =>
+              a.token != b.token ||
+              a.isAuthenticated != b.isAuthenticated ||
+              a.userId != b.userId,
       listener: (context, state) {
-        unawaited(_controller.bindToken(
-          state.isAuthenticated ? state.token : null,
-          userId: state.userId,
-        ));
+        unawaited(
+          _controller.bindToken(
+            state.isAuthenticated ? state.token : null,
+            userId: state.userId,
+          ),
+        );
       },
       child: MatchmakingRealtimeScope(
         controller: _controller,

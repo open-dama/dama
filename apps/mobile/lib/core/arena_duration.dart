@@ -29,7 +29,8 @@ int? minutesFromAmountUnit(num? amount, ArenaDurationUnit unit) {
 }
 
 ({String amount, ArenaDurationUnit unit}) splitMinutesToAmountUnit(
-    int minutes) {
+  int minutes,
+) {
   if (minutes < 1) {
     return (amount: '', unit: ArenaDurationUnit.minutes);
   }

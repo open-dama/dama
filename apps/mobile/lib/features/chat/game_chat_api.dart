@@ -131,17 +131,19 @@ enum GameChatFetchKind { ok, joinRequired, failed }
 class GameChatFetchResult {
   const GameChatFetchResult._(this.kind, this.payload);
   const GameChatFetchResult.ok(GameChatPayload payload)
-      : this._(GameChatFetchKind.ok, payload);
+    : this._(GameChatFetchKind.ok, payload);
   const GameChatFetchResult.joinRequired()
-      : this._(GameChatFetchKind.joinRequired, null);
+    : this._(GameChatFetchKind.joinRequired, null);
   const GameChatFetchResult.failed() : this._(GameChatFetchKind.failed, null);
 
   final GameChatFetchKind kind;
   final GameChatPayload? payload;
 }
 
-Future<GameChatFetchResult> fetchGameChat(String gameId,
-    {String? token}) async {
+Future<GameChatFetchResult> fetchGameChat(
+  String gameId, {
+  String? token,
+}) async {
   final headers = <String, String>{};
   if ((token ?? '').trim().isNotEmpty) {
     headers['Authorization'] = 'Bearer ${token!.trim()}';

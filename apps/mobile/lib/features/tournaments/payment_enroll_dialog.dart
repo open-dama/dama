@@ -40,14 +40,15 @@ void _openTopUpHref(
     final base = moneyBasePathFromHref(raw);
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => WalletPage(
-          token: token,
-          moneyBasePath: base,
-          showOrganizerPayoutBlurb: base.isNotEmpty,
-          focusPayout: focus.focusPayout,
-          focusTopUp: focus.focusTopUp,
-          focusPayoutHistoryId: focus.historyId,
-        ),
+        builder:
+            (_) => WalletPage(
+              token: token,
+              moneyBasePath: base,
+              showOrganizerPayoutBlurb: base.isNotEmpty,
+              focusPayout: focus.focusPayout,
+              focusTopUp: focus.focusTopUp,
+              focusPayoutHistoryId: focus.historyId,
+            ),
       ),
     );
     return;
@@ -79,10 +80,11 @@ Future<bool> showPaymentEnrollDialog(
 }) async {
   final ok = await showDialog<bool>(
     context: context,
-    builder: (_) => PaymentEnrollDialog(
-      tournament: tournament,
-      prizePoolLabels: prizePoolLabels,
-    ),
+    builder:
+        (_) => PaymentEnrollDialog(
+          tournament: tournament,
+          prizePoolLabels: prizePoolLabels,
+        ),
   );
   return ok == true;
 }
@@ -132,7 +134,8 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
       final results = await Future.wait([
         http.get(Uri.parse('${ApiConfig.baseUrl}/api/v1/feature-flags')),
         http.get(
-            Uri.parse('${ApiConfig.baseUrl}/api/v1/public/cash-rmg-chrome')),
+          Uri.parse('${ApiConfig.baseUrl}/api/v1/public/cash-rmg-chrome'),
+        ),
       ]);
       final flagsRes = results[0];
       final chromeRes = results[1];
@@ -280,8 +283,9 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
       if (flags == null || !flags.cashAllowedForCountry(cc)) {
         final msg = _cashLockMessage(cc);
         if (msg.isNotEmpty && mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(msg)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(msg)));
         }
         return;
       }
@@ -333,8 +337,9 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
         );
         final shown = chromeOnlyUserMessage(msg);
         if (shown != null) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(shown)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(shown)));
         }
         return;
       }
@@ -351,9 +356,9 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
         softCommunityJoinStatusMessage(chrome.enrollFailed),
       );
       if (shown != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(shown)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(shown)));
       }
       setState(() => _enrolling = false);
     }
@@ -368,9 +373,7 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
       return AlertDialog(
         content: SizedBox(
           height: 96,
-          child: Center(
-            child: CircularProgressIndicator(color: tokens.gold),
-          ),
+          child: Center(child: CircularProgressIndicator(color: tokens.gold)),
         ),
       );
     }
@@ -378,10 +381,7 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
     final chrome = _chrome;
     if (chrome == null) {
       return AlertDialog(
-        content: Text(
-          _unavailable,
-          style: TextStyle(color: tokens.danger),
-        ),
+        content: Text(_unavailable, style: TextStyle(color: tokens.danger)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -396,14 +396,15 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
       final signIn = (_authChrome?.navSignInLabel ?? '').trim();
       return AlertDialog(
         title: Text(softPaymentModalTitle(chrome.title)),
-        content: signIn.isEmpty
-            ? const SizedBox.shrink()
-            : TextButton(
-                onPressed: () {
-                  showSignInDialog(context);
-                },
-                child: Text(signIn),
-              ),
+        content:
+            signIn.isEmpty
+                ? const SizedBox.shrink()
+                : TextButton(
+                  onPressed: () {
+                    showSignInDialog(context);
+                  },
+                  child: Text(signIn),
+                ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -422,16 +423,18 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
       },
       child: WalletCheckoutResumeRefresher(
         child: BlocConsumer<WalletCubit, WalletState>(
-          listenWhen: (prev, next) =>
-              prev.checkoutMessage != next.checkoutMessage ||
-              prev.error != next.error,
+          listenWhen:
+              (prev, next) =>
+                  prev.checkoutMessage != next.checkoutMessage ||
+                  prev.error != next.error,
           listener: (context, state) {
             final msg = chromeOnlyUserMessage(
               state.checkoutMessage ?? state.error,
             );
             if (msg == null) return;
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(msg)));
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(msg)));
           },
           builder: (context, wallet) {
             final feeAmt = t.entryFeeAmount;
@@ -439,15 +442,17 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
             // Keep whitespace separators (DB often stores a single space).
             final moneySep = chrome.amountCurrencySeparator;
             final metaSep = widget.prizePoolLabels?.metaSeparator ?? '';
-            final feeMoney = !t.isFree &&
-                    feeAmt != null &&
-                    feeCurrency.isNotEmpty &&
-                    moneySep.isNotEmpty
-                ? '$feeAmt$moneySep$feeCurrency'
-                : '';
-            final feeLine = t.isFree
-                ? chrome.feeLabel
-                : feeMoney.isNotEmpty
+            final feeMoney =
+                !t.isFree &&
+                        feeAmt != null &&
+                        feeCurrency.isNotEmpty &&
+                        moneySep.isNotEmpty
+                    ? '$feeAmt$moneySep$feeCurrency'
+                    : '';
+            final feeLine =
+                t.isFree
+                    ? chrome.feeLabel
+                    : feeMoney.isNotEmpty
                     ? '${chrome.feeLabel}$metaSep$feeMoney'
                     : chrome.feeLabel;
             final balance = wallet.balance;
@@ -455,7 +460,8 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
             final balanceCurrency = (wallet.walletCurrency ?? '').trim();
             // Never treat unknown balance as 0 (that made the dialog look dormant).
             final country = wallet.country.trim();
-            final resolving = !t.isFree &&
+            final resolving =
+                !t.isFree &&
                 (!_cashGateSettled ||
                     !wallet.cashEligibilityLoaded ||
                     wallet.locating ||
@@ -465,7 +471,8 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                             balanceCurrency.isEmpty)));
             final countryMissing =
                 !t.isFree && !wallet.locating && country.isEmpty;
-            final canAfford = t.isFree ||
+            final canAfford =
+                t.isFree ||
                 (feeAmt != null && balance != null && balance >= feeAmt);
             final isManual = wallet.routeProvider == 'manual_transfer';
             final cashLocked = _cashLocked(wallet.country);
@@ -484,17 +491,20 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
 
             String blurb;
             if (ageBlocked) {
-              blurb = ageGateBlurb.isNotEmpty
-                  ? ageGateBlurb
-                  : softCommunityJoinStatusMessage(chrome.blurb);
+              blurb =
+                  ageGateBlurb.isNotEmpty
+                      ? ageGateBlurb
+                      : softCommunityJoinStatusMessage(chrome.blurb);
             } else if (phoneBlocked) {
-              blurb = phoneGateBlurb.isNotEmpty
-                  ? phoneGateBlurb
-                  : softCommunityJoinStatusMessage(chrome.blurb);
+              blurb =
+                  phoneGateBlurb.isNotEmpty
+                      ? phoneGateBlurb
+                      : softCommunityJoinStatusMessage(chrome.blurb);
             } else if (cashLocked) {
-              blurb = cashLockMsg.isNotEmpty
-                  ? cashLockMsg
-                  : softCommunityJoinStatusMessage(chrome.blurb);
+              blurb =
+                  cashLockMsg.isNotEmpty
+                      ? cashLockMsg
+                      : softCommunityJoinStatusMessage(chrome.blurb);
             } else if (resolving) {
               blurb = chrome.balancePending;
             } else if (countryMissing) {
@@ -515,9 +525,10 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                     Text(
                       blurb,
                       style: TextStyle(
-                        color: cashLocked || countryMissing
-                            ? tokens.danger
-                            : tokens.onSurfaceMuted,
+                        color:
+                            cashLocked || countryMissing
+                                ? tokens.danger
+                                : tokens.onSurfaceMuted,
                       ),
                     ),
                     if (ageBlocked) ...[
@@ -539,9 +550,10 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                         ChromeDateField(
                           label: cashChrome.ageGateDobLabel,
                           valueText: _dobCtrl.text,
-                          hintText: cashChrome.ageGateDobPlaceholder.isNotEmpty
-                              ? cashChrome.ageGateDobPlaceholder
-                              : cashChrome.ageGateDobLabel,
+                          hintText:
+                              cashChrome.ageGateDobPlaceholder.isNotEmpty
+                                  ? cashChrome.ageGateDobPlaceholder
+                                  : cashChrome.ageGateDobLabel,
                           enabled: !wallet.loading,
                           errorText:
                               _ageAttempted && _dobCtrl.text.trim().isEmpty
@@ -551,7 +563,8 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                                   : null,
                           firstDate: DateTime(DateTime.now().year - 120),
                           lastDate: DateTime.now(),
-                          initialDate: parseFlexibleDate(_dobCtrl.text) ??
+                          initialDate:
+                              parseFlexibleDate(_dobCtrl.text) ??
                               DateTime(
                                 DateTime.now().year - 21,
                                 DateTime.now().month,
@@ -566,21 +579,22 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                         ),
                         const SizedBox(height: 12),
                         FilledButton(
-                          onPressed: wallet.loading
-                              ? null
-                              : () async {
-                                  setState(() => _ageAttempted = true);
-                                  if (_dobCtrl.text.trim().isEmpty) return;
-                                  await context
-                                      .read<WalletCubit>()
-                                      .submitAgeGate(_dobCtrl.text);
-                                  if (!mounted) return;
-                                  final live =
-                                      context.read<WalletCubit>().state;
-                                  if (!live.ageRequired) {
-                                    setState(() => _forceAgeGate = false);
-                                  }
-                                },
+                          onPressed:
+                              wallet.loading
+                                  ? null
+                                  : () async {
+                                    setState(() => _ageAttempted = true);
+                                    if (_dobCtrl.text.trim().isEmpty) return;
+                                    await context
+                                        .read<WalletCubit>()
+                                        .submitAgeGate(_dobCtrl.text);
+                                    if (!mounted) return;
+                                    final live =
+                                        context.read<WalletCubit>().state;
+                                    if (!live.ageRequired) {
+                                      setState(() => _forceAgeGate = false);
+                                    }
+                                  },
                           child: Text(cashChrome.ageGateSubmitAction),
                         ),
                       ],
@@ -627,7 +641,8 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                                 const SizedBox(height: 8),
                                 Text(
                                   lines.join(
-                                      widget.prizePoolLabels!.metaSeparator),
+                                    widget.prizePoolLabels!.metaSeparator,
+                                  ),
                                   style: TextStyle(
                                     color: tokens.onSurfaceMuted,
                                     fontSize: 12,
@@ -679,15 +694,16 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                         ),
                         const SizedBox(height: 8),
                         FilledButton(
-                          onPressed: chrome.topUpHref.isEmpty
-                              ? null
-                              : () {
-                                  _closeThenOpenTopUp(
-                                    context,
-                                    token: auth.token!,
-                                    href: chrome.topUpHref,
-                                  );
-                                },
+                          onPressed:
+                              chrome.topUpHref.isEmpty
+                                  ? null
+                                  : () {
+                                    _closeThenOpenTopUp(
+                                      context,
+                                      token: auth.token!,
+                                      href: chrome.topUpHref,
+                                    );
+                                  },
                           child: Text(chrome.topUpAction),
                         ),
                       ],
@@ -711,15 +727,16 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                           ),
                           const SizedBox(height: 8),
                           FilledButton(
-                            onPressed: chrome.topUpHref.isEmpty
-                                ? null
-                                : () {
-                                    _closeThenOpenTopUp(
-                                      context,
-                                      token: auth.token!,
-                                      href: chrome.topUpHref,
-                                    );
-                                  },
+                            onPressed:
+                                chrome.topUpHref.isEmpty
+                                    ? null
+                                    : () {
+                                      _closeThenOpenTopUp(
+                                        context,
+                                        token: auth.token!,
+                                        href: chrome.topUpHref,
+                                      );
+                                    },
                             child: Text(chrome.topUpAction),
                           ),
                         ] else ...[
@@ -741,7 +758,8 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                             ),
                             inputFormatters: [
                               FilteringTextInputFormatter.allow(
-                                  RegExp(r'[\d.]')),
+                                RegExp(r'[\d.]'),
+                              ),
                             ],
                             decoration: InputDecoration(
                               labelText: chrome.amountLabel,
@@ -753,8 +771,9 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                               if (s != v) {
                                 _amountCtrl.value = TextEditingValue(
                                   text: s,
-                                  selection:
-                                      TextSelection.collapsed(offset: s.length),
+                                  selection: TextSelection.collapsed(
+                                    offset: s.length,
+                                  ),
                                 );
                               }
                               context.read<WalletCubit>().setAmountText(s);
@@ -767,24 +786,28 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                             runSpacing: 8,
                             children: [
                               FilledButton(
-                                onPressed: wallet.loading ||
-                                        wallet.country.trim().isEmpty ||
-                                        !topUpValid
-                                    ? null
-                                    : () =>
-                                        context.read<WalletCubit>().checkout(),
+                                onPressed:
+                                    wallet.loading ||
+                                            wallet.country.trim().isEmpty ||
+                                            !topUpValid
+                                        ? null
+                                        : () =>
+                                            context
+                                                .read<WalletCubit>()
+                                                .checkout(),
                                 child: Text(chrome.checkoutAction),
                               ),
                               OutlinedButton(
-                                onPressed: chrome.topUpHref.isEmpty
-                                    ? null
-                                    : () {
-                                        _closeThenOpenTopUp(
-                                          context,
-                                          token: auth.token!,
-                                          href: chrome.topUpHref,
-                                        );
-                                      },
+                                onPressed:
+                                    chrome.topUpHref.isEmpty
+                                        ? null
+                                        : () {
+                                          _closeThenOpenTopUp(
+                                            context,
+                                            token: auth.token!,
+                                            href: chrome.topUpHref,
+                                          );
+                                        },
                                 child: Text(chrome.topUpAction),
                               ),
                             ],
@@ -798,18 +821,27 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                           runSpacing: 4,
                           children: [
                             TextButton(
-                              onPressed: () =>
-                                  openLegalPage(context, LegalDocKind.privacy),
+                              onPressed:
+                                  () => openLegalPage(
+                                    context,
+                                    LegalDocKind.privacy,
+                                  ),
                               child: Text(_legalChrome!.privacyNavLabel),
                             ),
                             TextButton(
-                              onPressed: () =>
-                                  openLegalPage(context, LegalDocKind.terms),
+                              onPressed:
+                                  () => openLegalPage(
+                                    context,
+                                    LegalDocKind.terms,
+                                  ),
                               child: Text(_legalChrome!.termsNavLabel),
                             ),
                             TextButton(
-                              onPressed: () =>
-                                  openLegalPage(context, LegalDocKind.refunds),
+                              onPressed:
+                                  () => openLegalPage(
+                                    context,
+                                    LegalDocKind.refunds,
+                                  ),
                               child: Text(_legalChrome!.refundsNavLabel),
                             ),
                           ],
@@ -825,8 +857,10 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
                       chrome.balancePending,
-                      style:
-                          TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
+                      style: TextStyle(
+                        color: tokens.onSurfaceMuted,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 if (!ageBlocked &&
@@ -836,10 +870,11 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
                     !resolving &&
                     !countryMissing)
                   FilledButton(
-                    onPressed: _enrolling ||
-                            (!t.isFree && wallet.country.trim().isEmpty)
-                        ? null
-                        : () => _enroll(
+                    onPressed:
+                        _enrolling ||
+                                (!t.isFree && wallet.country.trim().isEmpty)
+                            ? null
+                            : () => _enroll(
                               auth.token!,
                               chrome,
                               countryCode: wallet.country,

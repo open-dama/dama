@@ -57,9 +57,10 @@ class HostTrustBadge extends StatelessWidget {
       case HostTrustTierCode.phoneVerified:
         fg = tokens.brand;
         bg = onMedia ? tokens.brand.withValues(alpha: 0.22) : tokens.brandMuted;
-        border = onMedia
-            ? tokens.brand.withValues(alpha: 0.50)
-            : Color.lerp(tokens.brand, tokens.border, 0.65)!;
+        border =
+            onMedia
+                ? tokens.brand.withValues(alpha: 0.50)
+                : Color.lerp(tokens.brand, tokens.border, 0.65)!;
       case HostTrustTierCode.unverified:
       case HostTrustTierCode.unknown:
         fg = tokens.onSurfaceMuted;
@@ -82,11 +83,7 @@ class HostTrustBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (showIcon) ...[
-            Icon(
-              Icons.verified,
-              size: iconSize,
-              color: fg,
-            ),
+            Icon(Icons.verified, size: iconSize, color: fg),
             const SizedBox(width: 3),
           ],
           Flexible(

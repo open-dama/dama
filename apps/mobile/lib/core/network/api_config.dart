@@ -13,8 +13,9 @@ class ApiConfig {
   final String origin;
 
   static const String _originDefine = String.fromEnvironment('DAMA_API_ORIGIN');
-  static const String _webOriginDefine =
-      String.fromEnvironment('DAMA_WEB_ORIGIN');
+  static const String _webOriginDefine = String.fromEnvironment(
+    'DAMA_WEB_ORIGIN',
+  );
 
   /// Origin used by multipart uploads that build their own path.
   static String get baseUrl {

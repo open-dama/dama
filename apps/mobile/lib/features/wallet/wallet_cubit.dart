@@ -142,7 +142,8 @@ class WalletState extends Equatable {
     }
     final cc = country.trim().toUpperCase();
     final allowed = cashRmgPolicy?.allowedCountryCodes ?? const <String>[];
-    final outside = cc.isNotEmpty &&
+    final outside =
+        cc.isNotEmpty &&
         (allowed.isEmpty ||
             !allowed.any((c) => c.trim().toUpperCase() == cc) ||
             cashRmgDisabledCountries.any((c) => c.trim().toUpperCase() == cc));
@@ -247,18 +248,21 @@ class WalletState extends Equatable {
       payoutAmountText: payoutAmountText ?? this.payoutAmountText,
       payoutMethods: payoutMethods ?? this.payoutMethods,
       payoutMethodsLoading: payoutMethodsLoading ?? this.payoutMethodsLoading,
-      payoutMethodsError: clearPayoutMethodsError
-          ? ''
-          : (payoutMethodsError ?? this.payoutMethodsError),
+      payoutMethodsError:
+          clearPayoutMethodsError
+              ? ''
+              : (payoutMethodsError ?? this.payoutMethodsError),
       payoutMethodsSkip: payoutMethodsSkip ?? this.payoutMethodsSkip,
-      payoutMethodsMeta: clearPayoutMethodsMeta
-          ? null
-          : (payoutMethodsMeta ?? this.payoutMethodsMeta),
+      payoutMethodsMeta:
+          clearPayoutMethodsMeta
+              ? null
+              : (payoutMethodsMeta ?? this.payoutMethodsMeta),
       cashEligibilityLoaded:
           cashEligibilityLoaded ?? this.cashEligibilityLoaded,
-      cashEligibility: clearCashEligibility
-          ? null
-          : (cashEligibility ?? this.cashEligibility),
+      cashEligibility:
+          clearCashEligibility
+              ? null
+              : (cashEligibility ?? this.cashEligibility),
       banks: banks ?? this.banks,
       banksLoading: banksLoading ?? this.banksLoading,
       receiptUrl: clearReceiptUrl ? '' : (receiptUrl ?? this.receiptUrl),
@@ -277,63 +281,66 @@ class WalletState extends Equatable {
       locating: locating ?? this.locating,
       loading: loading ?? this.loading,
       error: clearError ? null : (error ?? this.error),
-      checkoutMessage: clearCheckoutMessage
-          ? null
-          : (checkoutMessage ?? this.checkoutMessage),
+      checkoutMessage:
+          clearCheckoutMessage
+              ? null
+              : (checkoutMessage ?? this.checkoutMessage),
       myPayouts: myPayouts ?? this.myPayouts,
       payoutHistoryLoading: payoutHistoryLoading ?? this.payoutHistoryLoading,
-      payoutHistoryError: clearPayoutHistoryError
-          ? ''
-          : (payoutHistoryError ?? this.payoutHistoryError),
+      payoutHistoryError:
+          clearPayoutHistoryError
+              ? ''
+              : (payoutHistoryError ?? this.payoutHistoryError),
       payoutHistorySkip: payoutHistorySkip ?? this.payoutHistorySkip,
-      payoutHistoryMeta: clearPayoutHistoryMeta
-          ? null
-          : (payoutHistoryMeta ?? this.payoutHistoryMeta),
+      payoutHistoryMeta:
+          clearPayoutHistoryMeta
+              ? null
+              : (payoutHistoryMeta ?? this.payoutHistoryMeta),
     );
   }
 
   @override
   List<Object?> get props => [
-        country,
-        amountText,
-        balance,
-        walletCurrency,
-        routeProvider,
-        routeCurrency,
-        payoutProvider,
-        payoutAccountName,
-        payoutPhone,
-        payoutAmountText,
-        payoutMethods,
-        payoutMethodsLoading,
-        payoutMethodsError,
-        payoutMethodsSkip,
-        payoutMethodsMeta,
-        cashEligibilityLoaded,
-        cashEligibility,
-        banks,
-        banksLoading,
-        receiptUrl,
-        chrome,
-        chromeLoading,
-        cashGateLoaded,
-        cashRmgEnabled,
-        cashRmgDisabledCountries,
-        cashDisabledError,
-        jurisdictionBlockedError,
-        cashRmgPolicy,
-        cashRmgChrome,
-        docKycApproved,
-        locating,
-        loading,
-        error,
-        checkoutMessage,
-        myPayouts,
-        payoutHistoryLoading,
-        payoutHistoryError,
-        payoutHistorySkip,
-        payoutHistoryMeta,
-      ];
+    country,
+    amountText,
+    balance,
+    walletCurrency,
+    routeProvider,
+    routeCurrency,
+    payoutProvider,
+    payoutAccountName,
+    payoutPhone,
+    payoutAmountText,
+    payoutMethods,
+    payoutMethodsLoading,
+    payoutMethodsError,
+    payoutMethodsSkip,
+    payoutMethodsMeta,
+    cashEligibilityLoaded,
+    cashEligibility,
+    banks,
+    banksLoading,
+    receiptUrl,
+    chrome,
+    chromeLoading,
+    cashGateLoaded,
+    cashRmgEnabled,
+    cashRmgDisabledCountries,
+    cashDisabledError,
+    jurisdictionBlockedError,
+    cashRmgPolicy,
+    cashRmgChrome,
+    docKycApproved,
+    locating,
+    loading,
+    error,
+    checkoutMessage,
+    myPayouts,
+    payoutHistoryLoading,
+    payoutHistoryError,
+    payoutHistorySkip,
+    payoutHistoryMeta,
+  ];
 }
 
 /// Owns geo locate, payment route, wallet balance, checkout, banks, receipt + QueryCache.
@@ -344,14 +351,14 @@ class WalletCubit extends Cubit<WalletState> {
     this.moneyBasePath = '',
     ApiConfig? config,
     ImagePicker? picker,
-  })  : _config = config ?? ApiConfig.defaults,
-        _picker = picker ?? ImagePicker(),
-        super(
-          WalletState(
-            payoutHistorySkip: SkipStore.read(_payoutsSkipKey),
-            payoutMethodsSkip: SkipStore.read(_methodsSkipKey),
-          ),
-        );
+  }) : _config = config ?? ApiConfig.defaults,
+       _picker = picker ?? ImagePicker(),
+       super(
+         WalletState(
+           payoutHistorySkip: SkipStore.read(_payoutsSkipKey),
+           payoutMethodsSkip: SkipStore.read(_methodsSkipKey),
+         ),
+       );
 
   static const _payoutsSkipKey = 'wallet_payouts';
   static const _methodsSkipKey = 'wallet_methods';
@@ -402,26 +409,31 @@ class WalletCubit extends Cubit<WalletState> {
             unavailable = (body['error'] as String).trim();
           }
         } catch (_) {}
-        emit(state.copyWith(
-          chromeLoading: false,
-          clearChrome: true,
-          error: unavailable.isNotEmpty ? unavailable : null,
-        ));
+        emit(
+          state.copyWith(
+            chromeLoading: false,
+            clearChrome: true,
+            error: unavailable.isNotEmpty ? unavailable : null,
+          ),
+        );
         return;
       }
       final chrome = WalletChrome.fromJson(
         jsonDecode(res.body) as Map<String, dynamic>,
       );
       if (chrome == null || !chrome.isReady) {
-        emit(state.copyWith(
-          chromeLoading: false,
-          clearChrome: true,
-          error: chrome?.walletChromeUnavailable,
-        ));
+        emit(
+          state.copyWith(
+            chromeLoading: false,
+            clearChrome: true,
+            error: chrome?.walletChromeUnavailable,
+          ),
+        );
         return;
       }
-      emit(state.copyWith(
-          chrome: chrome, chromeLoading: false, clearError: true));
+      emit(
+        state.copyWith(chrome: chrome, chromeLoading: false, clearError: true),
+      );
       unawaited(loadMyPayouts());
       unawaited(loadPayoutMethods());
       unawaited(loadCashEligibility());
@@ -444,10 +456,9 @@ class WalletCubit extends Cubit<WalletState> {
     final limit = chrome.payoutHistoryPageSizeInt;
     if (limit <= 0) return;
     final seekId = (focusId ?? focusPayoutHistoryId).trim();
-    emit(state.copyWith(
-      payoutHistoryLoading: true,
-      clearPayoutHistoryError: true,
-    ));
+    emit(
+      state.copyWith(payoutHistoryLoading: true, clearPayoutHistoryError: true),
+    );
     try {
       final skip = state.payoutHistorySkip;
       final q = <String, String>{
@@ -456,49 +467,61 @@ class WalletCubit extends Cubit<WalletState> {
         if (seekId.isNotEmpty) 'id': seekId,
       };
       final res = await http.get(
-        Uri.parse('${_config.restUrl}/payouts/mine')
-            .replace(queryParameters: q),
+        Uri.parse(
+          '${_config.restUrl}/payouts/mine',
+        ).replace(queryParameters: q),
         headers: {'Authorization': 'Bearer $accessToken'},
       );
       if (res.statusCode >= 300) {
-        emit(state.copyWith(
+        emit(
+          state.copyWith(
+            payoutHistoryLoading: false,
+            payoutHistoryError: chrome.payoutHistoryLoadFailed,
+            myPayouts: const [],
+            clearPayoutHistoryMeta: true,
+          ),
+        );
+        return;
+      }
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      final list =
+          (body['payouts'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(MyPayoutRequest.fromJson)
+              .where((p) => p.id.isNotEmpty)
+              .toList();
+      final metaRaw = body['meta'];
+      final meta =
+          metaRaw is Map<String, dynamic>
+              ? PayoutListMeta.fromJson(metaRaw)
+              : null;
+      final metaSkip =
+          metaRaw is Map<String, dynamic>
+              ? (metaRaw['skip'] is num
+                  ? (metaRaw['skip'] as num).toInt()
+                  : null)
+              : null;
+      // Adopt API seek skip only when we asked from skip 0 with a focus id.
+      final adoptSeek =
+          seekId.isNotEmpty && skip == 0 && metaSkip != null && metaSkip >= 0;
+      emit(
+        state.copyWith(
+          payoutHistoryLoading: false,
+          myPayouts: list,
+          payoutHistoryMeta: meta,
+          payoutHistorySkip: adoptSeek ? metaSkip : state.payoutHistorySkip,
+          clearPayoutHistoryError: true,
+        ),
+      );
+    } catch (_) {
+      emit(
+        state.copyWith(
           payoutHistoryLoading: false,
           payoutHistoryError: chrome.payoutHistoryLoadFailed,
           myPayouts: const [],
           clearPayoutHistoryMeta: true,
-        ));
-        return;
-      }
-      final body = jsonDecode(res.body) as Map<String, dynamic>;
-      final list = (body['payouts'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(MyPayoutRequest.fromJson)
-          .where((p) => p.id.isNotEmpty)
-          .toList();
-      final metaRaw = body['meta'];
-      final meta = metaRaw is Map<String, dynamic>
-          ? PayoutListMeta.fromJson(metaRaw)
-          : null;
-      final metaSkip = metaRaw is Map<String, dynamic>
-          ? (metaRaw['skip'] is num ? (metaRaw['skip'] as num).toInt() : null)
-          : null;
-      // Adopt API seek skip only when we asked from skip 0 with a focus id.
-      final adoptSeek =
-          seekId.isNotEmpty && skip == 0 && metaSkip != null && metaSkip >= 0;
-      emit(state.copyWith(
-        payoutHistoryLoading: false,
-        myPayouts: list,
-        payoutHistoryMeta: meta,
-        payoutHistorySkip: adoptSeek ? metaSkip : state.payoutHistorySkip,
-        clearPayoutHistoryError: true,
-      ));
-    } catch (_) {
-      emit(state.copyWith(
-        payoutHistoryLoading: false,
-        payoutHistoryError: chrome.payoutHistoryLoadFailed,
-        myPayouts: const [],
-        clearPayoutHistoryMeta: true,
-      ));
+        ),
+      );
     }
   }
 
@@ -606,15 +629,17 @@ class WalletCubit extends Cubit<WalletState> {
           }
         }
       }
-      emit(state.copyWith(
-        cashGateLoaded: true,
-        cashRmgEnabled: enabled,
-        cashRmgDisabledCountries: disabled,
-        cashDisabledError: cashDisabled,
-        jurisdictionBlockedError: jurisBlocked,
-        cashRmgPolicy: policy,
-        cashRmgChrome: cashChrome,
-      ));
+      emit(
+        state.copyWith(
+          cashGateLoaded: true,
+          cashRmgEnabled: enabled,
+          cashRmgDisabledCountries: disabled,
+          cashDisabledError: cashDisabled,
+          jurisdictionBlockedError: jurisBlocked,
+          cashRmgPolicy: policy,
+          cashRmgChrome: cashChrome,
+        ),
+      );
     } catch (_) {
       emit(state.copyWith(cashGateLoaded: true, cashRmgEnabled: false));
     }
@@ -637,57 +662,65 @@ class WalletCubit extends Cubit<WalletState> {
     if (chrome == null || !chrome.payoutMethodsReady) return;
     final limit = chrome.payoutMethodsPageSizeInt;
     if (limit <= 0) return;
-    emit(state.copyWith(
-      payoutMethodsLoading: true,
-      clearPayoutMethodsError: true,
-    ));
+    emit(
+      state.copyWith(payoutMethodsLoading: true, clearPayoutMethodsError: true),
+    );
     try {
       final skip = state.payoutMethodsSkip;
       final res = await http.get(
-        Uri.parse('${_config.restUrl}/payouts/methods').replace(
-          queryParameters: {'skip': '$skip', 'limit': '$limit'},
-        ),
+        Uri.parse(
+          '${_config.restUrl}/payouts/methods',
+        ).replace(queryParameters: {'skip': '$skip', 'limit': '$limit'}),
         headers: {'Authorization': 'Bearer $accessToken'},
       );
       if (res.statusCode >= 300) {
-        emit(state.copyWith(
+        emit(
+          state.copyWith(
+            payoutMethodsLoading: false,
+            payoutMethodsError: chrome.payoutMethodsLoadFailed,
+            payoutMethods: const [],
+            clearPayoutMethodsMeta: true,
+          ),
+        );
+        return;
+      }
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      final list =
+          (body['methods'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(PayoutMethod.fromJson)
+              .where((m) => m.id.isNotEmpty)
+              .toList();
+      final metaRaw = body['meta'];
+      final meta =
+          metaRaw is Map<String, dynamic>
+              ? PayoutListMeta.fromJson(metaRaw)
+              : null;
+      emit(
+        state.copyWith(
+          payoutMethodsLoading: false,
+          payoutMethods: list,
+          payoutMethodsMeta: meta,
+          clearPayoutMethodsError: true,
+        ),
+      );
+    } catch (_) {
+      emit(
+        state.copyWith(
           payoutMethodsLoading: false,
           payoutMethodsError: chrome.payoutMethodsLoadFailed,
           payoutMethods: const [],
           clearPayoutMethodsMeta: true,
-        ));
-        return;
-      }
-      final body = jsonDecode(res.body) as Map<String, dynamic>;
-      final list = (body['methods'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(PayoutMethod.fromJson)
-          .where((m) => m.id.isNotEmpty)
-          .toList();
-      final metaRaw = body['meta'];
-      final meta = metaRaw is Map<String, dynamic>
-          ? PayoutListMeta.fromJson(metaRaw)
-          : null;
-      emit(state.copyWith(
-        payoutMethodsLoading: false,
-        payoutMethods: list,
-        payoutMethodsMeta: meta,
-        clearPayoutMethodsError: true,
-      ));
-    } catch (_) {
-      emit(state.copyWith(
-        payoutMethodsLoading: false,
-        payoutMethodsError: chrome.payoutMethodsLoadFailed,
-        payoutMethods: const [],
-        clearPayoutMethodsMeta: true,
-      ));
+        ),
+      );
     }
   }
 
   Future<void> loadCashEligibility() async {
     if (accessToken.isEmpty) {
-      emit(state.copyWith(
-          cashEligibilityLoaded: true, clearCashEligibility: true));
+      emit(
+        state.copyWith(cashEligibilityLoaded: true, clearCashEligibility: true),
+      );
       return;
     }
     try {
@@ -698,7 +731,40 @@ class WalletCubit extends Cubit<WalletState> {
         headers: {'Authorization': 'Bearer $accessToken'},
       );
       if (res.statusCode >= 300) {
-        emit(state.copyWith(
+        emit(
+          state.copyWith(
+            cashEligibilityLoaded: true,
+            cashEligibility: const CashEligibility(
+              ok: false,
+              errorKey: '',
+              ageVerified: false,
+              phoneKycVerified: false,
+            ),
+            docKycApproved: false,
+          ),
+        );
+        return;
+      }
+      final body = jsonDecode(res.body);
+      final eligibility =
+          body is Map<String, dynamic>
+              ? CashEligibility.fromJson(body)
+              : const CashEligibility(
+                ok: false,
+                errorKey: '',
+                ageVerified: false,
+                phoneKycVerified: false,
+              );
+      emit(
+        state.copyWith(
+          cashEligibilityLoaded: true,
+          cashEligibility: eligibility,
+          docKycApproved: eligibility.documentKycApproved,
+        ),
+      );
+    } catch (_) {
+      emit(
+        state.copyWith(
           cashEligibilityLoaded: true,
           cashEligibility: const CashEligibility(
             ok: false,
@@ -707,34 +773,8 @@ class WalletCubit extends Cubit<WalletState> {
             phoneKycVerified: false,
           ),
           docKycApproved: false,
-        ));
-        return;
-      }
-      final body = jsonDecode(res.body);
-      final eligibility = body is Map<String, dynamic>
-          ? CashEligibility.fromJson(body)
-          : const CashEligibility(
-              ok: false,
-              errorKey: '',
-              ageVerified: false,
-              phoneKycVerified: false,
-            );
-      emit(state.copyWith(
-        cashEligibilityLoaded: true,
-        cashEligibility: eligibility,
-        docKycApproved: eligibility.documentKycApproved,
-      ));
-    } catch (_) {
-      emit(state.copyWith(
-        cashEligibilityLoaded: true,
-        cashEligibility: const CashEligibility(
-          ok: false,
-          errorKey: '',
-          ageVerified: false,
-          phoneKycVerified: false,
         ),
-        docKycApproved: false,
-      ));
+      );
     }
   }
 
@@ -752,8 +792,13 @@ class WalletCubit extends Cubit<WalletState> {
     if (dobRaw.isEmpty) return;
     final parsed = parseFlexibleDate(dobRaw);
     final isoDob = parsed != null ? toIsoDate(parsed) : dobRaw;
-    emit(state.copyWith(
-        loading: true, clearError: true, clearCheckoutMessage: true));
+    emit(
+      state.copyWith(
+        loading: true,
+        clearError: true,
+        clearCheckoutMessage: true,
+      ),
+    );
     try {
       final locateHeaders = {
         'Authorization': 'Bearer $accessToken',
@@ -777,19 +822,24 @@ class WalletCubit extends Cubit<WalletState> {
       if (res.statusCode >= 300) {
         final errBody = (json?['error']?.toString() ?? '').trim();
         final tooYoung = cashChrome.ageGateTooYoung.trim();
-        emit(state.copyWith(
-          loading: false,
-          error: tooYoung.isNotEmpty && errBody == tooYoung
-              ? tooYoung
-              : cashChrome.ageGateFailed,
-        ));
+        emit(
+          state.copyWith(
+            loading: false,
+            error:
+                tooYoung.isNotEmpty && errBody == tooYoung
+                    ? tooYoung
+                    : cashChrome.ageGateFailed,
+          ),
+        );
         return;
       }
-      emit(state.copyWith(
-        loading: false,
-        checkoutMessage: cashChrome.ageGateSuccess,
-        clearError: true,
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          checkoutMessage: cashChrome.ageGateSuccess,
+          clearError: true,
+        ),
+      );
       await loadCashEligibility();
     } catch (_) {
       emit(state.copyWith(loading: false, error: cashChrome.ageGateFailed));
@@ -813,8 +863,13 @@ class WalletCubit extends Cubit<WalletState> {
       emit(state.copyWith(error: chrome.payoutPhoneRequired));
       return false;
     }
-    emit(state.copyWith(
-        loading: true, clearError: true, clearCheckoutMessage: true));
+    emit(
+      state.copyWith(
+        loading: true,
+        clearError: true,
+        clearCheckoutMessage: true,
+      ),
+    );
     try {
       final res = await http.post(
         Uri.parse('${_config.restUrl}/payouts/methods'),
@@ -829,20 +884,24 @@ class WalletCubit extends Cubit<WalletState> {
         }),
       );
       if (res.statusCode >= 300) {
-        emit(state.copyWith(
-            loading: false, error: chrome.payoutMethodSaveFailed));
+        emit(
+          state.copyWith(loading: false, error: chrome.payoutMethodSaveFailed),
+        );
         return false;
       }
-      emit(state.copyWith(
-        loading: false,
-        checkoutMessage: chrome.payoutMethodSaved,
-        clearError: true,
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          checkoutMessage: chrome.payoutMethodSaved,
+          clearError: true,
+        ),
+      );
       unawaited(loadPayoutMethods());
       return true;
     } catch (_) {
       emit(
-          state.copyWith(loading: false, error: chrome.payoutMethodSaveFailed));
+        state.copyWith(loading: false, error: chrome.payoutMethodSaveFailed),
+      );
       return false;
     }
   }
@@ -866,8 +925,13 @@ class WalletCubit extends Cubit<WalletState> {
       emit(state.copyWith(error: chrome.payoutPhoneRequired));
       return false;
     }
-    emit(state.copyWith(
-        loading: true, clearError: true, clearCheckoutMessage: true));
+    emit(
+      state.copyWith(
+        loading: true,
+        clearError: true,
+        clearCheckoutMessage: true,
+      ),
+    );
     try {
       final res = await http.patch(
         Uri.parse('${_config.restUrl}/payouts/methods/$methodId'),
@@ -882,20 +946,24 @@ class WalletCubit extends Cubit<WalletState> {
         }),
       );
       if (res.statusCode >= 300) {
-        emit(state.copyWith(
-            loading: false, error: chrome.payoutMethodSaveFailed));
+        emit(
+          state.copyWith(loading: false, error: chrome.payoutMethodSaveFailed),
+        );
         return false;
       }
-      emit(state.copyWith(
-        loading: false,
-        checkoutMessage: chrome.payoutMethodUpdated,
-        clearError: true,
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          checkoutMessage: chrome.payoutMethodUpdated,
+          clearError: true,
+        ),
+      );
       unawaited(loadPayoutMethods());
       return true;
     } catch (_) {
       emit(
-          state.copyWith(loading: false, error: chrome.payoutMethodSaveFailed));
+        state.copyWith(loading: false, error: chrome.payoutMethodSaveFailed),
+      );
       return false;
     }
   }
@@ -912,28 +980,40 @@ class WalletCubit extends Cubit<WalletState> {
     }
     final methodId = id.trim();
     if (methodId.isEmpty) return false;
-    emit(state.copyWith(
-        loading: true, clearError: true, clearCheckoutMessage: true));
+    emit(
+      state.copyWith(
+        loading: true,
+        clearError: true,
+        clearCheckoutMessage: true,
+      ),
+    );
     try {
       final res = await http.delete(
         Uri.parse('${_config.restUrl}/payouts/methods/$methodId'),
         headers: {'Authorization': 'Bearer $accessToken'},
       );
       if (res.statusCode >= 300) {
-        emit(state.copyWith(
-            loading: false, error: chrome.payoutMethodDeleteFailed));
+        emit(
+          state.copyWith(
+            loading: false,
+            error: chrome.payoutMethodDeleteFailed,
+          ),
+        );
         return false;
       }
-      emit(state.copyWith(
-        loading: false,
-        checkoutMessage: chrome.payoutMethodDeleted,
-        clearError: true,
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          checkoutMessage: chrome.payoutMethodDeleted,
+          clearError: true,
+        ),
+      );
       unawaited(loadPayoutMethods());
       return true;
     } catch (_) {
-      emit(state.copyWith(
-          loading: false, error: chrome.payoutMethodDeleteFailed));
+      emit(
+        state.copyWith(loading: false, error: chrome.payoutMethodDeleteFailed),
+      );
       return false;
     }
   }
@@ -954,11 +1034,12 @@ class WalletCubit extends Cubit<WalletState> {
         return;
       }
       final body = jsonDecode(res.body) as Map<String, dynamic>;
-      final list = (body['banks'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(PaymentBank.fromJson)
-          .where((b) => b.id.isNotEmpty)
-          .toList();
+      final list =
+          (body['banks'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(PaymentBank.fromJson)
+              .where((b) => b.id.isNotEmpty)
+              .toList();
       emit(state.copyWith(banks: list, banksLoading: false));
     } catch (_) {
       emit(state.copyWith(banks: const [], banksLoading: false));
@@ -1003,8 +1084,13 @@ class WalletCubit extends Cubit<WalletState> {
       emit(state.copyWith(error: chrome.payoutAmountCurrencyRequired));
       return;
     }
-    emit(state.copyWith(
-        loading: true, clearError: true, clearCheckoutMessage: true));
+    emit(
+      state.copyWith(
+        loading: true,
+        clearError: true,
+        clearCheckoutMessage: true,
+      ),
+    );
     try {
       final res = await http.post(
         Uri.parse('${_config.restUrl}/payouts/request'),
@@ -1027,18 +1113,22 @@ class WalletCubit extends Cubit<WalletState> {
           await loadCashEligibility();
           return;
         }
-        emit(state.copyWith(
-          loading: false,
-          error: _cashGateChromeError(res.body, chrome.payoutRequestFailed),
-        ));
+        emit(
+          state.copyWith(
+            loading: false,
+            error: _cashGateChromeError(res.body, chrome.payoutRequestFailed),
+          ),
+        );
         return;
       }
       QueryCache.invalidatePrefix('session:wallet');
-      emit(state.copyWith(
-        loading: false,
-        checkoutMessage: chrome.payoutRequestSubmitted,
-        clearError: true,
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          checkoutMessage: chrome.payoutRequestSubmitted,
+          clearError: true,
+        ),
+      );
       unawaited(loadMyPayouts());
       await refresh(force: true);
     } catch (_) {
@@ -1053,24 +1143,31 @@ class WalletCubit extends Cubit<WalletState> {
       allowStale: true,
     );
     if (cachedCountry != null && cachedCountry.isNotEmpty) {
-      emit(state.copyWith(
-          country: cachedCountry, locating: false, clearError: true));
+      emit(
+        state.copyWith(
+          country: cachedCountry,
+          locating: false,
+          clearError: true,
+        ),
+      );
       final walletCached = QueryCache.read<WalletCacheSnapshot>(
         CacheKeys.wallet(accessToken, cachedCountry),
         maxAge: QueryCache.sessionTtl,
         allowStale: true,
       );
       if (walletCached != null) {
-        emit(state.copyWith(
-          country: cachedCountry,
-          balance: walletCached.balance,
-          walletCurrency: walletCached.walletCurrency,
-          routeProvider: walletCached.routeProvider,
-          routeCurrency: walletCached.routeCurrency,
-          locating: false,
-          loading: false,
-          clearError: true,
-        ));
+        emit(
+          state.copyWith(
+            country: cachedCountry,
+            balance: walletCached.balance,
+            walletCurrency: walletCached.walletCurrency,
+            routeProvider: walletCached.routeProvider,
+            routeCurrency: walletCached.routeCurrency,
+            locating: false,
+            loading: false,
+            clearError: true,
+          ),
+        );
         unawaited(refresh(force: true));
         return;
       }
@@ -1095,31 +1192,44 @@ class WalletCubit extends Cubit<WalletState> {
         final cc = (locate.location?.countryCode ?? '').trim().toUpperCase();
         if (cc.length == 2) {
           QueryCache.write(CacheKeys.lastGeoCountry(accessToken), cc);
-          emit(state.copyWith(
-            country: cc,
-            routeProvider: locate.route?.provider,
-            routeCurrency: locate.route?.currency,
-            locating: false,
-            clearError: true,
-          ));
+          emit(
+            state.copyWith(
+              country: cc,
+              routeProvider: locate.route?.provider,
+              routeCurrency: locate.route?.currency,
+              locating: false,
+              clearError: true,
+            ),
+          );
           await refresh();
           unawaited(loadPayoutMethods());
           unawaited(loadCashEligibility());
           return;
         }
-        emit(state.copyWith(
-          locating: false,
-          error: state.chrome?.locationCurrencyUnresolved ??
-              state.chrome?.locationGeoFailed ??
-              '',
-        ));
+        emit(
+          state.copyWith(
+            locating: false,
+            error:
+                state.chrome?.locationCurrencyUnresolved ??
+                state.chrome?.locationGeoFailed ??
+                '',
+          ),
+        );
         return;
       }
-      emit(state.copyWith(
-          locating: false, error: state.chrome?.locationUnavailable ?? ''));
+      emit(
+        state.copyWith(
+          locating: false,
+          error: state.chrome?.locationUnavailable ?? '',
+        ),
+      );
     } catch (_) {
-      emit(state.copyWith(
-          locating: false, error: state.chrome?.locationUnavailable ?? ''));
+      emit(
+        state.copyWith(
+          locating: false,
+          error: state.chrome?.locationUnavailable ?? '',
+        ),
+      );
     }
   }
 
@@ -1137,14 +1247,16 @@ class WalletCubit extends Cubit<WalletState> {
         allowStale: true,
       );
       if (cached != null) {
-        emit(state.copyWith(
-          balance: cached.balance,
-          walletCurrency: cached.walletCurrency,
-          routeProvider: cached.routeProvider,
-          routeCurrency: cached.routeCurrency,
-          loading: false,
-          clearError: true,
-        ));
+        emit(
+          state.copyWith(
+            balance: cached.balance,
+            walletCurrency: cached.walletCurrency,
+            routeProvider: cached.routeProvider,
+            routeCurrency: cached.routeCurrency,
+            loading: false,
+            clearError: true,
+          ),
+        );
         unawaited(refresh(force: true));
         return;
       }
@@ -1196,25 +1308,29 @@ class WalletCubit extends Cubit<WalletState> {
           routeCurrency: routeCurrency,
         ),
       );
-      emit(state.copyWith(
-        balance: balance,
-        walletCurrency: walletCurrency,
-        routeProvider: routeProvider,
-        routeCurrency: routeCurrency,
-        loading: false,
-        error: error,
-        clearError: error == null,
-      ));
+      emit(
+        state.copyWith(
+          balance: balance,
+          walletCurrency: walletCurrency,
+          routeProvider: routeProvider,
+          routeCurrency: routeCurrency,
+          loading: false,
+          error: error,
+          clearError: error == null,
+        ),
+      );
       if (routeProvider == 'manual_transfer') {
         unawaited(loadBanks());
       } else {
         emit(state.copyWith(banks: const [], banksLoading: false));
       }
     } catch (_) {
-      emit(state.copyWith(
-        loading: false,
-        error: state.chrome?.walletLoadFailed ?? '',
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          error: state.chrome?.walletLoadFailed ?? '',
+        ),
+      );
     }
   }
 
@@ -1246,8 +1362,13 @@ class WalletCubit extends Cubit<WalletState> {
       emit(state.copyWith(error: state.chrome?.invalidTopUpAmount));
       return null;
     }
-    emit(state.copyWith(
-        loading: true, clearError: true, clearCheckoutMessage: true));
+    emit(
+      state.copyWith(
+        loading: true,
+        clearError: true,
+        clearCheckoutMessage: true,
+      ),
+    );
     try {
       final res = await http.post(
         Uri.parse('${_config.restUrl}/payments/checkout'),
@@ -1266,14 +1387,16 @@ class WalletCubit extends Cubit<WalletState> {
           return null;
         }
         // Chrome-only - prefer checkout_failed; never surface raw JSON bodies.
-        emit(state.copyWith(
-          loading: false,
-          error: checkoutChromeMessage(
-            responseBody: res.body,
-            checkoutFailed: state.chrome?.checkoutFailed,
-            checkoutUnavailable: state.chrome?.checkoutUnavailable,
+        emit(
+          state.copyWith(
+            loading: false,
+            error: checkoutChromeMessage(
+              responseBody: res.body,
+              checkoutFailed: state.chrome?.checkoutFailed,
+              checkoutUnavailable: state.chrome?.checkoutUnavailable,
+            ),
           ),
-        ));
+        );
         return null;
       }
       final checkout = CheckoutResponse.fromJson(
@@ -1297,19 +1420,23 @@ class WalletCubit extends Cubit<WalletState> {
         emit(state.copyWith(banks: checkout.banks));
       }
 
-      emit(state.copyWith(
-        loading: false,
-        checkoutMessage: cur.isEmpty || open.isEmpty || close.isEmpty
-            ? ready
-            : '$ready$open$cur$close',
-        clearError: true,
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          checkoutMessage:
+              cur.isEmpty || open.isEmpty || close.isEmpty
+                  ? ready
+                  : '$ready$open$cur$close',
+          clearError: true,
+        ),
+      );
       await refresh(force: true);
       return checkout;
     } catch (_) {
-      final fail = (state.chrome?.checkoutFailed.trim().isNotEmpty == true)
-          ? state.chrome!.checkoutFailed.trim()
-          : (state.chrome?.checkoutUnavailable ?? '');
+      final fail =
+          (state.chrome?.checkoutFailed.trim().isNotEmpty == true)
+              ? state.chrome!.checkoutFailed.trim()
+              : (state.chrome?.checkoutUnavailable ?? '');
       emit(state.copyWith(loading: false, error: fail));
       return null;
     }
@@ -1373,12 +1500,14 @@ class WalletCubit extends Cubit<WalletState> {
       final uri = Uri.parse('${_config.restUrl}/payments/receipts/upload');
       final req = http.MultipartRequest('POST', uri);
       req.headers['Authorization'] = 'Bearer $accessToken';
-      req.files.add(await http.MultipartFile.fromPath(
-        'file',
-        file.path,
-        contentType: MediaType('image', 'jpeg'),
-        filename: file.name,
-      ));
+      req.files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          file.path,
+          contentType: MediaType('image', 'jpeg'),
+          filename: file.name,
+        ),
+      );
       final streamed = await req.send();
       final body = await streamed.stream.bytesToString();
       if (streamed.statusCode >= 300) {
@@ -1391,12 +1520,14 @@ class WalletCubit extends Cubit<WalletState> {
         emit(state.copyWith(loading: false, error: chrome.receiptUploadFailed));
         return;
       }
-      emit(state.copyWith(
-        loading: false,
-        receiptUrl: url,
-        checkoutMessage: '${chrome.receiptUploadedPrefix} $url',
-        clearError: true,
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          receiptUrl: url,
+          checkoutMessage: '${chrome.receiptUploadedPrefix} $url',
+          clearError: true,
+        ),
+      );
     } catch (_) {
       emit(state.copyWith(loading: false, error: chrome.receiptUploadFailed));
     }
@@ -1416,8 +1547,13 @@ class WalletCubit extends Cubit<WalletState> {
       emit(state.copyWith(error: chrome.receiptSubmitFailed));
       return;
     }
-    emit(state.copyWith(
-        loading: true, clearError: true, clearCheckoutMessage: true));
+    emit(
+      state.copyWith(
+        loading: true,
+        clearError: true,
+        clearCheckoutMessage: true,
+      ),
+    );
     try {
       final body = <String, dynamic>{
         'amount': amount,
@@ -1439,21 +1575,26 @@ class WalletCubit extends Cubit<WalletState> {
       if (res.statusCode >= 300) {
         final unavailable =
             res.statusCode == 409 && chrome.receiptIntentUnavailable.isNotEmpty;
-        emit(state.copyWith(
-          loading: false,
-          error: unavailable
-              ? chrome.receiptIntentUnavailable
-              : chrome.receiptSubmitFailed,
-        ));
+        emit(
+          state.copyWith(
+            loading: false,
+            error:
+                unavailable
+                    ? chrome.receiptIntentUnavailable
+                    : chrome.receiptSubmitFailed,
+          ),
+        );
         return;
       }
       QueryCache.invalidatePrefix('session:wallet');
-      emit(state.copyWith(
-        loading: false,
-        checkoutMessage: chrome.receiptSubmitted,
-        clearReceiptUrl: true,
-        clearError: true,
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          checkoutMessage: chrome.receiptSubmitted,
+          clearReceiptUrl: true,
+          clearError: true,
+        ),
+      );
       await refresh(force: true);
     } catch (_) {
       emit(state.copyWith(loading: false, error: chrome.receiptSubmitFailed));

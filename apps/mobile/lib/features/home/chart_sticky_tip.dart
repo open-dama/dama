@@ -5,11 +5,7 @@ import 'package:flutter/material.dart';
 
 /// Compact tip bubble matching web Recharts / Trim chart tooltips.
 class ChartStickyTipBubble extends StatelessWidget {
-  const ChartStickyTipBubble({
-    super.key,
-    required this.lines,
-    this.title,
-  });
+  const ChartStickyTipBubble({super.key, required this.lines, this.title});
 
   final String? title;
   final List<ChartStickyTipLine> lines;
@@ -157,10 +153,14 @@ class _ClampTipDelegate extends SingleChildLayoutDelegate {
       top = anchor.dy + 12;
     }
 
-    left =
-        left.clamp(_pad, math.max(_pad, size.width - _pad - childSize.width));
-    top =
-        top.clamp(_pad, math.max(_pad, size.height - _pad - childSize.height));
+    left = left.clamp(
+      _pad,
+      math.max(_pad, size.width - _pad - childSize.width),
+    );
+    top = top.clamp(
+      _pad,
+      math.max(_pad, size.height - _pad - childSize.height),
+    );
     return Offset(left, top);
   }
 

@@ -32,10 +32,7 @@ String defaultPayoutModeForFormat(
   return enumStr('competition_payout_mode_places_percent');
 }
 
-List<String> payoutModeOptions(
-  Map<String, dynamic>? enums,
-  String formatId,
-) {
+List<String> payoutModeOptions(Map<String, dynamic>? enums, String formatId) {
   if (enums == null) return const [];
   // formatId kept for call-site parity with web/admin (modes are format-agnostic).
   final rawModes = enums['competition_payout_modes'];
@@ -53,11 +50,7 @@ List<String> payoutModeOptions(
 
 Map<String, num>? buildPlacePercentsMap(String p1, String p2, String p3) {
   final out = <String, num>{};
-  for (final entry in [
-    ('1', p1),
-    ('2', p2),
-    ('3', p3),
-  ]) {
+  for (final entry in [('1', p1), ('2', p2), ('3', p3)]) {
     final trimmed = entry.$2.trim();
     if (trimmed.isEmpty) continue;
     final n = double.tryParse(trimmed);

@@ -49,8 +49,8 @@ class _ViewportCreativesEditorState extends State<ViewportCreativesEditor> {
   bool get _locked => widget.disabled || _busySlot != null;
 
   Map<String, String> get _authHeaders => {
-        'Authorization': 'Bearer ${widget.accessToken}',
-      };
+    'Authorization': 'Bearer ${widget.accessToken}',
+  };
 
   Future<void> _uploadImage(ViewportCreativeSlot slot, XFile file) async {
     if (_campaignId.isEmpty) return;
@@ -61,19 +61,22 @@ class _ViewportCreativesEditorState extends State<ViewportCreativesEditor> {
       );
       final req = http.MultipartRequest('POST', uri);
       req.headers.addAll(_authHeaders);
-      req.files.add(await http.MultipartFile.fromPath(
-        'file',
-        file.path,
-        contentType: MediaType('image', 'jpeg'),
-        filename: file.name,
-      ));
+      req.files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          file.path,
+          contentType: MediaType('image', 'jpeg'),
+          filename: file.name,
+        ),
+      );
       final streamed = await req.send();
       if (!mounted) return;
       if (streamed.statusCode < 300) {
         final toast = _c('toast_viewport_creative_saved');
         if (toast.isNotEmpty) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(toast)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(toast)));
         }
         await widget.onSaved();
       } else {
@@ -103,8 +106,9 @@ class _ViewportCreativesEditorState extends State<ViewportCreativesEditor> {
       if (res.statusCode < 300) {
         final toast = _c('toast_viewport_creative_cleared');
         if (toast.isNotEmpty) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(toast)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(toast)));
         }
         await widget.onSaved();
       } else {
@@ -130,19 +134,22 @@ class _ViewportCreativesEditorState extends State<ViewportCreativesEditor> {
       req.headers.addAll(_authHeaders);
       req.fields['title'] = _campaignTitle;
       req.fields['async'] = 'true';
-      req.files.add(await http.MultipartFile.fromPath(
-        'file',
-        file.path,
-        contentType: MediaType('video', 'mp4'),
-        filename: file.name,
-      ));
+      req.files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          file.path,
+          contentType: MediaType('video', 'mp4'),
+          filename: file.name,
+        ),
+      );
       final streamed = await req.send();
       if (!mounted) return;
       if (streamed.statusCode < 300) {
         final toast = _c('toast_viewport_video_queued');
         if (toast.isNotEmpty) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(toast)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(toast)));
         }
         await widget.onSaved();
       } else {
@@ -172,8 +179,9 @@ class _ViewportCreativesEditorState extends State<ViewportCreativesEditor> {
       if (res.statusCode < 300) {
         final toast = _c('toast_viewport_creative_cleared');
         if (toast.isNotEmpty) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(toast)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(toast)));
         }
         await widget.onSaved();
       } else {
@@ -224,13 +232,15 @@ class _ViewportCreativesEditorState extends State<ViewportCreativesEditor> {
     final tokens = damaColorsOf(context);
     final source = viewportSourceFromCampaignJson(widget.campaign);
 
-    final slots = <({
-      ViewportCreativeSlot slot,
-      String label,
-      String ratioLabel,
-      String hint,
-      IconData icon,
-    })>[
+    final slots = <
+      ({
+        ViewportCreativeSlot slot,
+        String label,
+        String ratioLabel,
+        String hint,
+        IconData icon,
+      })
+    >[
       (
         slot: ViewportCreativeSlot.desktop,
         label: _c('viewport_desktop_label'),
@@ -259,9 +269,9 @@ class _ViewportCreativesEditorState extends State<ViewportCreativesEditor> {
       children: [
         Text(
           _c('viewport_creatives_title'),
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
         Text(
@@ -389,60 +399,66 @@ class _ViewportSlotSection extends StatelessWidget {
                             width: 2,
                           ),
                         ),
-                        child: hasVideo
-                            ? Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.play_circle_outline,
-                                      size: 36, color: tokens.danger),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    _c('viewport_video_badge'),
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
+                        child:
+                            hasVideo
+                                ? Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.play_circle_outline,
+                                      size: 36,
+                                      color: tokens.danger,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      _c('viewport_video_badge'),
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: tokens.onSurfaceMuted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      videoId,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontFamily: 'monospace',
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                                : hasImage
+                                ? ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.network(
+                                    imgSrc,
+                                    fit: BoxFit.contain,
+                                  ),
+                                )
+                                : Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.upload_outlined,
+                                      size: 28,
                                       color: tokens.onSurfaceMuted,
                                     ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    videoId,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontFamily: 'monospace',
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : hasImage
-                                ? ClipRRect(
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: Image.network(
-                                      imgSrc,
-                                      fit: BoxFit.contain,
-                                    ),
-                                  )
-                                : Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.upload_outlined,
-                                          size: 28,
-                                          color: tokens.onSurfaceMuted),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        _c('viewport_preview_empty'),
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.bold,
-                                          letterSpacing: 1,
-                                          color: tokens.onSurfaceMuted,
-                                        ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      _c('viewport_preview_empty'),
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 1,
+                                        color: tokens.onSurfaceMuted,
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
+                                ),
                       ),
                       if (busy)
                         DecoratedBox(

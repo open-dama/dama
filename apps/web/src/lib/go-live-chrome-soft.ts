@@ -19,7 +19,7 @@ export function softGoLiveTitle(raw?: string): string {
 export function softGoLiveBlurb(raw?: string): string {
   return soft(
     raw,
-    "Generate secure board and overlay links for OBS Browser Source (or similar). Use them for any stream destination or TV workflow. Digital Dama never stores your platform stream key.",
+    "Generate secure OBS Browser Source links for this cup. Use Board and Overlay for the on-air picture; add Chat, Vote, Ticker, or Intermission only if you need them. Director is one combined 1920x1080 layout. Digital Dama never stores your platform stream key.",
   );
 }
 
@@ -31,12 +31,70 @@ export function softGoLiveOverlayLinkLabel(raw?: string): string {
   return soft(raw, "Overlay link");
 }
 
+export function softGoLivePacksSectionTitle(raw?: string): string {
+  return soft(raw, "Producer packs (optional)");
+}
+
+export function softGoLivePacksSectionBlurb(raw?: string): string {
+  return soft(
+    raw,
+    "Each link is one OBS Browser Source job. Stack only what you need. Revoke expires every link for this cup.",
+  );
+}
+
+export function softGoLivePacksRegenerateBlurb(raw?: string): string {
+  return soft(
+    raw,
+    "Regenerate links to unlock optional producer packs (chat, vote, ticker, intermission, director).",
+  );
+}
+
+export function softGoLiveChatLinkLabel(raw?: string): string {
+  return soft(raw, "Chat strip");
+}
+
+export function softGoLiveVoteLinkLabel(raw?: string): string {
+  return soft(raw, "Vote graphic");
+}
+
+export function softGoLiveTickerLinkLabel(raw?: string): string {
+  return soft(raw, "Lower rail / ticker");
+}
+
+export function softGoLiveIntermissionLinkLabel(raw?: string): string {
+  return soft(raw, "Intermission card");
+}
+
+export function softGoLiveDirectorLinkLabel(raw?: string): string {
+  return soft(raw, "Director (combined)");
+}
+
 export function softGoLiveCopyBoardAction(raw?: string): string {
   return soft(raw, "Copy board link");
 }
 
 export function softGoLiveCopyOverlayAction(raw?: string): string {
   return soft(raw, "Copy overlay link");
+}
+
+export function softGoLiveCopyChatAction(raw?: string): string {
+  return soft(raw, "Copy chat link");
+}
+
+export function softGoLiveCopyVoteAction(raw?: string): string {
+  return soft(raw, "Copy vote link");
+}
+
+export function softGoLiveCopyTickerAction(raw?: string): string {
+  return soft(raw, "Copy ticker link");
+}
+
+export function softGoLiveCopyIntermissionAction(raw?: string): string {
+  return soft(raw, "Copy intermission link");
+}
+
+export function softGoLiveCopyDirectorAction(raw?: string): string {
+  return soft(raw, "Copy director link");
 }
 
 export function softGoLiveGenerateAction(raw?: string): string {
@@ -60,7 +118,10 @@ export function softGoLiveExpiresLabel(raw?: string): string {
 }
 
 export function softGoLiveInactiveBlurb(raw?: string): string {
-  return soft(raw, "No active links yet. Generate board and overlay URLs for OBS.");
+  return soft(
+    raw,
+    "No active links yet. Generate board, overlay, and optional producer pack URLs for OBS.",
+  );
 }
 
 export function softGoLiveDisabledBlurb(raw?: string): string {
@@ -88,7 +149,7 @@ export function softGoLiveYoutubeStep1(raw?: string): string {
 export function softGoLiveYoutubeStep2(raw?: string): string {
   return soft(
     raw,
-    "Add Browser Source, paste the overlay link (names + clocks over camera). Keep default transparent CSS.",
+    "Add Browser Source for the overlay link (names + clocks over camera). Keep default transparent CSS. Optionally add Chat, Vote, Ticker, or Intermission as separate sources.",
   );
 }
 
@@ -111,6 +172,38 @@ export function softGoLiveObsOverlayHint(raw?: string): string {
   return soft(
     raw,
     "OBS Browser Source: paste this URL over your camera. Keep default transparent CSS. Suggested size 1920x1080.",
+  );
+}
+
+export function softGoLiveObsChatHint(raw?: string): string {
+  return soft(
+    raw,
+    "OBS Browser Source: live chat strip. Keep transparent CSS. Suggested size 480x720.",
+  );
+}
+
+export function softGoLiveObsVoteHint(raw?: string): string {
+  return soft(
+    raw,
+    "OBS Browser Source: active vote / poll graphic. Keep transparent CSS. Suggested size 640x360.",
+  );
+}
+
+export function softGoLiveObsTickerHint(raw?: string): string {
+  return soft(
+    raw,
+    "OBS Browser Source: short status / next match rail. Keep transparent CSS. Suggested size 1920x80.",
+  );
+}
+
+export function softGoLiveObsIntermissionHint(raw?: string): string {
+  return soft(raw, "OBS Browser Source: break / next round card. Suggested size 1280x720.");
+}
+
+export function softGoLiveObsDirectorHint(raw?: string): string {
+  return soft(
+    raw,
+    "OBS Browser Source: one 1920x1080 composite (board + overlay zones + chat + vote). Use when you want a single paste.",
   );
 }
 

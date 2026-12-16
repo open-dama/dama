@@ -149,9 +149,7 @@ void showEventJoinSnack(
     SnackBar(
       content: Text(
         msg,
-        style: TextStyle(
-          color: success ? tokens.onGold : Colors.white,
-        ),
+        style: TextStyle(color: success ? tokens.onGold : Colors.white),
       ),
       backgroundColor: success ? tokens.gold : tokens.danger,
       action: action,

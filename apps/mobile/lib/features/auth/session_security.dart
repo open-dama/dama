@@ -46,8 +46,10 @@ class _SessionSecurityState extends State<SessionSecurity> {
     if (token == null || token.isEmpty) return;
     unawaited(_upsertFingerprint(token));
     _beat(token);
-    _heartbeat =
-        Timer.periodic(const Duration(seconds: 25), (_) => _beat(token));
+    _heartbeat = Timer.periodic(
+      const Duration(seconds: 25),
+      (_) => _beat(token),
+    );
   }
 
   Future<void> _beat(String token) async {

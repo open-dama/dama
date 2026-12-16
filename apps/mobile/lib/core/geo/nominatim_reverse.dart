@@ -73,14 +73,16 @@ Future<NominatimReverseResult?> _nominatimOnce(
     'namedetails': '1',
     'accept-language': 'en',
   });
-  final res = await http.get(
-    uri,
-    headers: {
-      'Accept': 'application/json',
-      'Accept-Language': 'en',
-      'User-Agent': 'dama-mobile/1 (map-pin-reverse)',
-    },
-  ).timeout(const Duration(seconds: 4));
+  final res = await http
+      .get(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Accept-Language': 'en',
+          'User-Agent': 'dama-mobile/1 (map-pin-reverse)',
+        },
+      )
+      .timeout(const Duration(seconds: 4));
   if (res.statusCode < 200 || res.statusCode >= 300) return null;
   final body = jsonDecode(res.body);
   if (body is! Map<String, dynamic>) return null;

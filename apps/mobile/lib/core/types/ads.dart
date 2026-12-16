@@ -210,11 +210,12 @@ class AdsServeResponse {
   factory AdsServeResponse.fromJson(Map<String, dynamic> json) {
     final list = json['campaigns'] as List<dynamic>? ?? [];
     return AdsServeResponse(
-      campaigns: list
-          .whereType<Map<String, dynamic>>()
-          .map(ServedAdCampaign.fromJson)
-          .where((c) => c.id.isNotEmpty)
-          .toList(),
+      campaigns:
+          list
+              .whereType<Map<String, dynamic>>()
+              .map(ServedAdCampaign.fromJson)
+              .where((c) => c.id.isNotEmpty)
+              .toList(),
     );
   }
 }

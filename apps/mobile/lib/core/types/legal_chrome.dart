@@ -93,10 +93,7 @@ class LegalSection {
 }
 
 class LegalDocument {
-  const LegalDocument({
-    required this.sections,
-    required this.supportEmail,
-  });
+  const LegalDocument({required this.sections, required this.supportEmail});
 
   final List<LegalSection> sections;
   final String supportEmail;
@@ -106,10 +103,11 @@ class LegalDocument {
 
   /// Returns null when sections are missing or empty (fail closed).
   static LegalDocument? fromJson(Map<String, dynamic> json) {
-    final sections = (json['sections'] as List<dynamic>? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(LegalSection.fromJson)
-        .toList();
+    final sections =
+        (json['sections'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(LegalSection.fromJson)
+            .toList();
     final doc = LegalDocument(
       sections: sections,
       supportEmail: (json['support_email'] as String?)?.trim() ?? '',

@@ -199,9 +199,10 @@ class _MatchPauseOverlayState extends State<MatchPauseOverlay> {
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 // Light: brand. Dark: primary text (readable on zinc shell).
-                                color: theme.brightness == Brightness.dark
-                                    ? theme.colorScheme.onSurface
-                                    : tokens.brand,
+                                color:
+                                    theme.brightness == Brightness.dark
+                                        ? theme.colorScheme.onSurface
+                                        : tokens.brand,
                                 fontWeight: FontWeight.w700,
                                 height: 1.35,
                                 letterSpacing: -0.1,

@@ -32,11 +32,8 @@ import 'package:image_picker/image_picker.dart';
 
 /// Player profile hydrated from the live API + DB profile inspect chrome.
 class ProfilePage extends StatefulWidget {
-  ProfilePage({
-    super.key,
-    required this.accessToken,
-    ApiConfig? config,
-  }) : config = config ?? ApiConfig.defaults;
+  ProfilePage({super.key, required this.accessToken, ApiConfig? config})
+    : config = config ?? ApiConfig.defaults;
 
   final String accessToken;
   final ApiConfig config;
@@ -91,8 +88,9 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _loadChrome() async {
     try {
       final results = await Future.wait([
-        http.get(Uri.parse(
-            '${widget.config.restUrl}/public/profile-inspect-chrome')),
+        http.get(
+          Uri.parse('${widget.config.restUrl}/public/profile-inspect-chrome'),
+        ),
         http.get(Uri.parse('${widget.config.restUrl}/public/avatar-chrome')),
       ]);
       Map<String, dynamic>? map;
@@ -115,7 +113,7 @@ class _ProfilePageState extends State<ProfilePage> {
         if (chrome == null) {
           _error =
               (map?['profile_inspect_chrome_unavailable'] as String?)?.trim() ??
-                  '';
+              '';
         }
       });
       if (chrome != null && chrome.listPageSizeInt > 0) {
@@ -135,9 +133,9 @@ class _ProfilePageState extends State<ProfilePage> {
     if (limit < 1) return;
     if (mounted) setState(() => _matchesLoading = true);
     try {
-      final uri = Uri.parse('${widget.config.restUrl}/matches/me').replace(
-        queryParameters: {'skip': '$skip', 'limit': '$limit'},
-      );
+      final uri = Uri.parse(
+        '${widget.config.restUrl}/matches/me',
+      ).replace(queryParameters: {'skip': '$skip', 'limit': '$limit'});
       final res = await http.get(
         uri,
         headers: {'Authorization': 'Bearer ${widget.accessToken}'},
@@ -147,10 +145,11 @@ class _ProfilePageState extends State<ProfilePage> {
         return;
       }
       final json = jsonDecode(res.body) as Map<String, dynamic>;
-      final list = (json['matches'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .map(RestMatchSummary.fromJson)
-          .toList();
+      final list =
+          (json['matches'] as List<dynamic>? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .map(RestMatchSummary.fromJson)
+              .toList();
       final metaMap = json['meta'];
       final meta =
           metaMap is Map<String, dynamic> ? SkipMeta.fromJson(metaMap) : null;
@@ -184,19 +183,21 @@ class _ProfilePageState extends State<ProfilePage> {
       final uri = Uri.parse('${ApiConfig.baseUrl}/api/v1/avatars/upload');
       final req = http.MultipartRequest('POST', uri);
       req.headers['Authorization'] = 'Bearer ${widget.accessToken}';
-      req.files.add(await http.MultipartFile.fromPath(
-        'file',
-        file.path,
-        contentType: MediaType('image', 'jpeg'),
-        filename: File(file.path).uri.pathSegments.last,
-      ));
+      req.files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          file.path,
+          contentType: MediaType('image', 'jpeg'),
+          filename: File(file.path).uri.pathSegments.last,
+        ),
+      );
       final streamed = await req.send();
       final body = await streamed.stream.bytesToString();
       if (!mounted) return;
       if (streamed.statusCode >= 300) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(chrome.uploadFailed)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(chrome.uploadFailed)));
         setState(() => _uploadingAvatar = false);
         return;
       }
@@ -207,9 +208,11 @@ class _ProfilePageState extends State<ProfilePage> {
         final map = jsonDecode(body) as Map<String, dynamic>;
         final avatar = map['avatar'] as Map<String, dynamic>?;
         final user = map['user'] as Map<String, dynamic>?;
-        thumb = avatar?['thumb_url'] as String? ??
+        thumb =
+            avatar?['thumb_url'] as String? ??
             (user?['avatar_thumb_url'] as String?);
-        full = avatar?['full_url'] as String? ??
+        full =
+            avatar?['full_url'] as String? ??
             (user?['avatar_full_url'] as String?);
         userId = user?['id'] as String?;
       } catch (_) {}
@@ -225,15 +228,15 @@ class _ProfilePageState extends State<ProfilePage> {
       context.read<AuthCubit>().applyGameAvatar(thumb, fullUrl: full);
       await _load(force: true);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.toastUpdated)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.toastUpdated)));
       setState(() => _uploadingAvatar = false);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.uploadFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.uploadFailed)));
       setState(() => _uploadingAvatar = false);
     }
   }
@@ -316,16 +319,16 @@ class _ProfilePageState extends State<ProfilePage> {
       );
       if (!mounted) return;
       if (res.statusCode >= 300) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(chrome.exportDataFailed)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(chrome.exportDataFailed)));
         return;
       }
       final filename = chrome.exportFilename.trim();
       if (filename.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(chrome.exportDataFailed)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(chrome.exportDataFailed)));
         return;
       }
       await shareBytesAsFile(
@@ -336,9 +339,9 @@ class _ProfilePageState extends State<ProfilePage> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.exportDataFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.exportDataFailed)));
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -353,20 +356,20 @@ class _ProfilePageState extends State<ProfilePage> {
       );
       if (!mounted) return;
       if (res.statusCode >= 300) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(chrome.deleteAccountFailed)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(chrome.deleteAccountFailed)));
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.deleteAccountSuccess)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.deleteAccountSuccess)));
       await context.read<AuthCubit>().logout();
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.deleteAccountFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.deleteAccountFailed)));
     } finally {
       if (mounted) setState(() => _deleting = false);
     }
@@ -396,7 +399,8 @@ class _ProfilePageState extends State<ProfilePage> {
       );
     }
 
-    final confirmMatches = compliance != null &&
+    final confirmMatches =
+        compliance != null &&
         _confirmController.text.trim() == compliance.deleteAccountConfirmToken;
 
     return Scaffold(
@@ -418,8 +422,10 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             if (_loading) const ProfileSkeleton(),
             if (_error != null && _error!.isNotEmpty)
-              Text(_error!,
-                  style: TextStyle(color: damaColorsOf(context).danger)),
+              Text(
+                _error!,
+                style: TextStyle(color: damaColorsOf(context).danger),
+              ),
             if (!_loading && me != null) ...[
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -450,20 +456,21 @@ class _ProfilePageState extends State<ProfilePage> {
                                   ),
                                 ),
                                 child: Center(
-                                  child: _uploadingAvatar
-                                      ? const SizedBox(
-                                          width: 22,
-                                          height: 22,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
+                                  child:
+                                      _uploadingAvatar
+                                          ? const SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                          : const Icon(
+                                            Icons.photo_camera_outlined,
                                             color: Colors.white,
+                                            size: 22,
                                           ),
-                                        )
-                                      : const Icon(
-                                          Icons.photo_camera_outlined,
-                                          color: Colors.white,
-                                          size: 22,
-                                        ),
                                 ),
                               ),
                             ],
@@ -475,9 +482,10 @@ class _ProfilePageState extends State<ProfilePage> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: InkWell(
-                      onTap: me.id.isEmpty
-                          ? null
-                          : () => showPlayerInspectSheet(context, me.id),
+                      onTap:
+                          me.id.isEmpty
+                              ? null
+                              : () => showPlayerInspectSheet(context, me.id),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -545,12 +553,16 @@ class _ProfilePageState extends State<ProfilePage> {
                 ],
               ),
               const SizedBox(height: 16),
-              Text(chrome.recentMatchesTitle,
-                  style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                chrome.recentMatchesTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const SizedBox(height: 8),
               if (_matches.isEmpty && !_matchesLoading)
-                Text(chrome.noMatches,
-                    style: TextStyle(color: tokens.onSurfaceMuted))
+                Text(
+                  chrome.noMatches,
+                  style: TextStyle(color: tokens.onSurfaceMuted),
+                )
               else
                 SizedBox(
                   height: 220,
@@ -559,19 +571,23 @@ class _ProfilePageState extends State<ProfilePage> {
                     separatorBuilder: (_, __) => const Divider(height: 1),
                     itemBuilder: (context, i) {
                       final m = _matches[i];
-                      final outcome = m.isDraw
-                          ? chrome.outcomeDraw
-                          : m.isFree
+                      final outcome =
+                          m.isDraw
+                              ? chrome.outcomeDraw
+                              : m.isFree
                               ? '${m.moveCount ?? 0} ${chrome.movesSuffix}${chrome.freeSuffix}'
                               : '${m.moveCount ?? 0} ${chrome.movesSuffix}';
                       return ListTile(
                         dense: true,
                         title: Text(
-                            (m.mode ?? '').isNotEmpty ? m.mode! : (m.id ?? '')),
+                          (m.mode ?? '').isNotEmpty ? m.mode! : (m.id ?? ''),
+                        ),
                         subtitle: Text(
                           outcome,
                           style: TextStyle(
-                              color: tokens.onSurfaceMuted, fontSize: 12),
+                            color: tokens.onSurfaceMuted,
+                            fontSize: 12,
+                          ),
                         ),
                       );
                     },
@@ -609,17 +625,17 @@ class _ProfilePageState extends State<ProfilePage> {
               Text(
                 compliance.accountSectionTitle,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: tokens.gold,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  color: tokens.gold,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 12,
                 children: [
                   TextButton(
-                    onPressed: () =>
-                        openLegalPage(context, LegalDocKind.privacy),
+                    onPressed:
+                        () => openLegalPage(context, LegalDocKind.privacy),
                     child: Text(compliance.privacyLinkLabel),
                   ),
                   TextButton(
@@ -627,8 +643,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: Text(compliance.termsLinkLabel),
                   ),
                   TextButton(
-                    onPressed: () =>
-                        openLegalPage(context, LegalDocKind.refunds),
+                    onPressed:
+                        () => openLegalPage(context, LegalDocKind.refunds),
                     child: Text(compliance.refundsLinkLabel),
                   ),
                 ],
@@ -651,9 +667,9 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 20),
               Text(
                 compliance.deleteAccountTitle,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: tokens.danger,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(color: tokens.danger),
               ),
               const SizedBox(height: 4),
               Text(
@@ -670,12 +686,11 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               const SizedBox(height: 8),
               OutlinedButton(
-                onPressed: (!confirmMatches || _deleting)
-                    ? null
-                    : () => _deleteAccount(compliance),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: tokens.danger,
-                ),
+                onPressed:
+                    (!confirmMatches || _deleting)
+                        ? null
+                        : () => _deleteAccount(compliance),
+                style: OutlinedButton.styleFrom(foregroundColor: tokens.danger),
                 child: Text(
                   _deleting
                       ? compliance.deleteAccountPending

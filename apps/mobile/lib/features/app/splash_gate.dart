@@ -33,9 +33,10 @@ class _SplashGateState extends State<SplashGate>
       duration: const Duration(milliseconds: 900),
     );
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
-    _scale = Tween<double>(begin: 0.86, end: 1).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack),
-    );
+    _scale = Tween<double>(
+      begin: 0.86,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack));
     unawaited(_run());
   }
 
@@ -44,11 +45,12 @@ class _SplashGateState extends State<SplashGate>
     if (!mounted) return;
     if (chrome == null || !chrome.isReady) {
       setState(() {
-        _unavailable = chrome?.appShellUnavailable.trim().isNotEmpty == true
-            ? chrome!.appShellUnavailable
-            : (chrome?.splashUnavailable.trim().isNotEmpty == true
-                ? chrome!.splashUnavailable
-                : '');
+        _unavailable =
+            chrome?.appShellUnavailable.trim().isNotEmpty == true
+                ? chrome!.appShellUnavailable
+                : (chrome?.splashUnavailable.trim().isNotEmpty == true
+                    ? chrome!.splashUnavailable
+                    : '');
         _done = true;
       });
       return;

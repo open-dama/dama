@@ -56,9 +56,13 @@ class EventsCatalogSize {
       hostFeeAmount: asDouble(json['host_fee_amount']),
       publicHostFeeAmount: publicFeeRaw is num ? publicFeeRaw.toDouble() : null,
       hostFeeCurrency: (json['host_fee_currency'] as String?)?.trim() ?? '',
-      allowedFormatIds: allowed is List
-          ? allowed.map((e) => e.toString()).where((s) => s.isNotEmpty).toList()
-          : const [],
+      allowedFormatIds:
+          allowed is List
+              ? allowed
+                  .map((e) => e.toString())
+                  .where((s) => s.isNotEmpty)
+                  .toList()
+              : const [],
       label: (json['label'] as String?)?.trim() ?? '',
     );
   }
@@ -177,31 +181,40 @@ class EventsCatalog {
       }
     }
     return EventsCatalog(
-      formats: (json['formats'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(EventsCatalogFormat.fromJson)
-          .where((f) => f.id.isNotEmpty && f.label.isNotEmpty)
-          .toList(),
-      sizes: (json['sizes'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(EventsCatalogSize.fromJson)
-          .where((s) => s.id.isNotEmpty && s.label.isNotEmpty)
-          .toList(),
-      autoApproveDefault: json['auto_approve_default'] == true ||
+      formats:
+          (json['formats'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(EventsCatalogFormat.fromJson)
+              .where((f) => f.id.isNotEmpty && f.label.isNotEmpty)
+              .toList(),
+      sizes:
+          (json['sizes'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(EventsCatalogSize.fromJson)
+              .where((s) => s.id.isNotEmpty && s.label.isNotEmpty)
+              .toList(),
+      autoApproveDefault:
+          json['auto_approve_default'] == true ||
           json['force_auto_approve'] == true,
       forceAutoApprove: json['force_auto_approve'] == true,
-      hostedEventsEnabled: json.containsKey('hosted_events_enabled')
-          ? json['hosted_events_enabled'] == true
-          : null,
+      hostedEventsEnabled:
+          json.containsKey('hosted_events_enabled')
+              ? json['hosted_events_enabled'] == true
+              : null,
       publicEventsEnabled: json['public_events_enabled'] == true,
       defaultVisibility: (json['default_visibility'] as String?)?.trim() ?? '',
-      reportReasonCodes: reasons is List
-          ? reasons.map((e) => e.toString()).where((s) => s.isNotEmpty).toList()
-          : const [],
+      reportReasonCodes:
+          reasons is List
+              ? reasons
+                  .map((e) => e.toString())
+                  .where((s) => s.isNotEmpty)
+                  .toList()
+              : const [],
       reportReasonLabels: reasonLabels,
-      hostedEventVisibilities: vis is List
-          ? vis.map((e) => e.toString()).where((s) => s.isNotEmpty).toList()
-          : const [],
+      hostedEventVisibilities:
+          vis is List
+              ? vis.map((e) => e.toString()).where((s) => s.isNotEmpty).toList()
+              : const [],
       hostedEventPublicVisibility:
           (json['hosted_event_public_visibility'] as String?)?.trim() ?? '',
       hostedEventPrivateVisibility:
@@ -489,12 +502,13 @@ class HostedEvent {
       pendingCount: asInt(json['pending_count']),
       description: (json['description'] as String?)?.trim() ?? '',
       prizeImageUrl: (json['prize_image_url'] as String?)?.trim(),
-      gallery: json['gallery'] is List
-          ? (json['gallery'] as List)
-              .map((e) => e.toString())
-              .where((s) => s.trim().isNotEmpty)
-              .toList()
-          : const <String>[],
+      gallery:
+          json['gallery'] is List
+              ? (json['gallery'] as List)
+                  .map((e) => e.toString())
+                  .where((s) => s.trim().isNotEmpty)
+                  .toList()
+              : const <String>[],
       logoUrl: (json['logo_url'] as String?)?.trim(),
       brandColor: (json['brand_color'] as String?)?.trim(),
       sponsorLogoUrl: (json['sponsor_logo_url'] as String?)?.trim(),
@@ -521,11 +535,12 @@ class HostedEvent {
       prizePoolFrozen: json['prize_pool_frozen'] == true,
       prizePoolCurrency: (json['prize_pool_currency'] as String?)?.trim() ?? '',
       prizePayoutMode: (json['prize_payout_mode'] as String?)?.trim() ?? '',
-      prizePlacePercents: json['prize_place_percents'] is Map<String, dynamic>
-          ? Map<String, dynamic>.from(
-              json['prize_place_percents'] as Map<String, dynamic>,
-            )
-          : const <String, dynamic>{},
+      prizePlacePercents:
+          json['prize_place_percents'] is Map<String, dynamic>
+              ? Map<String, dynamic>.from(
+                json['prize_place_percents'] as Map<String, dynamic>,
+              )
+              : const <String, dynamic>{},
       organizerUsername: (json['organizer_username'] as String?)?.trim() ?? '',
       organizerAvatarUrl:
           (json['organizer_avatar_url'] as String?)?.trim() ?? '',
@@ -534,15 +549,18 @@ class HostedEvent {
           (json['organizer_host_trust_tier'] as String?)?.trim() ?? '',
       organizerHostTrustBadge:
           (json['organizer_host_trust_badge'] as String?)?.trim() ?? '',
-      organizerFinishedPaidCups: json['organizer_finished_paid_cups'] is num
-          ? (json['organizer_finished_paid_cups'] as num).toInt()
-          : null,
-      organizerCancelledPaidCups: json['organizer_cancelled_paid_cups'] is num
-          ? (json['organizer_cancelled_paid_cups'] as num).toInt()
-          : null,
-      organizerOpenReports: json['organizer_open_reports'] is num
-          ? (json['organizer_open_reports'] as num).toInt()
-          : null,
+      organizerFinishedPaidCups:
+          json['organizer_finished_paid_cups'] is num
+              ? (json['organizer_finished_paid_cups'] as num).toInt()
+              : null,
+      organizerCancelledPaidCups:
+          json['organizer_cancelled_paid_cups'] is num
+              ? (json['organizer_cancelled_paid_cups'] as num).toInt()
+              : null,
+      organizerOpenReports:
+          json['organizer_open_reports'] is num
+              ? (json['organizer_open_reports'] as num).toInt()
+              : null,
       viewerArenaQueued: json['viewer_arena_queued'] == true,
       viewerEntryStatus: (json['viewer_entry_status'] as String?)?.trim() ?? '',
       viewerCheckedIn: json['viewer_checked_in'] == true,
@@ -907,11 +925,12 @@ class EventsAnalyticsPayload {
 
   factory EventsAnalyticsPayload.fromJson(Map<String, dynamic> json) {
     return EventsAnalyticsPayload(
-      events: (json['events'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(EventsAnalyticsRow.fromJson)
-          .where((e) => e.eventId.isNotEmpty)
-          .toList(),
+      events:
+          (json['events'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(EventsAnalyticsRow.fromJson)
+              .where((e) => e.eventId.isNotEmpty)
+              .toList(),
       totals: EventsAnalyticsTotals.fromJson(
         json['totals'] is Map<String, dynamic>
             ? json['totals'] as Map<String, dynamic>

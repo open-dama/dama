@@ -39,6 +39,8 @@ type HostedEventsAPI struct {
 	Docs              *store.KycDocumentStore
 	Games             *gamestore.Store
 	GoLive            *store.GoLiveStore
+	Chat              *store.GameChatStore
+	Votes             *store.VoteStore
 	OfficialPause     *store.OfficialPauseStore
 	Avatars           *media.AvatarService
 	Hub               *ws.Hub

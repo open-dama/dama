@@ -28,9 +28,10 @@ class ArenaStandingRow {
       userId: json['user_id']?.toString() ?? '',
       username: json['username']?.toString() ?? '',
       arenaPoints: asDouble(json['arena_points']),
-      arenaStreak: (json['arena_streak'] is num)
-          ? (json['arena_streak'] as num).toInt()
-          : int.tryParse('${json['arena_streak']}') ?? 0,
+      arenaStreak:
+          (json['arena_streak'] is num)
+              ? (json['arena_streak'] as num).toInt()
+              : int.tryParse('${json['arena_streak']}') ?? 0,
       placement: placement,
     );
   }

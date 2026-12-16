@@ -68,16 +68,15 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
         return (null, '');
       }
       final empty = walletChrome.emptyValue;
-      final pending = walletChrome.balancePending.isNotEmpty
-          ? walletChrome.balancePending
-          : (walletChrome.walletUnavailable.isNotEmpty
-              ? walletChrome.walletUnavailable
-              : empty);
+      final pending =
+          walletChrome.balancePending.isNotEmpty
+              ? walletChrome.balancePending
+              : (walletChrome.walletUnavailable.isNotEmpty
+                  ? walletChrome.walletUnavailable
+                  : empty);
       final located = await locateWithDeviceGps(
         locateUrl: '${ApiConfig.baseUrl}/api/v1/geo/locate',
-        headers: {
-          'Authorization': 'Bearer ${widget.accessToken}',
-        },
+        headers: {'Authorization': 'Bearer ${widget.accessToken}'},
         preferDeviceGps: FeatureFlagsWire.preferDeviceGpsCached(),
       );
       final country = (located?.countryCode ?? '').trim().toUpperCase();
@@ -85,9 +84,7 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
         return (walletChrome, pending);
       }
       final walletRes = await http.get(
-        Uri.parse(
-          '${ApiConfig.baseUrl}/api/v1/payments/wallet',
-        ),
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/payments/wallet'),
         headers: {'Authorization': 'Bearer ${widget.accessToken}'},
       );
       if (walletRes.statusCode >= 300) {
@@ -150,9 +147,9 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
       final gql = GraphqlClient(accessToken: widget.accessToken);
       final dash = await gql.fetchPublisherDashboard();
       final list = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/api/v1/ads/campaigns').replace(
-          queryParameters: {'skip': '$nextSkip', 'limit': '$limit'},
-        ),
+        Uri.parse(
+          '${ApiConfig.baseUrl}/api/v1/ads/campaigns',
+        ).replace(queryParameters: {'skip': '$nextSkip', 'limit': '$limit'}),
         headers: {'Authorization': 'Bearer ${widget.accessToken}'},
       );
       if (!mounted) return;
@@ -165,9 +162,10 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
         return;
       }
       final body = jsonDecode(list.body) as Map<String, dynamic>;
-      final campaigns = (body['campaigns'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .toList();
+      final campaigns =
+          (body['campaigns'] as List<dynamic>? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .toList();
       final metaRaw = body['meta'];
       final meta =
           metaRaw is Map<String, dynamic> ? SkipMeta.fromJson(metaRaw) : null;
@@ -215,9 +213,9 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
         children: [
           Text(
             _c('publisher_dash_title'),
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Text(
@@ -228,10 +226,7 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
             const SizedBox(height: 16),
             Text(
               _c('publisher_portal_section_title'),
-              style: TextStyle(
-                color: tokens.gold,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: tokens.gold, fontWeight: FontWeight.w600),
             ),
             if (_c('publisher_portal_payout_blurb').isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -290,16 +285,17 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
                       );
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => WalletPage(
-                            token: widget.accessToken,
-                            showOrganizerPayoutBlurb: true,
-                            moneyBasePath: moneyBasePathFromHref(
-                              _c('publisher_portal_wallet_href'),
-                            ),
-                            focusPayout: focus.focusPayout,
-                            focusTopUp: focus.focusTopUp,
-                            focusPayoutHistoryId: focus.historyId,
-                          ),
+                          builder:
+                              (_) => WalletPage(
+                                token: widget.accessToken,
+                                showOrganizerPayoutBlurb: true,
+                                moneyBasePath: moneyBasePathFromHref(
+                                  _c('publisher_portal_wallet_href'),
+                                ),
+                                focusPayout: focus.focusPayout,
+                                focusTopUp: focus.focusTopUp,
+                                focusPayoutHistoryId: focus.historyId,
+                              ),
                         ),
                       );
                     },
@@ -314,16 +310,17 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
                       );
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => WalletPage(
-                            token: widget.accessToken,
-                            showOrganizerPayoutBlurb: true,
-                            moneyBasePath: moneyBasePathFromHref(
-                              _c('publisher_portal_payout_href'),
-                            ),
-                            focusPayout: focus.focusPayout,
-                            focusTopUp: focus.focusTopUp,
-                            focusPayoutHistoryId: focus.historyId,
-                          ),
+                          builder:
+                              (_) => WalletPage(
+                                token: widget.accessToken,
+                                showOrganizerPayoutBlurb: true,
+                                moneyBasePath: moneyBasePathFromHref(
+                                  _c('publisher_portal_payout_href'),
+                                ),
+                                focusPayout: focus.focusPayout,
+                                focusTopUp: focus.focusTopUp,
+                                focusPayoutHistoryId: focus.historyId,
+                              ),
                         ),
                       );
                     },
@@ -375,16 +372,18 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
               children: [
                 _StatCard(
                   label: _c('publisher_stat_impressions'),
-                  value: dash.totalImpressions != null
-                      ? '${dash.totalImpressions}'
-                      : empty,
+                  value:
+                      dash.totalImpressions != null
+                          ? '${dash.totalImpressions}'
+                          : empty,
                   note: _c('publisher_stat_source_note'),
                 ),
                 _StatCard(
                   label: _c('publisher_stat_reach'),
-                  value: dash.totalUniqueReach != null
-                      ? '${dash.totalUniqueReach}'
-                      : empty,
+                  value:
+                      dash.totalUniqueReach != null
+                          ? '${dash.totalUniqueReach}'
+                          : empty,
                   note: _c('publisher_stat_source_note'),
                 ),
                 _StatCard(
@@ -436,10 +435,7 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
             const SizedBox(height: 24),
             Text(
               '${_c('publisher_campaigns_heading')}$open${total ?? empty}$close',
-              style: TextStyle(
-                color: tokens.gold,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: tokens.gold, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             if (_campaigns.isEmpty)
@@ -468,7 +464,7 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
                         (() {
                           final labeled =
                               (c['creative_type_label'] as String?)?.trim() ??
-                                  '';
+                              '';
                           return labeled.isNotEmpty
                               ? labeled
                               : _c('empty_value');
@@ -530,8 +526,10 @@ class _StatCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label,
-                  style: TextStyle(fontSize: 11, color: tokens.onSurfaceMuted)),
+              Text(
+                label,
+                style: TextStyle(fontSize: 11, color: tokens.onSurfaceMuted),
+              ),
               const SizedBox(height: 6),
               Text(
                 value,

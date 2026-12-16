@@ -34,10 +34,13 @@ Future<void> showPlayerDesktopRailSheet({
                     child: Row(
                       children: [
                         Expanded(
-                          child: brandName.trim().isNotEmpty
-                              ? DamaBrandTitle(
-                                  title: brandName.trim(), markSize: 28)
-                              : const DamaBrandMark(size: 28),
+                          child:
+                              brandName.trim().isNotEmpty
+                                  ? DamaBrandTitle(
+                                    title: brandName.trim(),
+                                    markSize: 28,
+                                  )
+                                  : const DamaBrandMark(size: 28),
                         ),
                         IconButton(
                           tooltip:
@@ -52,12 +55,15 @@ Future<void> showPlayerDesktopRailSheet({
                   Expanded(
                     child: ListView.builder(
                       padding: const EdgeInsets.symmetric(
-                          vertical: 8, horizontal: 8),
+                        vertical: 8,
+                        horizontal: 8,
+                      ),
                       itemCount: links.length,
                       itemBuilder: (context, i) {
                         final link = links[i];
                         final key = link.routeKey.trim();
-                        final selected = selectedRouteKey != null &&
+                        final selected =
+                            selectedRouteKey != null &&
                             selectedRouteKey.trim() == key;
                         return ListTile(
                           selected: selected,

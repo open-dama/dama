@@ -112,10 +112,7 @@ class ActivityDashboardSections extends StatelessWidget {
                   runSpacing: 16,
                   children: [
                     for (final b in breakdowns)
-                      SizedBox(
-                        width: (w - 16) / 2,
-                        child: b,
-                      ),
+                      SizedBox(width: (w - 16) / 2, child: b),
                   ],
                 );
               }
@@ -142,10 +139,7 @@ class ActivityDashboardSections extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: tokens.borderSubtle),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: child,
-      ),
+      child: Padding(padding: const EdgeInsets.all(24), child: child),
     );
   }
 }

@@ -55,8 +55,9 @@ class AuthProvidersChrome {
         final action = (row['action_label'] as String?)?.trim() ?? '';
         final pending = (row['pending_label'] as String?)?.trim() ?? '';
         if (id.isEmpty || action.isEmpty || pending.isEmpty) continue;
-        items.add(AuthProviderItem(
-            id: id, actionLabel: action, pendingLabel: pending));
+        items.add(
+          AuthProviderItem(id: id, actionLabel: action, pendingLabel: pending),
+        );
       }
     }
     final oauthParams = <String, ({String accessType, String prompt})>{};

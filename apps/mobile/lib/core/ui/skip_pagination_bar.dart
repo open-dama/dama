@@ -151,8 +151,10 @@ class _SkipPaginationBarState extends State<SkipPaginationBar> {
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 10),
               minimumSize: const Size(56, 32),
-              textStyle:
-                  const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+              textStyle: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             child: Text(label),
           ),
@@ -178,16 +180,17 @@ class _SkipPaginationBarState extends State<SkipPaginationBar> {
           children: [
             SizedBox(
               height: 18,
-              child: summary.isNotEmpty
-                  ? Text(
-                      summary,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: tokens.onSurfaceMuted,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    )
-                  : const SizedBox.shrink(),
+              child:
+                  summary.isNotEmpty
+                      ? Text(
+                        summary,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: tokens.onSurfaceMuted,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      )
+                      : const SizedBox.shrink(),
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -214,9 +217,7 @@ class _SkipPaginationBarState extends State<SkipPaginationBar> {
                     controller: _pageCtrl,
                     focusNode: _pageFocus,
                     keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                    ],
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 12,
@@ -224,8 +225,10 @@ class _SkipPaginationBarState extends State<SkipPaginationBar> {
                     ),
                     decoration: const InputDecoration(
                       isDense: true,
-                      contentPadding:
-                          EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 6,
+                      ),
                       border: OutlineInputBorder(),
                     ),
                     onSubmitted: (_) => _goPage(),
@@ -314,9 +317,10 @@ class _SkipPrevNextBarState extends State<SkipPrevNextBar> {
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
     final busy = widget.busy;
-    final summary = (busy && (_frozenSummary?.isNotEmpty ?? false))
-        ? _frozenSummary!
-        : widget.pageSummary;
+    final summary =
+        (busy && (_frozenSummary?.isNotEmpty ?? false))
+            ? _frozenSummary!
+            : widget.pageSummary;
     final prevOk = _frozenPrevOk ?? widget.prevSkip != null;
     final nextOk = _frozenNextOk ?? widget.nextSkip != null;
 
@@ -329,16 +333,17 @@ class _SkipPrevNextBarState extends State<SkipPrevNextBar> {
           children: [
             SizedBox(
               height: 18,
-              child: summary.isNotEmpty
-                  ? Text(
-                      summary,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: tokens.onSurfaceMuted,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    )
-                  : const SizedBox.shrink(),
+              child:
+                  summary.isNotEmpty
+                      ? Text(
+                        summary,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: tokens.onSurfaceMuted,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      )
+                      : const SizedBox.shrink(),
             ),
             const SizedBox(height: 8),
             Row(

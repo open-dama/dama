@@ -49,11 +49,7 @@ class PlayerShellController extends ChangeNotifier {
     }
   }
 
-  void openTournaments({
-    String? source,
-    String? focusId,
-    String? joinCode,
-  }) {
+  void openTournaments({String? source, String? focusId, String? joinCode}) {
     final src = (source ?? '').trim().toLowerCase();
     _routeKey = 'tournaments';
     _activeRouteKey = 'tournaments';

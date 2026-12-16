@@ -127,9 +127,8 @@ class _LobbySoftInterstitialState extends State<LobbySoftInterstitial>
     if (place.isEmpty) return;
     // Phase B: strict true only (web LobbySoftInterstitial / admin === true parity).
     final softOn = pb['lobby_soft_interstitial_enabled'] == true;
-    final idleSec = int.tryParse(
-          pb['lobby_idle_threshold_seconds']?.toString() ?? '',
-        ) ??
+    final idleSec =
+        int.tryParse(pb['lobby_idle_threshold_seconds']?.toString() ?? '') ??
         90;
     final scheduleRaw = pb['schedule_chrome'];
     Map<String, String>? scheduleChrome;
@@ -327,8 +326,9 @@ class _LobbySoftInterstitialState extends State<LobbySoftInterstitial>
       // Fresh serve at show time (web soft OOB parity): avoid opening a
       // creative the lobby tile just impressed from a stale warm cache.
       final serve = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/api/v1/ads/serve')
-            .replace(queryParameters: qs),
+        Uri.parse(
+          '${ApiConfig.baseUrl}/api/v1/ads/serve',
+        ).replace(queryParameters: qs),
       );
       if (!mounted ||
           serve.statusCode >= 300 ||
@@ -375,10 +375,8 @@ class _LobbySoftInterstitialState extends State<LobbySoftInterstitial>
       String? viewport;
       final bp = _viewportBreakpoints;
       if (bp != null && mounted) {
-        viewport = resolveViewportSlot(
-          MediaQuery.sizeOf(context).width,
-          bp,
-        ).name;
+        viewport =
+            resolveViewportSlot(MediaQuery.sizeOf(context).width, bp).name;
       }
       final impressBody = <String, dynamic>{
         'viewer_key': _viewerKey,
@@ -485,15 +483,14 @@ class _LobbySoftInterstitialState extends State<LobbySoftInterstitial>
     final canSkip = _remaining! <= 0;
     final tokens = damaColorsOf(context);
     final chrome = _playerChrome!;
-    final skipLabel = (chrome['skip_in_template']?.toString() ?? '')
-        .replaceAll('{seconds}', '$_remaining');
+    final skipLabel = (chrome['skip_in_template']?.toString() ?? '').replaceAll(
+      '{seconds}',
+      '$_remaining',
+    );
     final source = viewportSourceFromServed(_campaign!);
     final width = MediaQuery.sizeOf(context).width;
     final bp = _viewportBreakpoints!;
-    final picked = pickCampaignCreative(
-      source,
-      resolveViewportSlot(width, bp),
-    );
+    final picked = pickCampaignCreative(source, resolveViewportSlot(width, bp));
     var videoId = picked.videoId.trim();
     if (isStubVideoId(videoId)) videoId = '';
     final imageUrl = resolvePublicMediaUrl(picked.imageUrl);
@@ -565,8 +562,9 @@ class _LobbySoftInterstitialState extends State<LobbySoftInterstitial>
                       ),
                       FilledButton(
                         onPressed: canSkip ? _close : null,
-                        child:
-                            Text(chrome['continue_action']?.toString() ?? ''),
+                        child: Text(
+                          chrome['continue_action']?.toString() ?? '',
+                        ),
                       ),
                     ],
                   ),

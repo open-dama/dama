@@ -182,10 +182,7 @@ class _CashCompliancePanelState extends State<CashCompliancePanel> {
     final payload = _payload;
     if (payload == null) {
       if (_unavailable.isNotEmpty) {
-        return Text(
-          _unavailable,
-          style: TextStyle(color: tokens.danger),
-        );
+        return Text(_unavailable, style: TextStyle(color: tokens.danger));
       }
       return const SizedBox.shrink();
     }
@@ -194,9 +191,10 @@ class _CashCompliancePanelState extends State<CashCompliancePanel> {
     final phoneVerified = _eligibility?.phoneKycVerified == true;
     final verifiedDob = _eligibility?.dateOfBirth.trim() ?? '';
     final verifiedPhone = _eligibility?.primaryPhone.trim() ?? '';
-    final saveLabel = chrome.phoneKycSaveAction.trim().isNotEmpty
-        ? chrome.phoneKycSaveAction
-        : chrome.phoneKycStartOtpAction;
+    final saveLabel =
+        chrome.phoneKycSaveAction.trim().isNotEmpty
+            ? chrome.phoneKycSaveAction
+            : chrome.phoneKycStartOtpAction;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -218,26 +216,34 @@ class _CashCompliancePanelState extends State<CashCompliancePanel> {
                 Text(verifiedDob),
               ],
             ] else ...[
-              Text(chrome.ageGateBlurb,
-                  style: TextStyle(color: tokens.onSurfaceMuted)),
+              Text(
+                chrome.ageGateBlurb,
+                style: TextStyle(color: tokens.onSurfaceMuted),
+              ),
               const SizedBox(height: 12),
               ChromeDateField(
                 label: chrome.ageGateDobLabel,
                 valueText: _dobCtrl.text,
-                hintText: chrome.ageGateDobPlaceholder.isNotEmpty
-                    ? chrome.ageGateDobPlaceholder
-                    : chrome.ageGateDobLabel,
+                hintText:
+                    chrome.ageGateDobPlaceholder.isNotEmpty
+                        ? chrome.ageGateDobPlaceholder
+                        : chrome.ageGateDobLabel,
                 enabled: !_busy,
-                errorText: _ageAttempted && _dobCtrl.text.trim().isEmpty
-                    ? (chrome.ageRequiredError.trim().isNotEmpty
-                        ? chrome.ageRequiredError
-                        : chrome.ageGateFailed)
-                    : null,
+                errorText:
+                    _ageAttempted && _dobCtrl.text.trim().isEmpty
+                        ? (chrome.ageRequiredError.trim().isNotEmpty
+                            ? chrome.ageRequiredError
+                            : chrome.ageGateFailed)
+                        : null,
                 firstDate: DateTime(DateTime.now().year - 120),
                 lastDate: DateTime.now(),
-                initialDate: parseFlexibleDate(_dobCtrl.text) ??
-                    DateTime(DateTime.now().year - 21, DateTime.now().month,
-                        DateTime.now().day),
+                initialDate:
+                    parseFlexibleDate(_dobCtrl.text) ??
+                    DateTime(
+                      DateTime.now().year - 21,
+                      DateTime.now().month,
+                      DateTime.now().day,
+                    ),
                 onPicked: (picked) {
                   setState(() {
                     _dobCtrl.text = formatUsDate(picked);
@@ -247,57 +253,59 @@ class _CashCompliancePanelState extends State<CashCompliancePanel> {
               ),
               const SizedBox(height: 8),
               FilledButton(
-                onPressed: _busy
-                    ? null
-                    : () async {
-                        setState(() => _ageAttempted = true);
-                        if (_dobCtrl.text.trim().isEmpty) {
-                          final msg = chrome.ageRequiredError.trim().isNotEmpty
-                              ? chrome.ageRequiredError
-                              : chrome.ageGateFailed;
-                          if (msg.trim().isNotEmpty && context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(msg)),
-                            );
+                onPressed:
+                    _busy
+                        ? null
+                        : () async {
+                          setState(() => _ageAttempted = true);
+                          if (_dobCtrl.text.trim().isEmpty) {
+                            final msg =
+                                chrome.ageRequiredError.trim().isNotEmpty
+                                    ? chrome.ageRequiredError
+                                    : chrome.ageGateFailed;
+                            if (msg.trim().isNotEmpty && context.mounted) {
+                              ScaffoldMessenger.of(
+                                context,
+                              ).showSnackBar(SnackBar(content: Text(msg)));
+                            }
+                            return;
                           }
-                          return;
-                        }
-                        setState(() => _busy = true);
-                        try {
-                          await _authJson(
-                            '/geo/locate',
-                            method: 'POST',
-                            body: {},
-                            failMessage: chrome.locateRequiredError,
-                          );
-                          await _authJson(
-                            '/me/age-gate',
-                            method: 'PUT',
-                            body: {
-                              'date_of_birth': () {
-                                final d = parseFlexibleDate(_dobCtrl.text);
-                                return d != null
-                                    ? toIsoDate(d)
-                                    : _dobCtrl.text.trim();
-                              }(),
-                            },
-                            failMessage: chrome.ageGateFailed,
-                          );
-                          await _refreshEligibility();
-                          if (!context.mounted) return;
-                          setState(() => _ageAttempted = false);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(chrome.ageGateSuccess)),
-                          );
-                        } catch (_) {
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(chrome.ageGateFailed)),
-                          );
-                        } finally {
-                          if (mounted) setState(() => _busy = false);
-                        }
-                      },
+                          setState(() => _busy = true);
+                          try {
+                            await _authJson(
+                              '/geo/locate',
+                              method: 'POST',
+                              body: {},
+                              failMessage: chrome.locateRequiredError,
+                            );
+                            await _authJson(
+                              '/me/age-gate',
+                              method: 'PUT',
+                              body: {
+                                'date_of_birth': () {
+                                  final d = parseFlexibleDate(_dobCtrl.text);
+                                  return d != null
+                                      ? toIsoDate(d)
+                                      : _dobCtrl.text.trim();
+                                }(),
+                              },
+                              failMessage: chrome.ageGateFailed,
+                            );
+                            await _refreshEligibility();
+                            if (!context.mounted) return;
+                            setState(() => _ageAttempted = false);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(chrome.ageGateSuccess)),
+                            );
+                          } catch (_) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(chrome.ageGateFailed)),
+                            );
+                          } finally {
+                            if (mounted) setState(() => _busy = false);
+                          }
+                        },
                 child: Text(chrome.ageGateSubmitAction),
               ),
             ],
@@ -317,8 +325,10 @@ class _CashCompliancePanelState extends State<CashCompliancePanel> {
                 Text(verifiedPhone),
               ],
             ] else ...[
-              Text(chrome.phoneKycBlurb,
-                  style: TextStyle(color: tokens.onSurfaceMuted)),
+              Text(
+                chrome.phoneKycBlurb,
+                style: TextStyle(color: tokens.onSurfaceMuted),
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: _phoneCtrl,
@@ -344,73 +354,77 @@ class _CashCompliancePanelState extends State<CashCompliancePanel> {
               const SizedBox(height: 8),
               Builder(
                 builder: (context) {
-                  final onPressed = _busy
-                      ? null
-                      : () async {
-                          setState(() => _phoneAttempted = true);
-                          if (_phoneCtrl.text.trim().length < 8) {
-                            final msg =
-                                chrome.phoneKycRequiredError.trim().isNotEmpty
-                                    ? chrome.phoneKycRequiredError
-                                    : chrome.phoneKycFailed;
-                            if (msg.trim().isNotEmpty && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(msg)),
-                              );
-                            }
-                            return;
-                          }
-                          setState(() => _busy = true);
-                          try {
-                            final saved = await _authJson(
-                              '/me/phone-kyc',
-                              method: 'PUT',
-                              body: {'phone': _phoneCtrl.text.trim()},
-                              failMessage: chrome.phoneKycFailed,
-                            );
-                            if (saved?['status']?.toString() == 'verified' ||
-                                !_otpRequired) {
-                              if (!context.mounted) return;
-                              if (saved?['status']?.toString() == 'verified') {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                      content: Text(chrome.phoneKycSuccess)),
-                                );
-                                setState(() {
-                                  _challengeId = null;
-                                  _codeCtrl.clear();
-                                  _phoneAttempted = false;
-                                });
-                                await _refreshEligibility();
-                                widget.onPhoneVerified?.call();
-                              } else {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                      content: Text(chrome.phoneKycFailed)),
-                                );
+                  final onPressed =
+                      _busy
+                          ? null
+                          : () async {
+                            setState(() => _phoneAttempted = true);
+                            if (_phoneCtrl.text.trim().length < 8) {
+                              final msg =
+                                  chrome.phoneKycRequiredError.trim().isNotEmpty
+                                      ? chrome.phoneKycRequiredError
+                                      : chrome.phoneKycFailed;
+                              if (msg.trim().isNotEmpty && context.mounted) {
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(SnackBar(content: Text(msg)));
                               }
                               return;
                             }
-                            final started = await _authJson(
-                              '/me/phone-kyc/otp/start',
-                              method: 'POST',
-                              body: {},
-                              failMessage: chrome.phoneKycFailed,
-                            );
-                            if (!mounted) return;
-                            setState(() {
-                              _challengeId =
-                                  started?['challenge_id']?.toString();
-                            });
-                          } catch (_) {
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(chrome.phoneKycFailed)),
-                            );
-                          } finally {
-                            if (mounted) setState(() => _busy = false);
-                          }
-                        };
+                            setState(() => _busy = true);
+                            try {
+                              final saved = await _authJson(
+                                '/me/phone-kyc',
+                                method: 'PUT',
+                                body: {'phone': _phoneCtrl.text.trim()},
+                                failMessage: chrome.phoneKycFailed,
+                              );
+                              if (saved?['status']?.toString() == 'verified' ||
+                                  !_otpRequired) {
+                                if (!context.mounted) return;
+                                if (saved?['status']?.toString() ==
+                                    'verified') {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(chrome.phoneKycSuccess),
+                                    ),
+                                  );
+                                  setState(() {
+                                    _challengeId = null;
+                                    _codeCtrl.clear();
+                                    _phoneAttempted = false;
+                                  });
+                                  await _refreshEligibility();
+                                  widget.onPhoneVerified?.call();
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(chrome.phoneKycFailed),
+                                    ),
+                                  );
+                                }
+                                return;
+                              }
+                              final started = await _authJson(
+                                '/me/phone-kyc/otp/start',
+                                method: 'POST',
+                                body: {},
+                                failMessage: chrome.phoneKycFailed,
+                              );
+                              if (!mounted) return;
+                              setState(() {
+                                _challengeId =
+                                    started?['challenge_id']?.toString();
+                              });
+                            } catch (_) {
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(chrome.phoneKycFailed)),
+                              );
+                            } finally {
+                              if (mounted) setState(() => _busy = false);
+                            }
+                          };
                   final label = Text(
                     _otpRequired ? chrome.phoneKycStartOtpAction : saveLabel,
                   );
@@ -431,9 +445,10 @@ class _CashCompliancePanelState extends State<CashCompliancePanel> {
                   decoration: InputDecoration(
                     labelText: chrome.phoneKycCodeLabel,
                     border: const OutlineInputBorder(),
-                    errorText: _codeAttempted && _codeCtrl.text.trim().isEmpty
-                        ? chrome.phoneKycFailed
-                        : null,
+                    errorText:
+                        _codeAttempted && _codeCtrl.text.trim().isEmpty
+                            ? chrome.phoneKycFailed
+                            : null,
                   ),
                   onChanged: (v) {
                     final s = v.replaceAll(RegExp(r'\D'), '');
@@ -452,50 +467,53 @@ class _CashCompliancePanelState extends State<CashCompliancePanel> {
                 ),
                 const SizedBox(height: 8),
                 FilledButton(
-                  onPressed: _busy
-                      ? null
-                      : () async {
-                          setState(() => _codeAttempted = true);
-                          if (_codeCtrl.text.trim().isEmpty) {
-                            if (chrome.phoneKycFailed.trim().isNotEmpty &&
-                                context.mounted) {
+                  onPressed:
+                      _busy
+                          ? null
+                          : () async {
+                            setState(() => _codeAttempted = true);
+                            if (_codeCtrl.text.trim().isEmpty) {
+                              if (chrome.phoneKycFailed.trim().isNotEmpty &&
+                                  context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(chrome.phoneKycFailed),
+                                  ),
+                                );
+                              }
+                              return;
+                            }
+                            setState(() => _busy = true);
+                            try {
+                              await _authJson(
+                                '/me/phone-kyc/otp/verify',
+                                method: 'POST',
+                                body: {
+                                  'challenge_id': _challengeId,
+                                  'code': _codeCtrl.text.trim(),
+                                },
+                                failMessage: chrome.phoneKycFailed,
+                              );
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(chrome.phoneKycSuccess)),
+                              );
+                              setState(() {
+                                _challengeId = null;
+                                _codeCtrl.clear();
+                                _codeAttempted = false;
+                              });
+                              await _refreshEligibility();
+                              widget.onPhoneVerified?.call();
+                            } catch (_) {
+                              if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: Text(chrome.phoneKycFailed)),
                               );
+                            } finally {
+                              if (mounted) setState(() => _busy = false);
                             }
-                            return;
-                          }
-                          setState(() => _busy = true);
-                          try {
-                            await _authJson(
-                              '/me/phone-kyc/otp/verify',
-                              method: 'POST',
-                              body: {
-                                'challenge_id': _challengeId,
-                                'code': _codeCtrl.text.trim(),
-                              },
-                              failMessage: chrome.phoneKycFailed,
-                            );
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(chrome.phoneKycSuccess)),
-                            );
-                            setState(() {
-                              _challengeId = null;
-                              _codeCtrl.clear();
-                              _codeAttempted = false;
-                            });
-                            await _refreshEligibility();
-                            widget.onPhoneVerified?.call();
-                          } catch (_) {
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(chrome.phoneKycFailed)),
-                            );
-                          } finally {
-                            if (mounted) setState(() => _busy = false);
-                          }
-                        },
+                          },
                   child: Text(chrome.phoneKycVerifyAction),
                 ),
               ],

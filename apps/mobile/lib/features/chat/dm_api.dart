@@ -24,8 +24,10 @@ class DmRequestRow {
   final int unreadCount;
   final RailPlayer? player;
 
-  static DmRequestRow? fromJson(Map<String, dynamic> json,
-      [String? sideOverride]) {
+  static DmRequestRow? fromJson(
+    Map<String, dynamic> json, [
+    String? sideOverride,
+  ]) {
     final id = (json['id'] as String?)?.trim() ?? '';
     if (id.isEmpty) return null;
     final side =
@@ -133,10 +135,7 @@ Future<DmRequestsPage?> fetchDmRequestsPage(
       if (needle.isNotEmpty) 'q': needle,
     },
   );
-  final res = await http.get(
-    uri,
-    headers: {'Authorization': 'Bearer $token'},
-  );
+  final res = await http.get(uri, headers: {'Authorization': 'Bearer $token'});
   if (res.statusCode != 200) return null;
   final map = jsonDecode(res.body) as Map<String, dynamic>;
   final pendingRaw = map['pending_incoming'];
@@ -199,10 +198,7 @@ Future<DmRequestRow?> fetchDmRequestById(
 }
 
 class SendDmRequestResult {
-  const SendDmRequestResult({
-    required this.threadId,
-    required this.canCompose,
-  });
+  const SendDmRequestResult({required this.threadId, required this.canCompose});
 
   final String threadId;
   final bool canCompose;
@@ -245,9 +241,10 @@ Future<SendDmRequestResult?> sendDmRequest({
       threadId = (request['thread_id'] as String?)?.trim() ?? '';
     }
     if (threadId.isEmpty) return null;
-    final requestStatus = request is Map<String, dynamic>
-        ? ((request['status'] as String?)?.trim() ?? '')
-        : '';
+    final requestStatus =
+        request is Map<String, dynamic>
+            ? ((request['status'] as String?)?.trim() ?? '')
+            : '';
     // Pending DM request still locks compose until accept (message echo ≠ accepted).
     final canCompose =
         request is! Map<String, dynamic> || requestStatus == 'accepted';
@@ -392,9 +389,9 @@ enum DmMessagesFetchKind { ok, failed }
 class DmMessagesFetchResult {
   const DmMessagesFetchResult._(this.kind, this.messages);
   const DmMessagesFetchResult.ok(List<DmMessage> messages)
-      : this._(DmMessagesFetchKind.ok, messages);
+    : this._(DmMessagesFetchKind.ok, messages);
   const DmMessagesFetchResult.failed()
-      : this._(DmMessagesFetchKind.failed, const []);
+    : this._(DmMessagesFetchKind.failed, const []);
 
   final DmMessagesFetchKind kind;
   final List<DmMessage> messages;

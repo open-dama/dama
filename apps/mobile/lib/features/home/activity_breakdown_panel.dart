@@ -42,10 +42,11 @@ class _ActivityBreakdownPanelState extends State<ActivityBreakdownPanel>
     final empty = widget.emptyLabel.trim();
     if (titleTrim.isEmpty || empty.isEmpty) return const SizedBox.shrink();
 
-    final items = widget.rows
-        .where((r) => r.label.trim().isNotEmpty && r.count > 0)
-        .toList()
-      ..sort((a, b) => b.count.compareTo(a.count));
+    final items =
+        widget.rows
+            .where((r) => r.label.trim().isNotEmpty && r.count > 0)
+            .toList()
+          ..sort((a, b) => b.count.compareTo(a.count));
     final total = items.fold<int>(0, (s, r) => s + r.count);
     final fmt = NumberFormat.decimalPattern();
     final meta = (widget.metaLine ?? '').trim();
@@ -54,7 +55,7 @@ class _ActivityBreakdownPanelState extends State<ActivityBreakdownPanel>
       tokens.gold,
       onSurface,
       tokens.onSurfaceMuted,
-      tokens.brand
+      tokens.brand,
     ];
     final colors = [
       for (var i = 0; i < items.length; i++) palette[i % palette.length],
@@ -91,14 +92,16 @@ class _ActivityBreakdownPanelState extends State<ActivityBreakdownPanel>
         children: [
           Text(
             titleTrim,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
           ),
           if (meta.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(meta,
-                style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 13)),
+            Text(
+              meta,
+              style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 13),
+            ),
           ],
           const SizedBox(height: 12),
           if (total <= 0)
@@ -133,14 +136,17 @@ class _ActivityBreakdownPanelState extends State<ActivityBreakdownPanel>
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: tokens.bone,
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(
-                                color: tipKey == items[i].id
-                                    ? onSurface
-                                    : tokens.borderSubtle,
+                                color:
+                                    tipKey == items[i].id
+                                        ? onSurface
+                                        : tokens.borderSubtle,
                               ),
                             ),
                             child: Row(
@@ -158,8 +164,9 @@ class _ActivityBreakdownPanelState extends State<ActivityBreakdownPanel>
                                 Text(
                                   items[i].label,
                                   style: TextStyle(
-                                      color: tokens.onSurfaceMuted,
-                                      fontSize: 12),
+                                    color: tokens.onSurfaceMuted,
+                                    fontSize: 12,
+                                  ),
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -180,9 +187,10 @@ class _ActivityBreakdownPanelState extends State<ActivityBreakdownPanel>
             ),
             LayoutBuilder(
               builder: (context, c) {
-                final h = c.maxWidth >= 768
-                    ? 256.0
-                    : c.maxWidth >= 640
+                final h =
+                    c.maxWidth >= 768
+                        ? 256.0
+                        : c.maxWidth >= 640
                         ? 224.0
                         : 192.0;
                 return SizedBox(
@@ -268,8 +276,8 @@ class _ActivityBreakdownPanelState extends State<ActivityBreakdownPanel>
                       Text(
                         formatCompactNumber(total),
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       tipOverlay(),
                     ],
@@ -352,15 +360,17 @@ class _LegendList extends StatelessWidget {
       children: [
         for (var i = 0; i < items.length; i++)
           InkWell(
-            onTap: onSelect == null
-                ? null
-                : () {
-                    final box = context.findRenderObject() as RenderBox?;
-                    final anchor = box == null
-                        ? const Offset(120, 40)
-                        : box.size.center(Offset.zero);
-                    onSelect!(items[i].id, anchor);
-                  },
+            onTap:
+                onSelect == null
+                    ? null
+                    : () {
+                      final box = context.findRenderObject() as RenderBox?;
+                      final anchor =
+                          box == null
+                              ? const Offset(120, 40)
+                              : box.size.center(Offset.zero);
+                      onSelect!(items[i].id, anchor);
+                    },
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
@@ -372,9 +382,10 @@ class _LegendList extends StatelessWidget {
                       color: colors[i % colors.length],
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: selectedId == items[i].id
-                            ? Theme.of(context).colorScheme.onSurface
-                            : tokens.borderSubtle,
+                        color:
+                            selectedId == items[i].id
+                                ? Theme.of(context).colorScheme.onSurface
+                                : tokens.borderSubtle,
                       ),
                     ),
                   ),
@@ -384,12 +395,16 @@ class _LegendList extends StatelessWidget {
                       items[i].label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style:
-                          TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
+                      style: TextStyle(
+                        color: tokens.onSurfaceMuted,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
-                  Text(fmt.format(items[i].count),
-                      style: const TextStyle(fontSize: 12)),
+                  Text(
+                    fmt.format(items[i].count),
+                    style: const TextStyle(fontSize: 12),
+                  ),
                   const SizedBox(width: 8),
                   SizedBox(
                     width: 44,
@@ -399,8 +414,10 @@ class _LegendList extends StatelessWidget {
                         return pct == null ? '' : '${pct.toStringAsFixed(1)}%';
                       }(),
                       textAlign: TextAlign.right,
-                      style:
-                          TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
+                      style: TextStyle(
+                        color: tokens.onSurfaceMuted,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ],
@@ -436,19 +453,16 @@ class _DonutPainter extends CustomPainter {
     for (var i = 0; i < values.length; i++) {
       final sweep = (values[i] / total) * math.pi * 2 - gap;
       if (sweep <= 0) continue;
-      final paint = Paint()
-        ..color = colors[i % colors.length]
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * 0.34
-        ..strokeCap = StrokeCap.butt;
+      final paint =
+          Paint()
+            ..color = colors[i % colors.length]
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = r * 0.34
+            ..strokeCap = StrokeCap.butt;
       canvas.drawArc(rect, start, sweep, false, paint);
       start += sweep + gap;
     }
-    canvas.drawCircle(
-      Offset(cx, cy),
-      r * 0.54,
-      Paint()..color = stroke,
-    );
+    canvas.drawCircle(Offset(cx, cy), r * 0.54, Paint()..color = stroke);
   }
 
   @override
@@ -485,9 +499,10 @@ class _BarBreakdownPainter extends CustomPainter {
         .reduce(math.max)
         .toDouble()
         .clamp(1, double.infinity);
-    final gridPaint = Paint()
-      ..color = grid
-      ..strokeWidth = 1;
+    final gridPaint =
+        Paint()
+          ..color = grid
+          ..strokeWidth = 1;
     for (var i = 0; i <= 4; i++) {
       final y = top + chartH * (i / 4);
       canvas.drawLine(Offset(left, y), Offset(left + chartW, y), gridPaint);

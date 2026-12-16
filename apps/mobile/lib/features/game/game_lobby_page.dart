@@ -65,9 +65,10 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
         if (!mounted) return;
         setState(() {
           _chromeLoading = false;
-          _chromeError = fromBody.isNotEmpty
-              ? fromBody
-              : ((map?['error'] as String?)?.trim() ?? '');
+          _chromeError =
+              fromBody.isNotEmpty
+                  ? fromBody
+                  : ((map?['error'] as String?)?.trim() ?? '');
         });
         return;
       }
@@ -108,9 +109,10 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
           leading: PlayerRailMenuLeading.maybe(context),
           actions: const [NotificationAppBarActions()],
         ),
-        body: _chromeError != null
-            ? Center(child: Text(_chromeError!))
-            : const GameLobbySkeleton(),
+        body:
+            _chromeError != null
+                ? Center(child: Text(_chromeError!))
+                : const GameLobbySkeleton(),
       );
     }
 
@@ -170,9 +172,10 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                   if (state.vsAiEnabled) ...[
                     ChromeSelectField(
                       label: chrome.practiceDepthLabel,
-                      valueLabel: _selectedDepth == null
-                          ? ''
-                          : '${chrome.depthOptionPrefix} $_selectedDepth',
+                      valueLabel:
+                          _selectedDepth == null
+                              ? ''
+                              : '${chrome.depthOptionPrefix} $_selectedDepth',
                       enabled: state.aiDepths.isNotEmpty,
                       onTap: () async {
                         final picked = await showChromeOptionSheet<int>(
@@ -194,26 +197,28 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: _selectedDepth == null
-                          ? null
-                          : () async {
-                              final token = await _ensureToken();
-                              if (!context.mounted ||
-                                  token == null ||
-                                  token.isEmpty) {
-                                return;
-                              }
-                              final depth = _selectedDepth;
-                              if (depth == null) return;
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => MatchBoardPage(
-                                    accessToken: token,
-                                    aiDepth: depth,
+                      onPressed:
+                          _selectedDepth == null
+                              ? null
+                              : () async {
+                                final token = await _ensureToken();
+                                if (!context.mounted ||
+                                    token == null ||
+                                    token.isEmpty) {
+                                  return;
+                                }
+                                final depth = _selectedDepth;
+                                if (depth == null) return;
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder:
+                                        (_) => MatchBoardPage(
+                                          accessToken: token,
+                                          aiDepth: depth,
+                                        ),
                                   ),
-                                ),
-                              );
-                            },
+                                );
+                              },
                       child: Text(chrome.playComputerAction),
                     ),
                   ] else

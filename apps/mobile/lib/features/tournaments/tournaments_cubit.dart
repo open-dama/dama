@@ -87,20 +87,20 @@ class TournamentsState extends Equatable {
 
   @override
   List<Object?> get props => [
-        loading,
-        softFetching,
-        busy,
-        rows,
-        meta,
-        skip,
-        entryFilter,
-        lifecycle,
-        mine,
-        searchQ,
-        error,
-        enrollMessage,
-        alreadyEnrolled,
-      ];
+    loading,
+    softFetching,
+    busy,
+    rows,
+    meta,
+    skip,
+    entryFilter,
+    lifecycle,
+    mine,
+    searchQ,
+    error,
+    enrollMessage,
+    alreadyEnrolled,
+  ];
 }
 
 /// Owns tournaments REST list (DB page size + filters) + REST enroll/join.
@@ -109,8 +109,8 @@ class TournamentsCubit extends Cubit<TournamentsState> {
     required this.accessToken,
     required this.chrome,
     ApiConfig? config,
-  })  : _config = config ?? ApiConfig.defaults,
-        super(TournamentsState(skip: SkipStore.read(_skipKey)));
+  }) : _config = config ?? ApiConfig.defaults,
+       super(TournamentsState(skip: SkipStore.read(_skipKey)));
 
   static const _skipKey = 'tournaments';
 
@@ -170,12 +170,14 @@ class TournamentsCubit extends Cubit<TournamentsState> {
   /// [bearerToken] overrides cubit token after guest sign-in (web enroll parity).
   Future<String> joinFree(String id, {String? bearerToken}) async {
     final token = (bearerToken ?? accessToken).trim();
-    emit(state.copyWith(
-      busy: true,
-      clearError: true,
-      clearEnrollMessage: true,
-      alreadyEnrolled: false,
-    ));
+    emit(
+      state.copyWith(
+        busy: true,
+        clearError: true,
+        clearEnrollMessage: true,
+        alreadyEnrolled: false,
+      ),
+    );
     try {
       final res = await http.post(
         Uri.parse('${_config.restUrl}/tournaments/$id/enroll'),
@@ -186,11 +188,9 @@ class TournamentsCubit extends Cubit<TournamentsState> {
         body: '{}',
       );
       if (res.statusCode == 409) {
-        emit(state.copyWith(
-          busy: false,
-          clearError: true,
-          alreadyEnrolled: true,
-        ));
+        emit(
+          state.copyWith(busy: false, clearError: true, alreadyEnrolled: true),
+        );
         return 'lobby';
       }
       if (res.statusCode >= 300) {
@@ -203,10 +203,10 @@ class TournamentsCubit extends Cubit<TournamentsState> {
         final mapped = chromeOnlyUserMessage(
           isCashGateErrorKey(key)
               ? cashGateChromeFromBody(
-                  responseBody: res.body,
-                  cashChrome: null,
-                  fallback: '',
-                )
+                responseBody: res.body,
+                cashChrome: null,
+                fallback: '',
+              )
               : softCommunityJoinStatusMessage(chrome.enrollFailed),
         );
         emit(state.copyWith(busy: false, error: mapped));
@@ -215,32 +215,38 @@ class TournamentsCubit extends Cubit<TournamentsState> {
       QueryCache.invalidate(CacheKeys.tournaments);
       QueryCache.invalidatePrefix('session:wallet');
       QueryCache.invalidate(CacheKeys.me(token));
-      emit(state.copyWith(
-        busy: false,
-        enrollMessage: softCommunityJoinStatusMessage(chrome.joinedFree),
-        clearError: true,
-        alreadyEnrolled: false,
-      ));
+      emit(
+        state.copyWith(
+          busy: false,
+          enrollMessage: softCommunityJoinStatusMessage(chrome.joinedFree),
+          clearError: true,
+          alreadyEnrolled: false,
+        ),
+      );
       await _fetch(showSkeleton: false);
       return 'lobby';
     } catch (_) {
-      emit(state.copyWith(
-        busy: false,
-        error: chromeOnlyUserMessage(
-          softCommunityJoinStatusMessage(chrome.enrollFailed),
+      emit(
+        state.copyWith(
+          busy: false,
+          error: chromeOnlyUserMessage(
+            softCommunityJoinStatusMessage(chrome.enrollFailed),
+          ),
         ),
-      ));
+      );
       return 'stay';
     }
   }
 
   Future<void> enroll(String id) async {
-    emit(state.copyWith(
-      busy: true,
-      clearError: true,
-      clearEnrollMessage: true,
-      alreadyEnrolled: false,
-    ));
+    emit(
+      state.copyWith(
+        busy: true,
+        clearError: true,
+        clearEnrollMessage: true,
+        alreadyEnrolled: false,
+      ),
+    );
     try {
       final res = await http.post(
         Uri.parse('${_config.restUrl}/tournaments/$id/enroll'),
@@ -251,27 +257,27 @@ class TournamentsCubit extends Cubit<TournamentsState> {
         body: '{}',
       );
       if (res.statusCode == 409) {
-        emit(state.copyWith(
-          busy: false,
-          alreadyEnrolled: true,
-          clearError: true,
-        ));
+        emit(
+          state.copyWith(busy: false, alreadyEnrolled: true, clearError: true),
+        );
         return;
       }
       if (res.statusCode >= 300) {
         final key = apiErrorKeyFromBody(res.body);
-        emit(state.copyWith(
-          busy: false,
-          error: chromeOnlyUserMessage(
-            isCashGateErrorKey(key)
-                ? cashGateChromeFromBody(
+        emit(
+          state.copyWith(
+            busy: false,
+            error: chromeOnlyUserMessage(
+              isCashGateErrorKey(key)
+                  ? cashGateChromeFromBody(
                     responseBody: res.body,
                     cashChrome: null,
                     fallback: '',
                   )
-                : softCommunityJoinStatusMessage(chrome.enrollFailed),
+                  : softCommunityJoinStatusMessage(chrome.enrollFailed),
+            ),
           ),
-        ));
+        );
         return;
       }
       final enroll = TournamentEnrollResult.fromJson(
@@ -286,51 +292,60 @@ class TournamentsCubit extends Cubit<TournamentsState> {
         enroll.isFree
             ? chrome.joinedFree
             : (enroll.charged != null && cur.isNotEmpty && sep.isNotEmpty)
-                ? '${chrome.enrolledChargedPrefix}${enroll.charged}$sep$cur${chrome.enrolledChargedClose}'
-                : chrome.enrolledBare,
+            ? '${chrome.enrolledChargedPrefix}${enroll.charged}$sep$cur${chrome.enrolledChargedClose}'
+            : chrome.enrolledBare,
       );
-      emit(state.copyWith(
-        busy: false,
-        enrollMessage: message,
-        clearError: true,
-        alreadyEnrolled: false,
-      ));
+      emit(
+        state.copyWith(
+          busy: false,
+          enrollMessage: message,
+          clearError: true,
+          alreadyEnrolled: false,
+        ),
+      );
       await _fetch(showSkeleton: false);
     } catch (_) {
-      emit(state.copyWith(
-        busy: false,
-        error: chromeOnlyUserMessage(
-          softCommunityJoinStatusMessage(chrome.enrollFailed),
+      emit(
+        state.copyWith(
+          busy: false,
+          error: chromeOnlyUserMessage(
+            softCommunityJoinStatusMessage(chrome.enrollFailed),
+          ),
         ),
-      ));
+      );
     }
   }
 
   Future<void> _fetch({required bool showSkeleton}) async {
     final limit = chrome.listPageSizeInt;
     if (limit < 1) {
-      emit(state.copyWith(
-        loading: false,
-        error: softCommunityLoadFailed(chrome.loadFailed),
-        rows: const [],
-        clearMeta: true,
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          error: softCommunityLoadFailed(chrome.loadFailed),
+          rows: const [],
+          clearMeta: true,
+        ),
+      );
       return;
     }
     if (showSkeleton) {
       emit(
-          state.copyWith(loading: true, softFetching: false, clearError: true));
+        state.copyWith(loading: true, softFetching: false, clearError: true),
+      );
     } else {
       emit(state.copyWith(softFetching: true, clearError: true));
     }
     if (state.mine && accessToken.trim().isEmpty) {
-      emit(state.copyWith(
-        loading: false,
-        softFetching: false,
-        rows: const [],
-        clearMeta: true,
-        clearError: true,
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          softFetching: false,
+          rows: const [],
+          clearMeta: true,
+          clearError: true,
+        ),
+      );
       return;
     }
     try {
@@ -358,45 +373,52 @@ class TournamentsCubit extends Cubit<TournamentsState> {
         headers['Authorization'] = 'Bearer $token';
       }
       final res = await http.get(
-        Uri.parse('${_config.restUrl}/tournaments').replace(
-          queryParameters: params,
-        ),
+        Uri.parse(
+          '${_config.restUrl}/tournaments',
+        ).replace(queryParameters: params),
         headers: headers,
       );
       if (res.statusCode >= 300) {
-        emit(state.copyWith(
-          loading: false,
-          softFetching: false,
-          error: softCommunityLoadFailed(chrome.loadFailed),
-          rows: const [],
-          clearMeta: true,
-        ));
+        emit(
+          state.copyWith(
+            loading: false,
+            softFetching: false,
+            error: softCommunityLoadFailed(chrome.loadFailed),
+            rows: const [],
+            clearMeta: true,
+          ),
+        );
         return;
       }
       final body = jsonDecode(res.body) as Map<String, dynamic>;
-      final rows = (body['tournaments'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(RestTournament.fromJson)
-          .where((t) => t.id.isNotEmpty)
-          .toList();
+      final rows =
+          (body['tournaments'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(RestTournament.fromJson)
+              .where((t) => t.id.isNotEmpty)
+              .toList();
       final metaRaw = body['meta'];
       final meta =
           metaRaw is Map<String, dynamic> ? SkipMeta.fromJson(metaRaw) : null;
       QueryCache.write(CacheKeys.tournaments, rows);
-      emit(state.copyWith(
-        rows: rows,
-        meta: meta,
-        loading: false,
-        softFetching: false,
-        clearError: true,
-      ));
+      emit(
+        state.copyWith(
+          rows: rows,
+          meta: meta,
+          loading: false,
+          softFetching: false,
+          clearError: true,
+        ),
+      );
       unawaited(SkipStore.write(_skipKey, state.skip));
     } catch (_) {
-      emit(state.copyWith(
-        loading: false,
-        softFetching: false,
-        error: softCommunityLoadFailed(chrome.loadFailed),
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          softFetching: false,
+          error: softCommunityLoadFailed(chrome.loadFailed),
+        ),
+      );
     }
   }
 }

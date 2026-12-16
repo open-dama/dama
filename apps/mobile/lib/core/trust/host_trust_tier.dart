@@ -1,10 +1,5 @@
 /// DB policy codes from cash_rmg_policy host_trust_tier_* (mig 522).
-enum HostTrustTierCode {
-  unverified,
-  phoneVerified,
-  documentVerified,
-  unknown,
-}
+enum HostTrustTierCode { unverified, phoneVerified, documentVerified, unknown }
 
 /// Normalize server host_trust_tier to a known code (fail closed unknown).
 HostTrustTierCode normalizeHostTrustTier(String? raw) {

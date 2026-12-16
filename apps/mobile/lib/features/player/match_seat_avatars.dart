@@ -231,9 +231,10 @@ class _MatchSeatAvatarsState extends State<MatchSeatAvatars> {
       } catch (_) {}
       final play =
           playRes.statusCode == 200 ? PlayChrome.fromJson(playMap) : null;
-      final profile = profileRes.statusCode == 200
-          ? ProfileInspectChrome.fromJson(profileMap)
-          : null;
+      final profile =
+          profileRes.statusCode == 200
+              ? ProfileInspectChrome.fromJson(profileMap)
+              : null;
       if (!mounted) return;
       if (play == null || profile == null) {
         setState(() {
@@ -247,9 +248,10 @@ class _MatchSeatAvatarsState extends State<MatchSeatAvatars> {
         _labelBlack = play.labelBlack;
         _piecesLeftSuffix = profile.piecesLeftSuffix;
         _capturedSuffix = profile.capturedSuffix;
-        _seatMetaSeparator = profile.seatMetaSeparator.isNotEmpty
-            ? profile.seatMetaSeparator
-            : play.seatMetaSeparator;
+        _seatMetaSeparator =
+            profile.seatMetaSeparator.isNotEmpty
+                ? profile.seatMetaSeparator
+                : play.seatMetaSeparator;
         _chromeLoading = false;
         _chromeFailed = !_chromeReady;
       });
@@ -354,9 +356,10 @@ class _MatchSeatAvatarsState extends State<MatchSeatAvatars> {
     final presenceReady = p != null;
     final online = p?.online ?? false;
     final playing = p?.playing ?? false;
-    final presenceColor = playing
-        ? tokens.playing
-        : online
+    final presenceColor =
+        playing
+            ? tokens.playing
+            : online
             ? tokens.online
             : tokens.offline;
     // Seat swatch = that seat's piece color (web BoardSeatBar parity).
@@ -364,9 +367,10 @@ class _MatchSeatAvatarsState extends State<MatchSeatAvatars> {
     final clockText = (widget.clockLabel ?? '').trim();
     final open = (widget.ratingParenOpen ?? '').trim();
     final close = (widget.ratingParenClose ?? '').trim();
-    final ratingText = p != null && open.isNotEmpty && close.isNotEmpty
-        ? '$open${p.rating}$close'
-        : '';
+    final ratingText =
+        p != null && open.isNotEmpty && close.isNotEmpty
+            ? '$open${p.rating}$close'
+            : '';
     final active = widget.clockActive;
 
     Future<void> openInspect() async {
@@ -510,8 +514,12 @@ class _MatchSeatAvatarsState extends State<MatchSeatAvatars> {
     );
   }
 
-  Widget _seat(String label, String? id, int? remaining,
-      {required bool lightSide}) {
+  Widget _seat(
+    String label,
+    String? id,
+    int? remaining, {
+    required bool lightSide,
+  }) {
     if (id == null || id.isEmpty) return const SizedBox.shrink();
     final tokens = damaColorsOf(context);
     final p = _cards[id];
@@ -523,9 +531,10 @@ class _MatchSeatAvatarsState extends State<MatchSeatAvatars> {
     final presenceReady = p != null;
     final online = p?.online ?? false;
     final playing = p?.playing ?? false;
-    final presenceColor = playing
-        ? tokens.playing
-        : online
+    final presenceColor =
+        playing
+            ? tokens.playing
+            : online
             ? tokens.online
             : tokens.offline;
     final captured = _captured(remaining);
@@ -606,8 +615,10 @@ class _MatchSeatAvatarsState extends State<MatchSeatAvatars> {
                   ),
                   Text(
                     label,
-                    style:
-                        TextStyle(fontSize: 11, color: tokens.onSurfaceMuted),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: tokens.onSurfaceMuted,
+                    ),
                   ),
                 ],
               ),
@@ -616,8 +627,10 @@ class _MatchSeatAvatarsState extends State<MatchSeatAvatars> {
                 children: [
                   InkWell(
                     onTap: openInspect,
-                    child: Text(name,
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    child: Text(
+                      name,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
                   if (p != null)
                     Text(
@@ -676,12 +689,14 @@ class _MatchSeatAvatarsState extends State<MatchSeatAvatars> {
       // Opponent on top, you on bottom (Chess.com). yourPlayer==1 → top is black (p2).
       final topIsP1 = yp == 2;
       final isTop = slot == MatchSideSeatSlot.top;
-      final id = isTop
-          ? (topIsP1 ? widget.player1Id : widget.player2Id)
-          : (topIsP1 ? widget.player2Id : widget.player1Id);
-      final label = isTop
-          ? (topIsP1 ? _effectiveLabelWhite : _effectiveLabelBlack)
-          : (topIsP1 ? _effectiveLabelBlack : _effectiveLabelWhite);
+      final id =
+          isTop
+              ? (topIsP1 ? widget.player1Id : widget.player2Id)
+              : (topIsP1 ? widget.player2Id : widget.player1Id);
+      final label =
+          isTop
+              ? (topIsP1 ? _effectiveLabelWhite : _effectiveLabelBlack)
+              : (topIsP1 ? _effectiveLabelBlack : _effectiveLabelWhite);
       final lightSide = isTop ? topIsP1 : !topIsP1;
       return _compactSideSeat(label, id, lightSide: lightSide);
     }

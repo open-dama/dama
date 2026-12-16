@@ -55,9 +55,10 @@ class _AvatarPageState extends State<AvatarPage> {
         if (!mounted) return;
         setState(() {
           _chromeLoading = false;
-          _chromeError = fromBody.isNotEmpty
-              ? fromBody
-              : ((map?['error'] as String?)?.trim() ?? '');
+          _chromeError =
+              fromBody.isNotEmpty
+                  ? fromBody
+                  : ((map?['error'] as String?)?.trim() ?? '');
         });
         return;
       }
@@ -98,12 +99,14 @@ class _AvatarPageState extends State<AvatarPage> {
       final uri = Uri.parse('${ApiConfig.baseUrl}/api/v1/avatars/upload');
       final req = http.MultipartRequest('POST', uri);
       req.headers['Authorization'] = 'Bearer ${widget.accessToken}';
-      req.files.add(await http.MultipartFile.fromPath(
-        'file',
-        file.path,
-        contentType: MediaType('image', 'jpeg'),
-        filename: File(file.path).uri.pathSegments.last,
-      ));
+      req.files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          file.path,
+          contentType: MediaType('image', 'jpeg'),
+          filename: File(file.path).uri.pathSegments.last,
+        ),
+      );
       final streamed = await req.send();
       final body = await streamed.stream.bytesToString();
       if (streamed.statusCode >= 300) {
@@ -120,10 +123,12 @@ class _AvatarPageState extends State<AvatarPage> {
         final map = jsonDecode(body) as Map<String, dynamic>;
         final avatar = map['avatar'] as Map<String, dynamic>?;
         final user = map['user'] as Map<String, dynamic>?;
-        thumb = avatar?['thumb_url'] as String? ??
+        thumb =
+            avatar?['thumb_url'] as String? ??
             (user?['avatar_thumb_url'] as String?) ??
             map['avatar_thumb_url'] as String?;
-        full = avatar?['full_url'] as String? ??
+        full =
+            avatar?['full_url'] as String? ??
             (user?['avatar_full_url'] as String?);
         userId = user?['id'] as String?;
       } catch (_) {}
@@ -137,9 +142,9 @@ class _AvatarPageState extends State<AvatarPage> {
       }
       if (!mounted) return;
       context.read<AuthCubit>().applyGameAvatar(thumb, fullUrl: full);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.toastUpdated)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.toastUpdated)));
       setState(() {
         _thumbUrl = thumb;
         _busy = false;
@@ -207,29 +212,29 @@ class _AvatarPageState extends State<AvatarPage> {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          DamaUserAvatar(
-                            imageUrl: _thumbUrl,
-                            radius: 56,
-                          ),
+                          DamaUserAvatar(imageUrl: _thumbUrl, radius: 56),
                           DecoratedBox(
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Colors.black
-                                  .withValues(alpha: _busy ? 0.55 : 0.35),
+                              color: Colors.black.withValues(
+                                alpha: _busy ? 0.55 : 0.35,
+                              ),
                             ),
                             child: Center(
-                              child: _busy
-                                  ? const SizedBox(
-                                      width: 28,
-                                      height: 28,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2),
-                                    )
-                                  : const Icon(
-                                      Icons.photo_camera_outlined,
-                                      color: Colors.white,
-                                      size: 28,
-                                    ),
+                              child:
+                                  _busy
+                                      ? const SizedBox(
+                                        width: 28,
+                                        height: 28,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                      : const Icon(
+                                        Icons.photo_camera_outlined,
+                                        color: Colors.white,
+                                        size: 28,
+                                      ),
                             ),
                           ),
                         ],

@@ -15,37 +15,68 @@ import (
 
 // GoLiveSettings is platform_settings.go_live_settings (fail closed when incomplete).
 type GoLiveSettings struct {
-	DefaultExpiryHours  int    `json:"default_expiry_hours"`
-	MaxExpiryHours      int    `json:"max_expiry_hours"`
-	BoardPathTemplate   string `json:"board_path_template"`
-	OverlayPathTemplate string `json:"overlay_path_template"`
-	PollIntervalMs      int    `json:"poll_interval_ms"`
-	Source              string `json:"source,omitempty"`
+	DefaultExpiryHours       int    `json:"default_expiry_hours"`
+	MaxExpiryHours           int    `json:"max_expiry_hours"`
+	BoardPathTemplate        string `json:"board_path_template"`
+	OverlayPathTemplate      string `json:"overlay_path_template"`
+	ChatPathTemplate         string `json:"chat_path_template"`
+	VotePathTemplate         string `json:"vote_path_template"`
+	TickerPathTemplate       string `json:"ticker_path_template"`
+	IntermissionPathTemplate string `json:"intermission_path_template"`
+	DirectorPathTemplate     string `json:"director_path_template"`
+	PollIntervalMs           int    `json:"poll_interval_ms"`
+	Source                   string `json:"source,omitempty"`
 }
 
-// GoLiveSession is one organizer-generated OBS link pair for a hosted event.
+// GoLiveSession is one organizer-generated OBS link set for a hosted event.
 type GoLiveSession struct {
-	ID               string     `json:"id"`
-	EventID          string     `json:"event_id"`
-	CreatedBy        string     `json:"created_by"`
-	BoardToken       string     `json:"board_token,omitempty"`
-	OverlayToken     string     `json:"overlay_token,omitempty"`
-	BoardTokenHash   string     `json:"-"`
-	OverlayTokenHash string     `json:"-"`
-	GameID           *string    `json:"game_id,omitempty"`
-	ExpiresAt        time.Time  `json:"expires_at"`
-	RevokedAt        *time.Time `json:"revoked_at,omitempty"`
-	CreatedAt        time.Time  `json:"created_at"`
-	UpdatedAt        time.Time  `json:"updated_at"`
+	ID                    string     `json:"id"`
+	EventID               string     `json:"event_id"`
+	CreatedBy             string     `json:"created_by"`
+	BoardToken            string     `json:"board_token,omitempty"`
+	OverlayToken          string     `json:"overlay_token,omitempty"`
+	ChatToken             string     `json:"chat_token,omitempty"`
+	VoteToken             string     `json:"vote_token,omitempty"`
+	TickerToken           string     `json:"ticker_token,omitempty"`
+	IntermissionToken     string     `json:"intermission_token,omitempty"`
+	DirectorToken         string     `json:"director_token,omitempty"`
+	BoardTokenHash        string     `json:"-"`
+	OverlayTokenHash      string     `json:"-"`
+	ChatTokenHash         string     `json:"-"`
+	VoteTokenHash         string     `json:"-"`
+	TickerTokenHash       string     `json:"-"`
+	IntermissionTokenHash string     `json:"-"`
+	DirectorTokenHash     string     `json:"-"`
+	GameID                *string    `json:"game_id,omitempty"`
+	ExpiresAt             time.Time  `json:"expires_at"`
+	RevokedAt             *time.Time `json:"revoked_at,omitempty"`
+	CreatedAt             time.Time  `json:"created_at"`
+	UpdatedAt             time.Time  `json:"updated_at"`
 }
 
-// GoLiveKind is board or overlay (which Browser Source URL was opened).
+// GoLiveKind is which Browser Source URL was opened.
 type GoLiveKind string
 
 const (
-	GoLiveKindBoard   GoLiveKind = "board"
-	GoLiveKindOverlay GoLiveKind = "overlay"
+	GoLiveKindBoard        GoLiveKind = "board"
+	GoLiveKindOverlay      GoLiveKind = "overlay"
+	GoLiveKindChat         GoLiveKind = "chat"
+	GoLiveKindVote         GoLiveKind = "vote"
+	GoLiveKindTicker       GoLiveKind = "ticker"
+	GoLiveKindIntermission GoLiveKind = "intermission"
+	GoLiveKindDirector     GoLiveKind = "director"
 )
+
+const goLiveSessionSelectCols = `
+	id, event_id::text, created_by::text,
+	board_token, overlay_token,
+	COALESCE(chat_token, ''), COALESCE(vote_token, ''),
+	COALESCE(ticker_token, ''), COALESCE(intermission_token, ''), COALESCE(director_token, ''),
+	board_token_hash, overlay_token_hash,
+	COALESCE(chat_token_hash, ''), COALESCE(vote_token_hash, ''),
+	COALESCE(ticker_token_hash, ''), COALESCE(intermission_token_hash, ''), COALESCE(director_token_hash, ''),
+	game_id, expires_at, revoked_at, created_at, updated_at
+`
 
 type GoLiveStore struct {
 	db *db.Handle
@@ -72,7 +103,7 @@ func newGoLiveToken(prefix string) (string, error) {
 	return prefix + hex.EncodeToString(b[:]), nil
 }
 
-// CreateSession revokes any prior active session for the event, then inserts a new pair.
+// CreateSession revokes any prior active session for the event, then inserts a full pack.
 func (s *GoLiveStore) CreateSession(ctx context.Context, eventID, createdBy string, gameID *string, expiresAt time.Time) (*GoLiveSession, error) {
 	if !s.Ready() {
 		return nil, errors.New("go live store unavailable")
@@ -93,8 +124,26 @@ func (s *GoLiveStore) CreateSession(ctx context.Context, eventID, createdBy stri
 	if err != nil {
 		return nil, err
 	}
-	boardHash := hashGoLiveToken(boardTok)
-	overlayHash := hashGoLiveToken(overlayTok)
+	chatTok, err := newGoLiveToken("glc_")
+	if err != nil {
+		return nil, err
+	}
+	voteTok, err := newGoLiveToken("glv_")
+	if err != nil {
+		return nil, err
+	}
+	tickerTok, err := newGoLiveToken("glt_")
+	if err != nil {
+		return nil, err
+	}
+	interTok, err := newGoLiveToken("gli_")
+	if err != nil {
+		return nil, err
+	}
+	dirTok, err := newGoLiveToken("gld_")
+	if err != nil {
+		return nil, err
+	}
 
 	tx, err := s.db.Pool.Begin(ctx)
 	if err != nil {
@@ -121,14 +170,24 @@ func (s *GoLiveStore) CreateSession(ctx context.Context, eventID, createdBy stri
 
 	row := tx.QueryRow(ctx, `
 		INSERT INTO go_live_sessions (
-			event_id, created_by, board_token, overlay_token,
-			board_token_hash, overlay_token_hash, game_id, expires_at
+			event_id, created_by,
+			board_token, overlay_token, chat_token, vote_token, ticker_token, intermission_token, director_token,
+			board_token_hash, overlay_token_hash, chat_token_hash, vote_token_hash, ticker_token_hash,
+			intermission_token_hash, director_token_hash,
+			game_id, expires_at
 		) VALUES (
-			$1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8
+			$1::uuid, $2::uuid,
+			$3, $4, $5, $6, $7, $8, $9,
+			$10, $11, $12, $13, $14, $15, $16,
+			$17, $18
 		)
-		RETURNING id, event_id::text, created_by::text, board_token, overlay_token,
-			board_token_hash, overlay_token_hash, game_id, expires_at, revoked_at, created_at, updated_at
-	`, eventID, createdBy, boardTok, overlayTok, boardHash, overlayHash, gid, expiresAt.UTC())
+		RETURNING `+goLiveSessionSelectCols+`
+	`, eventID, createdBy,
+		boardTok, overlayTok, chatTok, voteTok, tickerTok, interTok, dirTok,
+		hashGoLiveToken(boardTok), hashGoLiveToken(overlayTok), hashGoLiveToken(chatTok),
+		hashGoLiveToken(voteTok), hashGoLiveToken(tickerTok), hashGoLiveToken(interTok),
+		hashGoLiveToken(dirTok),
+		gid, expiresAt.UTC())
 
 	sess, err := scanGoLiveSession(row)
 	if err != nil {
@@ -146,8 +205,7 @@ func (s *GoLiveStore) GetActiveByEvent(ctx context.Context, eventID string) (*Go
 		return nil, errors.New("go live store unavailable")
 	}
 	row := s.db.Pool.QueryRow(ctx, `
-		SELECT id, event_id::text, created_by::text, board_token, overlay_token,
-			board_token_hash, overlay_token_hash, game_id, expires_at, revoked_at, created_at, updated_at
+		SELECT `+goLiveSessionSelectCols+`
 		FROM go_live_sessions
 		WHERE event_id = $1::uuid AND revoked_at IS NULL
 		ORDER BY created_at DESC
@@ -193,13 +251,12 @@ func (s *GoLiveStore) PinGame(ctx context.Context, eventID string, gameID *strin
 			ORDER BY created_at DESC
 			LIMIT 1
 		)
-		RETURNING id, event_id::text, created_by::text, board_token, overlay_token,
-			board_token_hash, overlay_token_hash, game_id, expires_at, revoked_at, created_at, updated_at
+		RETURNING `+goLiveSessionSelectCols+`
 	`, strings.TrimSpace(eventID), gid)
 	return scanGoLiveSession(row)
 }
 
-// ResolveToken finds a session by board or overlay bearer token.
+// ResolveToken finds a session by any pack bearer token.
 func (s *GoLiveStore) ResolveToken(ctx context.Context, rawToken string) (*GoLiveSession, GoLiveKind, error) {
 	if !s.Ready() {
 		return nil, "", errors.New("go live store unavailable")
@@ -210,27 +267,49 @@ func (s *GoLiveStore) ResolveToken(ctx context.Context, rawToken string) (*GoLiv
 	}
 	h := hashGoLiveToken(raw)
 	row := s.db.Pool.QueryRow(ctx, `
-		SELECT id, event_id::text, created_by::text, board_token, overlay_token,
-			board_token_hash, overlay_token_hash, game_id, expires_at, revoked_at, created_at, updated_at
+		SELECT `+goLiveSessionSelectCols+`
 		FROM go_live_sessions
-		WHERE board_token_hash = $1 OR overlay_token_hash = $1
+		WHERE board_token_hash = $1
+		   OR overlay_token_hash = $1
+		   OR chat_token_hash = $1
+		   OR vote_token_hash = $1
+		   OR ticker_token_hash = $1
+		   OR intermission_token_hash = $1
+		   OR director_token_hash = $1
 		LIMIT 1
 	`, h)
 	sess, err := scanGoLiveSession(row)
 	if err != nil {
 		return nil, "", err
 	}
-	kind := GoLiveKindBoard
-	if hashGoLiveToken(sess.OverlayToken) == h || sess.OverlayTokenHash == h {
-		kind = GoLiveKindOverlay
-	}
-	if sess.BoardTokenHash == h {
-		kind = GoLiveKindBoard
-	}
-	if sess.OverlayTokenHash == h {
-		kind = GoLiveKindOverlay
+	kind := goLiveKindForHash(sess, h)
+	if kind == "" {
+		return nil, "", errors.New("token kind unknown")
 	}
 	return sess, kind, nil
+}
+
+func goLiveKindForHash(sess *GoLiveSession, h string) GoLiveKind {
+	if sess == nil || h == "" {
+		return ""
+	}
+	switch h {
+	case sess.BoardTokenHash:
+		return GoLiveKindBoard
+	case sess.OverlayTokenHash:
+		return GoLiveKindOverlay
+	case sess.ChatTokenHash:
+		return GoLiveKindChat
+	case sess.VoteTokenHash:
+		return GoLiveKindVote
+	case sess.TickerTokenHash:
+		return GoLiveKindTicker
+	case sess.IntermissionTokenHash:
+		return GoLiveKindIntermission
+	case sess.DirectorTokenHash:
+		return GoLiveKindDirector
+	}
+	return ""
 }
 
 type goLiveScanner interface {
@@ -244,7 +323,10 @@ func scanGoLiveSession(row goLiveScanner) (*GoLiveSession, error) {
 	err := row.Scan(
 		&sess.ID, &sess.EventID, &sess.CreatedBy,
 		&sess.BoardToken, &sess.OverlayToken,
+		&sess.ChatToken, &sess.VoteToken, &sess.TickerToken, &sess.IntermissionToken, &sess.DirectorToken,
 		&sess.BoardTokenHash, &sess.OverlayTokenHash,
+		&sess.ChatTokenHash, &sess.VoteTokenHash, &sess.TickerTokenHash,
+		&sess.IntermissionTokenHash, &sess.DirectorTokenHash,
 		&gameID, &sess.ExpiresAt, &revoked, &sess.CreatedAt, &sess.UpdatedAt,
 	)
 	if err != nil {
@@ -255,6 +337,18 @@ func scanGoLiveSession(row goLiveScanner) (*GoLiveSession, error) {
 	return &sess, nil
 }
 
+func requireGoLivePathTemplate(doc map[string]any, key string) (string, bool) {
+	raw, ok := doc[key].(string)
+	if !ok {
+		return "", false
+	}
+	tpl := strings.TrimSpace(raw)
+	if tpl == "" || !strings.Contains(tpl, "{token}") {
+		return "", false
+	}
+	return tpl, true
+}
+
 // GoLiveSettingsFromDoc parses platform_settings value (fail closed).
 func GoLiveSettingsFromDoc(doc map[string]any) (GoLiveSettings, error) {
 	cfg := GoLiveSettings{Source: "unavailable"}
@@ -263,15 +357,16 @@ func GoLiveSettingsFromDoc(doc map[string]any) (GoLiveSettings, error) {
 	}
 	defH, ok1 := asPositiveInt(doc["default_expiry_hours"])
 	maxH, ok2 := asPositiveInt(doc["max_expiry_hours"])
-	boardTpl, ok3 := doc["board_path_template"].(string)
-	overlayTpl, ok4 := doc["overlay_path_template"].(string)
-	pollMs, ok5 := asPositiveInt(doc["poll_interval_ms"])
-	boardTpl = strings.TrimSpace(boardTpl)
-	overlayTpl = strings.TrimSpace(overlayTpl)
-	if !ok1 || !ok2 || !ok3 || !ok4 || !ok5 ||
-		defH < 1 || maxH < 1 || pollMs < 250 ||
-		!strings.Contains(boardTpl, "{token}") ||
-		!strings.Contains(overlayTpl, "{token}") {
+	boardTpl, ok3 := requireGoLivePathTemplate(doc, "board_path_template")
+	overlayTpl, ok4 := requireGoLivePathTemplate(doc, "overlay_path_template")
+	chatTpl, ok5 := requireGoLivePathTemplate(doc, "chat_path_template")
+	voteTpl, ok6 := requireGoLivePathTemplate(doc, "vote_path_template")
+	tickerTpl, ok7 := requireGoLivePathTemplate(doc, "ticker_path_template")
+	interTpl, ok8 := requireGoLivePathTemplate(doc, "intermission_path_template")
+	dirTpl, ok9 := requireGoLivePathTemplate(doc, "director_path_template")
+	pollMs, ok10 := asPositiveInt(doc["poll_interval_ms"])
+	if !ok1 || !ok2 || !ok3 || !ok4 || !ok5 || !ok6 || !ok7 || !ok8 || !ok9 || !ok10 ||
+		defH < 1 || maxH < 1 || pollMs < 250 {
 		return cfg, fmt.Errorf("go_live_settings incomplete")
 	}
 	if defH > maxH {
@@ -281,6 +376,11 @@ func GoLiveSettingsFromDoc(doc map[string]any) (GoLiveSettings, error) {
 	cfg.MaxExpiryHours = maxH
 	cfg.BoardPathTemplate = boardTpl
 	cfg.OverlayPathTemplate = overlayTpl
+	cfg.ChatPathTemplate = chatTpl
+	cfg.VotePathTemplate = voteTpl
+	cfg.TickerPathTemplate = tickerTpl
+	cfg.IntermissionPathTemplate = interTpl
+	cfg.DirectorPathTemplate = dirTpl
 	cfg.PollIntervalMs = pollMs
 	cfg.Source = "database"
 	return cfg, nil
@@ -308,7 +408,7 @@ func asPositiveInt(v any) (int, bool) {
 	return 0, false
 }
 
-// (sess *GoLiveSession) Active reports not revoked and not expired.
+// Active reports not revoked and not expired.
 func (sess *GoLiveSession) Active(now time.Time) bool {
 	if sess == nil || sess.RevokedAt != nil {
 		return false

@@ -76,7 +76,9 @@ Future<void> showTournamentReportDialog(
                             for (final c in reasonCodes)
                               if (labelFor(c).isNotEmpty)
                                 ChromeSelectOption(
-                                    value: c, label: labelFor(c)),
+                                  value: c,
+                                  label: labelFor(c),
+                                ),
                           ],
                         );
                         if (picked != null) setLocal(() => reason = picked);
@@ -101,44 +103,45 @@ Future<void> showTournamentReportDialog(
                 child: Text(softHostingCancelAction(cancelAction)),
               ),
               FilledButton(
-                onPressed: submitting || reason == null
-                    ? null
-                    : () async {
-                        setLocal(() => submitting = true);
-                        try {
-                          final res = await http.post(
-                            Uri.parse(
-                              '${ApiConfig.baseUrl}/api/v1/tournaments/${Uri.encodeComponent(tournamentId)}/report',
-                            ),
-                            headers: {
-                              'Authorization': 'Bearer $accessToken',
-                              'Content-Type': 'application/json',
-                            },
-                            body: jsonEncode({
-                              'reason_code': reason,
-                              'note': noteCtrl.text.trim(),
-                            }),
-                          );
-                          if (!ctx.mounted) return;
-                          if (res.statusCode >= 300) {
+                onPressed:
+                    submitting || reason == null
+                        ? null
+                        : () async {
+                          setLocal(() => submitting = true);
+                          try {
+                            final res = await http.post(
+                              Uri.parse(
+                                '${ApiConfig.baseUrl}/api/v1/tournaments/${Uri.encodeComponent(tournamentId)}/report',
+                              ),
+                              headers: {
+                                'Authorization': 'Bearer $accessToken',
+                                'Content-Type': 'application/json',
+                              },
+                              body: jsonEncode({
+                                'reason_code': reason,
+                                'note': noteCtrl.text.trim(),
+                              }),
+                            );
+                            if (!ctx.mounted) return;
+                            if (res.statusCode >= 300) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                SnackBar(content: Text(toastFailed)),
+                              );
+                              setLocal(() => submitting = false);
+                              return;
+                            }
+                            Navigator.of(ctx).pop();
+                            ScaffoldMessenger.of(
+                              context,
+                            ).showSnackBar(SnackBar(content: Text(toastSent)));
+                          } catch (_) {
+                            if (!ctx.mounted) return;
                             ScaffoldMessenger.of(ctx).showSnackBar(
                               SnackBar(content: Text(toastFailed)),
                             );
                             setLocal(() => submitting = false);
-                            return;
                           }
-                          Navigator.of(ctx).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(toastSent)),
-                          );
-                        } catch (_) {
-                          if (!ctx.mounted) return;
-                          ScaffoldMessenger.of(ctx).showSnackBar(
-                            SnackBar(content: Text(toastFailed)),
-                          );
-                          setLocal(() => submitting = false);
-                        }
-                      },
+                        },
                 child: Text(softCommunityReportSubmitAction(submitAction)),
               ),
             ],

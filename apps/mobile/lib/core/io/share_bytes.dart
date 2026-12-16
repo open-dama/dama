@@ -14,7 +14,5 @@ Future<void> shareBytesAsFile({
   final safe = filename.trim().isEmpty ? 'download.bin' : filename.trim();
   final file = File('${dir.path}/$safe');
   await file.writeAsBytes(bytes, flush: true);
-  await Share.shareXFiles(
-    [XFile(file.path, mimeType: mimeType, name: safe)],
-  );
+  await Share.shareXFiles([XFile(file.path, mimeType: mimeType, name: safe)]);
 }

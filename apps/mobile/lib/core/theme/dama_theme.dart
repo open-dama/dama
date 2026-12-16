@@ -251,9 +251,10 @@ ThemeData buildDamaTheme(Brightness brightness) {
   final dama =
       brightness == Brightness.dark ? DamaColors.dark : DamaColors.light;
   final seed = dama.gold;
-  final surface = brightness == Brightness.dark
-      ? const Color(0xFF08090A)
-      : const Color(0xFFFAFAFA);
+  final surface =
+      brightness == Brightness.dark
+          ? const Color(0xFF08090A)
+          : const Color(0xFFFAFAFA);
   final scheme = ColorScheme.fromSeed(
     seedColor: seed,
     brightness: brightness,
@@ -364,8 +365,9 @@ ThemeData buildDamaTheme(Brightness brightness) {
       dayPeriodBorderSide: BorderSide(color: dama.brand),
       entryModeIconColor: dama.brand,
       helpTextStyle: TextStyle(color: dama.onSurfaceMuted),
-      cancelButtonStyle:
-          TextButton.styleFrom(foregroundColor: dama.onSurfaceMuted),
+      cancelButtonStyle: TextButton.styleFrom(
+        foregroundColor: dama.onSurfaceMuted,
+      ),
       confirmButtonStyle: TextButton.styleFrom(foregroundColor: dama.brand),
     ),
     switchTheme: SwitchThemeData(

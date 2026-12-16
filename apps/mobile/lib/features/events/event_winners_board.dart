@@ -24,8 +24,9 @@ class EventWinnersBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
-    final placed = entries.where((e) => e.placement != null).toList()
-      ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
+    final placed =
+        entries.where((e) => e.placement != null).toList()
+          ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
     final titleText = title.trim();
     final logo = (logoUrl ?? '').trim();
     final sponsorLogo = (sponsorLogoUrl ?? '').trim();
@@ -35,10 +36,7 @@ class EventWinnersBoard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (titleText.isNotEmpty) ...[
-          Text(
-            titleText,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text(titleText, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
         ],
         if (logo.isNotEmpty ||
@@ -71,10 +69,7 @@ class EventWinnersBoard extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         if (placed.isEmpty)
-          Text(
-            emptyValue,
-            style: TextStyle(color: tokens.onSurfaceMuted),
-          )
+          Text(emptyValue, style: TextStyle(color: tokens.onSurfaceMuted))
         else
           for (final e in placed)
             Padding(

@@ -82,7 +82,8 @@ class ActivityStackedChart extends StatelessWidget {
           vals[s.id] = sum;
         }
         rows.add(
-            _ChartRow(day: first.day, dayLabel: first.dayLabel, values: vals));
+          _ChartRow(day: first.day, dayLabel: first.dayLabel, values: vals),
+        );
       }
     }
 
@@ -108,9 +109,9 @@ class ActivityStackedChart extends StatelessWidget {
           Text(
             titleTrim,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.2,
-                ),
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.2,
+            ),
           ),
           if (subtitle.trim().isNotEmpty) ...[
             const SizedBox(height: 4),
@@ -134,39 +135,43 @@ class ActivityStackedChart extends StatelessWidget {
           const SizedBox(height: 12),
           LayoutBuilder(
             builder: (context, constraints) {
-              final h = constraints.maxWidth >= 600
-                  ? 288.0
-                  : constraints.maxWidth >= 400
+              final h =
+                  constraints.maxWidth >= 600
+                      ? 288.0
+                      : constraints.maxWidth >= 400
                       ? 256.0
                       : 208.0;
               return SizedBox(
                 height: h,
-                child: hasSeries
-                    ? _StackedAreaCanvas(
-                        rows: rows,
-                        meta: meta,
-                        todayDay: todayDay.trim(),
-                        todayLabel: todayLabel.trim(),
-                        gridColor: tokens.borderSubtle,
-                        axisColor: tokens.onSurfaceMuted,
-                        mutedColor: tokens.onSurfaceMuted,
-                      )
-                    : Center(
-                        child: empty.isEmpty
-                            ? const SizedBox.shrink()
-                            : Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 24),
-                                child: Text(
-                                  empty,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: tokens.onSurfaceMuted,
-                                    fontSize: 13,
+                child:
+                    hasSeries
+                        ? _StackedAreaCanvas(
+                          rows: rows,
+                          meta: meta,
+                          todayDay: todayDay.trim(),
+                          todayLabel: todayLabel.trim(),
+                          gridColor: tokens.borderSubtle,
+                          axisColor: tokens.onSurfaceMuted,
+                          mutedColor: tokens.onSurfaceMuted,
+                        )
+                        : Center(
+                          child:
+                              empty.isEmpty
+                                  ? const SizedBox.shrink()
+                                  : Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 24,
+                                    ),
+                                    child: Text(
+                                      empty,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: tokens.onSurfaceMuted,
+                                        fontSize: 13,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                      ),
+                        ),
               );
             },
           ),
@@ -199,8 +204,9 @@ class ActivityStackedChart extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      NumberFormat.decimalPattern()
-                          .format((totals[s.id] ?? 0).round()),
+                      NumberFormat.decimalPattern().format(
+                        (totals[s.id] ?? 0).round(),
+                      ),
                       style: const TextStyle(
                         fontSize: 12,
                         fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -254,10 +260,14 @@ class _ChartRow {
 Color? resolveSeriesColor(String raw, DamaColors tokens, Color onSurface) {
   final s = raw.trim();
   if (s.isEmpty) return null;
-  final varMatch =
-      RegExp(r'var\((--[a-z0-9-]+)\)', caseSensitive: false).firstMatch(s);
-  final bgMatch = RegExp(r'bg-\[var\((--[a-z0-9-]+)\)\]', caseSensitive: false)
-      .firstMatch(s);
+  final varMatch = RegExp(
+    r'var\((--[a-z0-9-]+)\)',
+    caseSensitive: false,
+  ).firstMatch(s);
+  final bgMatch = RegExp(
+    r'bg-\[var\((--[a-z0-9-]+)\)\]',
+    caseSensitive: false,
+  ).firstMatch(s);
   final token = varMatch?.group(1) ?? bgMatch?.group(1);
   if (token != null) {
     switch (token) {
@@ -484,10 +494,11 @@ class _StackedAreaPainter extends CustomPainter {
     }
     if (maxY <= 0) maxY = 1;
 
-    final gridPaint = Paint()
-      ..color = gridColor
-      ..strokeWidth = 1
-      ..style = PaintingStyle.stroke;
+    final gridPaint =
+        Paint()
+          ..color = gridColor
+          ..strokeWidth = 1
+          ..style = PaintingStyle.stroke;
     for (var i = 0; i <= 4; i++) {
       final y = top + chartH * (i / 4);
       canvas.drawLine(Offset(left, y), Offset(left + chartW, y), gridPaint);
@@ -526,10 +537,11 @@ class _StackedAreaPainter extends CustomPainter {
           ..color = s.color.withValues(alpha: 0.5)
           ..style = PaintingStyle.fill,
       );
-      final stroke = Paint()
-        ..color = s.color
-        ..strokeWidth = 1.25
-        ..style = PaintingStyle.stroke;
+      final stroke =
+          Paint()
+            ..color = s.color
+            ..strokeWidth = 1.25
+            ..style = PaintingStyle.stroke;
       final line = Path()..moveTo(tops.first.dx, tops.first.dy);
       for (var i = 1; i < tops.length; i++) {
         line.lineTo(tops[i].dx, tops[i].dy);
@@ -544,15 +556,19 @@ class _StackedAreaPainter extends CustomPainter {
       final idx = rows.indexWhere((r) => r.day == todayDay);
       if (idx >= 0) {
         final x = pt(idx, 0).dx;
-        final dash = Paint()
-          ..color = mutedColor
-          ..strokeWidth = 1
-          ..style = PaintingStyle.stroke;
+        final dash =
+            Paint()
+              ..color = mutedColor
+              ..strokeWidth = 1
+              ..style = PaintingStyle.stroke;
         const dashLen = 4.0;
         var y = top;
         while (y < top + chartH) {
-          canvas.drawLine(Offset(x, y),
-              Offset(x, math.min(y + dashLen, top + chartH)), dash);
+          canvas.drawLine(
+            Offset(x, y),
+            Offset(x, math.min(y + dashLen, top + chartH)),
+            dash,
+          );
           y += dashLen * 2;
         }
         final tp = TextPainter(
@@ -576,30 +592,38 @@ class _StackedAreaPainter extends CustomPainter {
       tp.paint(canvas, Offset(dx.clamp(0, size.width - tp.width), anchor.dy));
     }
 
-    drawLabel(formatCompactNumber(maxY), Offset(left - 4, top - 2),
-        right: true);
+    drawLabel(
+      formatCompactNumber(maxY),
+      Offset(left - 4, top - 2),
+      right: true,
+    );
     drawLabel('0', Offset(left - 4, top + chartH - 4), right: true);
 
     if (n == 1) {
       drawLabel(
-          rows.first.dayLabel, Offset(left + chartW / 2, top + chartH + 6));
+        rows.first.dayLabel,
+        Offset(left + chartW / 2, top + chartH + 6),
+      );
     } else {
       drawLabel(rows.first.dayLabel, Offset(left, top + chartH + 6));
       drawLabel(rows.last.dayLabel, Offset(left + chartW, top + chartH + 6));
       if (n > 2) {
         final mid = n ~/ 2;
         drawLabel(
-            rows[mid].dayLabel, Offset(left + mid * dx, top + chartH + 6));
+          rows[mid].dayLabel,
+          Offset(left + mid * dx, top + chartH + 6),
+        );
       }
     }
 
     final ai = activeIndex;
     if (ai != null && ai >= 0 && ai < n) {
       final x = pt(ai, 0).dx;
-      final guide = Paint()
-        ..color = mutedColor
-        ..strokeWidth = 1
-        ..style = PaintingStyle.stroke;
+      final guide =
+          Paint()
+            ..color = mutedColor
+            ..strokeWidth = 1
+            ..style = PaintingStyle.stroke;
       canvas.drawLine(Offset(x, top), Offset(x, top + chartH), guide);
     }
   }

@@ -61,80 +61,87 @@ class _ActivityCumulativeChartState extends State<ActivityCumulativeChart>
       children: [
         Text(
           titleTrim,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
-            final h = constraints.maxWidth >= 768
-                ? 288.0
-                : constraints.maxWidth >= 640
+            final h =
+                constraints.maxWidth >= 768
+                    ? 288.0
+                    : constraints.maxWidth >= 640
                     ? 256.0
                     : 208.0;
             return SizedBox(
               height: h,
               width: double.infinity,
-              child: hasPlot
-                  ? TapRegion(
-                      onTapOutside: (_) => onTipOutside(),
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTapUp: (details) {
-                          final idx = _nearestIndex(
-                            details.localPosition.dx,
-                            constraints.maxWidth,
-                            points.length,
-                          );
-                          if (idx == null) {
-                            clearTip();
-                            return;
-                          }
-                          openOrToggleTip(
-                              points[idx].day, details.localPosition);
-                        },
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            CustomPaint(
-                              size: Size(constraints.maxWidth, h),
-                              painter: _CumulativePainter(
-                                points: [
-                                  for (var i = 0; i < points.length; i++)
-                                    Offset(i.toDouble(), points[i].total),
-                                ],
-                                stroke: Theme.of(context).colorScheme.onSurface,
-                                fill: tokens.gold.withValues(alpha: 0.25),
-                                grid: tokens.borderSubtle,
-                                activeIndex: activeIdx,
-                              ),
-                            ),
-                            if (active != null && tipAnchor != null)
-                              ChartStickyTipOverlay(
-                                anchor: tipAnchor!,
-                                child: ChartStickyTipBubble(
-                                  title: active.dayLabel,
-                                  lines: [
-                                    ChartStickyTipLine(
-                                      label: label,
-                                      value: fmt.format(active.total.round()),
-                                    ),
+              child:
+                  hasPlot
+                      ? TapRegion(
+                        onTapOutside: (_) => onTipOutside(),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapUp: (details) {
+                            final idx = _nearestIndex(
+                              details.localPosition.dx,
+                              constraints.maxWidth,
+                              points.length,
+                            );
+                            if (idx == null) {
+                              clearTip();
+                              return;
+                            }
+                            openOrToggleTip(
+                              points[idx].day,
+                              details.localPosition,
+                            );
+                          },
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              CustomPaint(
+                                size: Size(constraints.maxWidth, h),
+                                painter: _CumulativePainter(
+                                  points: [
+                                    for (var i = 0; i < points.length; i++)
+                                      Offset(i.toDouble(), points[i].total),
                                   ],
+                                  stroke:
+                                      Theme.of(context).colorScheme.onSurface,
+                                  fill: tokens.gold.withValues(alpha: 0.25),
+                                  grid: tokens.borderSubtle,
+                                  activeIndex: activeIdx,
                                 ),
                               ),
-                          ],
+                              if (active != null && tipAnchor != null)
+                                ChartStickyTipOverlay(
+                                  anchor: tipAnchor!,
+                                  child: ChartStickyTipBubble(
+                                    title: active.dayLabel,
+                                    lines: [
+                                      ChartStickyTipLine(
+                                        label: label,
+                                        value: fmt.format(active.total.round()),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      )
+                      : Center(
+                        child: Text(
+                          empty,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: tokens.onSurfaceMuted,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
-                    )
-                  : Center(
-                      child: Text(
-                        empty,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            color: tokens.onSurfaceMuted, fontSize: 13),
-                      ),
-                    ),
             );
           },
         ),
@@ -186,9 +193,10 @@ class _CumulativePainter extends CustomPainter {
     final maxX = math.max(1, points.length - 1).toDouble();
     final pad = 8.0;
 
-    final gridPaint = Paint()
-      ..color = grid
-      ..strokeWidth = 1;
+    final gridPaint =
+        Paint()
+          ..color = grid
+          ..strokeWidth = 1;
     for (var i = 0; i <= 3; i++) {
       final y = pad + (size.height - pad * 2) * i / 3;
       canvas.drawLine(Offset(pad, y), Offset(size.width - pad, y), gridPaint);
@@ -196,7 +204,8 @@ class _CumulativePainter extends CustomPainter {
 
     Offset map(Offset p) {
       final x = pad + (size.width - pad * 2) * (p.dx / maxX);
-      final y = size.height -
+      final y =
+          size.height -
           pad -
           (size.height - pad * 2) * (maxY <= 0 ? 0 : p.dy / maxY);
       return Offset(x, y);

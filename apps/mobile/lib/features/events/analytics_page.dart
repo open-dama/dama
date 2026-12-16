@@ -38,9 +38,7 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
     });
     try {
       final chromeRes = await http.get(
-        Uri.parse(
-          '${ApiConfig.baseUrl}/api/v1/public/events-organizer-chrome',
-        ),
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/public/events-organizer-chrome'),
       );
       EventsOrganizerChrome? chrome;
       String unavailable = '';
@@ -49,7 +47,7 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
         chrome = EventsOrganizerChrome.fromJson(map);
         unavailable =
             (map['events_organizer_chrome_unavailable'] as String?)?.trim() ??
-                '';
+            '';
       }
       if (chrome == null) {
         if (!mounted) return;
@@ -138,10 +136,7 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
     if (_loading) {
-      return const Padding(
-        padding: EdgeInsets.zero,
-        child: WalletSkeleton(),
-      );
+      return const Padding(padding: EdgeInsets.zero, child: WalletSkeleton());
     }
     final chrome = _chrome;
     if (chrome == null) {
@@ -165,9 +160,9 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
         children: [
           Text(
             softHostingAnalyticsTitle(chrome.analyticsTitle),
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Text(
@@ -309,10 +304,7 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: TextStyle(color: tokens.onSurfaceMuted),
-          ),
+          Text(label, style: TextStyle(color: tokens.onSurfaceMuted)),
           SizedBox(height: gap),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
         ],

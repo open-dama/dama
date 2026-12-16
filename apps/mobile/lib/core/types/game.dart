@@ -98,9 +98,10 @@ class ProgressionConfig {
   factory ProgressionConfig.fromJson(Map<String, dynamic> json) {
     final clock = json['match_clock'];
     return ProgressionConfig(
-      matchClock: clock is Map<String, dynamic>
-          ? MatchClockSettings.fromJson(clock)
-          : null,
+      matchClock:
+          clock is Map<String, dynamic>
+              ? MatchClockSettings.fromJson(clock)
+              : null,
     );
   }
 }
@@ -126,8 +127,13 @@ class LegalMoveDetail {
   final List<List<int>> captures;
   final bool promotes;
 
-  BoardLegalMove get asBoardLegalMove =>
-      [fromR, fromC, toR, toC, captures.length];
+  BoardLegalMove get asBoardLegalMove => [
+    fromR,
+    fromC,
+    toR,
+    toC,
+    captures.length,
+  ];
 }
 
 /// One ply from API `move_history` (smart-menu / web parity).
@@ -368,13 +374,15 @@ class GameStatePayload {
         if (e is Map<String, dynamic>) {
           moveHistory.add(MoveHistoryEntry.fromJson(e));
         } else if (e is Map) {
-          moveHistory
-              .add(MoveHistoryEntry.fromJson(Map<String, dynamic>.from(e)));
+          moveHistory.add(
+            MoveHistoryEntry.fromJson(Map<String, dynamic>.from(e)),
+          );
         }
       }
     }
-    final details =
-        _parseLegalMoveDetails(map['legal_moves'] as List<dynamic>?);
+    final details = _parseLegalMoveDetails(
+      map['legal_moves'] as List<dynamic>?,
+    );
     return GameStatePayload(
       board: board,
       size: size,

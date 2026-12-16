@@ -101,8 +101,21 @@ class EventsOrganizerChrome {
     this.goLiveBlurb = '',
     this.goLiveBoardLinkLabel = '',
     this.goLiveOverlayLinkLabel = '',
+    this.goLivePacksSectionTitle = '',
+    this.goLivePacksSectionBlurb = '',
+    this.goLivePacksRegenerateBlurb = '',
+    this.goLiveChatLinkLabel = '',
+    this.goLiveVoteLinkLabel = '',
+    this.goLiveTickerLinkLabel = '',
+    this.goLiveIntermissionLinkLabel = '',
+    this.goLiveDirectorLinkLabel = '',
     this.goLiveCopyBoardAction = '',
     this.goLiveCopyOverlayAction = '',
+    this.goLiveCopyChatAction = '',
+    this.goLiveCopyVoteAction = '',
+    this.goLiveCopyTickerAction = '',
+    this.goLiveCopyIntermissionAction = '',
+    this.goLiveCopyDirectorAction = '',
     this.goLiveGenerateAction = '',
     this.goLiveGeneratePending = '',
     this.goLiveRevokeAction = '',
@@ -450,8 +463,21 @@ class EventsOrganizerChrome {
   final String goLiveBlurb;
   final String goLiveBoardLinkLabel;
   final String goLiveOverlayLinkLabel;
+  final String goLivePacksSectionTitle;
+  final String goLivePacksSectionBlurb;
+  final String goLivePacksRegenerateBlurb;
+  final String goLiveChatLinkLabel;
+  final String goLiveVoteLinkLabel;
+  final String goLiveTickerLinkLabel;
+  final String goLiveIntermissionLinkLabel;
+  final String goLiveDirectorLinkLabel;
   final String goLiveCopyBoardAction;
   final String goLiveCopyOverlayAction;
+  final String goLiveCopyChatAction;
+  final String goLiveCopyVoteAction;
+  final String goLiveCopyTickerAction;
+  final String goLiveCopyIntermissionAction;
+  final String goLiveCopyDirectorAction;
   final String goLiveGenerateAction;
   final String goLiveGeneratePending;
   final String goLiveRevokeAction;
@@ -1161,8 +1187,21 @@ class EventsOrganizerChrome {
       goLiveBlurb: s('go_live_blurb'),
       goLiveBoardLinkLabel: s('go_live_board_link_label'),
       goLiveOverlayLinkLabel: s('go_live_overlay_link_label'),
+      goLivePacksSectionTitle: s('go_live_packs_section_title'),
+      goLivePacksSectionBlurb: s('go_live_packs_section_blurb'),
+      goLivePacksRegenerateBlurb: s('go_live_packs_regenerate_blurb'),
+      goLiveChatLinkLabel: s('go_live_chat_link_label'),
+      goLiveVoteLinkLabel: s('go_live_vote_link_label'),
+      goLiveTickerLinkLabel: s('go_live_ticker_link_label'),
+      goLiveIntermissionLinkLabel: s('go_live_intermission_link_label'),
+      goLiveDirectorLinkLabel: s('go_live_director_link_label'),
       goLiveCopyBoardAction: s('go_live_copy_board_action'),
       goLiveCopyOverlayAction: s('go_live_copy_overlay_action'),
+      goLiveCopyChatAction: s('go_live_copy_chat_action'),
+      goLiveCopyVoteAction: s('go_live_copy_vote_action'),
+      goLiveCopyTickerAction: s('go_live_copy_ticker_action'),
+      goLiveCopyIntermissionAction: s('go_live_copy_intermission_action'),
+      goLiveCopyDirectorAction: s('go_live_copy_director_action'),
       goLiveGenerateAction: s('go_live_generate_action'),
       goLiveGeneratePending: s('go_live_generate_pending'),
       goLiveRevokeAction: s('go_live_revoke_action'),
@@ -1407,8 +1446,9 @@ class EventsOrganizerChrome {
       prizePoolGuaranteeLabel: s('prize_pool_guarantee_label'),
       prizePoolGuaranteeBlurb: s('prize_pool_guarantee_blurb'),
       prizePoolGuaranteeAmountLabel: s('prize_pool_guarantee_amount_label'),
-      prizePoolGuaranteeAmountPlaceholder:
-          s('prize_pool_guarantee_amount_placeholder'),
+      prizePoolGuaranteeAmountPlaceholder: s(
+        'prize_pool_guarantee_amount_placeholder',
+      ),
       prizePoolNowLabel: s('prize_pool_now_label'),
       prizePoolIfFullLabel: s('prize_pool_if_full_label'),
       prizePoolGuaranteedLabel: s('prize_pool_guaranteed_label'),
@@ -1416,8 +1456,9 @@ class EventsOrganizerChrome {
       prizePoolEntryFeesNote: s('prize_pool_entry_fees_note'),
       insufficientPrizeGuarantee: s('insufficient_prize_guarantee'),
       prizePoolUnavailable: s('prize_pool_unavailable'),
-      errHostGuaranteeRequiresDocumentKyc:
-          s('err_host_guarantee_requires_document_kyc'),
+      errHostGuaranteeRequiresDocumentKyc: s(
+        'err_host_guarantee_requires_document_kyc',
+      ),
       errHostPaidRequiresPhoneKyc: s('err_host_paid_requires_phone_kyc'),
       errHostConcurrentOpenPaidCap: s('err_host_concurrent_open_paid_cap'),
       errHostReputationBlocked: s('err_host_reputation_blocked'),
@@ -1440,8 +1481,9 @@ class EventsOrganizerChrome {
       prizePlacePercent3Placeholder: s('prize_place_percent_3_placeholder'),
       errPrizePlacePercentsSum: s('err_prize_place_percents_sum'),
       errPayoutModeInvalid: s('err_payout_mode_invalid'),
-      errPayoutModeScoreShareKnockout:
-          s('err_payout_mode_score_share_knockout'),
+      errPayoutModeScoreShareKnockout: s(
+        'err_payout_mode_score_share_knockout',
+      ),
       errTitleRequired: s('err_title_required'),
       errFormatSizeRequired: s('err_format_size_required'),
       arenaDurationLabel: s('arena_duration_label'),

@@ -18,8 +18,10 @@ Future<void> bounceOnUnauthorized({required bool hadToken}) async {
 }
 
 /// Convenience for AuthCubit wiring.
-Future<void> bounceUnauthorizedWithCubit(AuthCubit cubit,
-    {required bool hadToken}) async {
+Future<void> bounceUnauthorizedWithCubit(
+  AuthCubit cubit, {
+  required bool hadToken,
+}) async {
   if (!hadToken) return;
   await cubit.logout();
 }

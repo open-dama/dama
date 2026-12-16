@@ -20,10 +20,13 @@ class ScrollablePortalBottomNav extends StatelessWidget {
     final tokens = damaColorsOf(context);
     final theme = Theme.of(context);
     final idx = selectedIndex.clamp(
-        0, destinations.isEmpty ? 0 : destinations.length - 1);
+      0,
+      destinations.isEmpty ? 0 : destinations.length - 1,
+    );
 
     return Material(
-      color: theme.navigationBarTheme.backgroundColor ??
+      color:
+          theme.navigationBarTheme.backgroundColor ??
           theme.colorScheme.surfaceContainer,
       elevation: theme.navigationBarTheme.elevation ?? 3,
       child: SafeArea(
@@ -37,11 +40,12 @@ class ScrollablePortalBottomNav extends StatelessWidget {
             itemBuilder: (context, i) {
               final d = destinations[i];
               final selected = i == idx;
-              final labelColor = selected
-                  ? (theme.navigationBarTheme.indicatorColor != null
-                      ? theme.colorScheme.onSurface
-                      : tokens.gold)
-                  : tokens.onSurfaceMuted;
+              final labelColor =
+                  selected
+                      ? (theme.navigationBarTheme.indicatorColor != null
+                          ? theme.colorScheme.onSurface
+                          : tokens.gold)
+                      : tokens.onSurfaceMuted;
               return InkWell(
                 onTap: () => onDestinationSelected(i),
                 borderRadius: BorderRadius.circular(12),
@@ -51,10 +55,7 @@ class ScrollablePortalBottomNav extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       IconTheme(
-                        data: IconThemeData(
-                          size: 24,
-                          color: labelColor,
-                        ),
+                        data: IconThemeData(size: 24, color: labelColor),
                         child: selected ? (d.selectedIcon ?? d.icon) : d.icon,
                       ),
                       const SizedBox(height: 4),

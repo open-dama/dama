@@ -2,10 +2,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// Telegram-style pin to the newest message (end of a top→bottom ListView).
-void scrollChatToLatest(
-  ScrollController controller, {
-  bool animate = false,
-}) {
+void scrollChatToLatest(ScrollController controller, {bool animate = false}) {
   void apply() {
     if (!controller.hasClients) return;
     final max = controller.position.maxScrollExtent;
