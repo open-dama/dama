@@ -101,39 +101,34 @@ ResolvedCupCardCta resolveCupCardCta(
   final boardId = (liveGameId ?? '').trim();
 
   if (phase == CupLifecyclePhase.finished) {
-    final label =
-        labels.resultsAction.trim().isNotEmpty
-            ? labels.resultsAction.trim()
-            : labels.lobbyAction.trim();
+    final label = labels.resultsAction.trim().isNotEmpty
+        ? labels.resultsAction.trim()
+        : labels.lobbyAction.trim();
     return ResolvedCupCardCta(kind: CupCardCtaKind.results, label: label);
   }
   if (phase == CupLifecyclePhase.live) {
     if (enrolled) {
-      final label =
-          labels.lobbyAction.trim().isNotEmpty
-              ? labels.lobbyAction.trim()
-              : labels.joinAction.trim();
+      final label = labels.lobbyAction.trim().isNotEmpty
+          ? labels.lobbyAction.trim()
+          : labels.joinAction.trim();
       return ResolvedCupCardCta(kind: CupCardCtaKind.joinLobby, label: label);
     }
     if (boardId.isNotEmpty) {
-      final label =
-          labels.watchAction.trim().isNotEmpty
-              ? labels.watchAction.trim()
-              : labels.lobbyAction.trim();
+      final label = labels.watchAction.trim().isNotEmpty
+          ? labels.watchAction.trim()
+          : labels.lobbyAction.trim();
       return ResolvedCupCardCta(kind: CupCardCtaKind.watch, label: label);
     }
-    final label =
-        labels.lobbyAction.trim().isNotEmpty
-            ? labels.lobbyAction.trim()
-            : labels.watchAction.trim();
+    final label = labels.lobbyAction.trim().isNotEmpty
+        ? labels.lobbyAction.trim()
+        : labels.watchAction.trim();
     return ResolvedCupCardCta(kind: CupCardCtaKind.joinLobby, label: label);
   }
   // open
   if (enrolled) {
-    final label =
-        labels.lobbyAction.trim().isNotEmpty
-            ? labels.lobbyAction.trim()
-            : labels.joinAction.trim();
+    final label = labels.lobbyAction.trim().isNotEmpty
+        ? labels.lobbyAction.trim()
+        : labels.joinAction.trim();
     return ResolvedCupCardCta(kind: CupCardCtaKind.joinLobby, label: label);
   }
   if (isFree) {
@@ -142,10 +137,9 @@ ResolvedCupCardCta resolveCupCardCta(
       label: labels.joinAction.trim(),
     );
   }
-  final label =
-      labels.enrollAction.trim().isNotEmpty
-          ? labels.enrollAction.trim()
-          : labels.joinAction.trim();
+  final label = labels.enrollAction.trim().isNotEmpty
+      ? labels.enrollAction.trim()
+      : labels.joinAction.trim();
   return ResolvedCupCardCta(kind: CupCardCtaKind.enroll, label: label);
 }
 

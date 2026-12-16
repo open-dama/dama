@@ -17,8 +17,7 @@ class WalletCheckoutResumeRefresher extends StatefulWidget {
 }
 
 class _WalletCheckoutResumeRefresherState
-    extends State<WalletCheckoutResumeRefresher>
-    with WidgetsBindingObserver {
+    extends State<WalletCheckoutResumeRefresher> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();

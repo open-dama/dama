@@ -41,15 +41,14 @@ void _openTopUpHref(
     final base = moneyBasePathFromHref(raw);
     navigator.push(
       MaterialPageRoute(
-        builder:
-            (_) => WalletPage(
-              token: token,
-              moneyBasePath: base,
-              showOrganizerPayoutBlurb: base.isNotEmpty,
-              focusPayout: focus.focusPayout,
-              focusTopUp: focus.focusTopUp,
-              focusPayoutHistoryId: focus.historyId,
-            ),
+        builder: (_) => WalletPage(
+          token: token,
+          moneyBasePath: base,
+          showOrganizerPayoutBlurb: base.isNotEmpty,
+          focusPayout: focus.focusPayout,
+          focusTopUp: focus.focusTopUp,
+          focusPayoutHistoryId: focus.historyId,
+        ),
       ),
     );
     return;
@@ -82,12 +81,11 @@ Future<bool> showPaymentEventJoinDialog(
 }) async {
   final ok = await showDialog<bool>(
     context: context,
-    builder:
-        (_) => PaymentEventJoinDialog(
-          event: event,
-          prizePoolLabels: prizePoolLabels,
-          joinChrome: joinChrome,
-        ),
+    builder: (_) => PaymentEventJoinDialog(
+      event: event,
+      prizePoolLabels: prizePoolLabels,
+      joinChrome: joinChrome,
+    ),
   );
   return ok == true;
 }
@@ -329,10 +327,9 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
         );
         showEventJoinSnack(
           context,
-          message:
-              msg.isNotEmpty
-                  ? msg
-                  : softCommunityLoadFailed(joinChrome.loadFailed),
+          message: msg.isNotEmpty
+              ? msg
+              : softCommunityLoadFailed(joinChrome.loadFailed),
         );
         setState(() => _joining = false);
         return;
@@ -438,15 +435,14 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
       final signIn = (_authChrome?.navSignInLabel ?? '').trim();
       return AlertDialog(
         title: Text(softPaymentModalTitle(chrome.title)),
-        content:
-            signIn.isEmpty
-                ? const SizedBox.shrink()
-                : TextButton(
-                  onPressed: () {
-                    showSignInDialog(context);
-                  },
-                  child: Text(signIn),
-                ),
+        content: signIn.isEmpty
+            ? const SizedBox.shrink()
+            : TextButton(
+                onPressed: () {
+                  showSignInDialog(context);
+                },
+                child: Text(signIn),
+              ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -467,10 +463,9 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
       },
       child: WalletCheckoutResumeRefresher(
         child: BlocConsumer<WalletCubit, WalletState>(
-          listenWhen:
-              (prev, next) =>
-                  prev.checkoutMessage != next.checkoutMessage ||
-                  prev.error != next.error,
+          listenWhen: (prev, next) =>
+              prev.checkoutMessage != next.checkoutMessage ||
+              prev.error != next.error,
           listener: (context, state) {
             final msg = chromeOnlyUserMessage(
               state.checkoutMessage ?? state.error,
@@ -486,25 +481,22 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
             final moneySep = chrome.amountCurrencySeparator;
             final metaSep =
                 widget.prizePoolLabels?.metaSeparator ?? metaSepFallback;
-            final feeMoney =
-                !ev.isFreeEntry &&
-                        feeAmt != null &&
-                        feeCurrency.isNotEmpty &&
-                        moneySep.isNotEmpty
-                    ? '$feeAmt$moneySep$feeCurrency'
-                    : '';
-            final feeLine =
-                ev.isFreeEntry
-                    ? chrome.feeLabel
-                    : feeMoney.isNotEmpty
+            final feeMoney = !ev.isFreeEntry &&
+                    feeAmt != null &&
+                    feeCurrency.isNotEmpty &&
+                    moneySep.isNotEmpty
+                ? '$feeAmt$moneySep$feeCurrency'
+                : '';
+            final feeLine = ev.isFreeEntry
+                ? chrome.feeLabel
+                : feeMoney.isNotEmpty
                     ? '${chrome.feeLabel}$metaSep$feeMoney'
                     : chrome.feeLabel;
             final balance = wallet.balance;
             final walletReady = balance != null;
             final balanceCurrency = (wallet.walletCurrency ?? '').trim();
             final country = wallet.country.trim();
-            final resolving =
-                !ev.isFreeEntry &&
+            final resolving = !ev.isFreeEntry &&
                 (!_cashGateSettled ||
                     !wallet.cashEligibilityLoaded ||
                     wallet.locating ||
@@ -514,8 +506,7 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
                             balanceCurrency.isEmpty)));
             final countryMissing =
                 !ev.isFreeEntry && !wallet.locating && country.isEmpty;
-            final canAfford =
-                ev.isFreeEntry ||
+            final canAfford = ev.isFreeEntry ||
                 (feeAmt != null && balance != null && balance >= feeAmt);
             final isManual = wallet.routeProvider == 'manual_transfer';
             final cashLocked = _cashLocked(wallet.country);
@@ -535,20 +526,17 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
 
             String blurb;
             if (ageBlocked) {
-              blurb =
-                  ageGateBlurb.isNotEmpty
-                      ? ageGateBlurb
-                      : softCommunityJoinStatusMessage(chrome.blurb);
+              blurb = ageGateBlurb.isNotEmpty
+                  ? ageGateBlurb
+                  : softCommunityJoinStatusMessage(chrome.blurb);
             } else if (phoneBlocked) {
-              blurb =
-                  phoneGateBlurb.isNotEmpty
-                      ? phoneGateBlurb
-                      : softCommunityJoinStatusMessage(chrome.blurb);
+              blurb = phoneGateBlurb.isNotEmpty
+                  ? phoneGateBlurb
+                  : softCommunityJoinStatusMessage(chrome.blurb);
             } else if (cashLocked) {
-              blurb =
-                  cashLockMsg.isNotEmpty
-                      ? cashLockMsg
-                      : softCommunityJoinStatusMessage(chrome.blurb);
+              blurb = cashLockMsg.isNotEmpty
+                  ? cashLockMsg
+                  : softCommunityJoinStatusMessage(chrome.blurb);
             } else if (resolving) {
               blurb = chrome.balancePending;
             } else if (countryMissing) {
@@ -569,10 +557,9 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
                     Text(
                       blurb,
                       style: TextStyle(
-                        color:
-                            cashLocked || countryMissing
-                                ? tokens.danger
-                                : tokens.onSurfaceMuted,
+                        color: cashLocked || countryMissing
+                            ? tokens.danger
+                            : tokens.onSurfaceMuted,
                       ),
                     ),
                     if (ageBlocked) ...[
@@ -594,10 +581,9 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
                         ChromeDateField(
                           label: cashChrome.ageGateDobLabel,
                           valueText: _dobCtrl.text,
-                          hintText:
-                              cashChrome.ageGateDobPlaceholder.isNotEmpty
-                                  ? cashChrome.ageGateDobPlaceholder
-                                  : cashChrome.ageGateDobLabel,
+                          hintText: cashChrome.ageGateDobPlaceholder.isNotEmpty
+                              ? cashChrome.ageGateDobPlaceholder
+                              : cashChrome.ageGateDobLabel,
                           enabled: !wallet.loading,
                           errorText:
                               _ageAttempted && _dobCtrl.text.trim().isEmpty
@@ -607,8 +593,7 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
                                   : null,
                           firstDate: DateTime(DateTime.now().year - 120),
                           lastDate: DateTime.now(),
-                          initialDate:
-                              parseFlexibleDate(_dobCtrl.text) ??
+                          initialDate: parseFlexibleDate(_dobCtrl.text) ??
                               DateTime(
                                 DateTime.now().year - 21,
                                 DateTime.now().month,
@@ -623,22 +608,21 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
                         ),
                         const SizedBox(height: 12),
                         FilledButton(
-                          onPressed:
-                              wallet.loading
-                                  ? null
-                                  : () async {
-                                    setState(() => _ageAttempted = true);
-                                    if (_dobCtrl.text.trim().isEmpty) return;
-                                    await context
-                                        .read<WalletCubit>()
-                                        .submitAgeGate(_dobCtrl.text);
-                                    if (!mounted) return;
-                                    final live =
-                                        context.read<WalletCubit>().state;
-                                    if (!live.ageRequired) {
-                                      setState(() => _forceAgeGate = false);
-                                    }
-                                  },
+                          onPressed: wallet.loading
+                              ? null
+                              : () async {
+                                  setState(() => _ageAttempted = true);
+                                  if (_dobCtrl.text.trim().isEmpty) return;
+                                  await context
+                                      .read<WalletCubit>()
+                                      .submitAgeGate(_dobCtrl.text);
+                                  if (!mounted) return;
+                                  final live =
+                                      context.read<WalletCubit>().state;
+                                  if (!live.ageRequired) {
+                                    setState(() => _forceAgeGate = false);
+                                  }
+                                },
                           child: Text(cashChrome.ageGateSubmitAction),
                         ),
                       ],
@@ -738,16 +722,15 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
                         ),
                         const SizedBox(height: 8),
                         FilledButton(
-                          onPressed:
-                              chrome.topUpHref.isEmpty
-                                  ? null
-                                  : () {
-                                    _closeThenOpenTopUp(
-                                      context,
-                                      token: auth.token!,
-                                      href: chrome.topUpHref,
-                                    );
-                                  },
+                          onPressed: chrome.topUpHref.isEmpty
+                              ? null
+                              : () {
+                                  _closeThenOpenTopUp(
+                                    context,
+                                    token: auth.token!,
+                                    href: chrome.topUpHref,
+                                  );
+                                },
                           child: Text(chrome.topUpAction),
                         ),
                       ],
@@ -771,16 +754,15 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
                           ),
                           const SizedBox(height: 8),
                           FilledButton(
-                            onPressed:
-                                chrome.topUpHref.isEmpty
-                                    ? null
-                                    : () {
-                                      _closeThenOpenTopUp(
-                                        context,
-                                        token: auth.token!,
-                                        href: chrome.topUpHref,
-                                      );
-                                    },
+                            onPressed: chrome.topUpHref.isEmpty
+                                ? null
+                                : () {
+                                    _closeThenOpenTopUp(
+                                      context,
+                                      token: auth.token!,
+                                      href: chrome.topUpHref,
+                                    );
+                                  },
                             child: Text(chrome.topUpAction),
                           ),
                         ] else ...[
@@ -830,28 +812,24 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
                             runSpacing: 8,
                             children: [
                               FilledButton(
-                                onPressed:
-                                    wallet.loading ||
-                                            wallet.country.trim().isEmpty ||
-                                            !topUpValid
-                                        ? null
-                                        : () =>
-                                            context
-                                                .read<WalletCubit>()
-                                                .checkout(),
+                                onPressed: wallet.loading ||
+                                        wallet.country.trim().isEmpty ||
+                                        !topUpValid
+                                    ? null
+                                    : () =>
+                                        context.read<WalletCubit>().checkout(),
                                 child: Text(chrome.checkoutAction),
                               ),
                               OutlinedButton(
-                                onPressed:
-                                    chrome.topUpHref.isEmpty
-                                        ? null
-                                        : () {
-                                          _closeThenOpenTopUp(
-                                            context,
-                                            token: auth.token!,
-                                            href: chrome.topUpHref,
-                                          );
-                                        },
+                                onPressed: chrome.topUpHref.isEmpty
+                                    ? null
+                                    : () {
+                                        _closeThenOpenTopUp(
+                                          context,
+                                          token: auth.token!,
+                                          href: chrome.topUpHref,
+                                        );
+                                      },
                                 child: Text(chrome.topUpAction),
                               ),
                             ],
@@ -865,27 +843,24 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
                           runSpacing: 4,
                           children: [
                             TextButton(
-                              onPressed:
-                                  () => openLegalPage(
-                                    context,
-                                    LegalDocKind.privacy,
-                                  ),
+                              onPressed: () => openLegalPage(
+                                context,
+                                LegalDocKind.privacy,
+                              ),
                               child: Text(_legalChrome!.privacyNavLabel),
                             ),
                             TextButton(
-                              onPressed:
-                                  () => openLegalPage(
-                                    context,
-                                    LegalDocKind.terms,
-                                  ),
+                              onPressed: () => openLegalPage(
+                                context,
+                                LegalDocKind.terms,
+                              ),
                               child: Text(_legalChrome!.termsNavLabel),
                             ),
                             TextButton(
-                              onPressed:
-                                  () => openLegalPage(
-                                    context,
-                                    LegalDocKind.refunds,
-                                  ),
+                              onPressed: () => openLegalPage(
+                                context,
+                                LegalDocKind.refunds,
+                              ),
                               child: Text(_legalChrome!.refundsNavLabel),
                             ),
                           ],
@@ -914,12 +889,10 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
                     !resolving &&
                     !countryMissing)
                   FilledButton(
-                    onPressed:
-                        _joining ||
-                                (!ev.isFreeEntry &&
-                                    wallet.country.trim().isEmpty)
-                            ? null
-                            : () => _confirmJoin(
+                    onPressed: _joining ||
+                            (!ev.isFreeEntry && wallet.country.trim().isEmpty)
+                        ? null
+                        : () => _confirmJoin(
                               auth.token!,
                               chrome,
                               countryCode: wallet.country,

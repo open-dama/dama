@@ -62,7 +62,8 @@ import {
 } from "@/lib/go-live-chrome-soft";
 import type { EventsOrganizerChrome } from "@/types/events-organizer-chrome";
 import type { HostedBracketMatch } from "@/types/events";
-import { useMemo, useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 type Props = {
@@ -78,24 +79,48 @@ function LinkBlock({
   url,
   hint,
   copyLabel,
+  copiedBlurb,
   onCopy,
 }: {
   label: string;
   url: string;
   hint: string;
   copyLabel: string;
-  onCopy: () => void;
+  copiedBlurb: string;
+  onCopy: () => Promise<boolean>;
 }) {
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const id = window.setTimeout(() => setCopied(false), 1800);
+    return () => window.clearTimeout(id);
+  }, [copied]);
+
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium">{label}</p>
-      <p className="break-all rounded-md border border-[var(--dama-border)] bg-[var(--dama-bg)] px-3 py-2 font-mono text-xs">
-        {url}
-      </p>
+      <div className="flex items-start gap-2 rounded-md border border-[var(--dama-border)] bg-[var(--dama-bg)] px-3 py-2">
+        <p className="min-w-0 flex-1 break-all font-mono text-xs leading-5">{url}</p>
+        <button
+          type="button"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--dama-muted)] transition-colors hover:bg-[var(--dama-border)]/40 hover:text-[var(--dama-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dama-border)]"
+          aria-label={copied ? copiedBlurb : copyLabel}
+          title={copied ? copiedBlurb : copyLabel}
+          onClick={() => {
+            void onCopy().then((ok) => {
+              if (ok) setCopied(true);
+            });
+          }}
+        >
+          {copied ? (
+            <Check className="h-4 w-4 text-[var(--dama-online)]" aria-hidden />
+          ) : (
+            <Copy className="h-4 w-4" aria-hidden />
+          )}
+        </button>
+      </div>
       <p className="text-xs text-[var(--dama-muted)]">{hint}</p>
-      <Button size="sm" variant="outline" onClick={onCopy}>
-        {copyLabel}
-      </Button>
     </div>
   );
 }
@@ -115,19 +140,22 @@ export function GoLivePanel({ eventId, token, chrome, liveMatches, goLiveFlagOn 
     return liveMatches.filter((m) => (m.game_id || "").trim());
   }, [liveMatches]);
 
-  const copyText = async (text: string, failMsg: string) => {
+  const copyText = async (text: string, failMsg: string): Promise<boolean> => {
     const next = (text || "").trim();
     if (!next) {
       toast.error(failMsg);
-      return;
+      return false;
     }
     try {
       await navigator.clipboard.writeText(next);
-      toast.success((chrome.copied_blurb || "").trim() || "Copied");
+      return true;
     } catch {
       toast.error(failMsg);
+      return false;
     }
   };
+
+  const copiedBlurb = (chrome.copied_blurb || "").trim() || "Copied";
 
   const onGenerate = () => {
     const gameId = pinChoice === "auto" ? null : pinChoice;
@@ -327,6 +355,7 @@ export function GoLivePanel({ eventId, token, chrome, liveMatches, goLiveFlagOn 
             url={boardUrl}
             hint={softGoLiveObsBoardHint(chrome.go_live_obs_board_hint)}
             copyLabel={softGoLiveCopyBoardAction(chrome.go_live_copy_board_action)}
+            copiedBlurb={copiedBlurb}
             onCopy={() => copyText(boardUrl, copyFail)}
           />
           <LinkBlock
@@ -334,6 +363,7 @@ export function GoLivePanel({ eventId, token, chrome, liveMatches, goLiveFlagOn 
             url={overlayUrl}
             hint={softGoLiveObsOverlayHint(chrome.go_live_obs_overlay_hint)}
             copyLabel={softGoLiveCopyOverlayAction(chrome.go_live_copy_overlay_action)}
+            copiedBlurb={copiedBlurb}
             onCopy={() => copyText(overlayUrl, copyFail)}
           />
 
@@ -353,6 +383,7 @@ export function GoLivePanel({ eventId, token, chrome, liveMatches, goLiveFlagOn 
                   url={chatUrl}
                   hint={softGoLiveObsChatHint(chrome.go_live_obs_chat_hint)}
                   copyLabel={softGoLiveCopyChatAction(chrome.go_live_copy_chat_action)}
+                  copiedBlurb={copiedBlurb}
                   onCopy={() => copyText(chatUrl, copyFail)}
                 />
               ) : null}
@@ -362,6 +393,7 @@ export function GoLivePanel({ eventId, token, chrome, liveMatches, goLiveFlagOn 
                   url={voteUrl}
                   hint={softGoLiveObsVoteHint(chrome.go_live_obs_vote_hint)}
                   copyLabel={softGoLiveCopyVoteAction(chrome.go_live_copy_vote_action)}
+                  copiedBlurb={copiedBlurb}
                   onCopy={() => copyText(voteUrl, copyFail)}
                 />
               ) : null}
@@ -371,6 +403,7 @@ export function GoLivePanel({ eventId, token, chrome, liveMatches, goLiveFlagOn 
                   url={tickerUrl}
                   hint={softGoLiveObsTickerHint(chrome.go_live_obs_ticker_hint)}
                   copyLabel={softGoLiveCopyTickerAction(chrome.go_live_copy_ticker_action)}
+                  copiedBlurb={copiedBlurb}
                   onCopy={() => copyText(tickerUrl, copyFail)}
                 />
               ) : null}
@@ -382,6 +415,7 @@ export function GoLivePanel({ eventId, token, chrome, liveMatches, goLiveFlagOn 
                   copyLabel={softGoLiveCopyIntermissionAction(
                     chrome.go_live_copy_intermission_action,
                   )}
+                  copiedBlurb={copiedBlurb}
                   onCopy={() => copyText(intermissionUrl, copyFail)}
                 />
               ) : null}
@@ -391,6 +425,7 @@ export function GoLivePanel({ eventId, token, chrome, liveMatches, goLiveFlagOn 
                   url={directorUrl}
                   hint={softGoLiveObsDirectorHint(chrome.go_live_obs_director_hint)}
                   copyLabel={softGoLiveCopyDirectorAction(chrome.go_live_copy_director_action)}
+                  copiedBlurb={copiedBlurb}
                   onCopy={() => copyText(directorUrl, copyFail)}
                 />
               ) : null}

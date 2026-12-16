@@ -73,12 +73,10 @@ class FeatureFlagsWire {
   }
 
   factory FeatureFlagsWire.fromJson(Map<String, dynamic> json) {
-    final rawDepths =
-        json['aiDepths'] as List<dynamic>? ??
+    final rawDepths = json['aiDepths'] as List<dynamic>? ??
         json['ai_depths'] as List<dynamic>? ??
         const [];
-    final rawDisabled =
-        json['cashRmgDisabledCountries'] as List<dynamic>? ??
+    final rawDisabled = json['cashRmgDisabledCountries'] as List<dynamic>? ??
         json['cash_rmg_disabled_countries'] as List<dynamic>? ??
         const [];
     final otpRaw =
@@ -88,32 +86,25 @@ class FeatureFlagsWire {
     return FeatureFlagsWire(
       vsAiEnabled: json['vsAiEnabled'] == true || json['vs_ai_enabled'] == true,
       otpRequired: json['otpRequired'] == true || json['otp_required'] == true,
-      paidGamesEnabled:
-          json['paidGamesEnabled'] == true ||
+      paidGamesEnabled: json['paidGamesEnabled'] == true ||
           json['paid_games_enabled'] == true,
       goLiveEnabled:
           json['goLiveEnabled'] == true || json['go_live_enabled'] == true,
       cashRmgEnabled:
           json['cashRmgEnabled'] == true || json['cash_rmg_enabled'] == true,
-      cashPhoneKycRequired:
-          json['cashPhoneKycRequired'] == true ||
+      cashPhoneKycRequired: json['cashPhoneKycRequired'] == true ||
           json['cash_phone_kyc_required'] == true,
       cashPhoneOtpRequired: otpRaw == true,
       cashRmgDisabledCountries: rawDisabled.map((e) => e.toString()).toList(),
-      hostedEventsEnabled:
-          json['hostedEventsEnabled'] == true ||
+      hostedEventsEnabled: json['hostedEventsEnabled'] == true ||
           json['hosted_events_enabled'] == true,
-      publicEventsEnabled:
-          json['publicEventsEnabled'] == true ||
+      publicEventsEnabled: json['publicEventsEnabled'] == true ||
           json['public_events_enabled'] == true,
-      publicEventMatchesRated:
-          json['publicEventMatchesRated'] == true ||
+      publicEventMatchesRated: json['publicEventMatchesRated'] == true ||
           json['public_event_matches_rated'] == true,
-      prizePoolDisplayEnabled:
-          json['prizePoolDisplayEnabled'] == true ||
+      prizePoolDisplayEnabled: json['prizePoolDisplayEnabled'] == true ||
           json['prize_pool_display_enabled'] == true,
-      prizePoolGuaranteeEnabled:
-          json['prizePoolGuaranteeEnabled'] == true ||
+      prizePoolGuaranteeEnabled: json['prizePoolGuaranteeEnabled'] == true ||
           json['prize_pool_guarantee_enabled'] == true,
       kycAutoApprove:
           json['kycAutoApprove'] == true || json['kyc_auto_approve'] == true,
@@ -124,21 +115,21 @@ class FeatureFlagsWire {
   }
 
   GFeatureFlags toGraphql() => GFeatureFlags(
-    vsAiEnabled: vsAiEnabled,
-    otpRequired: otpRequired,
-    paidGamesEnabled: paidGamesEnabled,
-    goLiveEnabled: goLiveEnabled,
-    cashRmgEnabled: cashRmgEnabled,
-    cashPhoneKycRequired: cashPhoneKycRequired,
-    cashPhoneOtpRequired: cashPhoneOtpRequired,
-    cashRmgDisabledCountries: cashRmgDisabledCountries,
-    hostedEventsEnabled: hostedEventsEnabled,
-    publicEventsEnabled: publicEventsEnabled,
-    publicEventMatchesRated: publicEventMatchesRated,
-    prizePoolDisplayEnabled: prizePoolDisplayEnabled,
-    prizePoolGuaranteeEnabled: prizePoolGuaranteeEnabled,
-    kycAutoApprove: kycAutoApprove,
-    geoPreferDeviceGps: geoPreferDeviceGps,
-    aiDepths: aiDepths,
-  );
+        vsAiEnabled: vsAiEnabled,
+        otpRequired: otpRequired,
+        paidGamesEnabled: paidGamesEnabled,
+        goLiveEnabled: goLiveEnabled,
+        cashRmgEnabled: cashRmgEnabled,
+        cashPhoneKycRequired: cashPhoneKycRequired,
+        cashPhoneOtpRequired: cashPhoneOtpRequired,
+        cashRmgDisabledCountries: cashRmgDisabledCountries,
+        hostedEventsEnabled: hostedEventsEnabled,
+        publicEventsEnabled: publicEventsEnabled,
+        publicEventMatchesRated: publicEventMatchesRated,
+        prizePoolDisplayEnabled: prizePoolDisplayEnabled,
+        prizePoolGuaranteeEnabled: prizePoolGuaranteeEnabled,
+        kycAutoApprove: kycAutoApprove,
+        geoPreferDeviceGps: geoPreferDeviceGps,
+        aiDepths: aiDepths,
+      );
 }

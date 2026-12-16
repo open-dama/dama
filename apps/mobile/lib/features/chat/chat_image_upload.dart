@@ -41,8 +41,7 @@ Future<ChatImagePickResult> pickAndUploadChatImage({
 
   final name = file.name.toLowerCase();
   final mime = (file.mimeType ?? '').toLowerCase();
-  final looksImage =
-      mime.startsWith('image/') ||
+  final looksImage = mime.startsWith('image/') ||
       name.endsWith('.png') ||
       name.endsWith('.jpg') ||
       name.endsWith('.jpeg') ||

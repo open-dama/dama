@@ -220,10 +220,9 @@ class _LocationPinFieldState extends State<LocationPinField>
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         // Smart Menu BranchLocationPinField: bg-black/5 + border.
-        color:
-            theme.brightness == Brightness.dark
-                ? Colors.white.withValues(alpha: 0.05)
-                : Colors.black.withValues(alpha: 0.05),
+        color: theme.brightness == Brightness.dark
+            ? Colors.white.withValues(alpha: 0.05)
+            : Colors.black.withValues(alpha: 0.05),
         border: Border.all(color: theme.dividerColor),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -270,30 +269,29 @@ class _LocationPinFieldState extends State<LocationPinField>
                 ),
               TextButton.icon(
                 onPressed: widget.resolving ? null : _useDeviceLocation,
-                icon:
-                    widget.resolving
-                        ? SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: theme.colorScheme.tertiary,
-                          ),
-                        )
-                        : (_hasPin
-                            ? locateIcon
-                            : FadeTransition(
-                              opacity: Tween<double>(
-                                begin: 0.45,
-                                end: 1,
-                              ).animate(
-                                CurvedAnimation(
-                                  parent: _pulse,
-                                  curve: Curves.easeInOut,
-                                ),
+                icon: widget.resolving
+                    ? SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: theme.colorScheme.tertiary,
+                        ),
+                      )
+                    : (_hasPin
+                        ? locateIcon
+                        : FadeTransition(
+                            opacity: Tween<double>(
+                              begin: 0.45,
+                              end: 1,
+                            ).animate(
+                              CurvedAnimation(
+                                parent: _pulse,
+                                curve: Curves.easeInOut,
                               ),
-                              child: locateIcon,
-                            )),
+                            ),
+                            child: locateIcon,
+                          )),
                 label: Text(widget.useDeviceLocation),
               ),
             ],

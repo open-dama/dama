@@ -168,16 +168,12 @@ class _TransactionsPageState extends State<TransactionsPage> {
         }
       }
       final metaRaw = map['meta'];
-      final meta =
-          metaRaw is Map<String, dynamic>
-              ? PayoutListMeta.fromJson(metaRaw)
-              : null;
-      final metaSkip =
-          metaRaw is Map<String, dynamic>
-              ? (metaRaw['skip'] is num
-                  ? (metaRaw['skip'] as num).toInt()
-                  : null)
-              : null;
+      final meta = metaRaw is Map<String, dynamic>
+          ? PayoutListMeta.fromJson(metaRaw)
+          : null;
+      final metaSkip = metaRaw is Map<String, dynamic>
+          ? (metaRaw['skip'] is num ? (metaRaw['skip'] as num).toInt() : null)
+          : null;
       final adoptSeek =
           focus.isNotEmpty && _skip == 0 && metaSkip != null && metaSkip >= 0;
       setState(() {
@@ -226,128 +222,122 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final empty = chrome.emptyValue.trim();
     final kindDisp = chrome.kindLabel(row.kind);
     final statusDisp = chrome.statusLabel(row.status);
-    final proofLabel =
-        chrome.receiptProofLabel.trim().isNotEmpty
-            ? chrome.receiptProofLabel.trim()
-            : chrome.receiptProofCaption.trim();
-    final needsProof =
-        row.kind.trim().toLowerCase() == 'topup' &&
+    final proofLabel = chrome.receiptProofLabel.trim().isNotEmpty
+        ? chrome.receiptProofLabel.trim()
+        : chrome.receiptProofCaption.trim();
+    final needsProof = row.kind.trim().toLowerCase() == 'topup' &&
         row.status.trim().toLowerCase() == 'awaiting_receipt' &&
         row.receiptId.trim().isEmpty;
     await showDialog<void>(
       context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: Text(chrome.listDetailTitle),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(chrome.listColAmount),
-                  Text(
-                    row.amount.isNotEmpty && row.currency.isNotEmpty
-                        ? '${row.amount}$amountSep${row.currency}'
-                        : empty,
-                    style: TextStyle(color: tokens.gold),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(chrome.listColStatus),
-                  Text(
-                    statusDisp.isNotEmpty ? statusDisp : empty,
-                    style: TextStyle(color: paidStatusForeground(row.status)),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(kindDisp.isNotEmpty ? kindDisp : empty),
-                  const SizedBox(height: 8),
-                  Text(chrome.listColReference),
-                  Text(row.reference.isNotEmpty ? row.reference : empty),
-                  if (chrome.listColDate.trim().isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(chrome.listColDate),
-                    Text(row.createdAt.isNotEmpty ? row.createdAt : empty),
-                  ],
-                  if (proofLabel.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      proofLabel,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.4,
-                        color: tokens.onSurfaceMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (row.receiptUrl.isNotEmpty)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
-                          row.receiptUrl,
-                          fit: BoxFit.contain,
-                          height: 220,
-                          errorBuilder: (_, __, ___) => Text(empty),
-                        ),
-                      )
-                    else
-                      Text(empty),
-                  ],
-                  if (needsProof &&
-                      chrome.listAwaitingProofBlurb.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      chrome.listAwaitingProofBlurb,
-                      style: TextStyle(color: tokens.onSurfaceMuted),
-                    ),
-                  ],
-                ],
+      builder: (ctx) => AlertDialog(
+        title: Text(chrome.listDetailTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(chrome.listColAmount),
+              Text(
+                row.amount.isNotEmpty && row.currency.isNotEmpty
+                    ? '${row.amount}$amountSep${row.currency}'
+                    : empty,
+                style: TextStyle(color: tokens.gold),
               ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: Text(chrome.dialogCloseLabel),
+              const SizedBox(height: 8),
+              Text(chrome.listColStatus),
+              Text(
+                statusDisp.isNotEmpty ? statusDisp : empty,
+                style: TextStyle(color: paidStatusForeground(row.status)),
               ),
-              if (needsProof && chrome.listActionSubmitReceipt.isNotEmpty)
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    unawaited(
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder:
-                              (_) => ManualTransferPage(
-                                accessToken: widget.accessToken,
-                                initialAmount: row.amount,
-                                intentId: row.id,
-                              ),
-                        ),
-                      ),
-                    );
-                  },
-                  child: Text(chrome.listActionSubmitReceipt),
+              const SizedBox(height: 8),
+              Text(kindDisp.isNotEmpty ? kindDisp : empty),
+              const SizedBox(height: 8),
+              Text(chrome.listColReference),
+              Text(row.reference.isNotEmpty ? row.reference : empty),
+              if (chrome.listColDate.trim().isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(chrome.listColDate),
+                Text(row.createdAt.isNotEmpty ? row.createdAt : empty),
+              ],
+              if (proofLabel.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  proofLabel,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.4,
+                    color: tokens.onSurfaceMuted,
+                  ),
                 ),
-              if (row.receiptId.isNotEmpty &&
-                  chrome.receiptOpenDocumentAction.trim().isNotEmpty)
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    unawaited(
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder:
-                              (_) => ReceiptsPage(
-                                accessToken: widget.accessToken,
-                                focusId: row.receiptId,
-                              ),
-                        ),
-                      ),
-                    );
-                  },
-                  child: Text(chrome.receiptOpenDocumentAction),
+                const SizedBox(height: 8),
+                if (row.receiptUrl.isNotEmpty)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.network(
+                      row.receiptUrl,
+                      fit: BoxFit.contain,
+                      height: 220,
+                      errorBuilder: (_, __, ___) => Text(empty),
+                    ),
+                  )
+                else
+                  Text(empty),
+              ],
+              if (needsProof && chrome.listAwaitingProofBlurb.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  chrome.listAwaitingProofBlurb,
+                  style: TextStyle(color: tokens.onSurfaceMuted),
                 ),
+              ],
             ],
           ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(chrome.dialogCloseLabel),
+          ),
+          if (needsProof && chrome.listActionSubmitReceipt.isNotEmpty)
+            TextButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                unawaited(
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ManualTransferPage(
+                        accessToken: widget.accessToken,
+                        initialAmount: row.amount,
+                        intentId: row.id,
+                      ),
+                    ),
+                  ),
+                );
+              },
+              child: Text(chrome.listActionSubmitReceipt),
+            ),
+          if (row.receiptId.isNotEmpty &&
+              chrome.receiptOpenDocumentAction.trim().isNotEmpty)
+            TextButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                unawaited(
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ReceiptsPage(
+                        accessToken: widget.accessToken,
+                        focusId: row.receiptId,
+                      ),
+                    ),
+                  ),
+                );
+              },
+              child: Text(chrome.receiptOpenDocumentAction),
+            ),
+        ],
+      ),
     );
   }
 
@@ -356,10 +346,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final tokens = damaColorsOf(context);
     final chrome = _chrome;
     final amountSep = chrome?.amountCurrencySeparator ?? '';
-    final metaSep =
-        (chrome?.metaSeparator ?? '').isNotEmpty
-            ? chrome!.metaSeparator
-            : amountSep;
+    final metaSep = (chrome?.metaSeparator ?? '').isNotEmpty
+        ? chrome!.metaSeparator
+        : amountSep;
     final meta = _meta;
     final showPager = meta != null && meta.totalPages > 1;
     final searchLabel = chrome?.listSearchLabel ?? '';
@@ -369,104 +358,100 @@ class _TransactionsPageState extends State<TransactionsPage> {
         title: Text(_title),
         actions: const [NotificationAppBarActions()],
       ),
-      body:
-          _loading && chrome == null
-              ? const Center(child: CircularProgressIndicator())
-              : _failed || chrome == null
+      body: _loading && chrome == null
+          ? const Center(child: CircularProgressIndicator())
+          : _failed || chrome == null
               ? Center(
-                child: Text(
-                  chrome?.walletLoadFailed ?? '',
-                  style: TextStyle(color: tokens.danger),
-                ),
-              )
-              : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: TextField(
-                      controller: _searchCtrl,
-                      decoration: InputDecoration(
-                        labelText: searchLabel.isNotEmpty ? searchLabel : null,
-                        hintText: searchPh.isNotEmpty ? searchPh : null,
-                        border: const OutlineInputBorder(),
-                        prefixIcon: const Icon(Icons.search),
-                      ),
-                      onChanged: (_) => _onSearchChanged(),
-                    ),
+                  child: Text(
+                    chrome?.walletLoadFailed ?? '',
+                    style: TextStyle(color: tokens.danger),
                   ),
-                  if (_loading && _items.isEmpty)
-                    const Expanded(
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else if (_items.isEmpty)
-                    Expanded(
-                      child: Center(
-                        child: Text(
-                          chrome.listEmptyTransactions,
-                          style: TextStyle(color: tokens.onSurfaceMuted),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: TextField(
+                        controller: _searchCtrl,
+                        decoration: InputDecoration(
+                          labelText:
+                              searchLabel.isNotEmpty ? searchLabel : null,
+                          hintText: searchPh.isNotEmpty ? searchPh : null,
+                          border: const OutlineInputBorder(),
+                          prefixIcon: const Icon(Icons.search),
                         ),
+                        onChanged: (_) => _onSearchChanged(),
                       ),
-                    )
-                  else
-                    Expanded(
-                      child: ListView(
-                        padding: const EdgeInsets.all(16),
-                        children: [
-                          for (var i = 0; i < _items.length; i++) ...[
-                            if (i > 0) const Divider(height: 1),
-                            Builder(
-                              builder: (context) {
-                                final row = _items[i];
-                                final muted = chrome.isMutedKind(row.kind);
-                                final statusDisp = chrome.statusLabel(
-                                  row.status,
-                                );
-                                final kindDisp = chrome.kindLabel(row.kind);
-                                final focused =
-                                    (widget.focusId ?? '').trim() == row.id;
-                                final needsProof =
-                                    row.kind.trim().toLowerCase() == 'topup' &&
-                                    row.status.trim().toLowerCase() ==
-                                        'awaiting_receipt' &&
-                                    row.receiptId.trim().isEmpty;
-                                return ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  selected: focused,
-                                  onTap: () => unawaited(_showDetail(row)),
-                                  title: Text(
-                                    row.amount.isNotEmpty &&
-                                            row.currency.isNotEmpty
-                                        ? '${row.amount}$amountSep${row.currency}'
-                                        : chrome.emptyValue,
-                                    style: TextStyle(
-                                      color:
-                                          muted
-                                              ? tokens.onSurfaceMuted
-                                              : tokens.gold,
+                    ),
+                    if (_loading && _items.isEmpty)
+                      const Expanded(
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (_items.isEmpty)
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            chrome.listEmptyTransactions,
+                            style: TextStyle(color: tokens.onSurfaceMuted),
+                          ),
+                        ),
+                      )
+                    else
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: [
+                            for (var i = 0; i < _items.length; i++) ...[
+                              if (i > 0) const Divider(height: 1),
+                              Builder(
+                                builder: (context) {
+                                  final row = _items[i];
+                                  final muted = chrome.isMutedKind(row.kind);
+                                  final statusDisp = chrome.statusLabel(
+                                    row.status,
+                                  );
+                                  final kindDisp = chrome.kindLabel(row.kind);
+                                  final focused =
+                                      (widget.focusId ?? '').trim() == row.id;
+                                  final needsProof =
+                                      row.kind.trim().toLowerCase() ==
+                                              'topup' &&
+                                          row.status.trim().toLowerCase() ==
+                                              'awaiting_receipt' &&
+                                          row.receiptId.trim().isEmpty;
+                                  return ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    selected: focused,
+                                    onTap: () => unawaited(_showDetail(row)),
+                                    title: Text(
+                                      row.amount.isNotEmpty &&
+                                              row.currency.isNotEmpty
+                                          ? '${row.amount}$amountSep${row.currency}'
+                                          : chrome.emptyValue,
+                                      style: TextStyle(
+                                        color: muted
+                                            ? tokens.onSurfaceMuted
+                                            : tokens.gold,
+                                      ),
                                     ),
-                                  ),
-                                  trailing:
-                                      needsProof &&
-                                              chrome
-                                                  .listActionSubmitReceipt
-                                                  .isNotEmpty
-                                          ? TextButton(
+                                    trailing: needsProof &&
+                                            chrome.listActionSubmitReceipt
+                                                .isNotEmpty
+                                        ? TextButton(
                                             onPressed: () {
                                               unawaited(
                                                 Navigator.of(context).push(
                                                   MaterialPageRoute<void>(
-                                                    builder:
-                                                        (
-                                                          _,
-                                                        ) => ManualTransferPage(
-                                                          accessToken:
-                                                              widget
-                                                                  .accessToken,
-                                                          initialAmount:
-                                                              row.amount,
-                                                          intentId: row.id,
-                                                        ),
+                                                    builder: (
+                                                      _,
+                                                    ) =>
+                                                        ManualTransferPage(
+                                                      accessToken:
+                                                          widget.accessToken,
+                                                      initialAmount: row.amount,
+                                                      intentId: row.id,
+                                                    ),
                                                   ),
                                                 ),
                                               );
@@ -475,54 +460,52 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                               chrome.listActionSubmitReceipt,
                                             ),
                                           )
-                                          : null,
-                                  subtitle: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text:
-                                              kindDisp.isNotEmpty
-                                                  ? kindDisp
-                                                  : chrome.emptyValue,
-                                        ),
-                                        TextSpan(text: metaSep),
-                                        TextSpan(
-                                          text:
-                                              statusDisp.isNotEmpty
-                                                  ? statusDisp
-                                                  : chrome.emptyValue,
-                                          style: TextStyle(
-                                            color: paidStatusForeground(
-                                              row.status,
+                                        : null,
+                                    subtitle: Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: kindDisp.isNotEmpty
+                                                ? kindDisp
+                                                : chrome.emptyValue,
+                                          ),
+                                          TextSpan(text: metaSep),
+                                          TextSpan(
+                                            text: statusDisp.isNotEmpty
+                                                ? statusDisp
+                                                : chrome.emptyValue,
+                                            style: TextStyle(
+                                              color: paidStatusForeground(
+                                                row.status,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                        TextSpan(
-                                          text:
-                                              '$metaSep${row.reference.isNotEmpty ? row.reference : chrome.emptyValue}',
-                                        ),
-                                      ],
+                                          TextSpan(
+                                            text:
+                                                '$metaSep${row.reference.isNotEmpty ? row.reference : chrome.emptyValue}',
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                );
-                              },
-                            ),
+                                  );
+                                },
+                              ),
+                            ],
+                            if (showPager)
+                              SkipPrevNextBar(
+                                pageSummary: meta.pageSummary,
+                                prevActionLabel: meta.prevActionLabel,
+                                nextActionLabel: meta.nextActionLabel,
+                                prevSkip: meta.prevSkip,
+                                nextSkip: meta.nextSkip,
+                                busy: _loading,
+                                onSkip: _setSkip,
+                              ),
                           ],
-                          if (showPager)
-                            SkipPrevNextBar(
-                              pageSummary: meta.pageSummary,
-                              prevActionLabel: meta.prevActionLabel,
-                              nextActionLabel: meta.nextActionLabel,
-                              prevSkip: meta.prevSkip,
-                              nextSkip: meta.nextSkip,
-                              busy: _loading,
-                              onSkip: _setSkip,
-                            ),
-                        ],
+                        ),
                       ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
     );
   }
 }
@@ -558,10 +541,9 @@ class _TxnRow {
     return _TxnRow(
       id: id,
       kind: kind,
-      amount:
-          json['amount'] is num
-              ? '${json['amount']}'
-              : (json['amount']?.toString().trim() ?? ''),
+      amount: json['amount'] is num
+          ? '${json['amount']}'
+          : (json['amount']?.toString().trim() ?? ''),
       currency: (json['currency'] as String?)?.trim() ?? '',
       status: txnDisplayStatusCode(
         kind: kind,

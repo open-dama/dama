@@ -39,8 +39,7 @@ String _normalizeInviteDiscoveryUrl(String url, String joinCodeUpper) {
 
   final view = (uri.queryParameters['view'] ?? '').trim().toLowerCase();
   final path = uri.path;
-  final isLegacyEventsBrowse =
-      view == 'events' ||
+  final isLegacyEventsBrowse = view == 'events' ||
       path.contains('/events/public') ||
       path.contains('/events/join');
   if (!isLegacyEventsBrowse) return u;

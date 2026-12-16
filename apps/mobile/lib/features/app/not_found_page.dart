@@ -45,76 +45,79 @@ class _NotFoundPageState extends State<NotFoundPage> {
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
-          child:
-              _loading
-                  ? const DamaBrandMark(size: 56)
-                  : chrome == null || !chrome.isReady
+          child: _loading
+              ? const DamaBrandMark(size: 56)
+              : chrome == null || !chrome.isReady
                   ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const DamaBrandMark(size: 56),
-                      const SizedBox(height: 16),
-                      Text(
-                        (chrome?.appShellUnavailable ?? '').trim(),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: tokens.danger),
-                      ),
-                    ],
-                  )
-                  : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      DamaBrandMark(
-                        size: 64,
-                        semanticLabel: chrome.brandMarkAlt,
-                      ),
-                      if (chrome.brandMarkAlt.trim().isNotEmpty) ...[
-                        const SizedBox(height: 12),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const DamaBrandMark(size: 56),
+                        const SizedBox(height: 16),
                         Text(
-                          chrome.brandMarkAlt.trim(),
+                          (chrome?.appShellUnavailable ?? '').trim(),
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                          style: TextStyle(color: tokens.danger),
                         ),
                       ],
-                      const SizedBox(height: 20),
-                      Text(
-                        chrome.notFoundCode,
-                        style: TextStyle(
-                          color: tokens.brand,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 3,
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        DamaBrandMark(
+                          size: 64,
+                          semanticLabel: chrome.brandMarkAlt,
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        chrome.notFoundTitle,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        chrome.notFoundBlurb,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: tokens.onSurfaceMuted,
-                          height: 1.45,
+                        if (chrome.brandMarkAlt.trim().isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            chrome.brandMarkAlt.trim(),
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                        const SizedBox(height: 20),
+                        Text(
+                          chrome.notFoundCode,
+                          style: TextStyle(
+                            color: tokens.brand,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 3,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 28),
-                      FilledButton(
-                        onPressed: () {
-                          if (widget.onHome != null) {
-                            widget.onHome!();
-                            return;
-                          }
-                          Navigator.of(context).popUntil((r) => r.isFirst);
-                        },
-                        child: Text(chrome.notFoundHomeAction),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(height: 12),
+                        Text(
+                          chrome.notFoundTitle,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          chrome.notFoundBlurb,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: tokens.onSurfaceMuted,
+                            height: 1.45,
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        FilledButton(
+                          onPressed: () {
+                            if (widget.onHome != null) {
+                              widget.onHome!();
+                              return;
+                            }
+                            Navigator.of(context).popUntil((r) => r.isFirst);
+                          },
+                          child: Text(chrome.notFoundHomeAction),
+                        ),
+                      ],
+                    ),
         ),
       ),
     );

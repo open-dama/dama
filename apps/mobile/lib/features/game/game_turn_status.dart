@@ -69,10 +69,9 @@ class GameTurnStatus extends StatelessWidget {
         !suppressTurnHints && yourPlayer != null && turn != yourPlayer;
 
     if (replayIndex != null) {
-      final label =
-          replayIndex! <= 0
-              ? replayLabel
-              : '$replayLabel · $replayIndex/$historyLength';
+      final label = replayIndex! <= 0
+          ? replayLabel
+          : '$replayLabel · $replayIndex/$historyLength';
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -101,10 +100,9 @@ class GameTurnStatus extends StatelessWidget {
                   turnHint: null,
                   captures: opponentCaptures,
                   active: false,
-                  icon:
-                      mode == 'ai'
-                          ? Icons.smart_toy_outlined
-                          : Icons.person_outline,
+                  icon: mode == 'ai'
+                      ? Icons.smart_toy_outlined
+                      : Icons.person_outline,
                   busy: false,
                   online: opponentOnline,
                   playing: opponentPlaying,
@@ -160,10 +158,9 @@ class GameTurnStatus extends StatelessWidget {
                 turnHint: isOpponentTurn ? opponentTurnLabel : null,
                 captures: opponentCaptures,
                 active: isOpponentTurn,
-                icon:
-                    mode == 'ai'
-                        ? Icons.smart_toy_outlined
-                        : Icons.person_outline,
+                icon: mode == 'ai'
+                    ? Icons.smart_toy_outlined
+                    : Icons.person_outline,
                 busy: opponentThinking && isOpponentTurn,
                 online: opponentOnline,
                 playing: opponentPlaying,
@@ -262,10 +259,9 @@ class _PlayerSlot extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: swatch,
                       border: Border.all(
-                        color:
-                            active
-                                ? fg.withValues(alpha: 0.5)
-                                : const Color(0x33000000),
+                        color: active
+                            ? fg.withValues(alpha: 0.5)
+                            : const Color(0x33000000),
                       ),
                     ),
                     alignment: Alignment.center,
@@ -280,10 +276,9 @@ class _PlayerSlot extends StatelessWidget {
                         height: 8,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color:
-                              (playing == true)
-                                  ? tokens.playing
-                                  : (online == true)
+                          color: (playing == true)
+                              ? tokens.playing
+                              : (online == true)
                                   ? tokens.online
                                   : tokens.offline,
                           border: Border.all(color: bg, width: 2),
@@ -343,10 +338,9 @@ class _PlayerSlot extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(6),
-                color:
-                    active
-                        ? tokens.boneBright.withValues(alpha: 0.2)
-                        : tokens.surfaceMuted,
+                color: active
+                    ? tokens.boneBright.withValues(alpha: 0.2)
+                    : tokens.surfaceMuted,
               ),
               alignment: Alignment.center,
               child: Text(

@@ -165,7 +165,7 @@ class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
     _lobbyRotateEnabled = pb['lobby_rotate_enabled'] == true;
     final rotateSec =
         int.tryParse(pb['lobby_rotate_interval_seconds']?.toString() ?? '') ??
-        0;
+            0;
     _lobbyRotateSeconds = rotateSec;
     final scheduleRaw = pb['schedule_chrome'];
     if (scheduleRaw is Map<String, dynamic>) {
@@ -319,16 +319,14 @@ class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
     if (!_canImpressSurface) return;
     final placement = (_lobbyPlacement ?? '').trim();
     if (placement.isEmpty) return;
-    final viewer =
-        (viewerOverride ??
-                _lastQs['viewer_key'] ??
-                await AdViewerSession.viewerKey())
-            .trim();
-    final session =
-        (sessionOverride ??
-                _lastQs['session_key'] ??
-                await AdViewerSession.sessionKey())
-            .trim();
+    final viewer = (viewerOverride ??
+            _lastQs['viewer_key'] ??
+            await AdViewerSession.viewerKey())
+        .trim();
+    final session = (sessionOverride ??
+            _lastQs['session_key'] ??
+            await AdViewerSession.sessionKey())
+        .trim();
     if (viewer.isEmpty || session.isEmpty) return;
     if (!_canImpressSurface || _impressedShowKey == showKey) return;
     String? viewport;

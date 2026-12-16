@@ -87,20 +87,20 @@ class TournamentsState extends Equatable {
 
   @override
   List<Object?> get props => [
-    loading,
-    softFetching,
-    busy,
-    rows,
-    meta,
-    skip,
-    entryFilter,
-    lifecycle,
-    mine,
-    searchQ,
-    error,
-    enrollMessage,
-    alreadyEnrolled,
-  ];
+        loading,
+        softFetching,
+        busy,
+        rows,
+        meta,
+        skip,
+        entryFilter,
+        lifecycle,
+        mine,
+        searchQ,
+        error,
+        enrollMessage,
+        alreadyEnrolled,
+      ];
 }
 
 /// Owns tournaments REST list (DB page size + filters) + REST enroll/join.
@@ -109,8 +109,8 @@ class TournamentsCubit extends Cubit<TournamentsState> {
     required this.accessToken,
     required this.chrome,
     ApiConfig? config,
-  }) : _config = config ?? ApiConfig.defaults,
-       super(TournamentsState(skip: SkipStore.read(_skipKey)));
+  })  : _config = config ?? ApiConfig.defaults,
+        super(TournamentsState(skip: SkipStore.read(_skipKey)));
 
   static const _skipKey = 'tournaments';
 
@@ -203,10 +203,10 @@ class TournamentsCubit extends Cubit<TournamentsState> {
         final mapped = chromeOnlyUserMessage(
           isCashGateErrorKey(key)
               ? cashGateChromeFromBody(
-                responseBody: res.body,
-                cashChrome: null,
-                fallback: '',
-              )
+                  responseBody: res.body,
+                  cashChrome: null,
+                  fallback: '',
+                )
               : softCommunityJoinStatusMessage(chrome.enrollFailed),
         );
         emit(state.copyWith(busy: false, error: mapped));
@@ -270,10 +270,10 @@ class TournamentsCubit extends Cubit<TournamentsState> {
             error: chromeOnlyUserMessage(
               isCashGateErrorKey(key)
                   ? cashGateChromeFromBody(
-                    responseBody: res.body,
-                    cashChrome: null,
-                    fallback: '',
-                  )
+                      responseBody: res.body,
+                      cashChrome: null,
+                      fallback: '',
+                    )
                   : softCommunityJoinStatusMessage(chrome.enrollFailed),
             ),
           ),
@@ -292,8 +292,8 @@ class TournamentsCubit extends Cubit<TournamentsState> {
         enroll.isFree
             ? chrome.joinedFree
             : (enroll.charged != null && cur.isNotEmpty && sep.isNotEmpty)
-            ? '${chrome.enrolledChargedPrefix}${enroll.charged}$sep$cur${chrome.enrolledChargedClose}'
-            : chrome.enrolledBare,
+                ? '${chrome.enrolledChargedPrefix}${enroll.charged}$sep$cur${chrome.enrolledChargedClose}'
+                : chrome.enrolledBare,
       );
       emit(
         state.copyWith(
@@ -391,12 +391,11 @@ class TournamentsCubit extends Cubit<TournamentsState> {
         return;
       }
       final body = jsonDecode(res.body) as Map<String, dynamic>;
-      final rows =
-          (body['tournaments'] as List<dynamic>? ?? const [])
-              .whereType<Map<String, dynamic>>()
-              .map(RestTournament.fromJson)
-              .where((t) => t.id.isNotEmpty)
-              .toList();
+      final rows = (body['tournaments'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(RestTournament.fromJson)
+          .where((t) => t.id.isNotEmpty)
+          .toList();
       final metaRaw = body['meta'];
       final meta =
           metaRaw is Map<String, dynamic> ? SkipMeta.fromJson(metaRaw) : null;

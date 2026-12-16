@@ -142,11 +142,9 @@ class _CollapsibleBottomNavFabState extends State<CollapsibleBottomNavFab>
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              for (
-                                var i = 0;
-                                i < widget.destinations.length;
-                                i++
-                              ) ...[
+                              for (var i = 0;
+                                  i < widget.destinations.length;
+                                  i++) ...[
                                 if (i > 0) const SizedBox(width: 2),
                                 _NavChip(
                                   destination: widget.destinations[i],
@@ -190,10 +188,9 @@ class _NavChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color =
-        selected
-            ? theme.colorScheme.onSurface
-            : theme.colorScheme.onSurfaceVariant;
+    final color = selected
+        ? theme.colorScheme.onSurface
+        : theme.colorScheme.onSurfaceVariant;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
@@ -208,10 +205,9 @@ class _NavChip extends StatelessWidget {
           children: [
             IconTheme(
               data: IconThemeData(size: 20, color: color),
-              child:
-                  selected
-                      ? (destination.selectedIcon ?? destination.icon)
-                      : destination.icon,
+              child: selected
+                  ? (destination.selectedIcon ?? destination.icon)
+                  : destination.icon,
             ),
             const SizedBox(height: 2),
             Text(

@@ -119,17 +119,15 @@ class _GalleryCarouselState extends State<GalleryCarousel> {
                   setState(() => _index = i);
                   _pauseAutoplay();
                 },
-                itemBuilder:
-                    (_, i) => SizedBox.expand(
-                      child: Image.network(
-                        slides[i],
-                        fit: BoxFit.cover,
-                        alignment: Alignment.center,
-                        errorBuilder:
-                            (_, __, ___) =>
-                                ColoredBox(color: tokens.surfaceMuted),
-                      ),
-                    ),
+                itemBuilder: (_, i) => SizedBox.expand(
+                  child: Image.network(
+                    slides[i],
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                    errorBuilder: (_, __, ___) =>
+                        ColoredBox(color: tokens.surfaceMuted),
+                  ),
+                ),
               ),
               if (slides.length > 1) ...[
                 Positioned(

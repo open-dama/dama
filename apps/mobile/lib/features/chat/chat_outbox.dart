@@ -69,23 +69,23 @@ class ChatOutboxItem {
   }
 
   Map<String, dynamic> toJson() => {
-    'clientId': clientId,
-    'kind': kind == ChatOutboxKind.dm ? 'dm' : 'game',
-    if (threadId != null) 'threadId': threadId,
-    if (toUserId != null) 'toUserId': toUserId,
-    if (gameId != null) 'gameId': gameId,
-    if (body != null) 'body': body,
-    if (imageUrl != null) 'imageUrl': imageUrl,
-    if (replyToId != null) 'replyToId': replyToId,
-    if (replyPreview != null) 'replyPreview': replyPreview,
-    if (peerName != null) 'peerName': peerName,
-    'status': switch (status) {
-      ChatOutboxStatus.pending => 'pending',
-      ChatOutboxStatus.failed => 'failed',
-      ChatOutboxStatus.sending => 'sending',
-    },
-    'createdAt': createdAt,
-  };
+        'clientId': clientId,
+        'kind': kind == ChatOutboxKind.dm ? 'dm' : 'game',
+        if (threadId != null) 'threadId': threadId,
+        if (toUserId != null) 'toUserId': toUserId,
+        if (gameId != null) 'gameId': gameId,
+        if (body != null) 'body': body,
+        if (imageUrl != null) 'imageUrl': imageUrl,
+        if (replyToId != null) 'replyToId': replyToId,
+        if (replyPreview != null) 'replyPreview': replyPreview,
+        if (peerName != null) 'peerName': peerName,
+        'status': switch (status) {
+          ChatOutboxStatus.pending => 'pending',
+          ChatOutboxStatus.failed => 'failed',
+          ChatOutboxStatus.sending => 'sending',
+        },
+        'createdAt': createdAt,
+      };
 
   static ChatOutboxItem? fromJson(Map<String, dynamic> json) {
     final clientId = (json['clientId'] as String?)?.trim() ?? '';
@@ -176,7 +176,7 @@ List<ChatOutboxItem> sortChatOutboxByCreatedAt(List<ChatOutboxItem> items) {
 /// Pure in-memory queue ops (unit-testable without SharedPreferences).
 class ChatOutboxQueue {
   ChatOutboxQueue([List<ChatOutboxItem>? seed])
-    : _items = [...(seed ?? const [])];
+      : _items = [...(seed ?? const [])];
 
   List<ChatOutboxItem> _items;
 
@@ -200,10 +200,9 @@ class ChatOutboxQueue {
       replyPreview: item.replyPreview,
       peerName: item.peerName,
       status: item.status,
-      createdAt:
-          item.createdAt.trim().isEmpty
-              ? DateTime.now().toUtc().toIso8601String()
-              : item.createdAt,
+      createdAt: item.createdAt.trim().isEmpty
+          ? DateTime.now().toUtc().toIso8601String()
+          : item.createdAt,
     );
     _items = [..._items.where((i) => i.clientId != clientId), nextItem];
     _items = sortChatOutboxByCreatedAt(_items);
@@ -263,12 +262,11 @@ class ChatOutboxQueue {
   /// On hydrate: sending → pending so drain can resume after app kill.
   void normalizeSendingToPending() {
     var dirty = false;
-    _items =
-        _items.map((item) {
-          if (item.status != ChatOutboxStatus.sending) return item;
-          dirty = true;
-          return item.copyWith(status: ChatOutboxStatus.pending);
-        }).toList();
+    _items = _items.map((item) {
+      if (item.status != ChatOutboxStatus.sending) return item;
+      dirty = true;
+      return item.copyWith(status: ChatOutboxStatus.pending);
+    }).toList();
     if (dirty) _items = sortChatOutboxByCreatedAt(_items);
   }
 
@@ -424,11 +422,10 @@ Future<void> dropChatOutboxMatchingServer(
 ) async {
   final uid = userId.trim();
   if (uid.isEmpty) return;
-  final matched =
-      serverClientIds
-          .map((e) => (e ?? '').trim())
-          .where((e) => e.isNotEmpty)
-          .toSet();
+  final matched = serverClientIds
+      .map((e) => (e ?? '').trim())
+      .where((e) => e.isNotEmpty)
+      .toSet();
   if (matched.isEmpty) return;
   final queue = ChatOutboxQueue(await loadChatOutbox(uid));
   final before = queue.items.length;
@@ -483,9 +480,7 @@ Future<void> drainChatOutbox({
     gameId: gameId,
   );
   final prev = _drainLocks[scope] ?? Future<void>.value();
-  final run = prev
-      .catchError((Object _) {})
-      .then(
+  final run = prev.catchError((Object _) {}).then(
         (_) => _drainScopeOnce(
           userId: userId,
           kind: kind,
