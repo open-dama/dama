@@ -60,12 +60,12 @@ String formatChatDateSeparator(
 
 class ChatTimelineItem<T> {
   const ChatTimelineItem.date({required this.key, required this.label})
-      : message = null,
-        isDate = true;
+    : message = null,
+      isDate = true;
   const ChatTimelineItem.message(this.message)
-      : key = null,
-        label = null,
-        isDate = false;
+    : key = null,
+      label = null,
+      isDate = false;
 
   final bool isDate;
   final String? key;

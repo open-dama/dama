@@ -175,9 +175,9 @@ class _NotificationBellButtonState extends State<NotificationBellButton> {
   String get _rest => ApiConfig.defaults.restUrl;
 
   Map<String, String> get _headers => {
-        'Authorization': 'Bearer ${widget.accessToken}',
-        'Content-Type': 'application/json',
-      };
+    'Authorization': 'Bearer ${widget.accessToken}',
+    'Content-Type': 'application/json',
+  };
 
   @override
   void initState() {
@@ -256,7 +256,7 @@ class _NotificationBellButtonState extends State<NotificationBellButton> {
       final map = jsonDecode(res.body) as Map<String, dynamic>;
       final chrome =
           _NotifChrome.fromJson(map['chrome'] as Map<String, dynamic>?) ??
-              _chrome;
+          _chrome;
       if (chrome == null) return;
       final rawItems = (map['items'] as List<dynamic>? ?? const []);
       for (final raw in rawItems) {
@@ -300,14 +300,15 @@ class _NotificationBellButtonState extends State<NotificationBellButton> {
         context: context,
         isScrollControlled: true,
         backgroundColor: damaColorsOf(context).card,
-        builder: (ctx) => _NotificationSheet(
-          accessToken: widget.accessToken,
-          chrome: chrome,
-          restUrl: _rest,
-          unreadCount: _unreadCount,
-          onMarked: () => unawaited(_loadUnread()),
-          onNavigateHref: widget.onNavigateHref,
-        ),
+        builder:
+            (ctx) => _NotificationSheet(
+              accessToken: widget.accessToken,
+              chrome: chrome,
+              restUrl: _rest,
+              unreadCount: _unreadCount,
+              onMarked: () => unawaited(_loadUnread()),
+              onNavigateHref: widget.onNavigateHref,
+            ),
       );
     } finally {
       widget.onInboxOpenChanged?.call(false);
@@ -381,9 +382,9 @@ class _NotificationSheetState extends State<_NotificationSheet> {
   bool _wasNearBottom = false;
 
   Map<String, String> get _headers => {
-        'Authorization': 'Bearer ${widget.accessToken}',
-        'Content-Type': 'application/json',
-      };
+    'Authorization': 'Bearer ${widget.accessToken}',
+    'Content-Type': 'application/json',
+  };
 
   @override
   void initState() {
@@ -581,127 +582,129 @@ class _NotificationSheetState extends State<_NotificationSheet> {
           ),
           const Divider(height: 1),
           Expanded(
-            child: _failed
-                ? (widget.chrome.listFailed.isEmpty
-                    ? const SizedBox.shrink()
-                    : Center(child: Text(widget.chrome.listFailed)))
-                : _loading && _items.isEmpty
+            child:
+                _failed
+                    ? (widget.chrome.listFailed.isEmpty
+                        ? const SizedBox.shrink()
+                        : Center(child: Text(widget.chrome.listFailed)))
+                    : _loading && _items.isEmpty
                     ? const Center(child: CircularProgressIndicator())
                     : _items.isEmpty
-                        ? Center(
-                            child: Text(
-                              widget.chrome.emptyMessage,
-                              style: TextStyle(color: tokens.onSurfaceMuted),
+                    ? Center(
+                      child: Text(
+                        widget.chrome.emptyMessage,
+                        style: TextStyle(color: tokens.onSurfaceMuted),
+                      ),
+                    )
+                    : ListView.builder(
+                      controller: _scroll,
+                      // Reserve end slot while more pages exist (stable height; label only in-flight).
+                      itemCount:
+                          _items.length + ((_loadingMore || _hasMore) ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (index >= _items.length) {
+                          return Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Center(
+                              child:
+                                  _loadingMore
+                                      ? Text(
+                                        widget.chrome.loadingMore,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: tokens.onSurfaceMuted,
+                                        ),
+                                      )
+                                      : const SizedBox(height: 14),
                             ),
-                          )
-                        : ListView.builder(
-                            controller: _scroll,
-                            // Reserve end slot while more pages exist (stable height; label only in-flight).
-                            itemCount: _items.length +
-                                ((_loadingMore || _hasMore) ? 1 : 0),
-                            itemBuilder: (context, index) {
-                              if (index >= _items.length) {
-                                return Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: Center(
-                                    child: _loadingMore
-                                        ? Text(
-                                            widget.chrome.loadingMore,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: tokens.onSurfaceMuted,
-                                            ),
-                                          )
-                                        : const SizedBox(height: 14),
-                                  ),
-                                );
-                              }
-                              final item = _items[index];
-                              final clickable = item.href.startsWith('/') &&
-                                  !item.href.startsWith('//');
-                              return Material(
-                                color: item.read
-                                    ? Colors.transparent
-                                    : tokens.surfaceMuted
-                                        .withValues(alpha: 0.5),
-                                child: InkWell(
-                                  onTap: clickable
-                                      ? () {
-                                          final href = item.href;
-                                          unawaited(() async {
-                                            // Await mark-read so DM deep-link opens with list settled.
-                                            if (!item.read) {
-                                              await _markOne(item.id);
-                                            }
-                                            if (!context.mounted) return;
-                                            Navigator.of(context).pop();
-                                            widget.onNavigateHref?.call(href);
-                                          }());
+                          );
+                        }
+                        final item = _items[index];
+                        final clickable =
+                            item.href.startsWith('/') &&
+                            !item.href.startsWith('//');
+                        return Material(
+                          color:
+                              item.read
+                                  ? Colors.transparent
+                                  : tokens.surfaceMuted.withValues(alpha: 0.5),
+                          child: InkWell(
+                            onTap:
+                                clickable
+                                    ? () {
+                                      final href = item.href;
+                                      unawaited(() async {
+                                        // Await mark-read so DM deep-link opens with list settled.
+                                        if (!item.read) {
+                                          await _markOne(item.id);
                                         }
-                                      : null,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 12,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.title,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleSmall,
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          item.body,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: tokens.onSurfaceMuted,
-                                          ),
-                                        ),
-                                        if (item.createdAt.isNotEmpty) ...[
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            _formatNotificationWhen(
-                                              item.createdAt,
-                                              Localizations.localeOf(
-                                                context,
-                                              ).toLanguageTag(),
-                                            ),
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              color: tokens.onSurfaceMuted,
-                                            ),
-                                          ),
-                                        ],
-                                        if (!item.read &&
-                                            widget.chrome.markRead.isNotEmpty)
-                                          TextButton(
-                                            onPressed: _markingOneId != null
-                                                ? null
-                                                : () => unawaited(
-                                                    _markOne(item.id)),
-                                            child: Text(
-                                              _markingOneId == item.id &&
-                                                      widget
-                                                          .chrome
-                                                          .markReadPending
-                                                          .isNotEmpty
-                                                  ? widget
-                                                      .chrome.markReadPending
-                                                  : widget.chrome.markRead,
-                                            ),
-                                          ),
-                                      ],
+                                        if (!context.mounted) return;
+                                        Navigator.of(context).pop();
+                                        widget.onNavigateHref?.call(href);
+                                      }());
+                                    }
+                                    : null,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.title,
+                                    style:
+                                        Theme.of(context).textTheme.titleSmall,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    item.body,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: tokens.onSurfaceMuted,
                                     ),
                                   ),
-                                ),
-                              );
-                            },
+                                  if (item.createdAt.isNotEmpty) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _formatNotificationWhen(
+                                        item.createdAt,
+                                        Localizations.localeOf(
+                                          context,
+                                        ).toLanguageTag(),
+                                      ),
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: tokens.onSurfaceMuted,
+                                      ),
+                                    ),
+                                  ],
+                                  if (!item.read &&
+                                      widget.chrome.markRead.isNotEmpty)
+                                    TextButton(
+                                      onPressed:
+                                          _markingOneId != null
+                                              ? null
+                                              : () =>
+                                                  unawaited(_markOne(item.id)),
+                                      child: Text(
+                                        _markingOneId == item.id &&
+                                                widget
+                                                    .chrome
+                                                    .markReadPending
+                                                    .isNotEmpty
+                                            ? widget.chrome.markReadPending
+                                            : widget.chrome.markRead,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
+                        );
+                      },
+                    ),
           ),
         ],
       ),

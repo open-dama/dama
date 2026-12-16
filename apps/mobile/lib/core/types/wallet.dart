@@ -170,14 +170,16 @@ class CheckoutResponse {
     return CheckoutResponse(
       route:
           route is Map<String, dynamic> ? PaymentRoute.fromJson(route) : null,
-      intent: intent is Map<String, dynamic>
-          ? CheckoutIntent.fromJson(intent)
-          : null,
-      banks: banksRaw
-          .whereType<Map<String, dynamic>>()
-          .map(PaymentBank.fromJson)
-          .where((b) => b.id.isNotEmpty)
-          .toList(),
+      intent:
+          intent is Map<String, dynamic>
+              ? CheckoutIntent.fromJson(intent)
+              : null,
+      banks:
+          banksRaw
+              .whereType<Map<String, dynamic>>()
+              .map(PaymentBank.fromJson)
+              .where((b) => b.id.isNotEmpty)
+              .toList(),
     );
   }
 }

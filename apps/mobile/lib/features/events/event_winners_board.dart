@@ -24,8 +24,9 @@ class EventWinnersBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
-    final placed = entries.where((e) => e.placement != null).toList()
-      ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
+    final placed =
+        entries.where((e) => e.placement != null).toList()
+          ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
     final titleText = title.trim();
     final logo = (logoUrl ?? '').trim();
     final sponsorLogo = (sponsorLogoUrl ?? '').trim();

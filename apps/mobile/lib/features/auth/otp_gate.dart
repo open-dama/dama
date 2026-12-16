@@ -276,13 +276,15 @@ class _OtpGateState extends State<OtpGate> {
     final chrome = _chrome;
     final gateOpen = _otpRequired == true && !_verified;
     return BlocListener<AuthCubit, AuthState>(
-      listenWhen: (prev, next) =>
-          prev.token != next.token || prev.userId != next.userId,
+      listenWhen:
+          (prev, next) =>
+              prev.token != next.token || prev.userId != next.userId,
       listener: (context, state) {
         // Only reset OTP on logout or real account switch - not JWT refresh
         // (token string change with same userId was flashing OTP randomly).
         final loggedOut = state.token == null || state.token!.isEmpty;
-        final userSwitched = _boundUserId != null &&
+        final userSwitched =
+            _boundUserId != null &&
             state.userId != null &&
             _boundUserId != state.userId;
         if (userSwitched && _boundUserId != null) {
@@ -355,12 +357,13 @@ class _OtpGateState extends State<OtpGate> {
                               ),
                               const SizedBox(height: 12),
                               FilledButton(
-                                onPressed: _busy
-                                    ? null
-                                    : () {
-                                        setState(() => _flagsFailed = false);
-                                        unawaited(_hydrate());
-                                      },
+                                onPressed:
+                                    _busy
+                                        ? null
+                                        : () {
+                                          setState(() => _flagsFailed = false);
+                                          unawaited(_hydrate());
+                                        },
                                 child: Text(chrome.retryAction),
                               ),
                             ] else if (_challengeId == null && _error == null)
@@ -398,27 +401,30 @@ class _OtpGateState extends State<OtpGate> {
                                 ],
                                 decoration: InputDecoration(
                                   labelText: chrome.codeLabel,
-                                  hintText: chrome.codePlaceholder.isNotEmpty
-                                      ? chrome.codePlaceholder
-                                      : '000000',
+                                  hintText:
+                                      chrome.codePlaceholder.isNotEmpty
+                                          ? chrome.codePlaceholder
+                                          : '000000',
                                   border: const OutlineInputBorder(),
                                   counterText: '',
-                                  errorText: _attempted &&
-                                          (_code.trim().isEmpty ||
-                                              _code.length < 6)
-                                      ? (_code.trim().isEmpty
-                                          ? chrome.errChallengeRequired
-                                          : chrome.invalidCode)
-                                      : null,
+                                  errorText:
+                                      _attempted &&
+                                              (_code.trim().isEmpty ||
+                                                  _code.length < 6)
+                                          ? (_code.trim().isEmpty
+                                              ? chrome.errChallengeRequired
+                                              : chrome.invalidCode)
+                                          : null,
                                 ),
-                                onChanged: (v) => setState(() {
-                                  _code = v.replaceAll(RegExp(r'\D'), '');
-                                  if (_attempted &&
-                                      _code.trim().isNotEmpty &&
-                                      _code.length >= 6) {
-                                    _error = null;
-                                  }
-                                }),
+                                onChanged:
+                                    (v) => setState(() {
+                                      _code = v.replaceAll(RegExp(r'\D'), '');
+                                      if (_attempted &&
+                                          _code.trim().isNotEmpty &&
+                                          _code.length >= 6) {
+                                        _error = null;
+                                      }
+                                    }),
                               ),
                               if (_error != null) ...[
                                 const SizedBox(height: 8),

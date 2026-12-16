@@ -48,19 +48,18 @@ List<_BracketSection> _buildSections({
     return clean.join(sep);
   }
 
-  final ordered = List<HostedBracketMatch>.of(matches)
-    ..sort((a, b) {
-      final pa = a.phase.trim();
-      final pb = b.phase.trim();
-      if (pa != pb) return pa.compareTo(pb);
-      if (a.groupIndex != b.groupIndex) {
-        return a.groupIndex.compareTo(b.groupIndex);
-      }
-      if (a.roundIndex != b.roundIndex) {
-        return a.roundIndex.compareTo(b.roundIndex);
-      }
-      return a.matchIndex.compareTo(b.matchIndex);
-    });
+  final ordered = List<HostedBracketMatch>.of(matches)..sort((a, b) {
+    final pa = a.phase.trim();
+    final pb = b.phase.trim();
+    if (pa != pb) return pa.compareTo(pb);
+    if (a.groupIndex != b.groupIndex) {
+      return a.groupIndex.compareTo(b.groupIndex);
+    }
+    if (a.roundIndex != b.roundIndex) {
+      return a.roundIndex.compareTo(b.roundIndex);
+    }
+    return a.matchIndex.compareTo(b.matchIndex);
+  });
 
   final phases = <String>[];
   for (final m in ordered) {
@@ -71,8 +70,8 @@ List<_BracketSection> _buildSections({
 
   for (final phase in phases) {
     final phaseMatches = ordered.where((m) => m.phase.trim() == phase).toList();
-    final groupIndexes = phaseMatches.map((m) => m.groupIndex).toSet().toList()
-      ..sort();
+    final groupIndexes =
+        phaseMatches.map((m) => m.groupIndex).toSet().toList()..sort();
     final hasGroups = groupIndexes.any((g) => g >= 0);
 
     final pg = phaseGroupId.trim();
@@ -113,8 +112,8 @@ List<_BracketSection> _buildSections({
       continue;
     }
 
-    final roundIndexes = phaseMatches.map((m) => m.roundIndex).toSet().toList()
-      ..sort();
+    final roundIndexes =
+        phaseMatches.map((m) => m.roundIndex).toSet().toList()..sort();
     final roundTpl = swissRoundLabelTemplate.trim();
     final isSwiss = ps.isNotEmpty && phase == ps;
     if (isSwiss && roundTpl.isNotEmpty && roundIndexes.length > 1) {
@@ -200,7 +199,7 @@ class EventBracketView extends StatelessWidget {
   final String openMatchAction;
   final String forfeitAction;
   final Future<void> Function(HostedBracketMatch match, String loserUserId)?
-      onForfeit;
+  onForfeit;
   final Future<void> Function(HostedBracketMatch match)? onRematch;
   final String rematchAction;
   final Future<void> Function(HostedBracketMatch match)? onOfficialPause;
@@ -282,9 +281,8 @@ class EventBracketView extends StatelessWidget {
               style: TextStyle(color: tokens.gold, fontWeight: FontWeight.w600),
             ),
           if (section.title.isNotEmpty) SizedBox(height: cardGap),
-          for (final m
-              in (List<HostedBracketMatch>.of(section.matches)
-                ..sort((a, b) => a.matchIndex.compareTo(b.matchIndex))))
+          for (final m in (List<HostedBracketMatch>.of(section.matches)
+            ..sort((a, b) => a.matchIndex.compareTo(b.matchIndex))))
             _BracketMatchTile(
               match: m,
               startGameAction: startGameAction,
@@ -385,7 +383,7 @@ class _BracketMatchTile extends StatelessWidget {
   final double cardGap;
   final Future<void> Function(HostedBracketMatch match)? onStartGame;
   final Future<void> Function(HostedBracketMatch match, String loserUserId)?
-      onForfeit;
+  onForfeit;
   final Future<void> Function(HostedBracketMatch match)? onRematch;
   final Future<void> Function(HostedBracketMatch match)? onOfficialPause;
   final Future<void> Function(HostedBracketMatch match)? onOfficialResume;
@@ -395,30 +393,37 @@ class _BracketMatchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
-    final a = match.playerAUsername.trim().isNotEmpty
-        ? match.playerAUsername.trim()
-        : emptySeatLabel;
-    final b = match.isBye
-        ? byeLabel
-        : (match.playerBUsername.trim().isNotEmpty
-            ? match.playerBUsername.trim()
-            : emptySeatLabel);
-    final status = match.statusLabel.trim().isNotEmpty
-        ? match.statusLabel.trim()
-        : (match.status.trim().isNotEmpty ? match.status.trim() : emptyValue);
+    final a =
+        match.playerAUsername.trim().isNotEmpty
+            ? match.playerAUsername.trim()
+            : emptySeatLabel;
+    final b =
+        match.isBye
+            ? byeLabel
+            : (match.playerBUsername.trim().isNotEmpty
+                ? match.playerBUsername.trim()
+                : emptySeatLabel);
+    final status =
+        match.statusLabel.trim().isNotEmpty
+            ? match.statusLabel.trim()
+            : (match.status.trim().isNotEmpty
+                ? match.status.trim()
+                : emptyValue);
     final line =
         '$a$metaSeparator$vsLabel$metaSeparator$b$metaSeparator$status';
     final aId = (match.playerAId ?? '').trim();
     final bId = (match.playerBId ?? '').trim();
     final finished = (match.finishedAt ?? '').trim().isNotEmpty;
-    final showRematch = canManage &&
+    final showRematch =
+        canManage &&
         !match.isBye &&
         !finished &&
         aId.isNotEmpty &&
         bId.isNotEmpty &&
         rematchAction.trim().isNotEmpty &&
         onRematch != null;
-    final showForfeit = canManage &&
+    final showForfeit =
+        canManage &&
         !match.isBye &&
         !finished &&
         aId.isNotEmpty &&
@@ -430,7 +435,8 @@ class _BracketMatchTile extends StatelessWidget {
     final payload = pausePayload;
     // Fail-closed: no pause/resume CTA until /state snapshot is present.
     final stateReady = payload != null;
-    final showOfficialPause = canManage &&
+    final showOfficialPause =
+        canManage &&
         !match.isBye &&
         !finished &&
         gid.isNotEmpty &&
@@ -438,7 +444,8 @@ class _BracketMatchTile extends StatelessWidget {
         !officiallyPaused &&
         officialPauseAction.trim().isNotEmpty &&
         onOfficialPause != null;
-    final showOfficialResume = canManage &&
+    final showOfficialResume =
+        canManage &&
         !match.isBye &&
         !finished &&
         gid.isNotEmpty &&
@@ -446,7 +453,8 @@ class _BracketMatchTile extends StatelessWidget {
         officiallyPaused &&
         officialResumeAction.trim().isNotEmpty &&
         onOfficialResume != null;
-    final showOfficialMeta = canManage &&
+    final showOfficialMeta =
+        canManage &&
         !match.isBye &&
         !finished &&
         gid.isNotEmpty &&
@@ -494,9 +502,10 @@ class _BracketMatchTile extends StatelessWidget {
       if (frozen.isNotEmpty) detailBits.add(frozen);
       final sinceFmt = ops.bannerSinceFmt.trim();
       if (sinceFmt.isNotEmpty && payload.pausedAtUnixMs > 0) {
-        final dt = DateTime.fromMillisecondsSinceEpoch(
-          payload.pausedAtUnixMs,
-        ).toLocal();
+        final dt =
+            DateTime.fromMillisecondsSinceEpoch(
+              payload.pausedAtUnixMs,
+            ).toLocal();
         final hh = dt.hour.toString().padLeft(2, '0');
         final mm = dt.minute.toString().padLeft(2, '0');
         final since = sinceFmt.replaceAll('{time}', '$hh:$mm').trim();
@@ -504,23 +513,25 @@ class _BracketMatchTile extends StatelessWidget {
       }
       final durLabel = ops.colDuration.trim();
       if (durLabel.isNotEmpty && payload.pausedAtUnixMs > 0) {
-        final secs =
-            ((DateTime.now().millisecondsSinceEpoch - payload.pausedAtUnixMs) /
-                    1000)
-                .floor()
-                .clamp(0, 1 << 31);
+        final secs = ((DateTime.now().millisecondsSinceEpoch -
+                    payload.pausedAtUnixMs) /
+                1000)
+            .floor()
+            .clamp(0, 1 << 31);
         // Unit-free seconds (parity with web formatPauseDurationSeconds).
         detailBits.add('$durLabel$metaSeparator$secs');
       }
     }
     final selectRowLabel = (ops?.selectRowLabel ?? '').trim();
-    final canSelect = gid.isNotEmpty &&
+    final canSelect =
+        gid.isNotEmpty &&
         selectRowLabel.isNotEmpty &&
         onToggleSelect != null &&
         (ops?.selectAllLabel ?? '').trim().isNotEmpty;
     final menuLabel = (ops?.actionsMenuLabel ?? '').trim();
     final copyLabel = (ops?.copyGameIdAction ?? '').trim();
-    final showPauseMenu = showOfficialPause ||
+    final showPauseMenu =
+        showOfficialPause ||
         showOfficialResume ||
         showOfficialMeta ||
         (copyLabel.isNotEmpty && onCopyGameId != null && gid.isNotEmpty);
@@ -567,28 +578,29 @@ class _BracketMatchTile extends StatelessWidget {
                         unawaited(onOfficialResume!(match));
                       }
                     },
-                    itemBuilder: (context) => [
-                      if (copyLabel.isNotEmpty && onCopyGameId != null)
-                        PopupMenuItem(
-                          value: 'copy',
-                          child: Text(copyLabel),
-                        ),
-                      if (showOfficialPause)
-                        PopupMenuItem(
-                          value: 'pause',
-                          child: Text(officialPauseAction),
-                        ),
-                      if (showOfficialMeta)
-                        PopupMenuItem(
-                          value: 'meta',
-                          child: Text(officialPauseMetaAction),
-                        ),
-                      if (showOfficialResume)
-                        PopupMenuItem(
-                          value: 'resume',
-                          child: Text(officialResumeAction),
-                        ),
-                    ],
+                    itemBuilder:
+                        (context) => [
+                          if (copyLabel.isNotEmpty && onCopyGameId != null)
+                            PopupMenuItem(
+                              value: 'copy',
+                              child: Text(copyLabel),
+                            ),
+                          if (showOfficialPause)
+                            PopupMenuItem(
+                              value: 'pause',
+                              child: Text(officialPauseAction),
+                            ),
+                          if (showOfficialMeta)
+                            PopupMenuItem(
+                              value: 'meta',
+                              child: Text(officialPauseMetaAction),
+                            ),
+                          if (showOfficialResume)
+                            PopupMenuItem(
+                              value: 'resume',
+                              child: Text(officialResumeAction),
+                            ),
+                        ],
                   ),
               ],
             ),

@@ -134,16 +134,16 @@ class LeaderboardState extends Equatable {
 
   @override
   List<Object?> get props => [
-        loading,
-        softFetching,
-        rows,
-        meta,
-        skip,
-        period,
-        paintedPeriod,
-        me,
-        error,
-      ];
+    loading,
+    softFetching,
+    rows,
+    meta,
+    skip,
+    period,
+    paintedPeriod,
+    me,
+    error,
+  ];
 }
 
 /// Owns leaderboard REST fetch + period-scoped QueryCache soft paint.
@@ -154,14 +154,14 @@ class LeaderboardCubit extends Cubit<LeaderboardState> {
     required this.pageSize,
     required String initialPeriod,
     this.accessToken,
-  })  : _config = config ?? ApiConfig.defaults,
-        super(
-          LeaderboardState(
-            period: initialPeriod.trim(),
-            paintedPeriod: initialPeriod.trim(),
-            skip: SkipStore.read(_skipKeyFor(initialPeriod.trim())),
-          ),
-        );
+  }) : _config = config ?? ApiConfig.defaults,
+       super(
+         LeaderboardState(
+           period: initialPeriod.trim(),
+           paintedPeriod: initialPeriod.trim(),
+           skip: SkipStore.read(_skipKeyFor(initialPeriod.trim())),
+         ),
+       );
 
   final ApiConfig _config;
   final String loadFailedMessage;
@@ -191,10 +191,11 @@ class LeaderboardCubit extends Cubit<LeaderboardState> {
       allowStale: true,
     );
     if (cached != null) {
-      final rows = (cached['rows'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .map(PublicPlayerCard.fromJson)
-          .toList();
+      final rows =
+          (cached['rows'] as List<dynamic>? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .map(PublicPlayerCard.fromJson)
+              .toList();
       final metaRaw = cached['meta'];
       final cachedSkip = (cached['skip'] as num?)?.toInt() ?? restoredSkip;
       LeaderboardMe? me;
@@ -208,9 +209,10 @@ class LeaderboardCubit extends Cubit<LeaderboardState> {
       emit(
         state.copyWith(
           rows: rows,
-          meta: metaRaw is Map<String, dynamic>
-              ? SkipMeta.fromJson(metaRaw)
-              : null,
+          meta:
+              metaRaw is Map<String, dynamic>
+                  ? SkipMeta.fromJson(metaRaw)
+                  : null,
           skip: cachedSkip,
           period: periodKey,
           paintedPeriod: periodKey,
@@ -254,15 +256,17 @@ class LeaderboardCubit extends Cubit<LeaderboardState> {
       allowStale: true,
     );
     if (cached != null) {
-      final rows = (cached['rows'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .map(PublicPlayerCard.fromJson)
-          .toList();
+      final rows =
+          (cached['rows'] as List<dynamic>? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .map(PublicPlayerCard.fromJson)
+              .toList();
       final metaRaw = cached['meta'];
       // Prefer disk skip (refresh persistence) over session cache skip.
-      final cachedSkip = restoredSkip > 0
-          ? restoredSkip
-          : ((cached['skip'] as num?)?.toInt() ?? 0);
+      final cachedSkip =
+          restoredSkip > 0
+              ? restoredSkip
+              : ((cached['skip'] as num?)?.toInt() ?? 0);
       LeaderboardMe? me;
       final meRaw = cached['me'];
       if (meRaw is Map<String, dynamic>) {
@@ -274,9 +278,10 @@ class LeaderboardCubit extends Cubit<LeaderboardState> {
       emit(
         state.copyWith(
           rows: rows,
-          meta: metaRaw is Map<String, dynamic>
-              ? SkipMeta.fromJson(metaRaw)
-              : null,
+          meta:
+              metaRaw is Map<String, dynamic>
+                  ? SkipMeta.fromJson(metaRaw)
+                  : null,
           skip: cachedSkip,
           period: p,
           paintedPeriod: p,
@@ -368,10 +373,11 @@ class LeaderboardCubit extends Cubit<LeaderboardState> {
         throw Exception('leaderboard period mismatch');
       }
       final list = json['leaderboard'] as List<dynamic>? ?? [];
-      final rows = list
-          .whereType<Map<String, dynamic>>()
-          .map(PublicPlayerCard.fromJson)
-          .toList();
+      final rows =
+          list
+              .whereType<Map<String, dynamic>>()
+              .map(PublicPlayerCard.fromJson)
+              .toList();
       final metaRaw = json['meta'];
       final meta =
           metaRaw is Map<String, dynamic> ? SkipMeta.fromJson(metaRaw) : null;
@@ -429,15 +435,16 @@ class LeaderboardCubit extends Cubit<LeaderboardState> {
     final clear = thumb.isEmpty && full.isEmpty;
     final nextUrl = clear ? null : (thumb.isNotEmpty ? thumb : full);
     var touched = false;
-    final rows = state.rows.map((p) {
-      if (p.id != uid) return p;
-      touched = true;
-      return p.copyWith(
-        clearAvatar: clear,
-        avatarThumbUrl: nextUrl,
-        avatarFullUrl: clear ? null : (full.isNotEmpty ? full : null),
-      );
-    }).toList();
+    final rows =
+        state.rows.map((p) {
+          if (p.id != uid) return p;
+          touched = true;
+          return p.copyWith(
+            clearAvatar: clear,
+            avatarThumbUrl: nextUrl,
+            avatarFullUrl: clear ? null : (full.isNotEmpty ? full : null),
+          );
+        }).toList();
     if (!touched) return;
     emit(state.copyWith(rows: rows));
   }

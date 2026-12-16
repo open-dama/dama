@@ -141,59 +141,60 @@ class _DraughtsBoard2DState extends State<DraughtsBoard2D>
       }
       widget.onPlyAnimated?.call(after);
     });
-    _anim = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )
-      ..addListener(() {
-        // Do not setState every tick - fly uses AnimatedBuilder. Only rebuild
-        // on land commit (board + SFX), same idea as web DOM-driven flight.
-        final prev = _progress;
-        _progress = _anim.value;
-        if (_progress != _lastAnimAdvanceValue) {
-          _lastAnimAdvanceValue = _progress;
-          _lastAnimAdvanceMs = DateTime.now().millisecondsSinceEpoch;
-        }
-        final active = _active;
-        if (active != null &&
-            active.boardAfter != null &&
-            active.boardAfter!.isNotEmpty &&
-            prev < _landPhaseStart &&
-            _progress >= _landPhaseStart) {
-          if (!active.boardApplied) {
-            active.boardApplied = true;
-            // Skip clone when equal (avoids resting remount flicker on land).
-            if (!_boardsEqual(_renderBoard, active.boardAfter!)) {
-              setState(() {
-                _renderBoard = _cloneBoard(active.boardAfter!);
-              });
+    _anim =
+        AnimationController(
+            vsync: this,
+            duration: const Duration(milliseconds: 900),
+          )
+          ..addListener(() {
+            // Do not setState every tick - fly uses AnimatedBuilder. Only rebuild
+            // on land commit (board + SFX), same idea as web DOM-driven flight.
+            final prev = _progress;
+            _progress = _anim.value;
+            if (_progress != _lastAnimAdvanceValue) {
+              _lastAnimAdvanceValue = _progress;
+              _lastAnimAdvanceMs = DateTime.now().millisecondsSinceEpoch;
             }
-            widget.onPlyAnimated?.call(active.boardAfter!);
-          }
-          if (!active.soundPlayed && !widget.replayMode) {
-            active.soundPlayed = true;
-            // Put-down only - Chess.com move / capture / promote.
-            unawaited(
-              GameNotify.playPiecePlace(
-                captured: active.isCapture,
-                promoted: active.isPromotion,
-              ),
-            );
-          }
-        }
-      })
-      ..addStatusListener((status) {
-        if (status == AnimationStatus.completed) {
-          if (_finishQueued) return;
-          _finishQueued = true;
-          try {
-            _finishAndAdvance();
-          } catch (_) {
-            // Never leave the board frozen after a land commit error.
-            _forceRecoverStall();
-          }
-        }
-      });
+            final active = _active;
+            if (active != null &&
+                active.boardAfter != null &&
+                active.boardAfter!.isNotEmpty &&
+                prev < _landPhaseStart &&
+                _progress >= _landPhaseStart) {
+              if (!active.boardApplied) {
+                active.boardApplied = true;
+                // Skip clone when equal (avoids resting remount flicker on land).
+                if (!_boardsEqual(_renderBoard, active.boardAfter!)) {
+                  setState(() {
+                    _renderBoard = _cloneBoard(active.boardAfter!);
+                  });
+                }
+                widget.onPlyAnimated?.call(active.boardAfter!);
+              }
+              if (!active.soundPlayed && !widget.replayMode) {
+                active.soundPlayed = true;
+                // Put-down only - Chess.com move / capture / promote.
+                unawaited(
+                  GameNotify.playPiecePlace(
+                    captured: active.isCapture,
+                    promoted: active.isPromotion,
+                  ),
+                );
+              }
+            }
+          })
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed) {
+              if (_finishQueued) return;
+              _finishQueued = true;
+              try {
+                _finishAndAdvance();
+              } catch (_) {
+                // Never leave the board frozen after a land commit error.
+                _forceRecoverStall();
+              }
+            }
+          });
     _shakeCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 420),
@@ -329,9 +330,10 @@ class _DraughtsBoard2DState extends State<DraughtsBoard2D>
         }
         widget.onPlyAnimated?.call(dangling.boardAfter!);
       } else {
-        final after = widget.moveHistory.isNotEmpty
-            ? widget.moveHistory.last.boardAfter
-            : null;
+        final after =
+            widget.moveHistory.isNotEmpty
+                ? widget.moveHistory.last.boardAfter
+                : null;
         if (after != null && after.isNotEmpty) {
           if (!_boardsEqual(_renderBoard, after)) {
             _renderBoard = _cloneBoard(after);
@@ -351,12 +353,13 @@ class _DraughtsBoard2DState extends State<DraughtsBoard2D>
     final dc = (next.toC - next.fromC).toDouble();
     final dist = math.sqrt(dr * dr + dc * dc);
     final base = next.isCapture ? _captureDurationMinMs : _moveDurationMinMs;
-    final ms = (base + dist * _durationPerSquareMs)
-        .clamp(
-          next.isCapture ? _captureDurationMinMs : _moveDurationMinMs,
-          _moveDurationMaxMs,
-        )
-        .round();
+    final ms =
+        (base + dist * _durationPerSquareMs)
+            .clamp(
+              next.isCapture ? _captureDurationMinMs : _moveDurationMinMs,
+              _moveDurationMaxMs,
+            )
+            .round();
     _finishQueued = false;
     // Assign fly state synchronously BEFORE setState. When called from
     // didUpdateWidget (history grew), the following build must already hide the
@@ -454,9 +457,10 @@ class _DraughtsBoard2DState extends State<DraughtsBoard2D>
       _syncPlyFlightGate();
       for (var i = 0; i < newEntries.length; i++) {
         final e = newEntries[i];
-        final prevBoard = i == 0
-            ? (start > 0 ? widget.moveHistory[start - 1].boardAfter : null)
-            : newEntries[i - 1].boardAfter;
+        final prevBoard =
+            i == 0
+                ? (start > 0 ? widget.moveHistory[start - 1].boardAfter : null)
+                : newEntries[i - 1].boardAfter;
         final anim = _animFromHistory(e, prevBoard);
         if (anim != null) _queue.add(anim);
       }
@@ -464,9 +468,10 @@ class _DraughtsBoard2DState extends State<DraughtsBoard2D>
         // History grew but nothing to fly: sync immediately so _boardPlySynced
         // cannot stick false and freeze input (web parity).
         if (_queue.isEmpty) {
-          final after = widget.moveHistory.isNotEmpty
-              ? widget.moveHistory.last.boardAfter
-              : null;
+          final after =
+              widget.moveHistory.isNotEmpty
+                  ? widget.moveHistory.last.boardAfter
+                  : null;
           if (after != null && after.isNotEmpty) {
             if (!_boardsEqual(_renderBoard, after)) {
               _renderBoard = _cloneBoard(after);
@@ -768,9 +773,10 @@ class _DraughtsBoard2DState extends State<DraughtsBoard2D>
         builder: (context, child) {
           final shakeT = _shakeCtrl.value;
           final shakeAmp = (1.0 - shakeT) * 4.0;
-          final shakeDx = shakeAmp > 0.05
-              ? math.sin(shakeT * math.pi * 10) * shakeAmp
-              : 0.0;
+          final shakeDx =
+              shakeAmp > 0.05
+                  ? math.sin(shakeT * math.pi * 10) * shakeAmp
+                  : 0.0;
           return Transform.translate(offset: Offset(shakeDx, 0), child: child);
         },
         // Continuous opaque plane under cells (web/3D parity) so anti-alias
@@ -788,51 +794,56 @@ class _DraughtsBoard2DState extends State<DraughtsBoard2D>
               // Match resting FractionallySizedBox 0.78 of cell (web DraughtsBoard2D).
               final piece = cell * 0.78;
               // Fly overlay only - avoids rebuilding the full 10×10 grid every frame.
-              final Widget? fly = active == null
-                  ? null
-                  : AnimatedBuilder(
-                      animation: _anim,
-                      builder: (context, child) {
-                        final progress = _anim.value;
-                        // Keep fly at destination until _finishAndAdvance clears
-                        // _active. Shrinking at progress>=1 left a blank hole while
-                        // resting was still hidden (pick→put flicker).
-                        final t = _travelT(progress);
-                        final fromR = widget.flipBoard
-                            ? size - 1 - active.fromR
-                            : active.fromR;
-                        final fromC = widget.flipBoard
-                            ? size - 1 - active.fromC
-                            : active.fromC;
-                        final toR = widget.flipBoard
-                            ? size - 1 - active.toR
-                            : active.toR;
-                        final toC = widget.flipBoard
-                            ? size - 1 - active.toC
-                            : active.toC;
-                        final vr = fromR + (toR - fromR) * t;
-                        final vc = fromC + (toC - fromC) * t;
-                        // Constant 1. A 1→1.035→1 pulse re-rasterizes the disc and
-                        // flickers on pick and put. No Transform.scale layer either -
-                        // identity scale still flickered on put-down.
-                        return Positioned(
-                          left: vc * cell + (cell - piece) / 2,
-                          top: vr * cell + (cell - piece) / 2,
-                          width: piece,
-                          height: piece,
-                          child: child ?? const SizedBox.shrink(),
-                        );
-                      },
-                      child: _PieceDisc(
-                        player: active.player,
-                        king: active.isKing,
-                        light: tokens.pieceLight,
-                        dark: tokens.pieceDark,
-                        darkSplit: tokens.pieceDarkSplit,
-                        border: Colors.transparent,
-                        borderWidth: 0,
-                      ),
-                    );
+              final Widget? fly =
+                  active == null
+                      ? null
+                      : AnimatedBuilder(
+                        animation: _anim,
+                        builder: (context, child) {
+                          final progress = _anim.value;
+                          // Keep fly at destination until _finishAndAdvance clears
+                          // _active. Shrinking at progress>=1 left a blank hole while
+                          // resting was still hidden (pick→put flicker).
+                          final t = _travelT(progress);
+                          final fromR =
+                              widget.flipBoard
+                                  ? size - 1 - active.fromR
+                                  : active.fromR;
+                          final fromC =
+                              widget.flipBoard
+                                  ? size - 1 - active.fromC
+                                  : active.fromC;
+                          final toR =
+                              widget.flipBoard
+                                  ? size - 1 - active.toR
+                                  : active.toR;
+                          final toC =
+                              widget.flipBoard
+                                  ? size - 1 - active.toC
+                                  : active.toC;
+                          final vr = fromR + (toR - fromR) * t;
+                          final vc = fromC + (toC - fromC) * t;
+                          // Constant 1. A 1→1.035→1 pulse re-rasterizes the disc and
+                          // flickers on pick and put. No Transform.scale layer either -
+                          // identity scale still flickered on put-down.
+                          return Positioned(
+                            left: vc * cell + (cell - piece) / 2,
+                            top: vr * cell + (cell - piece) / 2,
+                            width: piece,
+                            height: piece,
+                            child: child ?? const SizedBox.shrink(),
+                          );
+                        },
+                        child: _PieceDisc(
+                          player: active.player,
+                          king: active.isKing,
+                          light: tokens.pieceLight,
+                          dark: tokens.pieceDark,
+                          darkSplit: tokens.pieceDarkSplit,
+                          border: Colors.transparent,
+                          borderWidth: 0,
+                        ),
+                      );
 
               return Stack(
                 clipBehavior: Clip.hardEdge,
@@ -871,14 +882,16 @@ class _DraughtsBoard2DState extends State<DraughtsBoard2D>
                       }
                       // Select / dest / must use boardSelected; last-move uses Chess yellow.
                       final isLast = isLastFrom || isLastTo;
-                      final squareHighlighted = selected ||
+                      final squareHighlighted =
+                          selected ||
                           isTarget ||
                           must ||
                           isLast ||
                           (_cueSelectedRow == null && origins.contains(key));
                       final hidePiece = hidden.contains(key);
                       // 3D/web parity: only lock own piece while still in the air.
-                      final ownAirLocked = _active != null &&
+                      final ownAirLocked =
+                          _active != null &&
                           widget.yourPlayer != null &&
                           _active!.player == widget.yourPlayer &&
                           !_active!.boardApplied;
@@ -887,11 +900,12 @@ class _DraughtsBoard2DState extends State<DraughtsBoard2D>
                       final hi = tokens.boardSelected;
                       final lastHi = tokens.lastMove;
                       final disc = Color.lerp(hi, Colors.white, 0.45) ?? hi;
-                      final squareColor = !squareHighlighted
-                          ? (dark ? tokens.boardDark : tokens.boardLight)
-                          : (isLast && !selected && !must && !isTarget
-                              ? lastHi
-                              : hi);
+                      final squareColor =
+                          !squareHighlighted
+                              ? (dark ? tokens.boardDark : tokens.boardLight)
+                              : (isLast && !selected && !must && !isTarget
+                                  ? lastHi
+                                  : hi);
                       // Quiet = web DraughtsBoard2D quietShade (160deg + inset rim).
                       final isQuiet = !squareHighlighted;
                       final base = dark ? tokens.boardDark : tokens.boardLight;
@@ -899,25 +913,27 @@ class _DraughtsBoard2DState extends State<DraughtsBoard2D>
                       final quietGradient = LinearGradient(
                         begin: const Alignment(-0.34, -1.0),
                         end: const Alignment(0.34, 1.0),
-                        colors: dark
-                            ? [
-                                Color.lerp(base, Colors.white, 0.18) ?? base,
-                                base,
-                                Color.lerp(base, Colors.black, 0.12) ?? base,
-                              ]
-                            : [
-                                Color.lerp(base, Colors.white, 0.28) ?? base,
-                                base,
-                                Color.lerp(
+                        colors:
+                            dark
+                                ? [
+                                  Color.lerp(base, Colors.white, 0.18) ?? base,
+                                  base,
+                                  Color.lerp(base, Colors.black, 0.12) ?? base,
+                                ]
+                                : [
+                                  Color.lerp(base, Colors.white, 0.28) ?? base,
+                                  base,
+                                  Color.lerp(
+                                        base,
+                                        const Color(0xFF9A9A7A),
+                                        0.1,
+                                      ) ??
                                       base,
-                                      const Color(0xFF9A9A7A),
-                                      0.1,
-                                    ) ??
-                                    base,
-                              ],
-                        stops: dark
-                            ? const [0.0, 0.42, 1.0]
-                            : const [0.0, 0.48, 1.0],
+                                ],
+                        stops:
+                            dark
+                                ? const [0.0, 0.42, 1.0]
+                                : const [0.0, 0.48, 1.0],
                       );
 
                       return Material(
@@ -929,9 +945,10 @@ class _DraughtsBoard2DState extends State<DraughtsBoard2D>
                         borderRadius: BorderRadius.zero,
                         child: InkWell(
                           borderRadius: BorderRadius.zero,
-                          onTap: canTap
-                              ? () => widget.onSelectSquare(row, col)
-                              : null,
+                          onTap:
+                              canTap
+                                  ? () => widget.onSelectSquare(row, col)
+                                  : null,
                           child: Ink(
                             decoration: BoxDecoration(
                               color: isQuiet ? null : squareColor,

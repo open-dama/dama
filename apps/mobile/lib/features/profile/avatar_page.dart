@@ -55,9 +55,10 @@ class _AvatarPageState extends State<AvatarPage> {
         if (!mounted) return;
         setState(() {
           _chromeLoading = false;
-          _chromeError = fromBody.isNotEmpty
-              ? fromBody
-              : ((map?['error'] as String?)?.trim() ?? '');
+          _chromeError =
+              fromBody.isNotEmpty
+                  ? fromBody
+                  : ((map?['error'] as String?)?.trim() ?? '');
         });
         return;
       }
@@ -122,10 +123,12 @@ class _AvatarPageState extends State<AvatarPage> {
         final map = jsonDecode(body) as Map<String, dynamic>;
         final avatar = map['avatar'] as Map<String, dynamic>?;
         final user = map['user'] as Map<String, dynamic>?;
-        thumb = avatar?['thumb_url'] as String? ??
+        thumb =
+            avatar?['thumb_url'] as String? ??
             (user?['avatar_thumb_url'] as String?) ??
             map['avatar_thumb_url'] as String?;
-        full = avatar?['full_url'] as String? ??
+        full =
+            avatar?['full_url'] as String? ??
             (user?['avatar_full_url'] as String?);
         userId = user?['id'] as String?;
       } catch (_) {}
@@ -218,19 +221,20 @@ class _AvatarPageState extends State<AvatarPage> {
                               ),
                             ),
                             child: Center(
-                              child: _busy
-                                  ? const SizedBox(
-                                      width: 28,
-                                      height: 28,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
+                              child:
+                                  _busy
+                                      ? const SizedBox(
+                                        width: 28,
+                                        height: 28,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                      : const Icon(
+                                        Icons.photo_camera_outlined,
+                                        color: Colors.white,
+                                        size: 28,
                                       ),
-                                    )
-                                  : const Icon(
-                                      Icons.photo_camera_outlined,
-                                      color: Colors.white,
-                                      size: 28,
-                                    ),
                             ),
                           ),
                         ],

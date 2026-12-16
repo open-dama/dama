@@ -38,9 +38,10 @@ class ViewportAdCreative extends StatelessWidget {
     if (aspect == null) {
       return const SizedBox.shrink();
     }
-    final imageSrc = resolvePublicMediaUrl(picked.imageUrl).isNotEmpty
-        ? resolvePublicMediaUrl(picked.imageUrl)
-        : picked.imageUrl;
+    final imageSrc =
+        resolvePublicMediaUrl(picked.imageUrl).isNotEmpty
+            ? resolvePublicMediaUrl(picked.imageUrl)
+            : picked.imageUrl;
     var videoId = picked.videoId.trim();
     if (isStubVideoId(videoId)) videoId = '';
     final tokens = damaColorsOf(context);
@@ -57,15 +58,16 @@ class ViewportAdCreative extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           child: ColoredBox(
             color: tokens.card.withValues(alpha: 0.4),
-            child: videoId.isNotEmpty
-                ? _YouTubeEmbed(videoId: videoId)
-                : imageSrc.isNotEmpty
+            child:
+                videoId.isNotEmpty
+                    ? _YouTubeEmbed(videoId: videoId)
+                    : imageSrc.isNotEmpty
                     ? Image.network(
-                        imageSrc,
-                        fit: BoxFit.contain,
-                        width: double.infinity,
-                        height: double.infinity,
-                      )
+                      imageSrc,
+                      fit: BoxFit.contain,
+                      width: double.infinity,
+                      height: double.infinity,
+                    )
                     : const SizedBox.shrink(),
           ),
         ),
@@ -93,10 +95,11 @@ class _YouTubeEmbedState extends State<_YouTubeEmbed> {
     // mute=1: keep board land SFX audible - unmuted WebView media steals audio focus.
     final src =
         'https://www.youtube-nocookie.com/embed/$id?rel=0&modestbranding=1&playsinline=1&mute=1';
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.black)
-      ..loadRequest(Uri.parse(src));
+    _controller =
+        WebViewController()
+          ..setJavaScriptMode(JavaScriptMode.unrestricted)
+          ..setBackgroundColor(Colors.black)
+          ..loadRequest(Uri.parse(src));
   }
 
   @override

@@ -53,11 +53,12 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
         return (null, '');
       }
       final empty = walletChrome.emptyValue;
-      final pending = walletChrome.balancePending.isNotEmpty
-          ? walletChrome.balancePending
-          : (walletChrome.walletUnavailable.isNotEmpty
-              ? walletChrome.walletUnavailable
-              : empty);
+      final pending =
+          walletChrome.balancePending.isNotEmpty
+              ? walletChrome.balancePending
+              : (walletChrome.walletUnavailable.isNotEmpty
+                  ? walletChrome.walletUnavailable
+                  : empty);
       final geoRes = await http.post(
         Uri.parse('${ApiConfig.baseUrl}/api/v1/geo/locate'),
         headers: {
@@ -120,7 +121,7 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
         chrome = EventsOrganizerChrome.fromJson(map);
         unavailable =
             (map['events_organizer_chrome_unavailable'] as String?)?.trim() ??
-                '';
+            '';
       }
       if (chrome == null) {
         if (!mounted) return;
@@ -287,14 +288,15 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
         baseOrigin.startsWith('http://') || baseOrigin.startsWith('https://')
             ? baseOrigin
             : '';
-    final lastShare = stats == null
-        ? ''
-        : resolveEventInviteShareUrl(
-            shareUrl: stats.lastEventShareUrl,
-            joinCode: stats.lastEventJoinCode,
-            sharePathTemplate: _sharePathTemplate,
-            origin: originForFallback,
-          );
+    final lastShare =
+        stats == null
+            ? ''
+            : resolveEventInviteShareUrl(
+              shareUrl: stats.lastEventShareUrl,
+              joinCode: stats.lastEventJoinCode,
+              sharePathTemplate: _sharePathTemplate,
+              origin: originForFallback,
+            );
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -307,8 +309,8 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
                 child: Text(
                   softHostingDashboardTitle(chrome.dashboardTitle),
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               HostTrustBadge(
@@ -408,16 +410,17 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
                     );
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => WalletPage(
-                          token: widget.accessToken,
-                          showOrganizerPayoutBlurb: true,
-                          moneyBasePath: moneyBasePathFromHref(
-                            chrome.portalWalletHref,
-                          ),
-                          focusPayout: focus.focusPayout,
-                          focusTopUp: focus.focusTopUp,
-                          focusPayoutHistoryId: focus.historyId,
-                        ),
+                        builder:
+                            (_) => WalletPage(
+                              token: widget.accessToken,
+                              showOrganizerPayoutBlurb: true,
+                              moneyBasePath: moneyBasePathFromHref(
+                                chrome.portalWalletHref,
+                              ),
+                              focusPayout: focus.focusPayout,
+                              focusTopUp: focus.focusTopUp,
+                              focusPayoutHistoryId: focus.historyId,
+                            ),
                       ),
                     );
                   },
@@ -432,18 +435,19 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
                     );
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => WalletPage(
-                          token: widget.accessToken,
-                          showOrganizerPayoutBlurb: true,
-                          moneyBasePath: moneyBasePathFromHref(
-                            chrome.portalPayoutHref.isNotEmpty
-                                ? chrome.portalPayoutHref
-                                : chrome.portalWalletHref,
-                          ),
-                          focusPayout: focus.focusPayout,
-                          focusTopUp: focus.focusTopUp,
-                          focusPayoutHistoryId: focus.historyId,
-                        ),
+                        builder:
+                            (_) => WalletPage(
+                              token: widget.accessToken,
+                              showOrganizerPayoutBlurb: true,
+                              moneyBasePath: moneyBasePathFromHref(
+                                chrome.portalPayoutHref.isNotEmpty
+                                    ? chrome.portalPayoutHref
+                                    : chrome.portalWalletHref,
+                              ),
+                              focusPayout: focus.focusPayout,
+                              focusTopUp: focus.focusTopUp,
+                              focusPayoutHistoryId: focus.historyId,
+                            ),
                       ),
                     );
                   },
@@ -592,15 +596,16 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
                       : lastShare,
                   style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 13),
                 ),
-                subtitle: (stats.lastEventJoinCode ?? '').trim().isNotEmpty
-                    ? Text(
-                        lastShare,
-                        style: TextStyle(
-                          color: tokens.onSurfaceMuted,
-                          fontSize: 12,
-                        ),
-                      )
-                    : null,
+                subtitle:
+                    (stats.lastEventJoinCode ?? '').trim().isNotEmpty
+                        ? Text(
+                          lastShare,
+                          style: TextStyle(
+                            color: tokens.onSurfaceMuted,
+                            fontSize: 12,
+                          ),
+                        )
+                        : null,
                 trailing: IconButton(
                   icon: const Icon(Icons.copy),
                   onPressed: () async {

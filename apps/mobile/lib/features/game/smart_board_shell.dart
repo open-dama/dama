@@ -465,7 +465,8 @@ class _SmartBoardShellState extends State<SmartBoardShell>
     final leaveSmart = !compact || !widget.active;
     // Compact→desktop / active-off while overlay owns the board mid pick→put:
     // keep overlay tree until land (web SmartBoardHost applyWhenIdle parity).
-    final holdOverlayForPly = leaveSmart &&
+    final holdOverlayForPly =
+        leaveSmart &&
         BoardPlyFlight.isActive &&
         (_overlayOwnsBoard || _portal.isShowing);
 
@@ -578,18 +579,20 @@ class _SmartBoardShellState extends State<SmartBoardShell>
             ),
           );
         },
-        child: boardInOverlay
-            ? SizedBox(
-                key: _spacerKey,
-                height: _spacerH > 0
-                    ? _spacerH
-                    : (media.width * 0.92 + 80).clamp(
-                        280.0,
-                        media.height * 0.7,
-                      ),
-                width: double.infinity,
-              )
-            : _boardColumn(expanded: false),
+        child:
+            boardInOverlay
+                ? SizedBox(
+                  key: _spacerKey,
+                  height:
+                      _spacerH > 0
+                          ? _spacerH
+                          : (media.width * 0.92 + 80).clamp(
+                            280.0,
+                            media.height * 0.7,
+                          ),
+                  width: double.infinity,
+                )
+                : _boardColumn(expanded: false),
       ),
     );
   }

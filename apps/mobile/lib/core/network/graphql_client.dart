@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 /// Documents mirror lib/graphql/operations.graphql; types mirror schema.graphql.
 class GraphqlClient {
   GraphqlClient({ApiConfig? config, this.accessToken})
-      : config = config ?? ApiConfig.defaults;
+    : config = config ?? ApiConfig.defaults;
 
   final ApiConfig config;
   final String? accessToken;

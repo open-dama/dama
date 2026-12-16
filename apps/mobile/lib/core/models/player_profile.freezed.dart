@@ -96,63 +96,78 @@ class _$PlayerProfileCopyWithImpl<$Res, $Val extends PlayerProfile>
   }) {
     return _then(
       _value.copyWith(
-        id: null == id
-            ? _value.id
-            : id // ignore: cast_nullable_to_non_nullable
-                as String,
-        username: null == username
-            ? _value.username
-            : username // ignore: cast_nullable_to_non_nullable
-                as String,
-        rating: null == rating
-            ? _value.rating
-            : rating // ignore: cast_nullable_to_non_nullable
-                as int,
-        xp: null == xp
-            ? _value.xp
-            : xp // ignore: cast_nullable_to_non_nullable
-                as int,
-        wins: null == wins
-            ? _value.wins
-            : wins // ignore: cast_nullable_to_non_nullable
-                as int,
-        losses: null == losses
-            ? _value.losses
-            : losses // ignore: cast_nullable_to_non_nullable
-                as int,
-        draws: null == draws
-            ? _value.draws
-            : draws // ignore: cast_nullable_to_non_nullable
-                as int,
-        avatarThumbUrl: freezed == avatarThumbUrl
-            ? _value.avatarThumbUrl
-            : avatarThumbUrl // ignore: cast_nullable_to_non_nullable
-                as String?,
-        avatarFullUrl: freezed == avatarFullUrl
-            ? _value.avatarFullUrl
-            : avatarFullUrl // ignore: cast_nullable_to_non_nullable
-                as String?,
-        region: freezed == region
-            ? _value.region
-            : region // ignore: cast_nullable_to_non_nullable
-                as String?,
-        countryCode: freezed == countryCode
-            ? _value.countryCode
-            : countryCode // ignore: cast_nullable_to_non_nullable
-                as String?,
-        online: null == online
-            ? _value.online
-            : online // ignore: cast_nullable_to_non_nullable
-                as bool,
-        regionalRank: freezed == regionalRank
-            ? _value.regionalRank
-            : regionalRank // ignore: cast_nullable_to_non_nullable
-                as int?,
-        regionLabel: freezed == regionLabel
-            ? _value.regionLabel
-            : regionLabel // ignore: cast_nullable_to_non_nullable
-                as String?,
-      ) as $Val,
+            id:
+                null == id
+                    ? _value.id
+                    : id // ignore: cast_nullable_to_non_nullable
+                        as String,
+            username:
+                null == username
+                    ? _value.username
+                    : username // ignore: cast_nullable_to_non_nullable
+                        as String,
+            rating:
+                null == rating
+                    ? _value.rating
+                    : rating // ignore: cast_nullable_to_non_nullable
+                        as int,
+            xp:
+                null == xp
+                    ? _value.xp
+                    : xp // ignore: cast_nullable_to_non_nullable
+                        as int,
+            wins:
+                null == wins
+                    ? _value.wins
+                    : wins // ignore: cast_nullable_to_non_nullable
+                        as int,
+            losses:
+                null == losses
+                    ? _value.losses
+                    : losses // ignore: cast_nullable_to_non_nullable
+                        as int,
+            draws:
+                null == draws
+                    ? _value.draws
+                    : draws // ignore: cast_nullable_to_non_nullable
+                        as int,
+            avatarThumbUrl:
+                freezed == avatarThumbUrl
+                    ? _value.avatarThumbUrl
+                    : avatarThumbUrl // ignore: cast_nullable_to_non_nullable
+                        as String?,
+            avatarFullUrl:
+                freezed == avatarFullUrl
+                    ? _value.avatarFullUrl
+                    : avatarFullUrl // ignore: cast_nullable_to_non_nullable
+                        as String?,
+            region:
+                freezed == region
+                    ? _value.region
+                    : region // ignore: cast_nullable_to_non_nullable
+                        as String?,
+            countryCode:
+                freezed == countryCode
+                    ? _value.countryCode
+                    : countryCode // ignore: cast_nullable_to_non_nullable
+                        as String?,
+            online:
+                null == online
+                    ? _value.online
+                    : online // ignore: cast_nullable_to_non_nullable
+                        as bool,
+            regionalRank:
+                freezed == regionalRank
+                    ? _value.regionalRank
+                    : regionalRank // ignore: cast_nullable_to_non_nullable
+                        as int?,
+            regionLabel:
+                freezed == regionLabel
+                    ? _value.regionLabel
+                    : regionLabel // ignore: cast_nullable_to_non_nullable
+                        as String?,
+          )
+          as $Val,
     );
   }
 }
@@ -215,62 +230,76 @@ class __$$PlayerProfileImplCopyWithImpl<$Res>
   }) {
     return _then(
       _$PlayerProfileImpl(
-        id: null == id
-            ? _value.id
-            : id // ignore: cast_nullable_to_non_nullable
-                as String,
-        username: null == username
-            ? _value.username
-            : username // ignore: cast_nullable_to_non_nullable
-                as String,
-        rating: null == rating
-            ? _value.rating
-            : rating // ignore: cast_nullable_to_non_nullable
-                as int,
-        xp: null == xp
-            ? _value.xp
-            : xp // ignore: cast_nullable_to_non_nullable
-                as int,
-        wins: null == wins
-            ? _value.wins
-            : wins // ignore: cast_nullable_to_non_nullable
-                as int,
-        losses: null == losses
-            ? _value.losses
-            : losses // ignore: cast_nullable_to_non_nullable
-                as int,
-        draws: null == draws
-            ? _value.draws
-            : draws // ignore: cast_nullable_to_non_nullable
-                as int,
-        avatarThumbUrl: freezed == avatarThumbUrl
-            ? _value.avatarThumbUrl
-            : avatarThumbUrl // ignore: cast_nullable_to_non_nullable
-                as String?,
-        avatarFullUrl: freezed == avatarFullUrl
-            ? _value.avatarFullUrl
-            : avatarFullUrl // ignore: cast_nullable_to_non_nullable
-                as String?,
-        region: freezed == region
-            ? _value.region
-            : region // ignore: cast_nullable_to_non_nullable
-                as String?,
-        countryCode: freezed == countryCode
-            ? _value.countryCode
-            : countryCode // ignore: cast_nullable_to_non_nullable
-                as String?,
-        online: null == online
-            ? _value.online
-            : online // ignore: cast_nullable_to_non_nullable
-                as bool,
-        regionalRank: freezed == regionalRank
-            ? _value.regionalRank
-            : regionalRank // ignore: cast_nullable_to_non_nullable
-                as int?,
-        regionLabel: freezed == regionLabel
-            ? _value.regionLabel
-            : regionLabel // ignore: cast_nullable_to_non_nullable
-                as String?,
+        id:
+            null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                    as String,
+        username:
+            null == username
+                ? _value.username
+                : username // ignore: cast_nullable_to_non_nullable
+                    as String,
+        rating:
+            null == rating
+                ? _value.rating
+                : rating // ignore: cast_nullable_to_non_nullable
+                    as int,
+        xp:
+            null == xp
+                ? _value.xp
+                : xp // ignore: cast_nullable_to_non_nullable
+                    as int,
+        wins:
+            null == wins
+                ? _value.wins
+                : wins // ignore: cast_nullable_to_non_nullable
+                    as int,
+        losses:
+            null == losses
+                ? _value.losses
+                : losses // ignore: cast_nullable_to_non_nullable
+                    as int,
+        draws:
+            null == draws
+                ? _value.draws
+                : draws // ignore: cast_nullable_to_non_nullable
+                    as int,
+        avatarThumbUrl:
+            freezed == avatarThumbUrl
+                ? _value.avatarThumbUrl
+                : avatarThumbUrl // ignore: cast_nullable_to_non_nullable
+                    as String?,
+        avatarFullUrl:
+            freezed == avatarFullUrl
+                ? _value.avatarFullUrl
+                : avatarFullUrl // ignore: cast_nullable_to_non_nullable
+                    as String?,
+        region:
+            freezed == region
+                ? _value.region
+                : region // ignore: cast_nullable_to_non_nullable
+                    as String?,
+        countryCode:
+            freezed == countryCode
+                ? _value.countryCode
+                : countryCode // ignore: cast_nullable_to_non_nullable
+                    as String?,
+        online:
+            null == online
+                ? _value.online
+                : online // ignore: cast_nullable_to_non_nullable
+                    as bool,
+        regionalRank:
+            freezed == regionalRank
+                ? _value.regionalRank
+                : regionalRank // ignore: cast_nullable_to_non_nullable
+                    as int?,
+        regionLabel:
+            freezed == regionLabel
+                ? _value.regionLabel
+                : regionLabel // ignore: cast_nullable_to_non_nullable
+                    as String?,
       ),
     );
   }
@@ -365,22 +394,22 @@ class _$PlayerProfileImpl implements _PlayerProfile {
 
   @override
   int get hashCode => Object.hash(
-        runtimeType,
-        id,
-        username,
-        rating,
-        xp,
-        wins,
-        losses,
-        draws,
-        avatarThumbUrl,
-        avatarFullUrl,
-        region,
-        countryCode,
-        online,
-        regionalRank,
-        regionLabel,
-      );
+    runtimeType,
+    id,
+    username,
+    rating,
+    xp,
+    wins,
+    losses,
+    draws,
+    avatarThumbUrl,
+    avatarFullUrl,
+    region,
+    countryCode,
+    online,
+    regionalRank,
+    regionLabel,
+  );
 
   /// Create a copy of PlayerProfile
   /// with the given fields replaced by the non-null parameter values.

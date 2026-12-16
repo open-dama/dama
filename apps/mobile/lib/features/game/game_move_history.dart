@@ -122,9 +122,10 @@ class _GameMoveHistoryBarState extends State<GameMoveHistoryBar> {
       hasMore: page < totalPages,
       firstSkip: page > 1 ? 0 : null,
       prevSkip: page > 1 ? (_skip - pageSize).clamp(0, _skip) : null,
-      nextSkip: page < totalPages
-          ? (_skip + pageSize).clamp(0, (totalPages - 1) * pageSize)
-          : null,
+      nextSkip:
+          page < totalPages
+              ? (_skip + pageSize).clamp(0, (totalPages - 1) * pageSize)
+              : null,
       lastSkip: page < totalPages ? (totalPages - 1) * pageSize : null,
       firstActionLabel: labels?.first ?? '',
       prevActionLabel: labels?.prev ?? '',
@@ -161,13 +162,16 @@ class _GameMoveHistoryBarState extends State<GameMoveHistoryBar> {
     final colors = damaColorsOf(context);
     final ink = Theme.of(context).colorScheme.onSurface;
     final isLive = widget.replayIndex == null;
-    final pairs = <({
-      int num,
-      MoveHistoryEntry? white,
-      int? whiteIdx,
-      MoveHistoryEntry? black,
-      int? blackIdx,
-    })>[];
+    final pairs =
+        <
+          ({
+            int num,
+            MoveHistoryEntry? white,
+            int? whiteIdx,
+            MoveHistoryEntry? black,
+            int? blackIdx,
+          })
+        >[];
     for (var i = 0; i < widget.moves.length; i += 2) {
       pairs.add((
         num: (i ~/ 2) + 1,
@@ -211,11 +215,12 @@ class _GameMoveHistoryBarState extends State<GameMoveHistoryBar> {
           leading: Icon(
             Icons.radio_button_checked,
             size: 14,
-            color: isLive
-                ? (Theme.of(context).brightness == Brightness.dark
-                    ? Colors.white
-                    : colors.onGold)
-                : colors.onSurfaceMuted,
+            color:
+                isLive
+                    ? (Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : colors.onGold)
+                    : colors.onSurfaceMuted,
           ),
         ),
         const SizedBox(height: 8),
@@ -228,9 +233,11 @@ class _GameMoveHistoryBarState extends State<GameMoveHistoryBar> {
             itemCount: pairs.length,
             itemBuilder: (context, i) {
               final pair = pairs[i];
-              final whiteActive = pair.whiteIdx != null &&
+              final whiteActive =
+                  pair.whiteIdx != null &&
                   widget.replayIndex == pair.whiteIdx! + 1;
-              final blackActive = pair.blackIdx != null &&
+              final blackActive =
+                  pair.blackIdx != null &&
                   widget.replayIndex == pair.blackIdx! + 1;
               final whiteCap = pair.white?.captures.length ?? 0;
               final blackCap = pair.black?.captures.length ?? 0;
@@ -240,9 +247,10 @@ class _GameMoveHistoryBarState extends State<GameMoveHistoryBar> {
                   pair.black != null ? _algebraic(pair.black!) : '';
               return Container(
                 decoration: BoxDecoration(
-                  color: i.isOdd
-                      ? colors.surfaceMuted.withValues(alpha: 0.45)
-                      : null,
+                  color:
+                      i.isOdd
+                          ? colors.surfaceMuted.withValues(alpha: 0.45)
+                          : null,
                   border: Border(
                     bottom: BorderSide(color: colors.borderSubtle),
                   ),
@@ -264,27 +272,31 @@ class _GameMoveHistoryBarState extends State<GameMoveHistoryBar> {
                     ),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: pair.white != null
-                          ? _PlyCell(
-                              label: whiteLabel,
-                              active: whiteActive,
-                              capture: whiteCap > 0,
-                              onTap: () =>
-                                  widget.onSelectMove(pair.whiteIdx! + 1),
-                            )
-                          : const SizedBox.shrink(),
+                      child:
+                          pair.white != null
+                              ? _PlyCell(
+                                label: whiteLabel,
+                                active: whiteActive,
+                                capture: whiteCap > 0,
+                                onTap:
+                                    () =>
+                                        widget.onSelectMove(pair.whiteIdx! + 1),
+                              )
+                              : const SizedBox.shrink(),
                     ),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: pair.black != null
-                          ? _PlyCell(
-                              label: blackLabel,
-                              active: blackActive,
-                              capture: blackCap > 0,
-                              onTap: () =>
-                                  widget.onSelectMove(pair.blackIdx! + 1),
-                            )
-                          : const SizedBox.shrink(),
+                      child:
+                          pair.black != null
+                              ? _PlyCell(
+                                label: blackLabel,
+                                active: blackActive,
+                                capture: blackCap > 0,
+                                onTap:
+                                    () =>
+                                        widget.onSelectMove(pair.blackIdx! + 1),
+                              )
+                              : const SizedBox.shrink(),
                     ),
                   ],
                 ),
@@ -347,11 +359,12 @@ class _GameMoveHistoryBarState extends State<GameMoveHistoryBar> {
                     leading: Icon(
                       Icons.radio_button_checked,
                       size: 14,
-                      color: isLive
-                          ? (Theme.of(context).brightness == Brightness.dark
-                              ? Colors.white
-                              : colors.onGold)
-                          : colors.onSurfaceMuted,
+                      color:
+                          isLive
+                              ? (Theme.of(context).brightness == Brightness.dark
+                                  ? Colors.white
+                                  : colors.onGold)
+                              : colors.onSurfaceMuted,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -373,9 +386,10 @@ class _GameMoveHistoryBarState extends State<GameMoveHistoryBar> {
                                   final captured = move.captures.isNotEmpty;
                                   final algebraic = _algebraic(move);
                                   return _Chip(
-                                    label: algebraic.isNotEmpty
-                                        ? '${index + 1} $algebraic'
-                                        : '${index + 1}',
+                                    label:
+                                        algebraic.isNotEmpty
+                                            ? '${index + 1} $algebraic'
+                                            : '${index + 1}',
                                     active: active,
                                     capture: captured && !active,
                                     onTap: () => widget.onSelectMove(index + 1),
@@ -429,9 +443,10 @@ class _PlyCell extends StatelessWidget {
     final ink = Theme.of(context).colorScheme.onSurface;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     // Dark active: dark fill + white label (web Live/chip dark-mode parity).
-    final bg = active
-        ? (isDark ? const Color(0xFF08090A) : ink)
-        : capture
+    final bg =
+        active
+            ? (isDark ? const Color(0xFF08090A) : ink)
+            : capture
             ? colors.brand.withValues(alpha: 0.12)
             : Colors.transparent;
     final fg = active ? (isDark ? Colors.white : colors.onGold) : ink;
@@ -482,23 +497,26 @@ class _Chip extends StatelessWidget {
     final colors = damaColorsOf(context);
     final ink = Theme.of(context).colorScheme.onSurface;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = active
-        ? (isDark ? const Color(0xFF08090A) : ink)
-        : capture
+    final bg =
+        active
+            ? (isDark ? const Color(0xFF08090A) : ink)
+            : capture
             ? colors.brand.withValues(alpha: 0.12)
             : Colors.transparent;
-    final fg = active
-        ? (isDark ? Colors.white : colors.onGold)
-        : colors.onSurfaceMuted;
+    final fg =
+        active
+            ? (isDark ? Colors.white : colors.onGold)
+            : colors.onSurfaceMuted;
     final child = Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: active
-              ? (isDark ? colors.borderSubtle : ink)
-              : capture
+          color:
+              active
+                  ? (isDark ? colors.borderSubtle : ink)
+                  : capture
                   ? colors.brand.withValues(alpha: 0.4)
                   : colors.borderSubtle,
         ),

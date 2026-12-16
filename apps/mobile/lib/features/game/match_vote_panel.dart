@@ -154,7 +154,8 @@ class _MatchVotePanelState extends State<MatchVotePanel> {
         widget.player2Id != oldWidget.player2Id) {
       unawaited(_hydrateSeats());
     }
-    final authChanged = (widget.accessToken ?? '').trim() !=
+    final authChanged =
+        (widget.accessToken ?? '').trim() !=
         (oldWidget.accessToken ?? '').trim();
     if (authChanged) {
       setState(() => _myVote = null);
@@ -216,7 +217,8 @@ class _MatchVotePanelState extends State<MatchVotePanel> {
     final peerId = (card?.id ?? fallbackUserId ?? '').trim();
     final token = (widget.accessToken ?? '').trim();
     final myId = context.read<AuthCubit>().state.userId?.trim() ?? '';
-    final showMessage = rail.messageAction.isNotEmpty &&
+    final showMessage =
+        rail.messageAction.isNotEmpty &&
         token.isNotEmpty &&
         peerId.isNotEmpty &&
         peerId != myId;
@@ -226,9 +228,10 @@ class _MatchVotePanelState extends State<MatchVotePanel> {
     final losses = card?.losses;
     final draws = card?.draws;
     final rating = card?.rating;
-    final played = hasRecord && wins != null && losses != null && draws != null
-        ? wins + losses + draws
-        : null;
+    final played =
+        hasRecord && wins != null && losses != null && draws != null
+            ? wins + losses + draws
+            : null;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: tokens.card,
@@ -316,7 +319,7 @@ class _MatchVotePanelState extends State<MatchVotePanel> {
                           accessToken: token,
                           userId:
                               context.read<AuthCubit>().state.userId?.trim() ??
-                                  '',
+                              '',
                           composed: composed,
                           messenger: messenger,
                         );
@@ -561,9 +564,11 @@ class _MatchVotePanelState extends State<MatchVotePanel> {
                 ..._correct.asMap().entries.map((e) {
                   final i = e.key;
                   final v = e.value;
-                  final openInspect = v.id.isEmpty
-                      ? null
-                      : () => unawaited(showPlayerInspectSheet(context, v.id));
+                  final openInspect =
+                      v.id.isEmpty
+                          ? null
+                          : () =>
+                              unawaited(showPlayerInspectSheet(context, v.id));
                   return ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
@@ -711,14 +716,15 @@ class _MatchVotePanelState extends State<MatchVotePanel> {
                         child: _seatFace(
                           name: seatName2,
                           avatar: _p2Avatar,
-                          onTap: widget.railChrome != null
-                              ? () => _showSeatBio(
+                          onTap:
+                              widget.railChrome != null
+                                  ? () => _showSeatBio(
                                     _p2Card,
                                     seatName2,
                                     _p2Avatar,
                                     fallbackUserId: widget.player2Id,
                                   )
-                              : null,
+                                  : null,
                         ),
                       ),
                       Positioned(
@@ -726,14 +732,15 @@ class _MatchVotePanelState extends State<MatchVotePanel> {
                         child: _seatFace(
                           name: seatName1,
                           avatar: _p1Avatar,
-                          onTap: widget.railChrome != null
-                              ? () => _showSeatBio(
+                          onTap:
+                              widget.railChrome != null
+                                  ? () => _showSeatBio(
                                     _p1Card,
                                     seatName1,
                                     _p1Avatar,
                                     fallbackUserId: widget.player1Id,
                                   )
-                              : null,
+                                  : null,
                         ),
                       ),
                     ],
@@ -812,9 +819,10 @@ class _MatchVotePanelState extends State<MatchVotePanel> {
             Expanded(
               // Bio: seat name (faces open bio from the stack above; not the whole vote row).
               child: InkWell(
-                onTap: widget.railChrome == null
-                    ? null
-                    : () => _showSeatBio(
+                onTap:
+                    widget.railChrome == null
+                        ? null
+                        : () => _showSeatBio(
                           card,
                           name,
                           avatar,
@@ -865,15 +873,18 @@ class _MatchVotePanelState extends State<MatchVotePanel> {
               style: FilledButton.styleFrom(
                 backgroundColor: selected ? tokens.brand : null,
               ),
-              child: _casting && _castingPlayerId == id
-                  ? Text(
-                      chrome.voteCastingPending,
-                      style: const TextStyle(fontSize: 12),
-                    )
-                  : Text(
-                      selected ? chrome.voteLockedLabel : chrome.votePickAction,
-                      style: const TextStyle(fontSize: 12),
-                    ),
+              child:
+                  _casting && _castingPlayerId == id
+                      ? Text(
+                        chrome.voteCastingPending,
+                        style: const TextStyle(fontSize: 12),
+                      )
+                      : Text(
+                        selected
+                            ? chrome.voteLockedLabel
+                            : chrome.votePickAction,
+                        style: const TextStyle(fontSize: 12),
+                      ),
             ),
           ),
         ],

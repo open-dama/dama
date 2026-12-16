@@ -16,14 +16,16 @@ Future<({String reasonKey, String note})?> showOfficialPauseDialog(
   String initialReasonKey = '',
   String initialNote = '',
 }) async {
-  final effective = resume == null
-      ? mode
-      : (resume
-          ? OfficialPauseDialogMode.resume
-          : OfficialPauseDialogMode.pause);
+  final effective =
+      resume == null
+          ? mode
+          : (resume
+              ? OfficialPauseDialogMode.resume
+              : OfficialPauseDialogMode.pause);
   if (!chrome.isReady) return null;
   final reasons = chrome.reasons;
-  final needsReason = effective == OfficialPauseDialogMode.pause ||
+  final needsReason =
+      effective == OfficialPauseDialogMode.pause ||
       effective == OfficialPauseDialogMode.meta;
   if (needsReason && reasons.isEmpty) return null;
   if (effective == OfficialPauseDialogMode.meta &&
@@ -32,9 +34,10 @@ Future<({String reasonKey, String note})?> showOfficialPauseDialog(
   }
 
   final seededReason = initialReasonKey.trim();
-  var reasonKey = seededReason.isNotEmpty
-      ? seededReason
-      : (reasons.isNotEmpty ? reasons.first.key : '');
+  var reasonKey =
+      seededReason.isNotEmpty
+          ? seededReason
+          : (reasons.isNotEmpty ? reasons.first.key : '');
   final noteCtrl = TextEditingController(text: initialNote.trim());
 
   final result = await showDialog<bool>(
@@ -42,30 +45,33 @@ Future<({String reasonKey, String note})?> showOfficialPauseDialog(
     builder: (ctx) {
       return StatefulBuilder(
         builder: (ctx, setLocal) {
-          final title = titleOverride.trim().isNotEmpty
-              ? titleOverride.trim()
-              : switch (effective) {
-                  OfficialPauseDialogMode.resume => chrome.confirmResumeTitle,
-                  OfficialPauseDialogMode.meta => chrome.metaAction,
-                  OfficialPauseDialogMode.pause => chrome.confirmPauseTitle,
-                };
-          final description = descriptionOverride.trim().isNotEmpty
-              ? descriptionOverride.trim()
-              : switch (effective) {
-                  OfficialPauseDialogMode.resume =>
-                    chrome.confirmResumeDescription,
-                  OfficialPauseDialogMode.meta =>
-                    chrome.confirmPauseDescription,
-                  OfficialPauseDialogMode.pause =>
-                    chrome.confirmPauseDescription,
-                };
-          final confirm = confirmOverride.trim().isNotEmpty
-              ? confirmOverride.trim()
-              : switch (effective) {
-                  OfficialPauseDialogMode.resume => chrome.confirmResume,
-                  OfficialPauseDialogMode.meta => chrome.metaAction,
-                  OfficialPauseDialogMode.pause => chrome.confirmPause,
-                };
+          final title =
+              titleOverride.trim().isNotEmpty
+                  ? titleOverride.trim()
+                  : switch (effective) {
+                    OfficialPauseDialogMode.resume => chrome.confirmResumeTitle,
+                    OfficialPauseDialogMode.meta => chrome.metaAction,
+                    OfficialPauseDialogMode.pause => chrome.confirmPauseTitle,
+                  };
+          final description =
+              descriptionOverride.trim().isNotEmpty
+                  ? descriptionOverride.trim()
+                  : switch (effective) {
+                    OfficialPauseDialogMode.resume =>
+                      chrome.confirmResumeDescription,
+                    OfficialPauseDialogMode.meta =>
+                      chrome.confirmPauseDescription,
+                    OfficialPauseDialogMode.pause =>
+                      chrome.confirmPauseDescription,
+                  };
+          final confirm =
+              confirmOverride.trim().isNotEmpty
+                  ? confirmOverride.trim()
+                  : switch (effective) {
+                    OfficialPauseDialogMode.resume => chrome.confirmResume,
+                    OfficialPauseDialogMode.meta => chrome.metaAction,
+                    OfficialPauseDialogMode.pause => chrome.confirmPause,
+                  };
           // pendingOverride reserved for callers that show pending outside dialog.
           final _ = pendingOverride;
           return AlertDialog(

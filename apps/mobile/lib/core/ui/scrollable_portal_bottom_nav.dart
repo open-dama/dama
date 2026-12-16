@@ -25,7 +25,8 @@ class ScrollablePortalBottomNav extends StatelessWidget {
     );
 
     return Material(
-      color: theme.navigationBarTheme.backgroundColor ??
+      color:
+          theme.navigationBarTheme.backgroundColor ??
           theme.colorScheme.surfaceContainer,
       elevation: theme.navigationBarTheme.elevation ?? 3,
       child: SafeArea(
@@ -39,11 +40,12 @@ class ScrollablePortalBottomNav extends StatelessWidget {
             itemBuilder: (context, i) {
               final d = destinations[i];
               final selected = i == idx;
-              final labelColor = selected
-                  ? (theme.navigationBarTheme.indicatorColor != null
-                      ? theme.colorScheme.onSurface
-                      : tokens.gold)
-                  : tokens.onSurfaceMuted;
+              final labelColor =
+                  selected
+                      ? (theme.navigationBarTheme.indicatorColor != null
+                          ? theme.colorScheme.onSurface
+                          : tokens.gold)
+                      : tokens.onSurfaceMuted;
               return InkWell(
                 onTap: () => onDestinationSelected(i),
                 borderRadius: BorderRadius.circular(12),

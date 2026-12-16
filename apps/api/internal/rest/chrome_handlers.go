@@ -571,6 +571,10 @@ func (a *PaymentsAPI) EventsAdminChrome(w http.ResponseWriter, r *http.Request) 
 			"unlimited_players_label", "sizes_unlimited_toggle_label", "sizes_unlimited_blurb",
 			"sizes_max_players_placeholder", "err_unlimited_arena_only",
 			"err_unlimited_max_high_or_empty",
+			"err_min_players_required", "err_format_label_required", "err_format_enabled_required",
+			"err_report_reason_label_required", "err_join_code_length", "err_public_host_fee_multiplier",
+			"err_entry_fee_commission", "err_swiss_rounds_required",
+			"err_groups_knockout_size", "err_groups_knockout_advance",
 		},
 	)
 }

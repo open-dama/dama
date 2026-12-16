@@ -11,7 +11,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 /// freeze the board waiting on a dead socket.
 class GameWsClient {
   GameWsClient({String? origin, this.connectionErrorMessage = ''})
-      : origin = origin ?? ApiConfig.baseUrl;
+    : origin = origin ?? ApiConfig.baseUrl;
 
   final String origin;
   String connectionErrorMessage;
