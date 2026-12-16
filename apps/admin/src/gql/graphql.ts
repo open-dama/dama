@@ -40,11 +40,11 @@ export type ConsoleFeatureFlags = {
   cashRmgEnabled: Scalars['Boolean']['output'];
   ethiopiaPaymentMode: Scalars['String']['output'];
   geoPreferDeviceGps: Scalars['Boolean']['output'];
+  goLiveEnabled: Scalars['Boolean']['output'];
   hostedEventsEnabled: Scalars['Boolean']['output'];
   kycAutoApprove: Scalars['Boolean']['output'];
   otpRequired: Scalars['Boolean']['output'];
   paidGamesEnabled: Scalars['Boolean']['output'];
-  goLiveEnabled: Scalars['Boolean']['output'];
   prizePoolDisplayEnabled: Scalars['Boolean']['output'];
   prizePoolGuaranteeEnabled: Scalars['Boolean']['output'];
   publicEventMatchesRated: Scalars['Boolean']['output'];

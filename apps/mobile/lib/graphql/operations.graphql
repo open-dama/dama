@@ -52,6 +52,7 @@ query FeatureFlags {
     vsAiEnabled
     otpRequired
     paidGamesEnabled
+    goLiveEnabled
     cashRmgEnabled
     cashPhoneKycRequired
     cashPhoneOtpRequired
@@ -62,6 +63,7 @@ query FeatureFlags {
     prizePoolDisplayEnabled
     prizePoolGuaranteeEnabled
     kycAutoApprove
+    geoPreferDeviceGps
     aiDepths
   }
 }
