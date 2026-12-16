@@ -38,15 +38,18 @@ class ClientEnums {
 
   factory ClientEnums.fromJson(Map<String, dynamic> json) {
     return ClientEnums(
-      roles: (json['roles'] as List<dynamic>? ?? const [])
-          .map((e) => e.toString())
-          .toList(),
-      consoleRoles: (json['console_roles'] as List<dynamic>? ?? const [])
-          .map((e) => e.toString())
-          .toList(),
-      publisherRoles: (json['publisher_roles'] as List<dynamic>? ?? const [])
-          .map((e) => e.toString())
-          .toList(),
+      roles:
+          (json['roles'] as List<dynamic>? ?? const [])
+              .map((e) => e.toString())
+              .toList(),
+      consoleRoles:
+          (json['console_roles'] as List<dynamic>? ?? const [])
+              .map((e) => e.toString())
+              .toList(),
+      publisherRoles:
+          (json['publisher_roles'] as List<dynamic>? ?? const [])
+              .map((e) => e.toString())
+              .toList(),
       tournamentStatuses:
           (json['tournament_statuses'] as List<dynamic>? ?? const [])
               .map((e) => e.toString())
@@ -129,8 +132,9 @@ class ClientNavBottomNav {
 
 bool _bottomNavLinksReady(List<ClientNavLink> links) {
   if (links.isEmpty) return false;
-  return links
-      .every((l) => l.title.trim().isNotEmpty && l.routeKey.trim().isNotEmpty);
+  return links.every(
+    (l) => l.title.trim().isNotEmpty && l.routeKey.trim().isNotEmpty,
+  );
 }
 
 bool isMobileBottomNavReady(ClientNavPayload? nav) {

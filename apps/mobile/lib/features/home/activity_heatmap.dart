@@ -93,8 +93,11 @@ class ActivityHeatmap extends StatelessWidget {
     }
     for (var i = 0; i < cells.length; i++) {
       final c = cells[i];
-      cells[i] =
-          (day: c.day, value: c.value, level: _intensityLevel(c.value, max));
+      cells[i] = (
+        day: c.day,
+        value: c.value,
+        level: _intensityLevel(c.value, max),
+      );
     }
     if (cells.isEmpty) return const SizedBox.shrink();
 
@@ -106,9 +109,9 @@ class ActivityHeatmap extends StatelessWidget {
       children: [
         Text(
           titleTrim,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
         Text(
@@ -123,9 +126,9 @@ class ActivityHeatmap extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           fmt.format(activeDays),
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -135,12 +138,14 @@ class ActivityHeatmap extends StatelessWidget {
             for (final c in cells)
               Builder(
                 builder: (context) {
-                  final dateLabel = formatBucketDayLabel(c.day).isNotEmpty
-                      ? formatBucketDayLabel(c.day)
-                      : c.day;
-                  final tip = c.value > 0
-                      ? '$dateLabel\n${fmt.format(c.value)}'
-                      : dateLabel;
+                  final dateLabel =
+                      formatBucketDayLabel(c.day).isNotEmpty
+                          ? formatBucketDayLabel(c.day)
+                          : c.day;
+                  final tip =
+                      c.value > 0
+                          ? '$dateLabel\n${fmt.format(c.value)}'
+                          : dateLabel;
                   return Tooltip(
                     message: tip,
                     triggerMode: TooltipTriggerMode.tap,

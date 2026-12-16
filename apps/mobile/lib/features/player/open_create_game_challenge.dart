@@ -9,23 +9,24 @@ Future<void> openCreateGameChallenge(
 ) async {
   await Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => HomePage(
-        launchUri: Uri(
-          path: '/',
-          queryParameters: {
-            'view': 'match',
-            'opponent': req.username,
-            'opponentId': req.id,
-            'opponentRating': '${req.rating}',
-            if ((req.countryCode ?? '').trim().isNotEmpty)
-              'opponentCountry': req.countryCode!.trim().toUpperCase(),
-            if ((req.hostTrustBadge ?? '').trim().isNotEmpty)
-              'opponentHostTrustBadge': req.hostTrustBadge!.trim(),
-            if ((req.hostTrustTier ?? '').trim().isNotEmpty)
-              'opponentHostTrustTier': req.hostTrustTier!.trim(),
-          },
-        ),
-      ),
+      builder:
+          (_) => HomePage(
+            launchUri: Uri(
+              path: '/',
+              queryParameters: {
+                'view': 'match',
+                'opponent': req.username,
+                'opponentId': req.id,
+                'opponentRating': '${req.rating}',
+                if ((req.countryCode ?? '').trim().isNotEmpty)
+                  'opponentCountry': req.countryCode!.trim().toUpperCase(),
+                if ((req.hostTrustBadge ?? '').trim().isNotEmpty)
+                  'opponentHostTrustBadge': req.hostTrustBadge!.trim(),
+                if ((req.hostTrustTier ?? '').trim().isNotEmpty)
+                  'opponentHostTrustTier': req.hostTrustTier!.trim(),
+              },
+            ),
+          ),
     ),
   );
 }

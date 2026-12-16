@@ -11,7 +11,7 @@ import 'package:http/http.dart' as http;
 /// Privacy / Terms / Refunds - tabs + DB document body.
 class LegalPage extends StatefulWidget {
   LegalPage({super.key, required this.kind, ApiConfig? config})
-      : config = config ?? ApiConfig.defaults;
+    : config = config ?? ApiConfig.defaults;
 
   final LegalDocKind kind;
   final ApiConfig config;
@@ -137,91 +137,87 @@ class _LegalPageState extends State<LegalPage> {
         title: Text(title.isNotEmpty ? title : chrome?.privacyNavLabel ?? ''),
         actions: const [ThemeToggleButton()],
       ),
-      body: _loading
-          ? const LegalDocumentSkeleton()
-          : chrome == null || doc == null
+      body:
+          _loading
+              ? const LegalDocumentSkeleton()
+              : chrome == null || doc == null
               ? ListView(
-                  padding: const EdgeInsets.all(24),
-                  children: [
-                    if (chrome != null) ...[
-                      _tabs(chrome),
-                      const SizedBox(height: 24),
-                    ],
-                    Text(
-                      _unavailable,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: tokens.danger),
-                    ),
+                padding: const EdgeInsets.all(24),
+                children: [
+                  if (chrome != null) ...[
+                    _tabs(chrome),
+                    const SizedBox(height: 24),
                   ],
-                )
+                  Text(
+                    _unavailable,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: tokens.danger),
+                  ),
+                ],
+              )
               : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-                    children: [
-                      _tabs(chrome),
-                      const SizedBox(height: 24),
-                      Text(
-                        title,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineMedium
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      const SizedBox(height: 24),
-                      for (final section in doc.sections) ...[
-                        if (section.heading.isNotEmpty) ...[
-                          Text(
-                            section.heading,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(
-                                  color: tokens.gold,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
+                onRefresh: _load,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                  children: [
+                    _tabs(chrome),
+                    const SizedBox(height: 24),
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 24),
+                    for (final section in doc.sections) ...[
+                      if (section.heading.isNotEmpty) ...[
                         Text(
-                          section.body,
-                          style: TextStyle(
-                            color: tokens.onSurfaceMuted,
-                            height: 1.5,
+                          section.heading,
+                          style: Theme.of(
+                            context,
+                          ).textTheme.titleMedium?.copyWith(
+                            color: tokens.gold,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        if (section.usesSupportEmail &&
-                            doc.supportEmail.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Text.rich(
-                            TextSpan(
-                              style: TextStyle(color: tokens.onSurfaceMuted),
-                              children: [
-                                if (section.contactLead.isNotEmpty)
-                                  TextSpan(text: '${section.contactLead} '),
-                                TextSpan(
-                                  text: doc.supportEmail,
-                                  style: TextStyle(color: tokens.gold),
-                                ),
-                                if (section.contactTrail.isNotEmpty)
-                                  TextSpan(text: ' ${section.contactTrail}'),
-                              ],
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 8),
                       ],
+                      Text(
+                        section.body,
+                        style: TextStyle(
+                          color: tokens.onSurfaceMuted,
+                          height: 1.5,
+                        ),
+                      ),
+                      if (section.usesSupportEmail &&
+                          doc.supportEmail.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text.rich(
+                          TextSpan(
+                            style: TextStyle(color: tokens.onSurfaceMuted),
+                            children: [
+                              if (section.contactLead.isNotEmpty)
+                                TextSpan(text: '${section.contactLead} '),
+                              TextSpan(
+                                text: doc.supportEmail,
+                                style: TextStyle(color: tokens.gold),
+                              ),
+                              if (section.contactTrail.isNotEmpty)
+                                TextSpan(text: ' ${section.contactTrail}'),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
                     ],
-                  ),
+                  ],
                 ),
+              ),
     );
   }
 }
 
 void openLegalPage(BuildContext context, LegalDocKind kind) {
-  Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => LegalPage(kind: kind)),
-  );
+  Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => LegalPage(kind: kind)));
 }

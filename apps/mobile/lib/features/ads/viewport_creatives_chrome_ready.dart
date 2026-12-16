@@ -48,20 +48,24 @@ bool viewportCreativesChromeReady(Map<String, String> chrome) {
           null) {
     return false;
   }
-  final mobileMax =
-      int.tryParse((chrome['viewport_breakpoint_mobile_max'] ?? '').trim());
-  final tabletMax =
-      int.tryParse((chrome['viewport_breakpoint_tablet_max'] ?? '').trim());
+  final mobileMax = int.tryParse(
+    (chrome['viewport_breakpoint_mobile_max'] ?? '').trim(),
+  );
+  final tabletMax = int.tryParse(
+    (chrome['viewport_breakpoint_tablet_max'] ?? '').trim(),
+  );
   if (mobileMax == null ||
       mobileMax < 1 ||
       tabletMax == null ||
       tabletMax <= mobileMax) {
     return false;
   }
-  final tol =
-      double.tryParse((chrome['viewport_aspect_tolerance'] ?? '').trim());
-  final maxBytes =
-      int.tryParse((chrome['viewport_max_video_bytes'] ?? '').trim());
+  final tol = double.tryParse(
+    (chrome['viewport_aspect_tolerance'] ?? '').trim(),
+  );
+  final maxBytes = int.tryParse(
+    (chrome['viewport_max_video_bytes'] ?? '').trim(),
+  );
   if (tol == null || tol <= 0 || tol > 1) return false;
   if (maxBytes == null || maxBytes < 1) return false;
   return true;

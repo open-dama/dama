@@ -4,10 +4,7 @@ import 'package:dama_mobile/core/types/ads.dart';
 enum ViewportCreativeSlot { desktop, tablet, mobile }
 
 class ViewportBreakpoints {
-  const ViewportBreakpoints({
-    required this.mobileMax,
-    required this.tabletMax,
-  });
+  const ViewportBreakpoints({required this.mobileMax, required this.tabletMax});
 
   final int mobileMax;
   final int tabletMax;
@@ -42,10 +39,12 @@ ViewportCreativeSlot resolveViewportSlot(
 }
 
 ViewportBreakpoints? parseViewportBreakpoints(Map<String, String> chrome) {
-  final mobileMax =
-      int.tryParse((chrome['viewport_breakpoint_mobile_max'] ?? '').trim());
-  final tabletMax =
-      int.tryParse((chrome['viewport_breakpoint_tablet_max'] ?? '').trim());
+  final mobileMax = int.tryParse(
+    (chrome['viewport_breakpoint_mobile_max'] ?? '').trim(),
+  );
+  final tabletMax = int.tryParse(
+    (chrome['viewport_breakpoint_tablet_max'] ?? '').trim(),
+  );
   if (mobileMax == null ||
       mobileMax < 1 ||
       tabletMax == null ||

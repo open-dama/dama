@@ -453,10 +453,7 @@ class _SmartBoardShellState extends State<SmartBoardShell>
     final column = _scoped(widget.child, expanded: expanded);
     return KeyedSubtree(
       key: _boardKey,
-      child: Padding(
-        padding: EdgeInsets.zero,
-        child: column,
-      ),
+      child: Padding(padding: EdgeInsets.zero, child: column),
     );
   }
 
@@ -468,7 +465,8 @@ class _SmartBoardShellState extends State<SmartBoardShell>
     final leaveSmart = !compact || !widget.active;
     // Compact→desktop / active-off while overlay owns the board mid pick→put:
     // keep overlay tree until land (web SmartBoardHost applyWhenIdle parity).
-    final holdOverlayForPly = leaveSmart &&
+    final holdOverlayForPly =
+        leaveSmart &&
         BoardPlyFlight.isActive &&
         (_overlayOwnsBoard || _portal.isShowing);
 
@@ -546,8 +544,10 @@ class _SmartBoardShellState extends State<SmartBoardShell>
           final stableH =
               media.height; // MediaQuery size is stable vs viewInsets churn
           const railMin = 220.0;
-          final maxBoardH =
-              (stableH - pad.bottom - railMin).clamp(280.0, stableH);
+          final maxBoardH = (stableH - pad.bottom - railMin).clamp(
+            280.0,
+            stableH,
+          );
           return Align(
             alignment: Alignment.topCenter,
             child: SlideTransition(
@@ -566,8 +566,10 @@ class _SmartBoardShellState extends State<SmartBoardShell>
                       constraints: BoxConstraints(
                         // Same width as minimized in-tree board (web toppedWidthPx).
                         maxWidth: _overlayMaxWidth(media),
-                        maxHeight:
-                            (maxBoardH - pad.top).clamp(280.0, maxBoardH),
+                        maxHeight: (maxBoardH - pad.top).clamp(
+                          280.0,
+                          maxBoardH,
+                        ),
                       ),
                       child: _boardColumn(expanded: true),
                     ),
@@ -577,16 +579,20 @@ class _SmartBoardShellState extends State<SmartBoardShell>
             ),
           );
         },
-        child: boardInOverlay
-            ? SizedBox(
-                key: _spacerKey,
-                height: _spacerH > 0
-                    ? _spacerH
-                    : (media.width * 0.92 + 80)
-                        .clamp(280.0, media.height * 0.7),
-                width: double.infinity,
-              )
-            : _boardColumn(expanded: false),
+        child:
+            boardInOverlay
+                ? SizedBox(
+                  key: _spacerKey,
+                  height:
+                      _spacerH > 0
+                          ? _spacerH
+                          : (media.width * 0.92 + 80).clamp(
+                            280.0,
+                            media.height * 0.7,
+                          ),
+                  width: double.infinity,
+                )
+                : _boardColumn(expanded: false),
       ),
     );
   }

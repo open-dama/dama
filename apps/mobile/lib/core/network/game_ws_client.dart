@@ -10,10 +10,8 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 /// Auto-reconnects after proxy idle kills so optimistic AI/PvP turns cannot
 /// freeze the board waiting on a dead socket.
 class GameWsClient {
-  GameWsClient({
-    String? origin,
-    this.connectionErrorMessage = '',
-  }) : origin = origin ?? ApiConfig.baseUrl;
+  GameWsClient({String? origin, this.connectionErrorMessage = ''})
+    : origin = origin ?? ApiConfig.baseUrl;
 
   final String origin;
   String connectionErrorMessage;
@@ -90,10 +88,7 @@ class GameWsClient {
     } catch (_) {
       _markDead();
       if (!_controller.isClosed) {
-        _controller.add({
-          'type': 'error',
-          'error': connectionErrorMessage,
-        });
+        _controller.add({'type': 'error', 'error': connectionErrorMessage});
       }
       _scheduleReconnect();
       return;
@@ -117,10 +112,7 @@ class GameWsClient {
       onError: (_) {
         _markDead();
         if (!_controller.isClosed) {
-          _controller.add({
-            'type': 'error',
-            'error': connectionErrorMessage,
-          });
+          _controller.add({'type': 'error', 'error': connectionErrorMessage});
         }
         _scheduleReconnect();
       },

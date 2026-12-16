@@ -14,5 +14,7 @@ Future<BoardViewMode> readBoardViewMode() async {
 Future<void> writeBoardViewMode(BoardViewMode mode) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString(
-      _kBoardView, mode == BoardViewMode.scene3d ? '3d' : '2d');
+    _kBoardView,
+    mode == BoardViewMode.scene3d ? '3d' : '2d',
+  );
 }

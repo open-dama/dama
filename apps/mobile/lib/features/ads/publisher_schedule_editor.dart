@@ -49,8 +49,9 @@ class _PublisherScheduleEditorState extends State<PublisherScheduleEditor> {
     super.initState();
     final c = widget.campaign;
     _enabled = c['schedule_enabled'] == true;
-    _firstShow =
-        TextEditingController(text: _opt(c['first_show_after_seconds']));
+    _firstShow = TextEditingController(
+      text: _opt(c['first_show_after_seconds']),
+    );
     _interval = TextEditingController(text: _opt(c['interval_seconds']));
     _nonSkip = TextEditingController(text: _opt(c['non_skippable_seconds']));
     _daily = TextEditingController(text: _opt(c['daily_impression_cap']));
@@ -101,20 +102,20 @@ class _PublisherScheduleEditorState extends State<PublisherScheduleEditor> {
       );
       if (!mounted) return;
       if (res.statusCode < 300) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_c('toast_schedule_saved'))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(_c('toast_schedule_saved'))));
         widget.onSaved?.call();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_c('toast_save_failed'))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(_c('toast_save_failed'))));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_c('toast_save_failed'))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(_c('toast_save_failed'))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

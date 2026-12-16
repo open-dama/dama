@@ -4,10 +4,7 @@ import 'package:flutter/material.dart';
 const Color kPaymentPaidGreen = Color(0xFF27A644);
 
 /// Prefer API `display_status`; map settled `approved` proofs to `paid`.
-String receiptDisplayStatusCode({
-  String? displayStatus,
-  String? status,
-}) {
+String receiptDisplayStatusCode({String? displayStatus, String? status}) {
   final display = (displayStatus ?? '').trim();
   if (display.isNotEmpty) return display;
   final raw = (status ?? '').trim();

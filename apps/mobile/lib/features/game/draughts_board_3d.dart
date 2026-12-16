@@ -211,10 +211,7 @@ class _DraughtsBoard3DState extends State<DraughtsBoard3D>
     }
     final last = widget.moveHistory.last;
     if (last.from.length < 2 || last.to.length < 2) return {};
-    return {
-      '${last.from[0]}:${last.from[1]}',
-      '${last.to[0]}:${last.to[1]}',
-    };
+    return {'${last.from[0]}:${last.from[1]}', '${last.to[0]}:${last.to[1]}'};
   }
 
   Set<String> get _hiddenKeys {
@@ -232,9 +229,11 @@ class _DraughtsBoard3DState extends State<DraughtsBoard3D>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(NeoPieceImages.ensureLoaded().then((_) {
-      if (mounted) setState(() {});
-    }));
+    unawaited(
+      NeoPieceImages.ensureLoaded().then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
     _renderBoard = _cloneBoard(widget.board);
     _prevHistoryLen = widget.moveHistory.length;
     // Remount mid pick→put (e.g. 2D↔3D): history already at tip so no ply queues.
@@ -251,57 +250,60 @@ class _DraughtsBoard3DState extends State<DraughtsBoard3D>
       }
       widget.onPlyAnimated?.call(after);
     });
-    _anim = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 900))
-      ..addListener(() {
-        // Flight paints via AnimatedBuilder - avoid full setState every tick.
-        final prev = _progress;
-        _progress = _anim.value;
-        if (_progress != _lastAnimAdvanceValue) {
-          _lastAnimAdvanceValue = _progress;
-          _lastAnimAdvanceMs = DateTime.now().millisecondsSinceEpoch;
-        }
-        final active = _active;
-        // Commit board as the piece puts down (captures disappear with the land).
-        if (active != null &&
-            active.boardAfter != null &&
-            active.boardAfter!.isNotEmpty &&
-            prev < _landPhaseStart &&
-            _progress >= _landPhaseStart) {
-          if (!active.boardApplied) {
-            active.boardApplied = true;
-            // Skip clone when equal (avoids resting remount flicker on land).
-            if (!_boardsEqual(_renderBoard, active.boardAfter!)) {
-              setState(() {
-                _renderBoard = _cloneBoard(active.boardAfter!);
-              });
+    _anim =
+        AnimationController(
+            vsync: this,
+            duration: const Duration(milliseconds: 900),
+          )
+          ..addListener(() {
+            // Flight paints via AnimatedBuilder - avoid full setState every tick.
+            final prev = _progress;
+            _progress = _anim.value;
+            if (_progress != _lastAnimAdvanceValue) {
+              _lastAnimAdvanceValue = _progress;
+              _lastAnimAdvanceMs = DateTime.now().millisecondsSinceEpoch;
             }
-            widget.onPlyAnimated?.call(active.boardAfter!);
-          }
-          if (!active.soundPlayed && !widget.replayMode) {
-            active.soundPlayed = true;
-            // Put-down only - wood + piece contact (never during travel).
-            unawaited(
-              GameNotify.playPiecePlace(
-                captured: active.isCapture,
-                promoted: active.isPromotion,
-              ),
-            );
-          }
-        }
-      })
-      ..addStatusListener((status) {
-        if (status == AnimationStatus.completed) {
-          if (_finishQueued) return;
-          _finishQueued = true;
-          try {
-            _finishAndAdvance();
-          } catch (_) {
-            // Never leave the board frozen after a land commit error.
-            _forceRecoverStall();
-          }
-        }
-      });
+            final active = _active;
+            // Commit board as the piece puts down (captures disappear with the land).
+            if (active != null &&
+                active.boardAfter != null &&
+                active.boardAfter!.isNotEmpty &&
+                prev < _landPhaseStart &&
+                _progress >= _landPhaseStart) {
+              if (!active.boardApplied) {
+                active.boardApplied = true;
+                // Skip clone when equal (avoids resting remount flicker on land).
+                if (!_boardsEqual(_renderBoard, active.boardAfter!)) {
+                  setState(() {
+                    _renderBoard = _cloneBoard(active.boardAfter!);
+                  });
+                }
+                widget.onPlyAnimated?.call(active.boardAfter!);
+              }
+              if (!active.soundPlayed && !widget.replayMode) {
+                active.soundPlayed = true;
+                // Put-down only - wood + piece contact (never during travel).
+                unawaited(
+                  GameNotify.playPiecePlace(
+                    captured: active.isCapture,
+                    promoted: active.isPromotion,
+                  ),
+                );
+              }
+            }
+          })
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed) {
+              if (_finishQueued) return;
+              _finishQueued = true;
+              try {
+                _finishAndAdvance();
+              } catch (_) {
+                // Never leave the board frozen after a land commit error.
+                _forceRecoverStall();
+              }
+            }
+          });
     // Illegal-destination reject shake (horizontal). Captures never trigger this.
     // Shake + fly share AnimatedBuilder below - no per-tick setState.
     _shakeCtrl = AnimationController(
@@ -344,33 +346,30 @@ class _DraughtsBoard3DState extends State<DraughtsBoard3D>
 
   void _armStallWatch(int durationMs) {
     _cancelStallWatch();
-    _stallWatch = Timer(
-      Duration(milliseconds: durationMs + _stallGraceMs),
-      () {
-        if (!mounted) return;
-        // Lifecycle-paused mid-flight - wait another grace.
-        if (_flightClockPaused) {
-          _armStallWatch(_stallGraceMs);
-          return;
-        }
-        // Dead ticker: isAnimating can stay true while value never advances
-        // (WebView hitch). Re-arming forever left the board frozen mid pick→put.
-        if (_anim.isAnimating) {
-          final now = DateTime.now().millisecondsSinceEpoch;
-          if (_active != null &&
-              _lastAnimAdvanceMs > 0 &&
-              now - _lastAnimAdvanceMs > _deadTickerMs) {
-            _forceRecoverStall();
-            return;
-          }
-          _armStallWatch(_stallGraceMs);
-          return;
-        }
-        if (_active != null || _holdSync || _finishQueued) {
+    _stallWatch = Timer(Duration(milliseconds: durationMs + _stallGraceMs), () {
+      if (!mounted) return;
+      // Lifecycle-paused mid-flight - wait another grace.
+      if (_flightClockPaused) {
+        _armStallWatch(_stallGraceMs);
+        return;
+      }
+      // Dead ticker: isAnimating can stay true while value never advances
+      // (WebView hitch). Re-arming forever left the board frozen mid pick→put.
+      if (_anim.isAnimating) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        if (_active != null &&
+            _lastAnimAdvanceMs > 0 &&
+            now - _lastAnimAdvanceMs > _deadTickerMs) {
           _forceRecoverStall();
+          return;
         }
-      },
-    );
+        _armStallWatch(_stallGraceMs);
+        return;
+      }
+      if (_active != null || _holdSync || _finishQueued) {
+        _forceRecoverStall();
+      }
+    });
   }
 
   void _bindFlightActive(_ActiveAnim? next) {
@@ -441,9 +440,10 @@ class _DraughtsBoard3DState extends State<DraughtsBoard3D>
         }
         widget.onPlyAnimated?.call(dangling.boardAfter!);
       } else {
-        final after = widget.moveHistory.isNotEmpty
-            ? widget.moveHistory.last.boardAfter
-            : null;
+        final after =
+            widget.moveHistory.isNotEmpty
+                ? widget.moveHistory.last.boardAfter
+                : null;
         if (after != null && after.isNotEmpty) {
           if (!_boardsEqual(_renderBoard, after)) {
             _renderBoard = _cloneBoard(after);
@@ -463,12 +463,13 @@ class _DraughtsBoard3DState extends State<DraughtsBoard3D>
     final dc = (next.toC - next.fromC).toDouble();
     final dist = math.sqrt(dr * dr + dc * dc);
     final base = next.isCapture ? _captureDurationMinMs : _moveDurationMinMs;
-    final ms = (base + dist * _durationPerSquareMs)
-        .clamp(
-          next.isCapture ? _captureDurationMinMs : _moveDurationMinMs,
-          _moveDurationMaxMs,
-        )
-        .round();
+    final ms =
+        (base + dist * _durationPerSquareMs)
+            .clamp(
+              next.isCapture ? _captureDurationMinMs : _moveDurationMinMs,
+              _moveDurationMaxMs,
+            )
+            .round();
     _finishQueued = false;
     // Assign fly state synchronously BEFORE setState. When called from
     // didUpdateWidget (history grew), the following build must already hide the
@@ -568,9 +569,10 @@ class _DraughtsBoard3DState extends State<DraughtsBoard3D>
       _syncPlyFlightGate();
       for (var i = 0; i < newEntries.length; i++) {
         final e = newEntries[i];
-        final prevBoard = i == 0
-            ? (start > 0 ? widget.moveHistory[start - 1].boardAfter : null)
-            : newEntries[i - 1].boardAfter;
+        final prevBoard =
+            i == 0
+                ? (start > 0 ? widget.moveHistory[start - 1].boardAfter : null)
+                : newEntries[i - 1].boardAfter;
         final anim = _animFromHistory(e, prevBoard);
         if (anim != null) _queue.add(anim);
       }
@@ -578,9 +580,10 @@ class _DraughtsBoard3DState extends State<DraughtsBoard3D>
         // History grew but nothing to fly: sync immediately so _boardPlySynced
         // cannot stick false and freeze input (web parity).
         if (_queue.isEmpty) {
-          final after = widget.moveHistory.isNotEmpty
-              ? widget.moveHistory.last.boardAfter
-              : null;
+          final after =
+              widget.moveHistory.isNotEmpty
+                  ? widget.moveHistory.last.boardAfter
+                  : null;
           if (after != null && after.isNotEmpty) {
             if (!_boardsEqual(_renderBoard, after)) {
               _renderBoard = _cloneBoard(after);
@@ -846,7 +849,8 @@ class _DraughtsBoard3DState extends State<DraughtsBoard3D>
     final tokens = damaColorsOf(context);
     if (widget.boardSize <= 0) {
       return BoardAreaSkeleton(
-          size: widget.boardSize > 0 ? widget.boardSize : null);
+        size: widget.boardSize > 0 ? widget.boardSize : null,
+      );
     }
 
     // Always paint _renderBoard (web `renderBoard.length ? renderBoard : board`).
@@ -931,7 +935,8 @@ class _DraughtsBoard3DState extends State<DraughtsBoard3D>
     // 2D/web parity: only lock own piece while still in the air. Gating the
     // whole GestureDetector on `_active == null` froze multi-jump / next-turn
     // taps for the full settle after boardApplied (mid-game "frozen board").
-    final ownAirLocked = _active != null &&
+    final ownAirLocked =
+        _active != null &&
         widget.yourPlayer != null &&
         _active!.player == widget.yourPlayer &&
         !_active!.boardApplied;
@@ -953,62 +958,66 @@ class _DraughtsBoard3DState extends State<DraughtsBoard3D>
                     // Pinch zoom (smart-menu / web OrbitControls 7-32 distance band).
                     _zoom = (_zoomAtScaleStart * d.scale).clamp(0.75, 1.9);
                   } else {
-                    final dx = widget.flipBoard
-                        ? -d.focalPointDelta.dx
-                        : d.focalPointDelta.dx;
-                    final dy = widget.flipBoard
-                        ? -d.focalPointDelta.dy
-                        : d.focalPointDelta.dy;
+                    final dx =
+                        widget.flipBoard
+                            ? -d.focalPointDelta.dx
+                            : d.focalPointDelta.dx;
+                    final dy =
+                        widget.flipBoard
+                            ? -d.focalPointDelta.dy
+                            : d.focalPointDelta.dy;
                     _yaw = (_yaw + dx * 0.004).clamp(-0.65, 0.65);
                     _pitch = (_pitch - dy * 0.004).clamp(0.25, 1.05);
                   }
                 });
               },
-              onTapUp: widget.interactive && !ownAirLocked
-                  ? (details) {
-                      final box = context.findRenderObject() as RenderBox?;
-                      if (box == null) return;
-                      var local = details.localPosition;
-                      if (widget.flipBoard) {
-                        local = Offset(
-                          box.size.width - local.dx,
-                          box.size.height - local.dy,
-                        );
+              onTapUp:
+                  widget.interactive && !ownAirLocked
+                      ? (details) {
+                        final box = context.findRenderObject() as RenderBox?;
+                        if (box == null) return;
+                        var local = details.localPosition;
+                        if (widget.flipBoard) {
+                          local = Offset(
+                            box.size.width - local.dx,
+                            box.size.height - local.dy,
+                          );
+                        }
+                        final hit = _Board3DPainter(
+                          board: display,
+                          size: widget.boardSize,
+                          pitch: _pitch,
+                          yaw: _yaw,
+                          flipBoard: widget.flipBoard,
+                          selectedRow: _cueSelectedRow,
+                          selectedCol: _cueSelectedCol,
+                          mustContinueRow: _cueMustRow,
+                          mustContinueCol: _cueMustCol,
+                          highlights: _highlights,
+                          destinationKeys: _destinationKeys,
+                          lastMoveKeys: _lastMoveKeys,
+                          hiddenKeys: _hiddenKeys,
+                          light: tokens.boardLight,
+                          dark: tokens.boardDark,
+                          frame: tokens.boardFrame,
+                          pieceLight: tokens.pieceLight,
+                          pieceDark: tokens.pieceDark,
+                          pieceDarkSplit: tokens.pieceDarkSplit,
+                          gold: tokens.boardSelected,
+                          lastMove: tokens.lastMove,
+                          bg: tokens.boardFrame,
+                          captureBursts: const [],
+                          burstProgress: 0,
+                        ).findSquareAt(local, box.size);
+                        if (hit != null) widget.onSelectSquare(hit.$1, hit.$2);
                       }
-                      final hit = _Board3DPainter(
-                        board: display,
-                        size: widget.boardSize,
-                        pitch: _pitch,
-                        yaw: _yaw,
-                        flipBoard: widget.flipBoard,
-                        selectedRow: _cueSelectedRow,
-                        selectedCol: _cueSelectedCol,
-                        mustContinueRow: _cueMustRow,
-                        mustContinueCol: _cueMustCol,
-                        highlights: _highlights,
-                        destinationKeys: _destinationKeys,
-                        lastMoveKeys: _lastMoveKeys,
-                        hiddenKeys: _hiddenKeys,
-                        light: tokens.boardLight,
-                        dark: tokens.boardDark,
-                        frame: tokens.boardFrame,
-                        pieceLight: tokens.pieceLight,
-                        pieceDark: tokens.pieceDark,
-                        pieceDarkSplit: tokens.pieceDarkSplit,
-                        gold: tokens.boardSelected,
-                        lastMove: tokens.lastMove,
-                        bg: tokens.boardFrame,
-                        captureBursts: const [],
-                        burstProgress: 0,
-                      ).findSquareAt(local, box.size);
-                      if (hit != null) widget.onSelectSquare(hit.$1, hit.$2);
-                    }
-                  : null,
+                      : null,
               child: Transform.scale(
                 scale: _zoom,
-                child: widget.flipBoard
-                    ? Transform.rotate(angle: math.pi, child: boardPaint)
-                    : boardPaint,
+                child:
+                    widget.flipBoard
+                        ? Transform.rotate(angle: math.pi, child: boardPaint)
+                        : boardPaint,
               ),
             ),
             // No BoardAreaSkeleton overlay: parent owns the single shimmer (web 2D/3D parity).
@@ -1143,9 +1152,9 @@ class _Board3DPainter extends CustomPainter {
     // After flip Transform.rotate(π), NW↔SE - paint opposite corner so labels
     // still read top-left / bottom-right on screen.
     final ink = boardCoordUsesLightInk(isDark) ? light : dark;
-    final fontSize =
-        (canvasSize.shortestSide / (size * (size >= 10 ? 3.4 : 3.0)))
-            .clamp(7.0, 12.0);
+    final fontSize = (canvasSize.shortestSide /
+            (size * (size >= 10 ? 3.4 : 3.0)))
+        .clamp(7.0, 12.0);
     final style = TextStyle(
       color: ink,
       fontSize: fontSize,
@@ -1158,9 +1167,10 @@ class _Board3DPainter extends CustomPainter {
         text: TextSpan(text: '${boardRankNumber(row, size)}', style: style),
         textDirection: TextDirection.ltr,
       )..layout();
-      final origin = flipBoard
-          ? Offset(anchor.dx - tp.width - 1, anchor.dy - tp.height - 1)
-          : Offset(anchor.dx + 2, anchor.dy + 1);
+      final origin =
+          flipBoard
+              ? Offset(anchor.dx - tp.width - 1, anchor.dy - tp.height - 1)
+              : Offset(anchor.dx + 2, anchor.dy + 1);
       tp.paint(canvas, origin);
     }
     if (showFile) {
@@ -1169,9 +1179,10 @@ class _Board3DPainter extends CustomPainter {
         text: TextSpan(text: boardFileLetter(col), style: style),
         textDirection: TextDirection.ltr,
       )..layout();
-      final origin = flipBoard
-          ? Offset(anchor.dx + 2, anchor.dy + 1)
-          : Offset(anchor.dx - tp.width - 1, anchor.dy - tp.height - 1);
+      final origin =
+          flipBoard
+              ? Offset(anchor.dx + 2, anchor.dy + 1)
+              : Offset(anchor.dx - tp.width - 1, anchor.dy - tp.height - 1);
       tp.paint(canvas, origin);
     }
   }
@@ -1201,9 +1212,10 @@ class _Board3DPainter extends CustomPainter {
     final isLight = player == 1;
     final splitDark = !isLight && pieceDarkSplit;
     final base = isLight ? pieceLight : pieceDark;
-    final shade = splitDark
-        ? pieceLight
-        : isLight
+    final shade =
+        splitDark
+            ? pieceLight
+            : isLight
             ? Color.lerp(pieceLight, const Color(0xFF8A8A8A), 0.55)!
             : Color.lerp(pieceDark, const Color(0xFF0A0A0A), 0.4)!;
     final left = splitDark ? pieceLight : base;
@@ -1221,9 +1233,10 @@ class _Board3DPainter extends CustomPainter {
     );
 
     // Soft AO rim from shade (web 3D mesh has no hard black contour stroke).
-    final edge = isLight
-        ? Color.lerp(pieceLight, const Color(0xFF8A8A8A), 0.28)!
-        : Color.lerp(pieceDark, const Color(0xFF1A1A1A), 0.35)!;
+    final edge =
+        isLight
+            ? Color.lerp(pieceLight, const Color(0xFF8A8A8A), 0.28)!
+            : Color.lerp(pieceDark, const Color(0xFF1A1A1A), 0.35)!;
     _drawNeoStaunton3D(
       canvas,
       foot: foot,
@@ -1255,17 +1268,19 @@ class _Board3DPainter extends CustomPainter {
     final headR = crowned ? unit * 0.33 : unit * 0.3;
     final headCy = collarCy - unit * 0.1 - headR * 0.55;
 
-    Paint aaFill(Color c) => Paint()
-      ..color = c
-      ..isAntiAlias = true
-      ..filterQuality = FilterQuality.high;
-    Paint aaStroke(Color c) => Paint()
-      ..color = c
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeJoin = StrokeJoin.round
-      ..isAntiAlias = true
-      ..filterQuality = FilterQuality.high;
+    Paint aaFill(Color c) =>
+        Paint()
+          ..color = c
+          ..isAntiAlias = true
+          ..filterQuality = FilterQuality.high;
+    Paint aaStroke(Color c) =>
+        Paint()
+          ..color = c
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeJoin = StrokeJoin.round
+          ..isAntiAlias = true
+          ..filterQuality = FilterQuality.high;
 
     void paintSplitOval(Rect rect) {
       final path = Path()..addOval(rect);
@@ -1294,16 +1309,20 @@ class _Board3DPainter extends CustomPainter {
     }
 
     // Flared pedestal (foreshortened cylinder)
-    paintSplitOval(Rect.fromCenter(
-      center: Offset(cx, baseCy),
-      width: unit * 1.12,
-      height: unit * 0.34,
-    ));
-    paintSplitOval(Rect.fromCenter(
-      center: Offset(cx, baseCy - unit * 0.1),
-      width: unit * 0.95,
-      height: unit * 0.26,
-    ));
+    paintSplitOval(
+      Rect.fromCenter(
+        center: Offset(cx, baseCy),
+        width: unit * 1.12,
+        height: unit * 0.34,
+      ),
+    );
+    paintSplitOval(
+      Rect.fromCenter(
+        center: Offset(cx, baseCy - unit * 0.1),
+        width: unit * 0.95,
+        height: unit * 0.26,
+      ),
+    );
 
     // Tapered stem - denser stacked discs (web 72-seg cylinder parity).
     final stemSteps = crowned ? 12 : 10;
@@ -1311,52 +1330,62 @@ class _Board3DPainter extends CustomPainter {
       final t = i / (stemSteps - 1);
       final y = stemBot - t * stemH;
       final w = ui.lerpDouble(unit * 0.72, unit * 0.4, t)!;
-      paintSplitOval(Rect.fromCenter(
-        center: Offset(cx, y),
-        width: w,
-        height: unit * 0.2,
-      ));
+      paintSplitOval(
+        Rect.fromCenter(center: Offset(cx, y), width: w, height: unit * 0.2),
+      );
     }
 
     // Collar ring
-    paintSplitOval(Rect.fromCenter(
-      center: Offset(cx, collarCy),
-      width: unit * 0.88,
-      height: unit * 0.26,
-    ));
+    paintSplitOval(
+      Rect.fromCenter(
+        center: Offset(cx, collarCy),
+        width: unit * 0.88,
+        height: unit * 0.26,
+      ),
+    );
 
     // Head sphere
-    paintSplitOval(Rect.fromCenter(
-      center: Offset(cx, headCy),
-      width: headR * 2,
-      height: headR * 1.85,
-    ));
+    paintSplitOval(
+      Rect.fromCenter(
+        center: Offset(cx, headCy),
+        width: headR * 2,
+        height: headR * 1.85,
+      ),
+    );
 
     if (crowned) {
       // Crown bowl
-      paintSplitOval(Rect.fromCenter(
-        center: Offset(cx, headCy - headR * 0.72),
-        width: unit * 0.7,
-        height: unit * 0.24,
-      ));
+      paintSplitOval(
+        Rect.fromCenter(
+          center: Offset(cx, headCy - headR * 0.72),
+          width: unit * 0.7,
+          height: unit * 0.24,
+        ),
+      );
       // Neo king cross
       final crossY = headCy - headR - unit * 0.22;
-      final cross = Path()
-        ..addRRect(RRect.fromRectAndRadius(
-          Rect.fromCenter(
-              center: Offset(cx, crossY),
-              width: unit * 0.14,
-              height: unit * 0.48),
-          Radius.circular(unit * 0.03),
-        ))
-        ..addRRect(RRect.fromRectAndRadius(
-          Rect.fromCenter(
-            center: Offset(cx, crossY - unit * 0.02),
-            width: unit * 0.4,
-            height: unit * 0.14,
-          ),
-          Radius.circular(unit * 0.03),
-        ));
+      final cross =
+          Path()
+            ..addRRect(
+              RRect.fromRectAndRadius(
+                Rect.fromCenter(
+                  center: Offset(cx, crossY),
+                  width: unit * 0.14,
+                  height: unit * 0.48,
+                ),
+                Radius.circular(unit * 0.03),
+              ),
+            )
+            ..addRRect(
+              RRect.fromRectAndRadius(
+                Rect.fromCenter(
+                  center: Offset(cx, crossY - unit * 0.02),
+                  width: unit * 0.4,
+                  height: unit * 0.14,
+                ),
+                Radius.circular(unit * 0.03),
+              ),
+            );
       paintSplitPath(cross);
     }
   }
@@ -1368,14 +1397,16 @@ class _Board3DPainter extends CustomPainter {
       final wx = c.$2 - size / 2 + 0.5;
       final wz = c.$1 - size / 2 + 0.5;
       final center = _project(wx, -0.35 - t * 0.35, wz, canvasSize);
-      final radius = (canvasSize.shortestSide / (size * 3.2)) *
+      final radius =
+          (canvasSize.shortestSide / (size * 3.2)) *
           math.max(0.01, 1 - t * 0.9);
       canvas.drawCircle(
         center,
         radius * 0.55,
         Paint()
-          ..color =
-              const Color(0xFFC0264A).withValues(alpha: 0.85 * (1 - t * 0.5)),
+          ..color = const Color(
+            0xFFC0264A,
+          ).withValues(alpha: 0.85 * (1 - t * 0.5)),
       );
       canvas.drawCircle(
         center,
@@ -1428,39 +1459,30 @@ class _Board3DPainter extends CustomPainter {
       // Quiet squares: same quietShade gradient stops as web DraughtsBoard2D CSS.
       final path = Path()..addPolygon(corners, true);
       if (highlighted || isLast) {
-        canvas.drawPath(
-          path,
-          Paint()..color = highlighted ? gold : lastMove,
-        );
+        canvas.drawPath(path, Paint()..color = highlighted ? gold : lastMove);
       } else {
         final base = isDark ? dark : light;
         final bounds = path.getBounds();
         final shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: isDark
-              ? [
-                  Color.lerp(base, Colors.white, 0.18) ?? base,
-                  base,
-                  Color.lerp(base, Colors.black, 0.12) ?? base,
-                ]
-              : [
-                  Color.lerp(base, Colors.white, 0.28) ?? base,
-                  base,
-                  Color.lerp(base, const Color(0xFF9A9A7A), 0.1) ?? base,
-                ],
+          colors:
+              isDark
+                  ? [
+                    Color.lerp(base, Colors.white, 0.18) ?? base,
+                    base,
+                    Color.lerp(base, Colors.black, 0.12) ?? base,
+                  ]
+                  : [
+                    Color.lerp(base, Colors.white, 0.28) ?? base,
+                    base,
+                    Color.lerp(base, const Color(0xFF9A9A7A), 0.1) ?? base,
+                  ],
           stops: isDark ? const [0.0, 0.42, 1.0] : const [0.0, 0.48, 1.0],
         ).createShader(bounds);
         canvas.drawPath(path, Paint()..shader = shader);
       }
-      _drawSquareCoords(
-        canvas,
-        canvasSize,
-        r,
-        c,
-        isDark,
-        corners,
-      );
+      _drawSquareCoords(canvas, canvasSize, r, c, isDark, corners);
     }
 
     // 2D parity: lightened circular ghost on legal destination squares.

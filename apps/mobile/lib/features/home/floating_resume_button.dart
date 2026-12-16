@@ -74,8 +74,10 @@ class _FloatingResumeButtonState extends State<FloatingResumeButton>
   Future<void> _syncOfficialIfNeeded() async {
     final session = PlaySessionStore.instance.session;
     if (session == null || !session.paused) return;
-    final token =
-        await _tokenFor(session.mode.toLowerCase(), interactive: false);
+    final token = await _tokenFor(
+      session.mode.toLowerCase(),
+      interactive: false,
+    );
     if (!mounted || token == null || token.trim().isEmpty) return;
     try {
       final payload = await fetchPausedGameState(token, session.gameId);
@@ -105,8 +107,10 @@ class _FloatingResumeButtonState extends State<FloatingResumeButton>
       return;
     }
     void apply() {
-      final next =
-          (expires - DateTime.now().millisecondsSinceEpoch).clamp(0, 1 << 31);
+      final next = (expires - DateTime.now().millisecondsSinceEpoch).clamp(
+        0,
+        1 << 31,
+      );
       if (!mounted) return;
       if (next != _remainingMs) setState(() => _remainingMs = next);
       if (next <= 0) {
@@ -147,8 +151,10 @@ class _FloatingResumeButtonState extends State<FloatingResumeButton>
     final key = '${session.gameId}:$expires';
     if (!force && _expirySyncKey == key) return;
     _expirySyncKey = key;
-    final token =
-        await _tokenFor(session.mode.toLowerCase(), interactive: false);
+    final token = await _tokenFor(
+      session.mode.toLowerCase(),
+      interactive: false,
+    );
     if (!mounted) return;
     if (token == null || token.trim().isEmpty) {
       _expirySyncKey = '';
@@ -162,8 +168,9 @@ class _FloatingResumeButtonState extends State<FloatingResumeButton>
         await PlaySessionStore.instance.patchPaused(false);
         final msg = (widget.chrome?.toastAutoResumed ?? '').trim();
         if (msg.isNotEmpty && mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(msg)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(msg)));
         }
         return;
       }
@@ -211,8 +218,9 @@ class _FloatingResumeButtonState extends State<FloatingResumeButton>
     if (session.isOfficialPause) {
       final msg = (widget.chrome?.errOfficiallyPaused ?? '').trim();
       if (msg.isNotEmpty && mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
       }
       return;
     }
@@ -254,11 +262,12 @@ class _FloatingResumeButtonState extends State<FloatingResumeButton>
     final mode = session.mode.toLowerCase() == 'pvp' ? 'pvp' : 'ai';
     await nav.push(
       MaterialPageRoute(
-        builder: (_) => MatchBoardPage(
-          accessToken: token,
-          gameId: session.gameId,
-          mode: mode,
-        ),
+        builder:
+            (_) => MatchBoardPage(
+              accessToken: token,
+              gameId: session.gameId,
+              mode: mode,
+            ),
       ),
     );
   }
@@ -285,18 +294,17 @@ class _FloatingResumeButtonState extends State<FloatingResumeButton>
             color: tokens.card,
             elevation: 2,
             shadowColor: theme.colorScheme.onSurface.withValues(alpha: 0.18),
-            shape: StadiumBorder(
-              side: BorderSide(color: tokens.border),
-            ),
+            shape: StadiumBorder(side: BorderSide(color: tokens.border)),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Text(
                 remainingLine,
                 style: TextStyle(
                   // Light: brand. Dark: primary text.
-                  color: theme.brightness == Brightness.dark
-                      ? theme.colorScheme.onSurface
-                      : tokens.brand,
+                  color:
+                      theme.brightness == Brightness.dark
+                          ? theme.colorScheme.onSurface
+                          : tokens.brand,
                   fontWeight: FontWeight.w700,
                   fontFeatures: const [FontFeature.tabularFigures()],
                   fontSize: 12,
@@ -318,8 +326,10 @@ class _FloatingResumeButtonState extends State<FloatingResumeButton>
               customBorder: const StadiumBorder(),
               onTap: _pending ? null : () => _resumeAndOpen(),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

@@ -63,14 +63,22 @@ class AuthState extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [token, userId, username, role, displayName, avatarUrl, loading, error];
+  List<Object?> get props => [
+    token,
+    userId,
+    username,
+    role,
+    displayName,
+    avatarUrl,
+    loading,
+    error,
+  ];
 }
 
 class AuthCubit extends Cubit<AuthState> {
   AuthCubit({String? origin})
-      : origin = origin ?? ApiConfig.baseUrl,
-        super(const AuthState());
+    : origin = origin ?? ApiConfig.baseUrl,
+      super(const AuthState());
 
   final String origin;
   AuthProvidersChrome? _chrome;
@@ -94,12 +102,14 @@ class AuthCubit extends Cubit<AuthState> {
     String? role,
   }) {
     QueryCache.clear();
-    emit(AuthState(
-      token: accessToken,
-      userId: userId,
-      username: username,
-      role: role,
-    ));
+    emit(
+      AuthState(
+        token: accessToken,
+        userId: userId,
+        username: username,
+        role: role,
+      ),
+    );
   }
 
   /// Social OAuth via Supabase (provider id from auth-providers DB items), then dama JWT.
@@ -107,21 +117,26 @@ class AuthCubit extends Cubit<AuthState> {
     final chrome = await _ensureChrome();
     final id = providerId.trim().toLowerCase();
     if (!SupabaseConfig.isConfigured) {
-      emit(state.copyWith(
-        error: (chrome?.missingSupabaseEnv ?? '').trim().isNotEmpty
-            ? chrome!.missingSupabaseEnv
-            : (chrome?.authProvidersUnavailable ?? ''),
-      ));
+      emit(
+        state.copyWith(
+          error:
+              (chrome?.missingSupabaseEnv ?? '').trim().isNotEmpty
+                  ? chrome!.missingSupabaseEnv
+                  : (chrome?.authProvidersUnavailable ?? ''),
+        ),
+      );
       return;
     }
     emit(state.copyWith(loading: true, clearError: true));
     try {
       if (chrome == null || id.isEmpty || !chrome.oauthReady(id)) {
         final miss = chrome?.oauthParamsMissing(id) ?? '';
-        emit(state.copyWith(
-          loading: false,
-          error: miss.isNotEmpty ? miss : _failMsg(),
-        ));
+        emit(
+          state.copyWith(
+            loading: false,
+            error: miss.isNotEmpty ? miss : _failMsg(),
+          ),
+        );
         return;
       }
       final oauthProvider = _oauthProviderFromId(id);
@@ -196,10 +211,11 @@ class AuthCubit extends Cubit<AuthState> {
         emit(state.copyWith(loading: false, error: _failMsg()));
         return;
       }
-      final meta = SupabaseConfig.isConfigured
-          ? (supabaseClient.auth.currentUser?.userMetadata ??
-              const <String, dynamic>{})
-          : const <String, dynamic>{};
+      final meta =
+          SupabaseConfig.isConfigured
+              ? (supabaseClient.auth.currentUser?.userMetadata ??
+                  const <String, dynamic>{})
+              : const <String, dynamic>{};
       String metaStr(List<String> keys) {
         for (final k in keys) {
           final v = meta[k];
@@ -210,21 +226,25 @@ class AuthCubit extends Cubit<AuthState> {
 
       final googleName = metaStr(const ['full_name', 'name', 'user_name']);
       final googleAvatar = metaStr(const ['avatar_url', 'picture', 'avatar']);
-      final apiAvatar = (user['avatar_thumb_url'] as String?)?.trim() ??
+      final apiAvatar =
+          (user['avatar_thumb_url'] as String?)?.trim() ??
           (user['avatar_full_url'] as String?)?.trim() ??
           '';
       QueryCache.clear();
-      emit(AuthState(
-        token: token,
-        userId: user['id'] as String?,
-        username: user['username'] as String?,
-        role: role,
-        displayName: googleName.isNotEmpty ? googleName : null,
-        // Prefer uploaded game avatar; fall back to OAuth photo.
-        avatarUrl: apiAvatar.isNotEmpty
-            ? apiAvatar
-            : (googleAvatar.isNotEmpty ? googleAvatar : null),
-      ));
+      emit(
+        AuthState(
+          token: token,
+          userId: user['id'] as String?,
+          username: user['username'] as String?,
+          role: role,
+          displayName: googleName.isNotEmpty ? googleName : null,
+          // Prefer uploaded game avatar; fall back to OAuth photo.
+          avatarUrl:
+              apiAvatar.isNotEmpty
+                  ? apiAvatar
+                  : (googleAvatar.isNotEmpty ? googleAvatar : null),
+        ),
+      );
     } catch (_) {
       emit(state.copyWith(loading: false, error: _failMsg()));
     }

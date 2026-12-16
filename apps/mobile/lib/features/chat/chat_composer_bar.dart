@@ -96,7 +96,8 @@ class ChatComposerBar extends StatelessWidget {
     final tokens = damaColorsOf(context);
     final hasReply = (replyUsername ?? '').trim().isNotEmpty;
     final img = resolveChatMediaUrl(imageUrl ?? '');
-    final canSend = enabled &&
+    final canSend =
+        enabled &&
         !busy &&
         (controller.text.trim().isNotEmpty || img.isNotEmpty);
 
@@ -164,8 +165,12 @@ class ChatComposerBar extends StatelessWidget {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: Image.network(img,
-                        height: 56, width: 56, fit: BoxFit.cover),
+                    child: Image.network(
+                      img,
+                      height: 56,
+                      width: 56,
+                      fit: BoxFit.cover,
+                    ),
                   ),
                   IconButton(
                     tooltip: removeImageAria,
@@ -198,20 +203,24 @@ class ChatComposerBar extends StatelessWidget {
                         IconButton(
                           tooltip: attachAria,
                           onPressed: !enabled || uploading ? null : onAttach,
-                          icon: uploading
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.image_outlined, size: 20),
+                          icon:
+                              uploading
+                                  ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                  : const Icon(Icons.image_outlined, size: 20),
                         ),
                         IconButton(
                           tooltip: emojiAria,
                           onPressed: !enabled || !emojiEnabled ? null : onEmoji,
-                          icon: const Icon(Icons.emoji_emotions_outlined,
-                              size: 20),
+                          icon: const Icon(
+                            Icons.emoji_emotions_outlined,
+                            size: 20,
+                          ),
                         ),
                         Expanded(
                           child: TextField(
@@ -253,21 +262,23 @@ class ChatComposerBar extends StatelessWidget {
                       child: SizedBox(
                         width: 42,
                         height: 42,
-                        child: busy
-                            ? Padding(
-                                padding: const EdgeInsets.all(11),
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: tokens.onBrand,
+                        child:
+                            busy
+                                ? Padding(
+                                  padding: const EdgeInsets.all(11),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: tokens.onBrand,
+                                  ),
+                                )
+                                : Icon(
+                                  Icons.send_rounded,
+                                  size: 20,
+                                  color:
+                                      canSend
+                                          ? tokens.onBrand
+                                          : tokens.onSurfaceMuted,
                                 ),
-                              )
-                            : Icon(
-                                Icons.send_rounded,
-                                size: 20,
-                                color: canSend
-                                    ? tokens.onBrand
-                                    : tokens.onSurfaceMuted,
-                              ),
                       ),
                     ),
                   ),

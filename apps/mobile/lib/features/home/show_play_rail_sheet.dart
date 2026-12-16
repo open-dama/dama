@@ -164,8 +164,10 @@ class _PlayRailSheetHostState extends State<_PlayRailSheetHost> {
                               ),
                             ),
                             IconButton(
-                              tooltip: MaterialLocalizations.of(context)
-                                  .closeButtonTooltip,
+                              tooltip:
+                                  MaterialLocalizations.of(
+                                    context,
+                                  ).closeButtonTooltip,
                               onPressed: () => _setCompose(false),
                               icon: const Icon(Icons.close, size: 20),
                             ),
@@ -345,12 +347,13 @@ class _PlayRailSheetBodyState extends State<_PlayRailSheetBody> {
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => MatchBoardPage(
-          accessToken: token!,
-          mode: 'ai',
-          aiDepth: depth,
-          timeControlSeconds: timeControlSeconds,
-        ),
+        builder:
+            (_) => MatchBoardPage(
+              accessToken: token!,
+              mode: 'ai',
+              aiDepth: depth,
+              timeControlSeconds: timeControlSeconds,
+            ),
       ),
     );
   }
@@ -364,9 +367,7 @@ class _PlayRailSheetBodyState extends State<_PlayRailSheetBody> {
     Navigator.of(context).pop();
     if (!mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => MatchmakingPage(token: token!),
-      ),
+      MaterialPageRoute<void>(builder: (_) => MatchmakingPage(token: token!)),
     );
   }
 
@@ -387,8 +388,8 @@ class _PlayRailSheetBodyState extends State<_PlayRailSheetBody> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               IconButton(
@@ -415,10 +416,7 @@ class _PlayRailSheetBodyState extends State<_PlayRailSheetBody> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            _unavailable,
-            textAlign: TextAlign.center,
-          ),
+          child: Text(_unavailable, textAlign: TextAlign.center),
         ),
       );
     }

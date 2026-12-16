@@ -75,8 +75,10 @@ class EventStandingsView extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.all(4),
-                child:
-                    Text(pts, style: TextStyle(color: tokens.onSurfaceMuted)),
+                child: Text(
+                  pts,
+                  style: TextStyle(color: tokens.onSurfaceMuted),
+                ),
               ),
             ],
           ),

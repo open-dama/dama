@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 /// Documents mirror lib/graphql/operations.graphql; types mirror schema.graphql.
 class GraphqlClient {
   GraphqlClient({ApiConfig? config, this.accessToken})
-      : config = config ?? ApiConfig.defaults;
+    : config = config ?? ApiConfig.defaults;
 
   final ApiConfig config;
   final String? accessToken;
@@ -42,8 +42,10 @@ class GraphqlClient {
           .map((e) => e is Map ? (e['message']?.toString() ?? '') : '')
           .join('; ');
       if (hadToken &&
-          RegExp(r'unauthorized|unauthenticated', caseSensitive: false)
-              .hasMatch(msgs)) {
+          RegExp(
+            r'unauthorized|unauthenticated',
+            caseSensitive: false,
+          ).hasMatch(msgs)) {
         await bounceOnUnauthorized(hadToken: true);
       }
       throw Exception(msgs.isNotEmpty ? msgs : 'Request failed');

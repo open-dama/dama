@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
-/// Hosting Manage → Go Live: OBS Browser Source links (no YouTube stream key storage).
+/// Hosting Manage → Go Live: OBS Browser Source links (no stream key storage).
 class GoLivePanel extends StatefulWidget {
   const GoLivePanel({
     super.key,
@@ -35,6 +35,11 @@ class _GoLivePanelState extends State<GoLivePanel> {
   bool _hostVerified = false;
   String? _boardUrl;
   String? _overlayUrl;
+  String? _chatUrl;
+  String? _voteUrl;
+  String? _tickerUrl;
+  String? _intermissionUrl;
+  String? _directorUrl;
   String? _expiresAt;
   bool _active = false;
 
@@ -75,8 +80,10 @@ class _GoLivePanelState extends State<GoLivePanel> {
       if (res.statusCode != 200) {
         setState(() {
           _loading = false;
-          _error =
-              _soft(widget.chrome.goLiveDisabledBlurb, 'Go Live unavailable');
+          _error = _soft(
+            widget.chrome.goLiveDisabledBlurb,
+            'Go Live unavailable',
+          );
         });
         return;
       }
@@ -91,11 +98,21 @@ class _GoLivePanelState extends State<GoLivePanel> {
       final session = map['session'];
       String? board;
       String? overlay;
+      String? chat;
+      String? vote;
+      String? ticker;
+      String? intermission;
+      String? director;
       String? expires;
       var active = false;
       if (session is Map<String, dynamic>) {
         board = (session['board_url'] as String?)?.trim();
         overlay = (session['overlay_url'] as String?)?.trim();
+        chat = (session['chat_url'] as String?)?.trim();
+        vote = (session['vote_url'] as String?)?.trim();
+        ticker = (session['ticker_url'] as String?)?.trim();
+        intermission = (session['intermission_url'] as String?)?.trim();
+        director = (session['director_url'] as String?)?.trim();
         expires = (session['expires_at'] as String?)?.trim();
         active = session['active'] == true;
       }
@@ -105,6 +122,11 @@ class _GoLivePanelState extends State<GoLivePanel> {
         _hostVerified = map['host_verified'] == true;
         _boardUrl = board;
         _overlayUrl = overlay;
+        _chatUrl = chat;
+        _voteUrl = vote;
+        _tickerUrl = ticker;
+        _intermissionUrl = intermission;
+        _directorUrl = director;
         _expiresAt = expires;
         _active = active;
       });
@@ -134,12 +156,16 @@ class _GoLivePanelState extends State<GoLivePanel> {
       if (!mounted) return;
       if (res.statusCode != 200 && res.statusCode != 201) {
         final map = jsonDecode(res.body);
-        final msg = map is Map && map['error'] is String
-            ? (map['error'] as String).trim()
-            : _soft(
-                widget.chrome.goLiveToastGenerateFailed, 'Could not generate');
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        final msg =
+            map is Map && map['error'] is String
+                ? (map['error'] as String).trim()
+                : _soft(
+                  widget.chrome.goLiveToastGenerateFailed,
+                  'Could not generate',
+                );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(msg)));
         setState(() => _busy = false);
         return;
       }
@@ -157,7 +183,9 @@ class _GoLivePanelState extends State<GoLivePanel> {
         SnackBar(
           content: Text(
             _soft(
-                widget.chrome.goLiveToastGenerateFailed, 'Could not generate'),
+              widget.chrome.goLiveToastGenerateFailed,
+              'Could not generate',
+            ),
           ),
         ),
       );
@@ -219,8 +247,24 @@ class _GoLivePanelState extends State<GoLivePanel> {
     if (next.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: next));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(widget.chrome.copiedBlurb)),
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(widget.chrome.copiedBlurb)));
+  }
+
+  Widget _linkBlock({
+    required String label,
+    required String url,
+    required String copyLabel,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+        SelectableText(url, style: const TextStyle(fontSize: 12)),
+        TextButton(onPressed: () => _copy(url), child: Text(copyLabel)),
+        const SizedBox(height: 8),
+      ],
     );
   }
 
@@ -232,8 +276,10 @@ class _GoLivePanelState extends State<GoLivePanel> {
       return Padding(
         padding: const EdgeInsets.all(16),
         child: Text(
-          _soft(chrome.goLiveDisabledBlurb,
-              'Go Live tools are turned off by admin.'),
+          _soft(
+            chrome.goLiveDisabledBlurb,
+            'Go Live tools are turned off by admin.',
+          ),
           style: TextStyle(color: tokens.onSurfaceMuted),
         ),
       );
@@ -247,6 +293,18 @@ class _GoLivePanelState extends State<GoLivePanel> {
         child: Text(_error, style: TextStyle(color: tokens.danger)),
       );
     }
+    final hasCore =
+        _active &&
+        (_boardUrl ?? '').isNotEmpty &&
+        (_overlayUrl ?? '').isNotEmpty;
+    final hasPacks =
+        _active &&
+        ((_chatUrl ?? '').isNotEmpty ||
+            (_voteUrl ?? '').isNotEmpty ||
+            (_tickerUrl ?? '').isNotEmpty ||
+            (_intermissionUrl ?? '').isNotEmpty ||
+            (_directorUrl ?? '').isNotEmpty);
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -258,7 +316,7 @@ class _GoLivePanelState extends State<GoLivePanel> {
         Text(
           _soft(
             chrome.goLiveBlurb,
-            'Generate secure board and overlay links for OBS Browser Source (or similar). Use them for any stream destination or TV workflow. Digital Dama never stores your platform stream key.',
+            'Generate secure OBS Browser Source links for this cup. Use Board and Overlay for the on-air picture; add Chat, Vote, Ticker, or Intermission only if you need them. Director is one combined 1920x1080 layout. Digital Dama never stores your platform stream key.',
           ),
           style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 13),
         ),
@@ -285,7 +343,7 @@ class _GoLivePanelState extends State<GoLivePanel> {
           '1. ${_soft(chrome.goLiveYoutubeStep1, 'In OBS (or your encoder): Settings, Stream, pick your service (YouTube, Twitch, Facebook, custom RTMP, and so on) and paste that platform stream key there only.')}',
         ),
         Text(
-          '2. ${_soft(chrome.goLiveYoutubeStep2, 'Add Browser Source, paste the overlay link (names + clocks over camera). Keep default transparent CSS.')}',
+          '2. ${_soft(chrome.goLiveYoutubeStep2, 'Add Browser Source for the overlay link (names + clocks over camera). Keep default transparent CSS. Optionally add Chat, Vote, Ticker, or Intermission as separate sources.')}',
         ),
         Text(
           '3. ${_soft(chrome.goLiveYoutubeStep3, 'Add Browser Source or Window Capture for the board link to show the match.')}',
@@ -313,9 +371,7 @@ class _GoLivePanelState extends State<GoLivePanel> {
               ),
           ],
         ),
-        if (_active &&
-            (_boardUrl ?? '').isNotEmpty &&
-            (_overlayUrl ?? '').isNotEmpty) ...[
+        if (hasCore) ...[
           const SizedBox(height: 16),
           if ((_expiresAt ?? '').isNotEmpty)
             Text(
@@ -323,28 +379,99 @@ class _GoLivePanelState extends State<GoLivePanel> {
               style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
             ),
           const SizedBox(height: 8),
-          Text(_soft(chrome.goLiveBoardLinkLabel, 'Board link'),
-              style: const TextStyle(fontWeight: FontWeight.w600)),
-          SelectableText(_boardUrl!, style: const TextStyle(fontSize: 12)),
-          TextButton(
-            onPressed: () => _copy(_boardUrl!),
-            child: Text(_soft(chrome.goLiveCopyBoardAction, 'Copy board link')),
+          _linkBlock(
+            label: _soft(chrome.goLiveBoardLinkLabel, 'Board link'),
+            url: _boardUrl!,
+            copyLabel: _soft(chrome.goLiveCopyBoardAction, 'Copy board link'),
           ),
-          const SizedBox(height: 8),
-          Text(_soft(chrome.goLiveOverlayLinkLabel, 'Overlay link'),
-              style: const TextStyle(fontWeight: FontWeight.w600)),
-          SelectableText(_overlayUrl!, style: const TextStyle(fontSize: 12)),
-          TextButton(
-            onPressed: () => _copy(_overlayUrl!),
-            child: Text(
-                _soft(chrome.goLiveCopyOverlayAction, 'Copy overlay link')),
+          _linkBlock(
+            label: _soft(chrome.goLiveOverlayLinkLabel, 'Overlay link'),
+            url: _overlayUrl!,
+            copyLabel: _soft(
+              chrome.goLiveCopyOverlayAction,
+              'Copy overlay link',
+            ),
           ),
+          if (hasPacks) ...[
+            Text(
+              _soft(
+                chrome.goLivePacksSectionTitle,
+                'Producer packs (optional)',
+              ),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _soft(
+                chrome.goLivePacksSectionBlurb,
+                'Each link is one OBS Browser Source job. Stack only what you need. Revoke expires every link for this cup.',
+              ),
+              style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            if ((_chatUrl ?? '').isNotEmpty)
+              _linkBlock(
+                label: _soft(chrome.goLiveChatLinkLabel, 'Chat strip'),
+                url: _chatUrl!,
+                copyLabel: _soft(chrome.goLiveCopyChatAction, 'Copy chat link'),
+              ),
+            if ((_voteUrl ?? '').isNotEmpty)
+              _linkBlock(
+                label: _soft(chrome.goLiveVoteLinkLabel, 'Vote graphic'),
+                url: _voteUrl!,
+                copyLabel: _soft(chrome.goLiveCopyVoteAction, 'Copy vote link'),
+              ),
+            if ((_tickerUrl ?? '').isNotEmpty)
+              _linkBlock(
+                label: _soft(
+                  chrome.goLiveTickerLinkLabel,
+                  'Lower rail / ticker',
+                ),
+                url: _tickerUrl!,
+                copyLabel: _soft(
+                  chrome.goLiveCopyTickerAction,
+                  'Copy ticker link',
+                ),
+              ),
+            if ((_intermissionUrl ?? '').isNotEmpty)
+              _linkBlock(
+                label: _soft(
+                  chrome.goLiveIntermissionLinkLabel,
+                  'Intermission card',
+                ),
+                url: _intermissionUrl!,
+                copyLabel: _soft(
+                  chrome.goLiveCopyIntermissionAction,
+                  'Copy intermission link',
+                ),
+              ),
+            if ((_directorUrl ?? '').isNotEmpty)
+              _linkBlock(
+                label: _soft(
+                  chrome.goLiveDirectorLinkLabel,
+                  'Director (combined)',
+                ),
+                url: _directorUrl!,
+                copyLabel: _soft(
+                  chrome.goLiveCopyDirectorAction,
+                  'Copy director link',
+                ),
+              ),
+          ] else ...[
+            Text(
+              _soft(
+                chrome.goLivePacksRegenerateBlurb,
+                'Regenerate links to unlock optional producer packs (chat, vote, ticker, intermission, director).',
+              ),
+              style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
+            ),
+          ],
         ] else ...[
           const SizedBox(height: 16),
           Text(
             _soft(
               chrome.goLiveInactiveBlurb,
-              'No active links yet. Generate board and overlay URLs for OBS.',
+              'No active links yet. Generate board, overlay, and optional producer pack URLs for OBS.',
             ),
             style: TextStyle(color: tokens.onSurfaceMuted),
           ),

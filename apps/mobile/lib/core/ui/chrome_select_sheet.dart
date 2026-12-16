@@ -49,17 +49,19 @@ class ChromeSelectField extends StatelessWidget {
             border: const OutlineInputBorder(),
             suffixIcon: Icon(
               Icons.expand_more,
-              color: enabled
-                  ? tokens.onSurfaceMuted
-                  : tokens.onSurfaceMuted.withValues(alpha: 0.4),
+              color:
+                  enabled
+                      ? tokens.onSurfaceMuted
+                      : tokens.onSurfaceMuted.withValues(alpha: 0.4),
             ),
           ),
           child: Text(
             display,
             style: TextStyle(
-              color: empty
-                  ? tokens.onSurfaceMuted
-                  : (enabled ? tokens.onSurface : tokens.onSurfaceMuted),
+              color:
+                  empty
+                      ? tokens.onSurfaceMuted
+                      : (enabled ? tokens.onSurface : tokens.onSurfaceMuted),
             ),
           ),
         ),
@@ -84,10 +86,7 @@ Future<T?> showChromeOptionSheet<T>({
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: Text(
-              title,
-              style: TextStyle(color: tokens.onSurfaceMuted),
-            ),
+            child: Text(title, style: TextStyle(color: tokens.onSurfaceMuted)),
           ),
         );
       }
@@ -105,7 +104,9 @@ Future<T?> showChromeOptionSheet<T>({
                 child: Text(
                   title,
                   style: const TextStyle(
-                      fontWeight: FontWeight.w700, fontSize: 16),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
                 ),
               ),
               Flexible(
@@ -117,9 +118,10 @@ Future<T?> showChromeOptionSheet<T>({
                     final on = selected == o.value;
                     return ListTile(
                       title: Text(o.label),
-                      leading: on
-                          ? Icon(Icons.check, color: tokens.brand, size: 20)
-                          : const SizedBox(width: 20),
+                      leading:
+                          on
+                              ? Icon(Icons.check, color: tokens.brand, size: 20)
+                              : const SizedBox(width: 20),
                       onTap: () => Navigator.of(ctx).pop(o.value),
                     );
                   },

@@ -24,8 +24,10 @@ class GameChatLive {
   }
 
   /// Returns game id when [msg] is a game-chat live event (for invalidation).
-  static String? gameIdFromWs(Map<String, dynamic> msg,
-      {String? fallbackGameId}) {
+  static String? gameIdFromWs(
+    Map<String, dynamic> msg, {
+    String? fallbackGameId,
+  }) {
     if (!isLiveWsType(msg['type']?.toString())) return null;
     final gid = (msg['game_id']?.toString() ?? fallbackGameId ?? '').trim();
     return gid.isEmpty ? null : gid;

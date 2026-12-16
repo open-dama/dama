@@ -2,12 +2,15 @@ import 'package:dama_mobile/core/types/game.dart';
 
 List<List<dynamic>> _cloneBoard(List<List<dynamic>> board) {
   return board
-      .map((row) => row.map((cell) {
-            if (cell is Map) {
-              return {'p': cell['p'], 'k': cell['k'] == true};
-            }
-            return null;
-          }).toList())
+      .map(
+        (row) =>
+            row.map((cell) {
+              if (cell is Map) {
+                return {'p': cell['p'], 'k': cell['k'] == true};
+              }
+              return null;
+            }).toList(),
+      )
       .toList();
 }
 
@@ -19,12 +22,7 @@ bool _isPlayable(int row, int col, int size) {
       (row + col) % 2 == 1;
 }
 
-const _diagonals = <(int, int)>[
-  (-1, -1),
-  (-1, 1),
-  (1, -1),
-  (1, 1),
-];
+const _diagonals = <(int, int)>[(-1, -1), (-1, 1), (1, -1), (1, 1)];
 
 int _countPlayer(List<List<dynamic>> board, int player) {
   var n = 0;
@@ -101,7 +99,8 @@ bool _hasCaptureFrom(
   int moveCount,
   List<MoveHistoryEntry> moveHistory,
   int? outcome,
-})? applyOptimisticDraughtsMove({
+})?
+applyOptimisticDraughtsMove({
   required List<List<dynamic>>? board,
   required int turn,
   required int yourPlayer,
@@ -133,10 +132,7 @@ bool _hasCaptureFrom(
     if (c.length >= 2) nextBoard[c[0]][c[1]] = null;
   }
   final promotes = move.promotes;
-  nextBoard[toR][toC] = {
-    'p': yourPlayer,
-    'k': piece['k'] == true || promotes,
-  };
+  nextBoard[toR][toC] = {'p': yourPlayer, 'k': piece['k'] == true || promotes};
 
   final boardSize = size > 0 ? size : nextBoard.length;
   final captured = move.captures.isNotEmpty;

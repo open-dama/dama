@@ -110,11 +110,7 @@ Future<void> shareResultCardImage({
   if (blob == null || blob.isEmpty) {
     throw StateError(imageFailed);
   }
-  await shareBytesAsFile(
-    bytes: blob,
-    filename: name,
-    mimeType: 'image/png',
-  );
+  await shareBytesAsFile(bytes: blob, filename: name, mimeType: 'image/png');
   // preferShare is reserved for future download-vs-share split; share_plus uses the sheet.
   if (!preferShare) {
     // Same path: platform share sheet can save/download.
@@ -267,7 +263,8 @@ Future<Uint8List?> _buildPng({
   final rows = placements.take(maxN).toList();
   if (rows.isEmpty) return null;
 
-  final hasSponsor = (sponsorName ?? '').trim().isNotEmpty ||
+  final hasSponsor =
+      (sponsorName ?? '').trim().isNotEmpty ||
       (sponsorLogoUrl ?? '').trim().isNotEmpty;
   final sponsorH =
       hasSponsor && sponsorPrefix.trim().isNotEmpty ? sponsorHCfg : 0.0;
@@ -281,12 +278,12 @@ Future<Uint8List?> _buildPng({
   final accent = _parseColor(brandColor) ?? bg;
 
   canvas.drawRect(Rect.fromLTWH(0, 0, width, height), Paint()..color = bg);
-  final grad = Paint()
-    ..shader = ui.Gradient.linear(
-      Offset.zero,
-      Offset(width, headerH),
-      [accent.withValues(alpha: washAlpha), bg],
-    );
+  final grad =
+      Paint()
+        ..shader = ui.Gradient.linear(Offset.zero, Offset(width, headerH), [
+          accent.withValues(alpha: washAlpha),
+          bg,
+        ]);
   canvas.drawRect(Rect.fromLTWH(0, 0, width, headerH), grad);
 
   var textX = pad;
@@ -327,18 +324,18 @@ Future<Uint8List?> _buildPng({
       sx = pad + sponsorLogoW + sponsorLogoGap;
     }
     final name = (sponsorName ?? '').trim();
-    final label = name.isNotEmpty
-        ? '${sponsorPrefix.trim()} $name'
-        : sponsorPrefix.trim();
+    final label =
+        name.isNotEmpty
+            ? '${sponsorPrefix.trim()} $name'
+            : sponsorPrefix.trim();
     final sp = TextPainter(
-      text: TextSpan(
-        text: label,
-        style: sponsorStyle.copyWith(color: muted),
-      ),
+      text: TextSpan(text: label, style: sponsorStyle.copyWith(color: muted)),
       textDirection: TextDirection.ltr,
     )..layout(maxWidth: width - sx - pad);
     sp.paint(
-        canvas, Offset(sx, y + (sponsorLogoH - sp.height) / 2 + rowInnerGap));
+      canvas,
+      Offset(sx, y + (sponsorLogoH - sp.height) / 2 + rowInnerGap),
+    );
     y += sponsorH;
   }
 
@@ -362,10 +359,7 @@ Future<Uint8List?> _buildPng({
     final uname =
         row.username.trim().isNotEmpty ? row.username.trim() : emptyValue;
     final np = TextPainter(
-      text: TextSpan(
-        text: uname,
-        style: nameStyle.copyWith(color: fg),
-      ),
+      text: TextSpan(text: uname, style: nameStyle.copyWith(color: fg)),
       textDirection: TextDirection.ltr,
     )..layout(maxWidth: width - nameX - pad);
     np.paint(canvas, Offset(nameX, y + rowTextY - np.height));
@@ -405,8 +399,10 @@ Color? _parseColor(String? raw) {
 TextStyle? _parseCssFont(String raw, Color? color) {
   final s = raw.trim();
   if (s.isEmpty) return null;
-  final sizeMatch =
-      RegExp(r'(\d+(?:\.\d+)?)\s*px', caseSensitive: false).firstMatch(s);
+  final sizeMatch = RegExp(
+    r'(\d+(?:\.\d+)?)\s*px',
+    caseSensitive: false,
+  ).firstMatch(s);
   if (sizeMatch == null) return null;
   final size = double.tryParse(sizeMatch.group(1) ?? '');
   if (size == null || size <= 0) return null;
@@ -456,11 +452,7 @@ void _drawCover(Canvas canvas, ui.Image img, Rect dst) {
   final w = img.width * scale;
   final h = img.height * scale;
   final src = Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble());
-  final paintDst = Rect.fromCenter(
-    center: dst.center,
-    width: w,
-    height: h,
-  );
+  final paintDst = Rect.fromCenter(center: dst.center, width: w, height: h);
   canvas.save();
   canvas.clipRect(dst);
   canvas.drawImageRect(img, src, paintDst, Paint());
@@ -468,9 +460,10 @@ void _drawCover(Canvas canvas, ui.Image img, Rect dst) {
 }
 
 void _drawContain(Canvas canvas, ui.Image img, Rect dst) {
-  final scale = (dst.width / img.width < dst.height / img.height)
-      ? dst.width / img.width
-      : dst.height / img.height;
+  final scale =
+      (dst.width / img.width < dst.height / img.height)
+          ? dst.width / img.width
+          : dst.height / img.height;
   final w = img.width * scale;
   final h = img.height * scale;
   final paintDst = Rect.fromLTWH(
@@ -499,15 +492,17 @@ String buildResultCardShareText({
   String? sponsorLogoUrl,
   String? sponsorNameLabel,
 }) {
-  final placed = entries.where((e) => e.placement != null).toList()
-    ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
+  final placed =
+      entries.where((e) => e.placement != null).toList()
+        ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
   final sep = metaSeparator;
-  final lines = placed
-      .map(
-        (e) =>
-            '${e.placement}$sep${e.username.isNotEmpty ? e.username : emptyValue}',
-      )
-      .toList();
+  final lines =
+      placed
+          .map(
+            (e) =>
+                '${e.placement}$sep${e.username.isNotEmpty ? e.username : emptyValue}',
+          )
+          .toList();
   final header = <String>[
     if (title.trim().isNotEmpty) title.trim(),
     winnersTitle,

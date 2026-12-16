@@ -197,25 +197,23 @@ class _PublisherShellState extends State<PublisherShell> {
   @override
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
-    final bell = widget.accessToken.trim().isNotEmpty
-        ? NotificationBellButton(
-            accessToken: widget.accessToken,
-            onNavigateHref: (href) {
-              navigateNotificationHref(
-                context,
-                href: href,
-                accessToken: widget.accessToken,
-              );
-            },
-          )
-        : null;
+    final bell =
+        widget.accessToken.trim().isNotEmpty
+            ? NotificationBellButton(
+              accessToken: widget.accessToken,
+              onNavigateHref: (href) {
+                navigateNotificationHref(
+                  context,
+                  href: href,
+                  accessToken: widget.accessToken,
+                );
+              },
+            )
+            : null;
     if (_loading) {
       return Scaffold(
         appBar: AppBar(
-          actions: [
-            if (bell != null) bell,
-            const ThemeToggleButton(),
-          ],
+          actions: [if (bell != null) bell, const ThemeToggleButton()],
         ),
         body: const ShellNavSkeleton(),
       );
@@ -223,10 +221,7 @@ class _PublisherShellState extends State<PublisherShell> {
     if (_tabs.isEmpty) {
       return Scaffold(
         appBar: AppBar(
-          actions: [
-            if (bell != null) bell,
-            const ThemeToggleButton(),
-          ],
+          actions: [if (bell != null) bell, const ThemeToggleButton()],
         ),
         body: Center(
           child: Padding(
@@ -243,13 +238,11 @@ class _PublisherShellState extends State<PublisherShell> {
     final current = _tabs[_index.clamp(0, _tabs.length - 1)];
     return Scaffold(
       appBar: AppBar(
-        title: _brandName.isNotEmpty
-            ? DamaBrandTitle(title: _brandName, markSize: 26)
-            : Text(current.title),
-        actions: [
-          if (bell != null) bell,
-          const ThemeToggleButton(),
-        ],
+        title:
+            _brandName.isNotEmpty
+                ? DamaBrandTitle(title: _brandName, markSize: 26)
+                : Text(current.title),
+        actions: [if (bell != null) bell, const ThemeToggleButton()],
       ),
       body: _pageFor(current.routeKey),
       bottomNavigationBar: CollapsibleBottomNavFab(

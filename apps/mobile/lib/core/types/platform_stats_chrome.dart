@@ -127,10 +127,7 @@ class PlatformSeriesMeta {
 }
 
 class PlatformSeriesPoint {
-  const PlatformSeriesPoint({
-    required this.bucket,
-    required this.values,
-  });
+  const PlatformSeriesPoint({required this.bucket, required this.values});
   final String bucket;
   final Map<String, int> values;
 }
@@ -344,8 +341,9 @@ class PlatformStatsSnapshot {
         final label = '${row['label'] ?? ''}'.trim();
         final color = '${row['color_class'] ?? ''}'.trim();
         if (key.isEmpty || label.isEmpty || color.isEmpty) continue;
-        seriesMeta
-            .add(PlatformSeriesMeta(key: key, label: label, colorClass: color));
+        seriesMeta.add(
+          PlatformSeriesMeta(key: key, label: label, colorClass: color),
+        );
       }
     }
 

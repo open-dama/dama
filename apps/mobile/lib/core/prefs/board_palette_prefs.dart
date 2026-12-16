@@ -341,8 +341,9 @@ class BoardPaletteScope extends StatelessWidget {
       pieceDark: piece.pieceDark,
       pieceDarkSplit: piece.darkSplit,
     );
-    final extensions =
-        Map<Object, ThemeExtension<dynamic>>.from(theme.extensions);
+    final extensions = Map<Object, ThemeExtension<dynamic>>.from(
+      theme.extensions,
+    );
     extensions[DamaColors] = next;
     return Theme(
       data: theme.copyWith(extensions: extensions.values),

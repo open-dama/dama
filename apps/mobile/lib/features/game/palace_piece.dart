@@ -177,12 +177,14 @@ class PalacePiecePainter extends CustomPainter {
     final isLight = player == 1;
     final split = !isLight && darkSplit;
     final base = isLight ? pieceLight : pieceDark;
-    final shade = isLight
-        ? _mix(pieceLight, const Color(0xFF8A8A8A), 0.58)
-        : _mix(pieceDark, const Color(0xFF0A0A0A), 0.45);
-    final highlight = isLight
-        ? _mix(pieceLight, Colors.white, 0.3)
-        : _mix(pieceDark, const Color(0xFF9A9A9A), 0.45);
+    final shade =
+        isLight
+            ? _mix(pieceLight, const Color(0xFF8A8A8A), 0.58)
+            : _mix(pieceDark, const Color(0xFF0A0A0A), 0.45);
+    final highlight =
+        isLight
+            ? _mix(pieceLight, Colors.white, 0.3)
+            : _mix(pieceDark, const Color(0xFF9A9A9A), 0.45);
 
     final kind = _neoKind(role);
     final scale = role == PalacePieceRole.daughter ? 0.92 : 1.0;
@@ -202,11 +204,16 @@ class PalacePiecePainter extends CustomPainter {
     }
     _drawTinted(canvas, size, 'assets/pieces/neo/$kind-shade.png', shade);
     _drawTinted(
-        canvas, size, 'assets/pieces/neo/$kind-highlight.png', highlight);
+      canvas,
+      size,
+      'assets/pieces/neo/$kind-highlight.png',
+      highlight,
+    );
     // Soft AO rim from shade (not hard #2B2B2B) - same as web NeoCourtPiece / 3D mesh.
-    final edge = isLight
-        ? _mix(pieceLight, const Color(0xFF8A8A8A), 0.28)
-        : _mix(pieceDark, const Color(0xFF1A1A1A), 0.35);
+    final edge =
+        isLight
+            ? _mix(pieceLight, const Color(0xFF8A8A8A), 0.28)
+            : _mix(pieceDark, const Color(0xFF1A1A1A), 0.35);
     _drawTinted(canvas, size, 'assets/pieces/neo/$kind-outline.png', edge);
 
     if (role == PalacePieceRole.son) {
@@ -266,15 +273,16 @@ class PalacePiecePainter extends CustomPainter {
     final sy = size.height / 45;
     canvas.save();
     canvas.scale(sx, sy);
-    final path = Path()
-      ..moveTo(14.2, 11.2)
-      ..lineTo(16.6, 4.8)
-      ..lineTo(19.0, 10.4)
-      ..lineTo(22.5, 2.6)
-      ..lineTo(26.0, 10.4)
-      ..lineTo(28.4, 4.8)
-      ..lineTo(30.8, 11.2)
-      ..close();
+    final path =
+        Path()
+          ..moveTo(14.2, 11.2)
+          ..lineTo(16.6, 4.8)
+          ..lineTo(19.0, 10.4)
+          ..lineTo(22.5, 2.6)
+          ..lineTo(26.0, 10.4)
+          ..lineTo(28.4, 4.8)
+          ..lineTo(30.8, 11.2)
+          ..close();
     canvas.drawPath(path, Paint()..color = base);
     canvas.save();
     canvas.clipRect(const Rect.fromLTWH(22.5, 0, 22.5, 14));

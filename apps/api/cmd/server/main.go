@@ -300,6 +300,7 @@ func main() {
 		CompetitionPrizes: competitionPrizes,
 	}
 	competitionPrizesAPI.EventsAPI = eventsAPI
+	// Chat/Votes stores are constructed below; wire onto eventsAPI before serving.
 	go rest.RunCompetitionPrizeSettleWorker(workerCtx, competitionPrizesAPI)
 	go rest.RunCompetitionReadyTimeoutWorker(workerCtx, &rest.CompetitionReadyTimeoutAPI{
 		Settings:    settings,
@@ -323,6 +324,8 @@ func main() {
 	dmStore := store.NewDMStore(handle)
 	histAPI := &rest.HistoryAPI{Matches: matches, Users: users, Settings: settings, Presence: presenceSvc, Entries: entries, Games: gameStore, Friends: friendsStore, Cash: cashRmg, Events: hostedEvents}
 	voteStore := store.NewVoteStore(handle)
+	eventsAPI.Chat = gameChatStore
+	eventsAPI.Votes = voteStore
 	voteAPI := &rest.VoteAPI{
 		Votes: voteStore, Users: users, Games: gameStore, Matches: matches, Hub: hub, Settings: settings,
 		Cash: cashRmg, CanSpectate: api.CanSpectateHostedEventGame,

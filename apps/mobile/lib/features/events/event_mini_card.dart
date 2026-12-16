@@ -108,56 +108,61 @@ class EventMiniCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
     final images = event.carouselImages;
-    final poolLines = prizePoolLabels != null
-        ? hostedEventPrizePoolLines(event, prizePoolLabels!)
-        : const <String>[];
+    final poolLines =
+        prizePoolLabels != null
+            ? hostedEventPrizePoolLines(event, prizePoolLabels!)
+            : const <String>[];
     final feeAmt = event.entryFeeAmount;
     final feeCur = event.entryFeeCurrency.trim();
-    final entry = event.isFreeEntry
-        ? freeLabel
-        : (feeAmt != null &&
+    final entry =
+        event.isFreeEntry
+            ? freeLabel
+            : (feeAmt != null &&
                 feeCur.isNotEmpty &&
                 amountCurrencySeparator.isNotEmpty)
             ? '$feeAmt$amountCurrencySeparator$feeCur'
             : emptyValue;
-    final status = (statusLabel ??
-            (event.statusLabel.isNotEmpty ? event.statusLabel : event.status))
-        .trim();
+    final status =
+        (statusLabel ??
+                (event.statusLabel.isNotEmpty
+                    ? event.statusLabel
+                    : event.status))
+            .trim();
     final approved = event.approvedCount;
-    final fillLeft = approved != null
-        ? '$approved'
-        : (emptyValue.isNotEmpty ? emptyValue : '');
+    final fillLeft =
+        approved != null
+            ? '$approved'
+            : (emptyValue.isNotEmpty ? emptyValue : '');
     final fillRight = seatCapFillRight(
       event.maxPlayers,
       event.seatCapUnlimited,
       unlimitedPlayersLabel,
     );
-    final playersLine = fillRight != null
-        ? '$fillLeft/$fillRight $playersLabel'.trim()
-        : '$fillLeft $playersLabel'.trim();
+    final playersLine =
+        fillRight != null
+            ? '$fillLeft/$fillRight $playersLabel'.trim()
+            : '$fillLeft $playersLabel'.trim();
     final hostName = event.organizerUsername.trim();
     final hostTrustBadge = event.organizerHostTrustBadge.trim();
     final hostAvatar = event.organizerAvatarUrl.trim();
     final hostRepSep = hostRepMetaSeparator;
-    final hostRepLine = (hostRepSep.isNotEmpty &&
-            hostRepFinishedLabel.trim().isNotEmpty &&
-            hostRepCancelledLabel.trim().isNotEmpty &&
-            hostRepReportsLabel.trim().isNotEmpty &&
-            event.organizerFinishedPaidCups != null &&
-            event.organizerCancelledPaidCups != null &&
-            event.organizerOpenReports != null)
-        ? [
-            '${hostRepFinishedLabel.trim()} ${event.organizerFinishedPaidCups}',
-            '${hostRepCancelledLabel.trim()} ${event.organizerCancelledPaidCups}',
-            '${hostRepReportsLabel.trim()} ${event.organizerOpenReports}',
-          ].join(hostRepSep)
-        : '';
-    final formatSize = [
-      event.formatLabel.trim(),
-      event.sizeLabel.trim(),
-    ].where((s) => s.isNotEmpty).join(
-          metaSeparator.isNotEmpty ? metaSeparator : ' · ',
-        );
+    final hostRepLine =
+        (hostRepSep.isNotEmpty &&
+                hostRepFinishedLabel.trim().isNotEmpty &&
+                hostRepCancelledLabel.trim().isNotEmpty &&
+                hostRepReportsLabel.trim().isNotEmpty &&
+                event.organizerFinishedPaidCups != null &&
+                event.organizerCancelledPaidCups != null &&
+                event.organizerOpenReports != null)
+            ? [
+              '${hostRepFinishedLabel.trim()} ${event.organizerFinishedPaidCups}',
+              '${hostRepCancelledLabel.trim()} ${event.organizerCancelledPaidCups}',
+              '${hostRepReportsLabel.trim()} ${event.organizerOpenReports}',
+            ].join(hostRepSep)
+            : '';
+    final formatSize = [event.formatLabel.trim(), event.sizeLabel.trim()]
+        .where((s) => s.isNotEmpty)
+        .join(metaSeparator.isNotEmpty ? metaSeparator : ' · ');
 
     return InkWell(
       onTap: onOpen,
@@ -169,31 +174,33 @@ class EventMiniCard extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: images.isEmpty
-                    ? AspectRatio(
-                        aspectRatio: 1,
-                        child: ColoredBox(
-                          color: () {
-                            final brand = (event.brandColor ?? '').trim();
-                            if (brand.isEmpty) return tokens.surfaceMuted;
-                            final hex = brand.startsWith('#')
-                                ? brand.substring(1)
-                                : brand;
-                            final parsed = int.tryParse(
-                              hex.length == 6 ? 'FF$hex' : hex,
-                              radix: 16,
-                            );
-                            return parsed != null
-                                ? Color(parsed)
-                                : tokens.surfaceMuted;
-                          }(),
+                child:
+                    images.isEmpty
+                        ? AspectRatio(
+                          aspectRatio: 1,
+                          child: ColoredBox(
+                            color: () {
+                              final brand = (event.brandColor ?? '').trim();
+                              if (brand.isEmpty) return tokens.surfaceMuted;
+                              final hex =
+                                  brand.startsWith('#')
+                                      ? brand.substring(1)
+                                      : brand;
+                              final parsed = int.tryParse(
+                                hex.length == 6 ? 'FF$hex' : hex,
+                                radix: 16,
+                              );
+                              return parsed != null
+                                  ? Color(parsed)
+                                  : tokens.surfaceMuted;
+                            }(),
+                          ),
+                        )
+                        : GalleryCarousel(
+                          images: images,
+                          semanticsLabel: carouselAria,
+                          aspectRatio: 1,
                         ),
-                      )
-                    : GalleryCarousel(
-                        images: images,
-                        semanticsLabel: carouselAria,
-                        aspectRatio: 1,
-                      ),
               ),
               if (status.isNotEmpty)
                 _eventMediaBadge(
@@ -242,14 +249,15 @@ class EventMiniCard extends StatelessWidget {
           if (hostName.isNotEmpty) ...[
             const SizedBox(height: 4),
             InkWell(
-              onTap: event.organizerId.trim().isEmpty
-                  ? null
-                  : () {
-                      showPlayerInspectSheet(
-                        context,
-                        event.organizerId.trim(),
-                      );
-                    },
+              onTap:
+                  event.organizerId.trim().isEmpty
+                      ? null
+                      : () {
+                        showPlayerInspectSheet(
+                          context,
+                          event.organizerId.trim(),
+                        );
+                      },
               borderRadius: BorderRadius.circular(8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,7 +394,8 @@ class EventMiniCard extends StatelessWidget {
           SizedBox(
             height: 32,
             width: double.infinity,
-            child: ctaSlot ??
+            child:
+                ctaSlot ??
                 FilledButton(
                   onPressed: onJoin,
                   style: FilledButton.styleFrom(
@@ -424,13 +433,14 @@ class EventMiniCardGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final crossAxisCount = width >= 1100
-        ? 5
-        : width >= 800
+    final crossAxisCount =
+        width >= 1100
+            ? 5
+            : width >= 800
             ? 4
             : width >= 560
-                ? 3
-                : 2;
+            ? 3
+            : 2;
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),

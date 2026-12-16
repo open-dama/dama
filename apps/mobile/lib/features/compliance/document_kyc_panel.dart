@@ -68,7 +68,8 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
     try {
       final results = await Future.wait([
         http.get(
-            Uri.parse('${ApiConfig.baseUrl}/api/v1/public/cash-rmg-chrome')),
+          Uri.parse('${ApiConfig.baseUrl}/api/v1/public/cash-rmg-chrome'),
+        ),
         http.get(
           Uri.parse('${ApiConfig.baseUrl}/api/v1/public/media-upload-chrome'),
         ),
@@ -93,12 +94,13 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
         if (body is Map<String, dynamic>) {
           mediaChrome = MediaUploadChrome.fromJson(body);
           if (mediaChrome == null) {
-            unavailable = (body['media_upload_unavailable'] as String?)
-                        ?.trim()
-                        .isNotEmpty ==
-                    true
-                ? (body['media_upload_unavailable'] as String).trim()
-                : unavailable;
+            unavailable =
+                (body['media_upload_unavailable'] as String?)
+                            ?.trim()
+                            .isNotEmpty ==
+                        true
+                    ? (body['media_upload_unavailable'] as String).trim()
+                    : unavailable;
           }
         }
       }
@@ -206,8 +208,9 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
       if (!mounted) return;
       final fail = (_payload?.chrome.docKycFailed ?? '').trim();
       if (fail.isNotEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(fail)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(fail)));
       }
     } finally {
       if (mounted) setState(() => _uploadingSlot = '');
@@ -266,9 +269,10 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
 
   void _toastIncomplete(CashRmgChrome chrome, {required String mode}) {
     setState(() => _errorMode = mode);
-    final msg = chrome.docKycIncompleteError.trim().isNotEmpty
-        ? chrome.docKycIncompleteError
-        : chrome.docKycFailed;
+    final msg =
+        chrome.docKycIncompleteError.trim().isNotEmpty
+            ? chrome.docKycIncompleteError
+            : chrome.docKycFailed;
     if (msg.trim().isEmpty || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
@@ -287,17 +291,17 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
       await _persistDraft();
       if (!mounted) return;
       setState(() => _errorMode = '');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.docKycSuccess)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.docKycSuccess)));
     } on _IncompleteKyc {
       if (!mounted) return;
       _toastIncomplete(chrome, mode: 'draft');
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.docKycFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.docKycFailed)));
     } finally {
       if (mounted) setState(() => _busyAction = '');
     }
@@ -340,9 +344,9 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
         if (_isIncompleteApiError(err, chrome)) {
           _toastIncomplete(chrome, mode: 'submit');
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(chrome.docKycFailed)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(chrome.docKycFailed)));
         }
         return;
       }
@@ -356,17 +360,17 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
         });
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.docKycSuccess)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.docKycSuccess)));
     } on _IncompleteKyc {
       if (!mounted) return;
       _toastIncomplete(chrome, mode: 'submit');
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.docKycFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.docKycFailed)));
     } finally {
       if (mounted) setState(() => _busyAction = '');
     }
@@ -381,23 +385,22 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
     final payload = _payload;
     if (payload == null) {
       if (_unavailable.isNotEmpty) {
-        return Text(
-          _unavailable,
-          style: TextStyle(color: tokens.danger),
-        );
+        return Text(_unavailable, style: TextStyle(color: tokens.danger));
       }
       return const SizedBox.shrink();
     }
     final chrome = payload.chrome;
     final policy = payload.policy;
-    final locked = _status == policy.documentKycPendingStatus ||
+    final locked =
+        _status == policy.documentKycPendingStatus ||
         (_status == policy.documentKycApprovedStatus && _serverApproved);
     final needsBack = _docType != policy.documentKycPassportType;
     final showDraftErrors = _errorMode == 'draft' || _errorMode == 'submit';
     final showSubmitErrors = _errorMode == 'submit';
-    final incompleteMsg = chrome.docKycIncompleteError.trim().isNotEmpty
-        ? chrome.docKycIncompleteError
-        : chrome.docKycFailed;
+    final incompleteMsg =
+        chrome.docKycIncompleteError.trim().isNotEmpty
+            ? chrome.docKycIncompleteError
+            : chrome.docKycFailed;
     String? statusLabel;
     if (_status == policy.documentKycApprovedStatus) {
       statusLabel = chrome.docKycApprovedLabel;
@@ -418,8 +421,10 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
               style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
             ),
             const SizedBox(height: 4),
-            Text(chrome.docKycBlurb,
-                style: TextStyle(color: tokens.onSurfaceMuted)),
+            Text(
+              chrome.docKycBlurb,
+              style: TextStyle(color: tokens.onSurfaceMuted),
+            ),
             if (statusLabel != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -442,17 +447,19 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
                 final picked = await showChromeOptionSheet<String>(
                   context: context,
                   title: chrome.docKycTypeLabel,
-                  selected: policy.documentKycTypes.contains(_docType)
-                      ? _docType
-                      : policy.documentKycTypes.first,
-                  options: policy.documentKycTypes
-                      .map(
-                        (t) => ChromeSelectOption(
-                          value: t,
-                          label: chrome.typeLabel(t),
-                        ),
-                      )
-                      .toList(),
+                  selected:
+                      policy.documentKycTypes.contains(_docType)
+                          ? _docType
+                          : policy.documentKycTypes.first,
+                  options:
+                      policy.documentKycTypes
+                          .map(
+                            (t) => ChromeSelectOption(
+                              value: t,
+                              label: chrome.typeLabel(t),
+                            ),
+                          )
+                          .toList(),
                 );
                 if (picked == null || !mounted) return;
                 setState(() => _docType = picked);
@@ -465,9 +472,10 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
               decoration: InputDecoration(
                 labelText: chrome.docKycLegalNameLabel,
                 border: const OutlineInputBorder(),
-                errorText: showDraftErrors && _nameCtrl.text.trim().isEmpty
-                    ? incompleteMsg
-                    : null,
+                errorText:
+                    showDraftErrors && _nameCtrl.text.trim().isEmpty
+                        ? incompleteMsg
+                        : null,
               ),
             ),
             const SizedBox(height: 12),
@@ -478,10 +486,12 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
                 previewUrl: _front,
                 busy: _uploadingSlot == 'front',
                 invalid: showSubmitErrors && _front.trim().isEmpty,
-                errorText: showSubmitErrors && _front.trim().isEmpty
-                    ? incompleteMsg
-                    : null,
-                enabled: !locked &&
+                errorText:
+                    showSubmitErrors && _front.trim().isEmpty
+                        ? incompleteMsg
+                        : null,
+                enabled:
+                    !locked &&
                     (_uploadingSlot == 'front' ||
                         (_uploadingSlot.isEmpty && !_busy)),
                 preferFrontCamera: false,
@@ -497,10 +507,12 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
                   previewUrl: _back,
                   busy: _uploadingSlot == 'back',
                   invalid: showSubmitErrors && _back.trim().isEmpty,
-                  errorText: showSubmitErrors && _back.trim().isEmpty
-                      ? incompleteMsg
-                      : null,
-                  enabled: !locked &&
+                  errorText:
+                      showSubmitErrors && _back.trim().isEmpty
+                          ? incompleteMsg
+                          : null,
+                  enabled:
+                      !locked &&
                       (_uploadingSlot == 'back' ||
                           (_uploadingSlot.isEmpty && !_busy)),
                   onClear:
@@ -515,10 +527,12 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
                 previewUrl: _selfie,
                 busy: _uploadingSlot == 'selfie',
                 invalid: showSubmitErrors && _selfie.trim().isEmpty,
-                errorText: showSubmitErrors && _selfie.trim().isEmpty
-                    ? incompleteMsg
-                    : null,
-                enabled: !locked &&
+                errorText:
+                    showSubmitErrors && _selfie.trim().isEmpty
+                        ? incompleteMsg
+                        : null,
+                enabled:
+                    !locked &&
                     (_uploadingSlot == 'selfie' ||
                         (_uploadingSlot.isEmpty && !_busy)),
                 preferFrontCamera: true,
@@ -540,13 +554,16 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
                     child: OutlinedButton(
                       onPressed:
                           _busy && _busyAction != 'draft' ? null : _saveDraft,
-                      child: _busyAction == 'draft'
-                          ? const SizedBox(
-                              height: 18,
-                              width: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(chrome.docKycSaveDraftAction),
+                      child:
+                          _busyAction == 'draft'
+                              ? const SizedBox(
+                                height: 18,
+                                width: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                              : Text(chrome.docKycSaveDraftAction),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -554,13 +571,16 @@ class _DocumentKycPanelState extends State<DocumentKycPanel> {
                     child: FilledButton(
                       onPressed:
                           _busy && _busyAction != 'submit' ? null : _submit,
-                      child: _busyAction == 'submit'
-                          ? const SizedBox(
-                              height: 18,
-                              width: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(chrome.docKycSubmitAction),
+                      child:
+                          _busyAction == 'submit'
+                              ? const SizedBox(
+                                height: 18,
+                                width: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                              : Text(chrome.docKycSubmitAction),
                     ),
                   ),
                 ],

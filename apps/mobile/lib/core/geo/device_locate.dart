@@ -59,10 +59,7 @@ Future<DeviceLocateResult?> postGeoLocate({
   }
   final res = await http.post(
     Uri.parse(locateUrl),
-    headers: {
-      'Content-Type': 'application/json',
-      ...?headers,
-    },
+    headers: {'Content-Type': 'application/json', ...?headers},
     body: jsonEncode(body),
   );
   if (res.statusCode >= 300) return null;

@@ -35,11 +35,7 @@ class DamaBrandMark extends StatelessWidget {
 
 /// Mark + brand title row for AppBars and shells.
 class DamaBrandTitle extends StatelessWidget {
-  const DamaBrandTitle({
-    super.key,
-    required this.title,
-    this.markSize = 28,
-  });
+  const DamaBrandTitle({super.key, required this.title, this.markSize = 28});
 
   final String title;
   final double markSize;
@@ -56,9 +52,9 @@ class DamaBrandTitle extends StatelessWidget {
           child: Text(
             title,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
       ],

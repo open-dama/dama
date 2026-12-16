@@ -63,23 +63,23 @@ class FeatureFlagsState extends Equatable {
 
   @override
   List<Object?> get props => [
-        loading,
-        vsAiEnabled,
-        paidGamesEnabled,
-        goLiveEnabled,
-        cashRmgEnabled,
-        cashPhoneKycRequired,
-        cashPhoneOtpRequired,
-        cashRmgDisabledCountries,
-        aiDepths,
-        error,
-      ];
+    loading,
+    vsAiEnabled,
+    paidGamesEnabled,
+    goLiveEnabled,
+    cashRmgEnabled,
+    cashPhoneKycRequired,
+    cashPhoneOtpRequired,
+    cashRmgDisabledCountries,
+    aiDepths,
+    error,
+  ];
 }
 
 class FeatureFlagsCubit extends Cubit<FeatureFlagsState> {
   FeatureFlagsCubit({ApiConfig? config})
-      : _config = config ?? ApiConfig.defaults,
-        super(const FeatureFlagsState());
+    : _config = config ?? ApiConfig.defaults,
+      super(const FeatureFlagsState());
 
   final ApiConfig _config;
   WebSocketChannel? _flagsWs;
@@ -89,8 +89,9 @@ class FeatureFlagsCubit extends Cubit<FeatureFlagsState> {
   Future<PlayChrome?> _ensurePlayChrome() async {
     if (_playChrome != null) return _playChrome;
     try {
-      final res =
-          await http.get(Uri.parse('${_config.restUrl}/public/play-chrome'));
+      final res = await http.get(
+        Uri.parse('${_config.restUrl}/public/play-chrome'),
+      );
       if (res.statusCode != 200) return null;
       final map = jsonDecode(res.body);
       if (map is! Map<String, dynamic>) return null;
@@ -127,26 +128,32 @@ class FeatureFlagsCubit extends Cubit<FeatureFlagsState> {
     try {
       final raw = await _fetchRestFlags();
       if (raw == null) {
-        emit(state.copyWith(
-          loading: false,
-          error: chrome?.toastDifficultyUnavailable ?? '',
-        ));
+        emit(
+          state.copyWith(
+            loading: false,
+            error: chrome?.toastDifficultyUnavailable ?? '',
+          ),
+        );
         return;
       }
       final applied = _applyFlags(FeatureFlagsWire.fromJson(raw));
       if (!applied) {
-        emit(state.copyWith(
-          loading: false,
-          error: chrome?.toastDifficultyUnavailable ?? '',
-        ));
+        emit(
+          state.copyWith(
+            loading: false,
+            error: chrome?.toastDifficultyUnavailable ?? '',
+          ),
+        );
         return;
       }
       await _listenForLiveUpdates(accessToken);
     } catch (e) {
-      emit(state.copyWith(
-        loading: false,
-        error: chrome?.toastOptionsLoadFailed ?? '',
-      ));
+      emit(
+        state.copyWith(
+          loading: false,
+          error: chrome?.toastOptionsLoadFailed ?? '',
+        ),
+      );
     }
   }
 
@@ -165,18 +172,20 @@ class FeatureFlagsCubit extends Cubit<FeatureFlagsState> {
       return false;
     }
     QueryCache.write(CacheKeys.featureFlags, flags);
-    emit(state.copyWith(
-      loading: false,
-      vsAiEnabled: flags.vsAiEnabled,
-      paidGamesEnabled: flags.paidGamesEnabled,
-      goLiveEnabled: flags.goLiveEnabled,
-      cashRmgEnabled: flags.cashRmgEnabled,
-      cashPhoneKycRequired: flags.cashPhoneKycRequired,
-      cashPhoneOtpRequired: flags.cashPhoneOtpRequired,
-      cashRmgDisabledCountries: flags.cashRmgDisabledCountries,
-      aiDepths: flags.aiDepths,
-      error: null,
-    ));
+    emit(
+      state.copyWith(
+        loading: false,
+        vsAiEnabled: flags.vsAiEnabled,
+        paidGamesEnabled: flags.paidGamesEnabled,
+        goLiveEnabled: flags.goLiveEnabled,
+        cashRmgEnabled: flags.cashRmgEnabled,
+        cashPhoneKycRequired: flags.cashPhoneKycRequired,
+        cashPhoneOtpRequired: flags.cashPhoneOtpRequired,
+        cashRmgDisabledCountries: flags.cashRmgDisabledCountries,
+        aiDepths: flags.aiDepths,
+        error: null,
+      ),
+    );
     return true;
   }
 

@@ -35,16 +35,21 @@ class MatchInvite {
           json['from_username']?.toString() ?? json['fromUsername']?.toString(),
       fromUserId:
           json['from_user_id']?.toString() ?? json['fromUserId']?.toString(),
-      fromRating: (json['from_rating'] as num?)?.toInt() ??
+      fromRating:
+          (json['from_rating'] as num?)?.toInt() ??
           (json['fromRating'] as num?)?.toInt(),
-      fromHostTrustTier: (json['from_host_trust_tier'] as String?)?.trim() ??
+      fromHostTrustTier:
+          (json['from_host_trust_tier'] as String?)?.trim() ??
           (json['fromHostTrustTier'] as String?)?.trim(),
-      fromHostTrustBadge: (json['from_host_trust_badge'] as String?)?.trim() ??
+      fromHostTrustBadge:
+          (json['from_host_trust_badge'] as String?)?.trim() ??
           (json['fromHostTrustBadge'] as String?)?.trim(),
       rated: json['rated'] is bool ? json['rated'] as bool : null,
-      preferredColor: json['preferred_color']?.toString() ??
+      preferredColor:
+          json['preferred_color']?.toString() ??
           json['preferredColor']?.toString(),
-      timeControlSeconds: (json['time_control_seconds'] as num?)?.toInt() ??
+      timeControlSeconds:
+          (json['time_control_seconds'] as num?)?.toInt() ??
           (json['timeControlSeconds'] as num?)?.toInt(),
       expiresAt:
           json['expires_at']?.toString() ?? json['expiresAt']?.toString(),
@@ -72,8 +77,10 @@ class MatchmakingSelfCard {
   final String? hostTrustTier;
   final String? hostTrustBadge;
 
-  MatchmakingSelfCard copyWith(
-      {String? avatarThumbUrl, bool clearAvatar = false}) {
+  MatchmakingSelfCard copyWith({
+    String? avatarThumbUrl,
+    bool clearAvatar = false,
+  }) {
     return MatchmakingSelfCard(
       id: id,
       username: username,
@@ -93,9 +100,11 @@ class MatchmakingSelfCard {
       rating: (json['rating'] as num?)?.toInt() ?? 0,
       avatarThumbUrl: json['avatar_thumb_url'] as String?,
       countryCode: json['country_code'] as String?,
-      hostTrustTier: (json['host_trust_tier'] as String?)?.trim() ??
+      hostTrustTier:
+          (json['host_trust_tier'] as String?)?.trim() ??
           (json['hostTrustTier'] as String?)?.trim(),
-      hostTrustBadge: (json['host_trust_badge'] as String?)?.trim() ??
+      hostTrustBadge:
+          (json['host_trust_badge'] as String?)?.trim() ??
           (json['hostTrustBadge'] as String?)?.trim(),
     );
   }
@@ -240,32 +249,39 @@ class PublicPlayerCard {
       losses: (json['losses'] as num?)?.toInt() ?? 0,
       draws: (json['draws'] as num?)?.toInt() ?? 0,
       points: (json['points'] as num?)?.toInt(),
-      avatarThumbUrl: json['avatar_thumb_url'] as String? ??
+      avatarThumbUrl:
+          json['avatar_thumb_url'] as String? ??
           json['avatarThumbUrl'] as String?,
-      avatarFullUrl: json['avatar_full_url'] as String? ??
+      avatarFullUrl:
+          json['avatar_full_url'] as String? ??
           json['avatarFullUrl'] as String?,
       region: json['region'] as String?,
       countryCode:
           json['country_code'] as String? ?? json['countryCode'] as String?,
       online: json['online'] == true,
       playing: json['playing'] == true,
-      playingGameId: (json['playing_game_id'] as String?)?.trim() ??
+      playingGameId:
+          (json['playing_game_id'] as String?)?.trim() ??
           (json['playingGameId'] as String?)?.trim(),
       levelLabel:
           json['level_label'] as String? ?? json['levelLabel'] as String?,
-      regionalRank: (json['regional_rank'] as num?)?.toInt() ??
+      regionalRank:
+          (json['regional_rank'] as num?)?.toInt() ??
           (json['regionalRank'] as num?)?.toInt(),
-      hostTrustTier: (json['host_trust_tier'] as String?)?.trim() ??
+      hostTrustTier:
+          (json['host_trust_tier'] as String?)?.trim() ??
           (json['hostTrustTier'] as String?)?.trim(),
-      hostTrustBadge: (json['host_trust_badge'] as String?)?.trim() ??
+      hostTrustBadge:
+          (json['host_trust_badge'] as String?)?.trim() ??
           (json['hostTrustBadge'] as String?)?.trim(),
       hostFinishedPaidCups:
           (json['host_finished_paid_cups'] as num?)?.toInt() ??
-              (json['hostFinishedPaidCups'] as num?)?.toInt(),
+          (json['hostFinishedPaidCups'] as num?)?.toInt(),
       hostCancelledPaidCups:
           (json['host_cancelled_paid_cups'] as num?)?.toInt() ??
-              (json['hostCancelledPaidCups'] as num?)?.toInt(),
-      hostOpenReports: (json['host_open_reports'] as num?)?.toInt() ??
+          (json['hostCancelledPaidCups'] as num?)?.toInt(),
+      hostOpenReports:
+          (json['host_open_reports'] as num?)?.toInt() ??
           (json['hostOpenReports'] as num?)?.toInt(),
     );
   }
@@ -310,7 +326,8 @@ class RestMatchSummary {
       winnerId: json['winner_id']?.toString() ?? json['winnerId']?.toString(),
       finishedAt:
           json['finished_at']?.toString() ?? json['finishedAt']?.toString(),
-      moveCount: (json['move_count'] as num?)?.toInt() ??
+      moveCount:
+          (json['move_count'] as num?)?.toInt() ??
           (json['moveCount'] as num?)?.toInt(),
       player1: seat('player1', 'player1'),
       player2: seat('player2', 'player2'),
@@ -380,7 +397,8 @@ class PlayerDetailResponse {
       final merged = Map<String, dynamic>.from(playerMap);
       merged['online'] = merged['online'] ?? json['online'];
       merged['playing'] = merged['playing'] ?? json['playing'];
-      merged['playing_game_id'] = merged['playing_game_id'] ??
+      merged['playing_game_id'] =
+          merged['playing_game_id'] ??
           merged['playingGameId'] ??
           json['playing_game_id'] ??
           json['playingGameId'];
@@ -388,26 +406,31 @@ class PlayerDetailResponse {
     }
     return PlayerDetailResponse(
       player: player,
-      matches: (json['matches'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .map(RestMatchSummary.fromJson)
-          .toList(),
-      placements: (json['tournament_placements'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .map(TournamentPlacementEntry.fromJson)
-          .toList(),
-      regionalRank: (json['regional_rank'] as num?)?.toInt() ??
+      matches:
+          (json['matches'] as List<dynamic>? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .map(RestMatchSummary.fromJson)
+              .toList(),
+      placements:
+          (json['tournament_placements'] as List<dynamic>? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .map(TournamentPlacementEntry.fromJson)
+              .toList(),
+      regionalRank:
+          (json['regional_rank'] as num?)?.toInt() ??
           (json['regionalRank'] as num?)?.toInt(),
       regionLabel:
           json['region_label'] as String? ?? json['regionLabel'] as String?,
-      friendsCount: (json['friends_count'] as num?)?.toInt() ??
+      friendsCount:
+          (json['friends_count'] as num?)?.toInt() ??
           (json['friendsCount'] as num?)?.toInt(),
-      friendsPreview: (json['friends_preview'] as List<dynamic>? ??
-              json['friendsPreview'] as List<dynamic>? ??
-              [])
-          .whereType<Map<String, dynamic>>()
-          .map(PublicPlayerCard.fromJson)
-          .toList(),
+      friendsPreview:
+          (json['friends_preview'] as List<dynamic>? ??
+                  json['friendsPreview'] as List<dynamic>? ??
+                  [])
+              .whereType<Map<String, dynamic>>()
+              .map(PublicPlayerCard.fromJson)
+              .toList(),
     );
   }
 }

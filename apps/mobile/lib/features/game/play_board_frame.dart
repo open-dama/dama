@@ -12,7 +12,8 @@ class PlayBoardFrame extends StatelessWidget {
     required this.bottomSeat,
     required this.board,
     @Deprecated(
-        'Pass toggle into topSeat trailing so the clock stays flush-right')
+      'Pass toggle into topSeat trailing so the clock stays flush-right',
+    )
     this.boardViewToggle,
     this.vsLabel = '',
     this.sideWidth = 56,
@@ -147,8 +148,11 @@ class CompactBoardViewToggle extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon,
-                    size: 13, color: on ? tokens.brand : tokens.onSurfaceMuted),
+                Icon(
+                  icon,
+                  size: 13,
+                  color: on ? tokens.brand : tokens.onSurfaceMuted,
+                ),
                 const SizedBox(width: 3),
                 Text(
                   label,

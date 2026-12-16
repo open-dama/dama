@@ -147,9 +147,7 @@ class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
         return;
       }
       QueryCache.invalidate(_lastCacheKey);
-      unawaited(
-        _fetchAndApply(_lastQs, _lastCacheKey, recordImpression: true),
-      );
+      unawaited(_fetchAndApply(_lastQs, _lastCacheKey, recordImpression: true));
     });
   }
 
@@ -165,9 +163,8 @@ class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
     _lobbyPlacement = place;
     // Phase A: strict true only (web GeoAdSlot === true parity).
     _lobbyRotateEnabled = pb['lobby_rotate_enabled'] == true;
-    final rotateSec = int.tryParse(
-          pb['lobby_rotate_interval_seconds']?.toString() ?? '',
-        ) ??
+    final rotateSec =
+        int.tryParse(pb['lobby_rotate_interval_seconds']?.toString() ?? '') ??
         0;
     _lobbyRotateSeconds = rotateSec;
     final scheduleRaw = pb['schedule_chrome'];
@@ -210,10 +207,7 @@ class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
         if (mounted) setState(() => _loading = false);
         return;
       }
-      final qs = <String, String>{
-        'viewer_key': viewer,
-        'session_key': session,
-      };
+      final qs = <String, String>{'viewer_key': viewer, 'session_key': session};
       if (located.latitude != null) {
         qs['lat'] = located.latitude!.toString();
       }
@@ -259,8 +253,9 @@ class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
     if (viewer.isNotEmpty) {
       headers['X-Device-Id'] = viewer;
     }
-    final uri = Uri.parse('${ApiConfig.baseUrl}/api/v1/ads/serve')
-        .replace(queryParameters: qs.isEmpty ? null : qs);
+    final uri = Uri.parse(
+      '${ApiConfig.baseUrl}/api/v1/ads/serve',
+    ).replace(queryParameters: qs.isEmpty ? null : qs);
     final serve = await http.get(uri, headers: headers);
     if (serve.statusCode >= 300 || !mounted) {
       if (mounted) setState(() => _loading = false);
@@ -276,10 +271,7 @@ class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
       final slot = resolveViewportSlot(width, bp);
       for (final c in served.campaigns) {
         if ((c.title ?? '').trim().isEmpty) continue;
-        final picked = pickCampaignCreative(
-          viewportSourceFromServed(c),
-          slot,
-        );
+        final picked = pickCampaignCreative(viewportSourceFromServed(c), slot);
         final videoId =
             isStubVideoId(picked.videoId.trim()) ? '' : picked.videoId.trim();
         final imageUrl = resolvePublicMediaUrl(picked.imageUrl);
@@ -327,14 +319,16 @@ class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
     if (!_canImpressSurface) return;
     final placement = (_lobbyPlacement ?? '').trim();
     if (placement.isEmpty) return;
-    final viewer = (viewerOverride ??
-            _lastQs['viewer_key'] ??
-            await AdViewerSession.viewerKey())
-        .trim();
-    final session = (sessionOverride ??
-            _lastQs['session_key'] ??
-            await AdViewerSession.sessionKey())
-        .trim();
+    final viewer =
+        (viewerOverride ??
+                _lastQs['viewer_key'] ??
+                await AdViewerSession.viewerKey())
+            .trim();
+    final session =
+        (sessionOverride ??
+                _lastQs['session_key'] ??
+                await AdViewerSession.sessionKey())
+            .trim();
     if (viewer.isEmpty || session.isEmpty) return;
     if (!_canImpressSurface || _impressedShowKey == showKey) return;
     String? viewport;
@@ -353,7 +347,8 @@ class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
     }
     final res = await http.post(
       Uri.parse(
-          '${ApiConfig.baseUrl}/api/v1/ads/campaigns/${chosen.id}/impression'),
+        '${ApiConfig.baseUrl}/api/v1/ads/campaigns/${chosen.id}/impression',
+      ),
       headers: {'Content-Type': 'application/json', 'X-Device-Id': viewer},
       body: jsonEncode(body),
     );
@@ -371,7 +366,8 @@ class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
     if (id == null || id.isEmpty) return;
     try {
       await http.post(
-          Uri.parse('${ApiConfig.baseUrl}/api/v1/ads/campaigns/$id/click'));
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/ads/campaigns/$id/click'),
+      );
     } catch (_) {}
   }
 
@@ -420,9 +416,13 @@ class _GeoAdSlotState extends State<GeoAdSlot> with WidgetsBindingObserver {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        style: TextStyle(
-                            color: tokens.gold, fontWeight: FontWeight.w600)),
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: tokens.gold,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     ViewportAdCreative(
                       source: source,

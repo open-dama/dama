@@ -37,15 +37,14 @@ class StoredPlaySession {
   bool get isOfficialPause => paused && pauseKind.trim() == 'official';
 
   Map<String, dynamic> toJson() => {
-        'gameId': gameId,
-        'mode': mode,
-        'phase': phase,
-        'paused': paused,
-        if (pauseExpiresAtUnixMs > 0)
-          'pauseExpiresAtUnixMs': pauseExpiresAtUnixMs,
-        if (pauseKind.trim().isNotEmpty) 'pauseKind': pauseKind.trim(),
-        'updatedAt': updatedAt,
-      };
+    'gameId': gameId,
+    'mode': mode,
+    'phase': phase,
+    'paused': paused,
+    if (pauseExpiresAtUnixMs > 0) 'pauseExpiresAtUnixMs': pauseExpiresAtUnixMs,
+    if (pauseKind.trim().isNotEmpty) 'pauseKind': pauseKind.trim(),
+    'updatedAt': updatedAt,
+  };
 
   static StoredPlaySession? fromJson(Map<String, dynamic> map) {
     final id = (map['gameId'] as String?)?.trim() ?? '';
@@ -81,9 +80,10 @@ class StoredPlaySession {
       mode: mode ?? this.mode,
       phase: phase ?? this.phase,
       paused: paused ?? this.paused,
-      pauseExpiresAtUnixMs: clearPauseExpires
-          ? 0
-          : (pauseExpiresAtUnixMs ?? this.pauseExpiresAtUnixMs),
+      pauseExpiresAtUnixMs:
+          clearPauseExpires
+              ? 0
+              : (pauseExpiresAtUnixMs ?? this.pauseExpiresAtUnixMs),
       pauseKind: clearPauseKind ? '' : (pauseKind ?? this.pauseKind),
       updatedAt: updatedAt ?? this.updatedAt,
     );

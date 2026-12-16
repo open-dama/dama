@@ -120,11 +120,13 @@ class _EntityMediaEditorState extends State<EntityMediaEditor> {
     final tokens = damaColorsOf(context);
     final scheme = Theme.of(context).colorScheme;
     final thumb = (widget.thumbnailUrl ?? '').trim();
-    final gallery = widget.galleryUrls
-        .map((u) => u.trim())
-        .where((u) => u.isNotEmpty)
-        .toList();
-    final canAdd = _maxSlots > 0 &&
+    final gallery =
+        widget.galleryUrls
+            .map((u) => u.trim())
+            .where((u) => u.isNotEmpty)
+            .toList();
+    final canAdd =
+        _maxSlots > 0 &&
         gallery.length < _maxSlots &&
         !_locked &&
         !widget.busyGallery;
@@ -141,8 +143,11 @@ class _EntityMediaEditorState extends State<EntityMediaEditor> {
                 color: tokens.brand.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(Icons.photo_camera_outlined,
-                  size: 14, color: tokens.brand),
+              child: Icon(
+                Icons.photo_camera_outlined,
+                size: 14,
+                color: tokens.brand,
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -191,11 +196,14 @@ class _EntityMediaEditorState extends State<EntityMediaEditor> {
                     Image.network(
                       thumb,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => ColoredBox(
-                        color: tokens.surfaceMuted,
-                        child: Icon(Icons.broken_image_outlined,
-                            color: tokens.onSurfaceMuted),
-                      ),
+                      errorBuilder:
+                          (_, __, ___) => ColoredBox(
+                            color: tokens.surfaceMuted,
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              color: tokens.onSurfaceMuted,
+                            ),
+                          ),
                     )
                   else
                     ColoredBox(
@@ -203,10 +211,11 @@ class _EntityMediaEditorState extends State<EntityMediaEditor> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.upload_outlined,
-                              size: 28,
-                              color:
-                                  tokens.onSurfaceMuted.withValues(alpha: 0.5)),
+                          Icon(
+                            Icons.upload_outlined,
+                            size: 28,
+                            color: tokens.onSurfaceMuted.withValues(alpha: 0.5),
+                          ),
                           const SizedBox(height: 8),
                           Text(
                             widget.thumbnailEmptyHint,
@@ -214,8 +223,9 @@ class _EntityMediaEditorState extends State<EntityMediaEditor> {
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.2,
-                              color:
-                                  tokens.onSurfaceMuted.withValues(alpha: 0.5),
+                              color: tokens.onSurfaceMuted.withValues(
+                                alpha: 0.5,
+                              ),
                             ),
                           ),
                         ],
@@ -226,41 +236,45 @@ class _EntityMediaEditorState extends State<EntityMediaEditor> {
                       color: Colors.transparent,
                       child: InkWell(
                         onTap: _locked ? null : _pickThumbnail,
-                        child: (widget.busyThumbnail || _localBusy)
-                            ? ColoredBox(
-                                color: Colors.black.withValues(alpha: 0.55),
-                                child: const Center(
-                                  child: SizedBox(
-                                    width: 28,
-                                    height: 28,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
+                        child:
+                            (widget.busyThumbnail || _localBusy)
+                                ? ColoredBox(
+                                  color: Colors.black.withValues(alpha: 0.55),
+                                  child: const Center(
+                                    child: SizedBox(
+                                      width: 28,
+                                      height: 28,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              )
-                            : Align(
-                                alignment: Alignment.bottomCenter,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 10),
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.45),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: const Padding(
-                                      padding: EdgeInsets.all(8),
-                                      child: Icon(
-                                        Icons.photo_camera,
-                                        color: Colors.white,
-                                        size: 18,
+                                )
+                                : Align(
+                                  alignment: Alignment.bottomCenter,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.45,
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(8),
+                                        child: Icon(
+                                          Icons.photo_camera,
+                                          color: Colors.white,
+                                          size: 18,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
                       ),
                     ),
                   ),
@@ -275,16 +289,20 @@ class _EntityMediaEditorState extends State<EntityMediaEditor> {
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
-                          onTap: _locked
-                              ? null
-                              : () async {
-                                  await widget.onClearThumbnail?.call();
-                                },
+                          onTap:
+                              _locked
+                                  ? null
+                                  : () async {
+                                    await widget.onClearThumbnail?.call();
+                                  },
                           child: const SizedBox(
                             width: 28,
                             height: 28,
-                            child: Icon(Icons.close,
-                                size: 14, color: Colors.white),
+                            child: Icon(
+                              Icons.close,
+                              size: 14,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
@@ -313,8 +331,11 @@ class _EntityMediaEditorState extends State<EntityMediaEditor> {
                 color: const Color(0xFF3B82F6).withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.upload_outlined,
-                  size: 14, color: Color(0xFF3B82F6)),
+              child: const Icon(
+                Icons.upload_outlined,
+                size: 14,
+                color: Color(0xFF3B82F6),
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -371,9 +392,9 @@ class _EntityMediaEditorState extends State<EntityMediaEditor> {
                       child: Image.network(
                         gallery[i],
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => ColoredBox(
-                          color: tokens.surfaceMuted,
-                        ),
+                        errorBuilder:
+                            (_, __, ___) =>
+                                ColoredBox(color: tokens.surfaceMuted),
                       ),
                     ),
                     if (widget.onRemoveGallery != null)
@@ -385,16 +406,20 @@ class _EntityMediaEditorState extends State<EntityMediaEditor> {
                           shape: const CircleBorder(),
                           child: InkWell(
                             customBorder: const CircleBorder(),
-                            onTap: _locked
-                                ? null
-                                : () async {
-                                    await widget.onRemoveGallery?.call(i);
-                                  },
+                            onTap:
+                                _locked
+                                    ? null
+                                    : () async {
+                                      await widget.onRemoveGallery?.call(i);
+                                    },
                             child: const SizedBox(
                               width: 20,
                               height: 20,
-                              child: Icon(Icons.close,
-                                  size: 10, color: Colors.white),
+                              child: Icon(
+                                Icons.close,
+                                size: 10,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),
@@ -431,11 +456,16 @@ class _EntityMediaEditorState extends State<EntityMediaEditor> {
                     onTap: _pickGallery,
                     borderRadius: BorderRadius.circular(16),
                     child: CustomPaint(
-                      painter:
-                          _DashedRRectPainter(color: tokens.border, radius: 16),
+                      painter: _DashedRRectPainter(
+                        color: tokens.border,
+                        radius: 16,
+                      ),
                       child: Center(
-                        child:
-                            Icon(Icons.add, size: 22, color: scheme.onSurface),
+                        child: Icon(
+                          Icons.add,
+                          size: 22,
+                          color: scheme.onSurface,
+                        ),
                       ),
                     ),
                   ),
@@ -456,10 +486,11 @@ class _DashedRRectPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
+    final paint =
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5;
     final rrect = RRect.fromRectAndRadius(
       Rect.fromLTWH(1, 1, size.width - 2, size.height - 2),
       Radius.circular(radius),

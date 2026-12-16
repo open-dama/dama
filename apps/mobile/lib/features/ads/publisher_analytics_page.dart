@@ -87,9 +87,9 @@ class _PublisherAnalyticsPageState extends State<PublisherAnalyticsPage> {
       var skip = 0;
       for (;;) {
         final list = await http.get(
-          Uri.parse('${ApiConfig.baseUrl}/api/v1/ads/campaigns').replace(
-            queryParameters: {'skip': '$skip', 'limit': '$limit'},
-          ),
+          Uri.parse(
+            '${ApiConfig.baseUrl}/api/v1/ads/campaigns',
+          ).replace(queryParameters: {'skip': '$skip', 'limit': '$limit'}),
           headers: {'Authorization': 'Bearer ${widget.accessToken}'},
         );
         if (list.statusCode >= 300) {
@@ -101,15 +101,17 @@ class _PublisherAnalyticsPageState extends State<PublisherAnalyticsPage> {
           return;
         }
         final body = jsonDecode(list.body) as Map<String, dynamic>;
-        final rows = (body['campaigns'] as List<dynamic>? ?? [])
-            .whereType<Map<String, dynamic>>()
-            .toList();
+        final rows =
+            (body['campaigns'] as List<dynamic>? ?? [])
+                .whereType<Map<String, dynamic>>()
+                .toList();
         all.addAll(rows);
         final meta = body['meta'];
         final hasMore = meta is Map && meta['has_more'] == true;
-        final next = meta is Map && meta['next_skip'] is num
-            ? (meta['next_skip'] as num).toInt()
-            : null;
+        final next =
+            meta is Map && meta['next_skip'] is num
+                ? (meta['next_skip'] as num).toInt()
+                : null;
         if (!hasMore || next == null) break;
         skip = next;
       }
@@ -163,9 +165,9 @@ class _PublisherAnalyticsPageState extends State<PublisherAnalyticsPage> {
       );
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_c('publisher_invoice_failed'))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(_c('publisher_invoice_failed'))));
       }
     } finally {
       if (mounted) setState(() => _invoiceBusy = false);
@@ -193,21 +195,23 @@ class _PublisherAnalyticsPageState extends State<PublisherAnalyticsPage> {
     final moneySep = _c('amount_currency_separator');
     final cpcVal = dash?.cpc;
     final cpcCur = (dash?.cpcCurrency ?? '').trim();
-    final cpc = cpcVal != null && cpcCur.isNotEmpty && moneySep.isNotEmpty
-        ? '${cpcVal.toStringAsFixed(4)}$moneySep$cpcCur'
-        : '';
-    final completionRate = dash?.completionPercent != null
-        ? dash!.completionPercent!.toStringAsFixed(2)
-        : '';
+    final cpc =
+        cpcVal != null && cpcCur.isNotEmpty && moneySep.isNotEmpty
+            ? '${cpcVal.toStringAsFixed(4)}$moneySep$cpcCur'
+            : '';
+    final completionRate =
+        dash?.completionPercent != null
+            ? dash!.completionPercent!.toStringAsFixed(2)
+            : '';
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Text(
           _c('publisher_analytics_title'),
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         Text(
@@ -224,21 +228,26 @@ class _PublisherAnalyticsPageState extends State<PublisherAnalyticsPage> {
             runSpacing: 12,
             children: [
               _MiniStat(
-                  label: _c('publisher_stat_impressions'),
-                  value: impressions.toString()),
+                label: _c('publisher_stat_impressions'),
+                value: impressions.toString(),
+              ),
               _MiniStat(
-                  label: _c('publisher_stat_reach'),
-                  value: uniqueReach.toString()),
+                label: _c('publisher_stat_reach'),
+                value: uniqueReach.toString(),
+              ),
               _MiniStat(
-                  label: _c('publisher_stat_clicks'), value: clicks.toString()),
+                label: _c('publisher_stat_clicks'),
+                value: clicks.toString(),
+              ),
               if (ctr.isNotEmpty)
                 _MiniStat(label: _c('publisher_stat_ctr'), value: ctr),
               if (cpc.isNotEmpty)
                 _MiniStat(label: _c('publisher_stat_cpc'), value: cpc),
               if (completionRate.isNotEmpty)
                 _MiniStat(
-                    label: _c('publisher_stat_completion'),
-                    value: completionRate),
+                  label: _c('publisher_stat_completion'),
+                  value: completionRate,
+                ),
             ],
           ),
           const SizedBox(height: 16),
@@ -307,8 +316,10 @@ class _MiniStat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12)),
+          Text(
+            label,
+            style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
+          ),
           Text(
             value,
             style: TextStyle(

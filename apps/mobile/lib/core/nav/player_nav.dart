@@ -29,9 +29,10 @@ List<ClientNavLink> _dedupeByRouteKey(List<ClientNavLink> links) {
   final seen = <String>{};
   final out = <ClientNavLink>[];
   for (final link in links) {
-    final key = link.routeKey.trim().isNotEmpty
-        ? link.routeKey.trim()
-        : (link.href ?? '').trim();
+    final key =
+        link.routeKey.trim().isNotEmpty
+            ? link.routeKey.trim()
+            : (link.href ?? '').trim();
     if (key.isEmpty || seen.contains(key)) continue;
     if ((link.href ?? '').trim().isEmpty || link.title.trim().isEmpty) continue;
     seen.add(key);

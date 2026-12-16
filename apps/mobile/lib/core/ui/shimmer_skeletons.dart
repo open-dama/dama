@@ -20,10 +20,7 @@ Color kSkeletonShimmerViaOf(BuildContext context) {
 }
 
 class _ShimmerScope extends InheritedWidget {
-  const _ShimmerScope({
-    required this.animation,
-    required super.child,
-  });
+  const _ShimmerScope({required this.animation, required super.child});
 
   final Animation<double> animation;
 
@@ -71,10 +68,7 @@ class _ShimmerScopeHostState extends State<_ShimmerScopeHost>
 
   @override
   Widget build(BuildContext context) {
-    return _ShimmerScope(
-      animation: _animation,
-      child: widget.child,
-    );
+    return _ShimmerScope(animation: _animation, child: widget.child);
   }
 }
 
@@ -119,11 +113,7 @@ class ShimmerBox extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment(dx - 1.0, 0),
                       end: Alignment(dx + 1.0, 0),
-                      colors: [
-                        Colors.transparent,
-                        via,
-                        Colors.transparent,
-                      ],
+                      colors: [Colors.transparent, via, Colors.transparent],
                       stops: const [0.0, 0.5, 1.0],
                     ),
                   ),
@@ -150,7 +140,10 @@ class LeaderboardPageSkeleton extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           ShimmerBox(
-              height: 14, width: 220, borderRadius: BorderRadius.circular(4)),
+            height: 14,
+            width: 220,
+            borderRadius: BorderRadius.circular(4),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -173,8 +166,11 @@ class LeaderboardPageSkeleton extends StatelessWidget {
 }
 
 class LeaderboardSkeleton extends StatelessWidget {
-  const LeaderboardSkeleton(
-      {super.key, this.itemCount = 5, this.wrapRoot = true});
+  const LeaderboardSkeleton({
+    super.key,
+    this.itemCount = 5,
+    this.wrapRoot = true,
+  });
 
   final int itemCount;
 
@@ -249,17 +245,18 @@ class LeaderboardSkeleton extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Theme.of(context)
-                      .extension<DamaColors>()
-                      ?.gold
-                      .withValues(alpha: 0.35) ??
+              color:
+                  Theme.of(
+                    context,
+                  ).extension<DamaColors>()?.gold.withValues(alpha: 0.35) ??
                   const Color(0x59D4AF37),
             ),
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final twoCol = constraints.maxWidth >= 560;
-              final tile = (int i) => Row(
+              final tile =
+                  (int i) => Row(
                     children: [
                       ShimmerBox(
                         width: 22,
@@ -343,13 +340,14 @@ class TournamentListSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final crossAxisCount = width >= 1100
-        ? 5
-        : width >= 800
+    final crossAxisCount =
+        width >= 1100
+            ? 5
+            : width >= 800
             ? 4
             : width >= 560
-                ? 3
-                : 2;
+            ? 3
+            : 2;
     return _shimmerRoot(
       GridView.builder(
         shrinkWrap: true,
@@ -421,13 +419,22 @@ class TournamentFiltersSkeleton extends StatelessWidget {
         Row(
           children: [
             ShimmerBox(
-                height: 32, width: 56, borderRadius: BorderRadius.circular(16)),
+              height: 32,
+              width: 56,
+              borderRadius: BorderRadius.circular(16),
+            ),
             const SizedBox(width: 8),
             ShimmerBox(
-                height: 32, width: 56, borderRadius: BorderRadius.circular(16)),
+              height: 32,
+              width: 56,
+              borderRadius: BorderRadius.circular(16),
+            ),
             const SizedBox(width: 8),
             ShimmerBox(
-                height: 32, width: 56, borderRadius: BorderRadius.circular(16)),
+              height: 32,
+              width: 56,
+              borderRadius: BorderRadius.circular(16),
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -480,24 +487,28 @@ class TournamentsPageSkeleton extends StatelessWidget {
             child: Row(
               children: [
                 ShimmerBox(
-                    height: 12,
-                    width: 96,
-                    borderRadius: BorderRadius.circular(4)),
+                  height: 12,
+                  width: 96,
+                  borderRadius: BorderRadius.circular(4),
+                ),
                 const Spacer(),
                 ShimmerBox(
-                    height: 32,
-                    width: 52,
-                    borderRadius: BorderRadius.circular(6)),
+                  height: 32,
+                  width: 52,
+                  borderRadius: BorderRadius.circular(6),
+                ),
                 const SizedBox(width: 6),
                 ShimmerBox(
-                    height: 32,
-                    width: 52,
-                    borderRadius: BorderRadius.circular(6)),
+                  height: 32,
+                  width: 52,
+                  borderRadius: BorderRadius.circular(6),
+                ),
                 const SizedBox(width: 6),
                 ShimmerBox(
-                    height: 32,
-                    width: 52,
-                    borderRadius: BorderRadius.circular(6)),
+                  height: 32,
+                  width: 52,
+                  borderRadius: BorderRadius.circular(6),
+                ),
               ],
             ),
           ),
@@ -775,8 +786,9 @@ class BoardAreaSkeleton extends StatelessWidget {
                       for (var col = 0; col < n; col++)
                         Expanded(
                           child: Padding(
-                            padding:
-                                EdgeInsets.only(right: col == n - 1 ? 0 : 2),
+                            padding: EdgeInsets.only(
+                              right: col == n - 1 ? 0 : 2,
+                            ),
                             child: Opacity(
                               opacity: (r + col).isOdd ? 0.9 : 0.55,
                               child: const SizedBox.expand(
@@ -937,9 +949,10 @@ class PlayHubSkeleton extends StatelessWidget {
                 Expanded(child: boardAndSeats),
                 const SizedBox(height: 12),
                 SizedBox(
-                  height: (constraints.maxHeight.isFinite
-                      ? (constraints.maxHeight * 0.42).clamp(280.0, 520.0)
-                      : 320.0),
+                  height:
+                      (constraints.maxHeight.isFinite
+                          ? (constraints.maxHeight * 0.42).clamp(280.0, 520.0)
+                          : 320.0),
                   child: rail,
                 ),
               ],
@@ -1148,7 +1161,8 @@ class MatchVoteSkeleton extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: Theme.of(context).extension<DamaColors>()?.borderSubtle ??
+            color:
+                Theme.of(context).extension<DamaColors>()?.borderSubtle ??
                 const Color(0x22FFFFFF),
           ),
         ),
@@ -1231,7 +1245,8 @@ class CorrectVotersSkeleton extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: Theme.of(context).extension<DamaColors>()?.borderSubtle ??
+            color:
+                Theme.of(context).extension<DamaColors>()?.borderSubtle ??
                 const Color(0x22FFFFFF),
           ),
         ),
@@ -1939,8 +1954,11 @@ class AvatarUploadSkeleton extends StatelessWidget {
 /// Dedicated Status page shimmer (web [PlatformStatsPageSkeleton] parity).
 /// Header + period + 9 KPI tiles + Usage-style chart card (title/subtitle/plane/legend).
 class PlatformStatsPageSkeleton extends StatelessWidget {
-  const PlatformStatsPageSkeleton(
-      {super.key, this.tileCount = 9, this.wrapRoot = true});
+  const PlatformStatsPageSkeleton({
+    super.key,
+    this.tileCount = 9,
+    this.wrapRoot = true,
+  });
 
   final int tileCount;
   final bool wrapRoot;
@@ -2115,24 +2133,28 @@ class ActivityDashboardSectionsSkeleton extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ShimmerBox(
-                    height: 18,
-                    width: 160,
-                    borderRadius: BorderRadius.circular(4)),
+                  height: 18,
+                  width: 160,
+                  borderRadius: BorderRadius.circular(4),
+                ),
                 const SizedBox(height: 8),
                 ShimmerBox(
-                    height: 10,
-                    width: 80,
-                    borderRadius: BorderRadius.circular(3)),
+                  height: 10,
+                  width: 80,
+                  borderRadius: BorderRadius.circular(3),
+                ),
                 const SizedBox(height: 8),
                 ShimmerBox(
-                    height: 32,
-                    width: 48,
-                    borderRadius: BorderRadius.circular(4)),
+                  height: 32,
+                  width: 48,
+                  borderRadius: BorderRadius.circular(4),
+                ),
                 const SizedBox(height: 12),
                 ShimmerBox(
-                    height: 72,
-                    width: double.infinity,
-                    borderRadius: BorderRadius.circular(6)),
+                  height: 72,
+                  width: double.infinity,
+                  borderRadius: BorderRadius.circular(6),
+                ),
                 const SizedBox(height: 12),
                 // Live heatmap streak/peak stats row (2x2 → 4).
                 Row(
@@ -2144,14 +2166,16 @@ class ActivityDashboardSectionsSkeleton extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             ShimmerBox(
-                                height: 10,
-                                width: 72,
-                                borderRadius: BorderRadius.circular(3)),
+                              height: 10,
+                              width: 72,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
                             const SizedBox(height: 6),
                             ShimmerBox(
-                                height: 14,
-                                width: 40,
-                                borderRadius: BorderRadius.circular(3)),
+                              height: 14,
+                              width: 40,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
                           ],
                         ),
                       ),
@@ -2168,14 +2192,16 @@ class ActivityDashboardSectionsSkeleton extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             ShimmerBox(
-                                height: 10,
-                                width: 72,
-                                borderRadius: BorderRadius.circular(3)),
+                              height: 10,
+                              width: 72,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
                             const SizedBox(height: 6),
                             ShimmerBox(
-                                height: 14,
-                                width: 40,
-                                borderRadius: BorderRadius.circular(3)),
+                              height: 14,
+                              width: 40,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
                           ],
                         ),
                       ),
@@ -2199,14 +2225,16 @@ class ActivityDashboardSectionsSkeleton extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ShimmerBox(
-                    height: 18,
-                    width: 200,
-                    borderRadius: BorderRadius.circular(4)),
+                  height: 18,
+                  width: 200,
+                  borderRadius: BorderRadius.circular(4),
+                ),
                 const SizedBox(height: 12),
                 ShimmerBox(
-                    height: 180,
-                    width: double.infinity,
-                    borderRadius: BorderRadius.circular(8)),
+                  height: 180,
+                  width: double.infinity,
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ],
             ),
           ),
@@ -2225,14 +2253,16 @@ class ActivityDashboardSectionsSkeleton extends StatelessWidget {
               child: Column(
                 children: [
                   ShimmerBox(
-                      height: 14,
-                      width: 120,
-                      borderRadius: BorderRadius.circular(3)),
+                    height: 14,
+                    width: 120,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
                   const SizedBox(height: 16),
                   ShimmerBox(
-                      height: 96,
-                      width: 96,
-                      borderRadius: BorderRadius.circular(99)),
+                    height: 96,
+                    width: 96,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
                 ],
               ),
             ),
@@ -2245,8 +2275,11 @@ class ActivityDashboardSectionsSkeleton extends StatelessWidget {
 
 @Deprecated('Use PlatformStatsPageSkeleton - strip no longer on play hub')
 class PlatformStatsStripSkeleton extends PlatformStatsPageSkeleton {
-  const PlatformStatsStripSkeleton(
-      {super.key, super.tileCount, super.wrapRoot});
+  const PlatformStatsStripSkeleton({
+    super.key,
+    super.tileCount,
+    super.wrapRoot,
+  });
 }
 
 class GeoAdSlotSkeleton extends StatelessWidget {

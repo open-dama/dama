@@ -52,10 +52,14 @@ func TestGoLiveLocalE2E(t *testing.T) {
 	if err != nil {
 		t.Fatalf("go_live_settings: %v", err)
 	}
-	if cfg.Source != "database" || cfg.DefaultExpiryHours < 1 || !strings.Contains(cfg.BoardPathTemplate, "{token}") {
+	if cfg.Source != "database" || cfg.DefaultExpiryHours < 1 ||
+		!strings.Contains(cfg.BoardPathTemplate, "{token}") ||
+		!strings.Contains(cfg.ChatPathTemplate, "{token}") ||
+		!strings.Contains(cfg.DirectorPathTemplate, "{token}") {
 		t.Fatalf("settings incomplete: %+v", cfg)
 	}
-	t.Logf("PASS settings default_expiry_hours=%d board_tpl=%s", cfg.DefaultExpiryHours, cfg.BoardPathTemplate)
+	t.Logf("PASS settings default_expiry_hours=%d board_tpl=%s chat_tpl=%s",
+		cfg.DefaultExpiryHours, cfg.BoardPathTemplate, cfg.ChatPathTemplate)
 
 	flags := store.NewFlagStore(handle)
 	flags.AttachSettings(settings)
@@ -115,23 +119,53 @@ func TestGoLiveLocalE2E(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	if sess.BoardToken == "" || sess.OverlayToken == "" || !strings.HasPrefix(sess.BoardToken, "glb_") || !strings.HasPrefix(sess.OverlayToken, "glo_") {
-		t.Fatalf("bad tokens board=%q overlay=%q", sess.BoardToken, sess.OverlayToken)
+	if sess.BoardToken == "" || sess.OverlayToken == "" ||
+		sess.ChatToken == "" || sess.VoteToken == "" ||
+		sess.TickerToken == "" || sess.IntermissionToken == "" || sess.DirectorToken == "" ||
+		!strings.HasPrefix(sess.BoardToken, "glb_") ||
+		!strings.HasPrefix(sess.OverlayToken, "glo_") ||
+		!strings.HasPrefix(sess.ChatToken, "glc_") ||
+		!strings.HasPrefix(sess.VoteToken, "glv_") ||
+		!strings.HasPrefix(sess.TickerToken, "glt_") ||
+		!strings.HasPrefix(sess.IntermissionToken, "gli_") ||
+		!strings.HasPrefix(sess.DirectorToken, "gld_") {
+		t.Fatalf("bad tokens board=%q overlay=%q chat=%q vote=%q",
+			sess.BoardToken, sess.OverlayToken, sess.ChatToken, sess.VoteToken)
 	}
 	if !sess.Active(time.Now().UTC()) {
 		t.Fatal("session should be active")
 	}
-	t.Log("PASS create session tokens")
+	t.Log("PASS create session tokens (board+overlay+packs)")
 
-	boardSess, boardKind, err := gl.ResolveToken(ctx, sess.BoardToken)
-	if err != nil || boardKind != store.GoLiveKindBoard || boardSess.ID != sess.ID {
-		t.Fatalf("resolve board: err=%v kind=%s", err, boardKind)
+	type wantResolve struct {
+		tok  string
+		kind store.GoLiveKind
 	}
-	overlaySess, overlayKind, err := gl.ResolveToken(ctx, sess.OverlayToken)
-	if err != nil || overlayKind != store.GoLiveKindOverlay || overlaySess.ID != sess.ID {
-		t.Fatalf("resolve overlay: err=%v kind=%s", err, overlayKind)
+	for _, w := range []wantResolve{
+		{sess.BoardToken, store.GoLiveKindBoard},
+		{sess.OverlayToken, store.GoLiveKindOverlay},
+		{sess.ChatToken, store.GoLiveKindChat},
+		{sess.VoteToken, store.GoLiveKindVote},
+		{sess.TickerToken, store.GoLiveKindTicker},
+		{sess.IntermissionToken, store.GoLiveKindIntermission},
+		{sess.DirectorToken, store.GoLiveKindDirector},
+	} {
+		gotSess, gotKind, rerr := gl.ResolveToken(ctx, w.tok)
+		if rerr != nil || gotKind != w.kind || gotSess == nil || gotSess.ID != sess.ID {
+			t.Fatalf("resolve %s: err=%v kind=%s want=%s", w.kind, rerr, gotKind, w.kind)
+		}
 	}
-	t.Log("PASS resolve board+overlay tokens")
+	// Path templates must produce distinct OBS Browser Source paths.
+	for _, tpl := range []string{
+		cfg.BoardPathTemplate, cfg.OverlayPathTemplate, cfg.ChatPathTemplate,
+		cfg.VotePathTemplate, cfg.TickerPathTemplate, cfg.IntermissionPathTemplate,
+		cfg.DirectorPathTemplate,
+	} {
+		if !strings.Contains(tpl, "{token}") || !strings.HasPrefix(tpl, "/go-live/") {
+			t.Fatalf("bad path template %q", tpl)
+		}
+	}
+	t.Log("PASS resolve all 7 kinds + path templates")
 
 	_, _, err = gl.ResolveToken(ctx, "glb_deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef")
 	if err == nil {

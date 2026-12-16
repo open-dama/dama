@@ -139,9 +139,7 @@ class _EventsPageState extends State<EventsPage> {
     });
     try {
       final chromeRes = await http.get(
-        Uri.parse(
-          '${ApiConfig.baseUrl}/api/v1/public/events-organizer-chrome',
-        ),
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/public/events-organizer-chrome'),
       );
       EventsOrganizerChrome? chrome;
       String unavailable = '';
@@ -150,7 +148,7 @@ class _EventsPageState extends State<EventsPage> {
         chrome = EventsOrganizerChrome.fromJson(map);
         unavailable =
             (map['events_organizer_chrome_unavailable'] as String?)?.trim() ??
-                '';
+            '';
       }
       if (chrome == null || chrome.listPageSizeInt < 1) {
         if (!mounted) return;
@@ -209,10 +207,7 @@ class _EventsPageState extends State<EventsPage> {
           }
         } catch (_) {}
       }
-      final params = <String, String>{
-        'skip': '$nextSkip',
-        'limit': '$limit',
-      };
+      final params = <String, String>{'skip': '$nextSkip', 'limit': '$limit'};
       final q = _searchQ.trim();
       if (q.isNotEmpty) params['q'] = q;
       if (_statusFilter != _statusAll && _statusFilter.trim().isNotEmpty) {
@@ -221,9 +216,9 @@ class _EventsPageState extends State<EventsPage> {
       if (_entryFilter == 'free') params['is_free_entry'] = 'true';
       if (_entryFilter == 'paid') params['is_free_entry'] = 'false';
       final listRes = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/api/v1/events/').replace(
-          queryParameters: params,
-        ),
+        Uri.parse(
+          '${ApiConfig.baseUrl}/api/v1/events/',
+        ).replace(queryParameters: params),
         headers: {'Authorization': 'Bearer ${widget.accessToken}'},
       );
       if (!mounted) return;
@@ -240,11 +235,12 @@ class _EventsPageState extends State<EventsPage> {
         return;
       }
       final body = jsonDecode(listRes.body) as Map<String, dynamic>;
-      final rows = (body['events'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(HostedEvent.fromJson)
-          .where((e) => e.id.isNotEmpty)
-          .toList();
+      final rows =
+          (body['events'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(HostedEvent.fromJson)
+              .where((e) => e.id.isNotEmpty)
+              .toList();
       final metaRaw = body['meta'];
       final meta =
           metaRaw is Map<String, dynamic> ? SkipMeta.fromJson(metaRaw) : null;
@@ -283,8 +279,9 @@ class _EventsPageState extends State<EventsPage> {
       setState(() {
         _loading = false;
         _softFetching = false;
-        _unavailable =
-            softHostingFeatureDisabled(_chrome?.featureDisabled ?? '');
+        _unavailable = softHostingFeatureDisabled(
+          _chrome?.featureDisabled ?? '',
+        );
       });
     }
   }
@@ -357,11 +354,12 @@ class _EventsPageState extends State<EventsPage> {
     if (chrome == null) return;
     final created = await showDialog<HostedEvent>(
       context: context,
-      builder: (_) => _CreateEventDialog(
-        accessToken: widget.accessToken,
-        chrome: chrome,
-        preferPublicVisibility: preferPublicVisibility,
-      ),
+      builder:
+          (_) => _CreateEventDialog(
+            accessToken: widget.accessToken,
+            chrome: chrome,
+            preferPublicVisibility: preferPublicVisibility,
+          ),
     );
     if (created == null || !mounted) return;
     await _load();
@@ -387,25 +385,27 @@ class _EventsPageState extends State<EventsPage> {
       }
     } catch (_) {}
     if (!mounted) return;
-    final showCommunity = vis.isNotEmpty &&
+    final showCommunity =
+        vis.isNotEmpty &&
         communityHref.isNotEmpty &&
         communityLabel.isNotEmpty &&
         vis == pubCode;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(softHostingToastCreated(chrome.toastCreated)),
-        action: showCommunity
-            ? SnackBarAction(
-                label: communityLabel,
-                onPressed: () {
-                  navigateNotificationHref(
-                    context,
-                    href: communityHref,
-                    accessToken: widget.accessToken,
-                  );
-                },
-              )
-            : null,
+        action:
+            showCommunity
+                ? SnackBarAction(
+                  label: communityLabel,
+                  onPressed: () {
+                    navigateNotificationHref(
+                      context,
+                      href: communityHref,
+                      accessToken: widget.accessToken,
+                    );
+                  },
+                )
+                : null,
       ),
     );
     // Ads create→media parity: open manage on Branding with prize uploads first.
@@ -429,43 +429,41 @@ class _EventsPageState extends State<EventsPage> {
     final tab = initialTabIndex ?? (focusMedia ? _manageBrandingTabIndex() : 0);
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => _ManageEventPage(
-          accessToken: widget.accessToken,
-          chrome: chrome,
-          eventId: ev.id,
-          initialTabIndex: tab,
-          focusPrizeMedia: focusMedia,
-        ),
+        builder:
+            (_) => _ManageEventPage(
+              accessToken: widget.accessToken,
+              chrome: chrome,
+              eventId: ev.id,
+              initialTabIndex: tab,
+              focusPrizeMedia: focusMedia,
+            ),
       ),
     );
     await _load();
   }
 
-  Future<void> _copyFromList(
-    String value,
-    EventsOrganizerChrome chrome,
-  ) async {
+  Future<void> _copyFromList(String value, EventsOrganizerChrome chrome) async {
     final next = value.trim();
     // Never copy bare origin - that opens home instead of an invite.
     if (next.isEmpty ||
         RegExp(r'^https?:\/\/[^/]+\/?$', caseSensitive: false).hasMatch(next)) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.toastCopyFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.toastCopyFailed)));
       return;
     }
     try {
       await Clipboard.setData(ClipboardData(text: next));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.copiedBlurb)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.copiedBlurb)));
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(chrome.toastCopyFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(chrome.toastCopyFailed)));
     }
   }
 
@@ -533,18 +531,14 @@ class _EventsPageState extends State<EventsPage> {
     if (res.statusCode >= 300) {
       final msg = softHostingToastCloseFailed(chrome.toastCloseFailed);
       if (msg.isNotEmpty) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(msg)),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(msg)));
       }
       return false;
     }
     if (toastSuccess) {
       final closed = softHostingToastClosed(chrome.toastClosed);
       if (closed.isNotEmpty) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(closed)),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(closed)));
       }
     }
     if (reload) await _load();
@@ -556,28 +550,25 @@ class _EventsPageState extends State<EventsPage> {
     if (chrome == null || chrome.bulkCloseAction.isEmpty || _bulkPending) {
       return;
     }
-    final targets = _events
-        .where((e) => _selectedIds.contains(e.id) && _canCloseHosted(e))
-        .toList();
+    final targets =
+        _events
+            .where((e) => _selectedIds.contains(e.id) && _canCloseHosted(e))
+            .toList();
     if (targets.isEmpty) return;
     setState(() => _bulkPending = true);
     var closedCount = 0;
     try {
       for (final ev in targets) {
-        final ok = await _closeFromList(
-          ev,
-          reload: false,
-          toastSuccess: false,
-        );
+        final ok = await _closeFromList(ev, reload: false, toastSuccess: false);
         if (!ok) break;
         closedCount += 1;
       }
       if (mounted && closedCount > 0) {
         final closed = softHostingToastClosed(chrome.toastClosed);
         if (closed.isNotEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(closed)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(closed)));
         }
       }
       await _load();
@@ -596,9 +587,10 @@ class _EventsPageState extends State<EventsPage> {
     if (chrome == null || chrome.bulkReopenAction.isEmpty || _bulkPending) {
       return;
     }
-    final targets = _events
-        .where((e) => _selectedIds.contains(e.id) && _canReopenHosted(e))
-        .toList();
+    final targets =
+        _events
+            .where((e) => _selectedIds.contains(e.id) && _canReopenHosted(e))
+            .toList();
     if (targets.isEmpty) return;
     setState(() => _bulkPending = true);
     var reopenedCount = 0;
@@ -615,9 +607,9 @@ class _EventsPageState extends State<EventsPage> {
       if (mounted && reopenedCount > 0) {
         final reopened = softHostingToastReopened(chrome.toastReopened);
         if (reopened.isNotEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(reopened)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(reopened)));
         }
       }
       await _load();
@@ -651,23 +643,26 @@ class _EventsPageState extends State<EventsPage> {
         final decoded = jsonDecode(res.body);
         if (decoded is Map) {
           final key = (decoded['error_key'] as String?)?.trim() ?? '';
-          final guarantee = key == 'insufficient_prize_guarantee' ||
+          final guarantee =
+              key == 'insufficient_prize_guarantee' ||
               key == 'err_reopen_guarantee_hold_failed';
           final hostFeeShort = key == 'insufficient_host_fee';
           walletShortfall = guarantee || hostFeeShort;
-          final hostTrustMsg = key == 'err_host_guarantee_requires_document_kyc'
-              ? chrome.errHostGuaranteeRequiresDocumentKyc.trim()
-              : key == 'err_host_paid_requires_phone_kyc' || key == 'phone_kyc'
+          final hostTrustMsg =
+              key == 'err_host_guarantee_requires_document_kyc'
+                  ? chrome.errHostGuaranteeRequiresDocumentKyc.trim()
+                  : key == 'err_host_paid_requires_phone_kyc' ||
+                      key == 'phone_kyc'
                   ? chrome.errHostPaidRequiresPhoneKyc.trim()
                   : key == 'err_host_concurrent_open_paid_cap'
-                      ? chrome.errHostConcurrentOpenPaidCap.trim()
-                      : key == 'err_host_reputation_blocked'
-                          ? chrome.errHostReputationBlocked.trim()
-                          : guarantee
-                              ? chrome.insufficientPrizeGuarantee.trim()
-                              : hostFeeShort
-                                  ? chrome.insufficientHostFee.trim()
-                                  : '';
+                  ? chrome.errHostConcurrentOpenPaidCap.trim()
+                  : key == 'err_host_reputation_blocked'
+                  ? chrome.errHostReputationBlocked.trim()
+                  : guarantee
+                  ? chrome.insufficientPrizeGuarantee.trim()
+                  : hostFeeShort
+                  ? chrome.insufficientHostFee.trim()
+                  : '';
           if (hostTrustMsg.isNotEmpty) {
             msg = hostTrustMsg;
             // Phone KYC → wallet CTA (same as fee shortfall), never API English/JSON.
@@ -684,40 +679,44 @@ class _EventsPageState extends State<EventsPage> {
       } catch (_) {}
       if (msg.isNotEmpty) {
         final topUp = chrome.topUpAction.trim();
-        final href =
-            withWalletFocusParam(chrome.portalWalletHref.trim(), 'topup');
+        final href = withWalletFocusParam(
+          chrome.portalWalletHref.trim(),
+          'topup',
+        );
         messenger.showSnackBar(
           SnackBar(
             content: Text(msg),
-            action: walletShortfall && topUp.isNotEmpty && href.isNotEmpty
-                ? SnackBarAction(
-                    label: topUp,
-                    onPressed: () {
-                      if (isWalletHrefPath(href)) {
-                        final focus = portalWalletFocusFromHref(href);
-                        final base = moneyBasePathFromHref(href);
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => WalletPage(
-                              token: widget.accessToken,
-                              moneyBasePath: base,
-                              showOrganizerPayoutBlurb: true,
-                              focusPayout: focus.focusPayout,
-                              focusTopUp: focus.focusTopUp,
-                              focusPayoutHistoryId: focus.historyId,
+            action:
+                walletShortfall && topUp.isNotEmpty && href.isNotEmpty
+                    ? SnackBarAction(
+                      label: topUp,
+                      onPressed: () {
+                        if (isWalletHrefPath(href)) {
+                          final focus = portalWalletFocusFromHref(href);
+                          final base = moneyBasePathFromHref(href);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder:
+                                  (_) => WalletPage(
+                                    token: widget.accessToken,
+                                    moneyBasePath: base,
+                                    showOrganizerPayoutBlurb: true,
+                                    focusPayout: focus.focusPayout,
+                                    focusTopUp: focus.focusTopUp,
+                                    focusPayoutHistoryId: focus.historyId,
+                                  ),
                             ),
-                          ),
-                        );
-                      } else {
-                        navigateNotificationHref(
-                          context,
-                          href: href,
-                          accessToken: widget.accessToken,
-                        );
-                      }
-                    },
-                  )
-                : null,
+                          );
+                        } else {
+                          navigateNotificationHref(
+                            context,
+                            href: href,
+                            accessToken: widget.accessToken,
+                          );
+                        }
+                      },
+                    )
+                    : null,
           ),
         );
       }
@@ -726,9 +725,7 @@ class _EventsPageState extends State<EventsPage> {
     if (toastSuccess) {
       final reopened = softHostingToastReopened(chrome.toastReopened);
       if (reopened.isNotEmpty) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(reopened)),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(reopened)));
       }
     }
     if (reload) await _load();
@@ -784,8 +781,8 @@ class _EventsPageState extends State<EventsPage> {
                 child: Text(
                   softHostingListTitle(chrome.listTitle),
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               HostTrustBadge(
@@ -815,10 +812,7 @@ class _EventsPageState extends State<EventsPage> {
                 '${chrome.hostRepCancelledLabel.trim()} ${_hostStats!.hostCancelledPaidCups}',
                 '${chrome.hostRepReportsLabel.trim()} ${_hostStats!.hostOpenReports}',
               ].join(chrome.hostRepMetaSeparator),
-              style: TextStyle(
-                color: tokens.onSurfaceMuted,
-                fontSize: 11,
-              ),
+              style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 11),
             ),
           ],
           const SizedBox(height: 8),
@@ -851,22 +845,21 @@ class _EventsPageState extends State<EventsPage> {
             children: [
               for (final f in const ['all', 'free', 'paid'])
                 ChoiceChip(
-                  label: Text(
-                    switch (f) {
-                      'free' => chrome.filterFreeLabel,
-                      'paid' => chrome.filterPaidLabel,
-                      _ => chrome.filterAllLabel,
-                    },
-                  ),
+                  label: Text(switch (f) {
+                    'free' => chrome.filterFreeLabel,
+                    'paid' => chrome.filterPaidLabel,
+                    _ => chrome.filterAllLabel,
+                  }),
                   selected: _entryFilter == f,
-                  onSelected: _loading
-                      ? null
-                      : (_) {
-                          if (_entryFilter == f) return;
-                          setState(() => _entryFilter = f);
-                          unawaited(SkipStore.clear(_skipKey));
-                          _load(skip: 0);
-                        },
+                  onSelected:
+                      _loading
+                          ? null
+                          : (_) {
+                            if (_entryFilter == f) return;
+                            setState(() => _entryFilter = f);
+                            unawaited(SkipStore.clear(_skipKey));
+                            _load(skip: 0);
+                          },
                 ),
             ],
           ),
@@ -877,42 +870,46 @@ class _EventsPageState extends State<EventsPage> {
               controller: _searchCtrl,
               decoration: InputDecoration(
                 labelText: softHostingSearchLabel(chrome.searchLabel),
-                hintText:
-                    softHostingSearchPlaceholder(chrome.searchPlaceholder),
+                hintText: softHostingSearchPlaceholder(
+                  chrome.searchPlaceholder,
+                ),
                 border: const OutlineInputBorder(),
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.search),
-                  onPressed: _loading
-                      ? null
-                      : () {
-                          final next = _searchCtrl.text.trim();
-                          if (_searchQ == next) return;
-                          setState(() => _searchQ = next);
-                          unawaited(SkipStore.clear(_skipKey));
-                          _load(skip: 0);
-                        },
+                  onPressed:
+                      _loading
+                          ? null
+                          : () {
+                            final next = _searchCtrl.text.trim();
+                            if (_searchQ == next) return;
+                            setState(() => _searchQ = next);
+                            unawaited(SkipStore.clear(_skipKey));
+                            _load(skip: 0);
+                          },
                 ),
               ),
               textInputAction: TextInputAction.search,
-              onSubmitted: _loading
-                  ? null
-                  : (v) {
-                      final next = v.trim();
-                      if (_searchQ == next) return;
-                      setState(() => _searchQ = next);
-                      unawaited(SkipStore.clear(_skipKey));
-                      _load(skip: 0);
-                    },
+              onSubmitted:
+                  _loading
+                      ? null
+                      : (v) {
+                        final next = v.trim();
+                        if (_searchQ == next) return;
+                        setState(() => _searchQ = next);
+                        unawaited(SkipStore.clear(_skipKey));
+                        _load(skip: 0);
+                      },
             ),
           ),
           if (_statusOptions.isNotEmpty) ...[
             const SizedBox(height: 12),
             ChromeSelectField(
               label: chrome.statusFilterLabel,
-              valueLabel: _statusFilter == _statusAll
-                  ? chrome.filterStatusAll
-                  : _labelForStatus(_statusFilter),
+              valueLabel:
+                  _statusFilter == _statusAll
+                      ? chrome.filterStatusAll
+                      : _labelForStatus(_statusFilter),
               onTap: () async {
                 final options = <ChromeSelectOption<String>>[
                   ChromeSelectOption(
@@ -920,10 +917,7 @@ class _EventsPageState extends State<EventsPage> {
                     label: chrome.filterStatusAll,
                   ),
                   for (final st in _statusOptions)
-                    ChromeSelectOption(
-                      value: st,
-                      label: _labelForStatus(st),
-                    ),
+                    ChromeSelectOption(value: st, label: _labelForStatus(st)),
                 ];
                 final picked = await showChromeOptionSheet<String>(
                   context: context,
@@ -952,26 +946,30 @@ class _EventsPageState extends State<EventsPage> {
                 children: [
                   Checkbox(
                     tristate: true,
-                    value: _selectedIds.isEmpty
-                        ? false
-                        : (_selectedIds.length == rows.length ? true : null),
-                    onChanged: _bulkPending
-                        ? null
-                        : (v) {
-                            setState(() {
-                              if (v == true) {
-                                _selectedIds
-                                  ..clear()
-                                  ..addAll(
-                                    rows
-                                        .map((e) => e.id)
-                                        .where((id) => id.isNotEmpty),
-                                  );
-                              } else {
-                                _selectedIds.clear();
-                              }
-                            });
-                          },
+                    value:
+                        _selectedIds.isEmpty
+                            ? false
+                            : (_selectedIds.length == rows.length
+                                ? true
+                                : null),
+                    onChanged:
+                        _bulkPending
+                            ? null
+                            : (v) {
+                              setState(() {
+                                if (v == true) {
+                                  _selectedIds
+                                    ..clear()
+                                    ..addAll(
+                                      rows
+                                          .map((e) => e.id)
+                                          .where((id) => id.isNotEmpty),
+                                    );
+                                } else {
+                                  _selectedIds.clear();
+                                }
+                              });
+                            },
                   ),
                   Expanded(child: Text(chrome.selectAllLabel)),
                 ],
@@ -988,21 +986,22 @@ class _EventsPageState extends State<EventsPage> {
                   Text(
                     chrome.selectedCountFmt.contains('{count}')
                         ? chrome.selectedCountFmt.replaceAll(
-                            '{count}',
-                            '${_selectedIds.length}',
-                          )
+                          '{count}',
+                          '${_selectedIds.length}',
+                        )
                         : '${_selectedIds.length}',
                   ),
                   if (chrome.bulkCloseAction.isNotEmpty)
                     FilledButton(
-                      onPressed: _bulkPending ||
-                              !_events.any(
-                                (e) =>
-                                    _selectedIds.contains(e.id) &&
-                                    _canCloseHosted(e),
-                              )
-                          ? null
-                          : () => unawaited(_bulkCloseSelected()),
+                      onPressed:
+                          _bulkPending ||
+                                  !_events.any(
+                                    (e) =>
+                                        _selectedIds.contains(e.id) &&
+                                        _canCloseHosted(e),
+                                  )
+                              ? null
+                              : () => unawaited(_bulkCloseSelected()),
                       child: Text(
                         _bulkPending
                             ? chrome.bulkActionPending
@@ -1011,14 +1010,15 @@ class _EventsPageState extends State<EventsPage> {
                     ),
                   if (chrome.bulkReopenAction.isNotEmpty)
                     FilledButton(
-                      onPressed: _bulkPending ||
-                              !_events.any(
-                                (e) =>
-                                    _selectedIds.contains(e.id) &&
-                                    _canReopenHosted(e),
-                              )
-                          ? null
-                          : () => unawaited(_bulkReopenSelected()),
+                      onPressed:
+                          _bulkPending ||
+                                  !_events.any(
+                                    (e) =>
+                                        _selectedIds.contains(e.id) &&
+                                        _canReopenHosted(e),
+                                  )
+                              ? null
+                              : () => unawaited(_bulkReopenSelected()),
                       child: Text(
                         _bulkPending
                             ? chrome.bulkActionPending
@@ -1027,9 +1027,10 @@ class _EventsPageState extends State<EventsPage> {
                     ),
                   if (chrome.clearSelectionAction.isNotEmpty)
                     OutlinedButton(
-                      onPressed: _bulkPending
-                          ? null
-                          : () => setState(() => _selectedIds.clear()),
+                      onPressed:
+                          _bulkPending
+                              ? null
+                              : () => setState(() => _selectedIds.clear()),
                       child: Text(chrome.clearSelectionAction),
                     ),
                 ],
@@ -1040,23 +1041,25 @@ class _EventsPageState extends State<EventsPage> {
               Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
-                  leading: chrome.selectAllLabel.isNotEmpty &&
-                          chrome.selectRowLabel.isNotEmpty
-                      ? Checkbox(
-                          value: _selectedIds.contains(ev.id),
-                          onChanged: _bulkPending
-                              ? null
-                              : (v) {
-                                  setState(() {
-                                    if (v == true) {
-                                      _selectedIds.add(ev.id);
-                                    } else {
-                                      _selectedIds.remove(ev.id);
-                                    }
-                                  });
-                                },
-                        )
-                      : null,
+                  leading:
+                      chrome.selectAllLabel.isNotEmpty &&
+                              chrome.selectRowLabel.isNotEmpty
+                          ? Checkbox(
+                            value: _selectedIds.contains(ev.id),
+                            onChanged:
+                                _bulkPending
+                                    ? null
+                                    : (v) {
+                                      setState(() {
+                                        if (v == true) {
+                                          _selectedIds.add(ev.id);
+                                        } else {
+                                          _selectedIds.remove(ev.id);
+                                        }
+                                      });
+                                    },
+                          )
+                          : null,
                   title: Text(ev.title),
                   subtitle: Builder(
                     builder: (context) {
@@ -1076,9 +1079,10 @@ class _EventsPageState extends State<EventsPage> {
                                   chrome.autoClosedBadge.isNotEmpty)
                                 chrome.autoClosedBadge,
                               () {
-                                final left = ev.approvedCount != null
-                                    ? '${ev.approvedCount}'
-                                    : chrome.emptyValue;
+                                final left =
+                                    ev.approvedCount != null
+                                        ? '${ev.approvedCount}'
+                                        : chrome.emptyValue;
                                 final fillRight = seatCapFillRight(
                                   ev.maxPlayers,
                                   ev.seatCapUnlimited,
@@ -1108,13 +1112,16 @@ class _EventsPageState extends State<EventsPage> {
                     builder: (context) {
                       final canClose =
                           _canCloseHosted(ev) && chrome.closeAction.isNotEmpty;
-                      final canReopen = _canReopenHosted(ev) &&
-                          softHostingReopenAction(chrome.reopenAction)
-                              .isNotEmpty;
+                      final canReopen =
+                          _canReopenHosted(ev) &&
+                          softHostingReopenAction(
+                            chrome.reopenAction,
+                          ).isNotEmpty;
                       return PopupMenuButton<String>(
-                        tooltip: chrome.rowActionsLabel.isNotEmpty
-                            ? chrome.rowActionsLabel
-                            : chrome.manageAction,
+                        tooltip:
+                            chrome.rowActionsLabel.isNotEmpty
+                                ? chrome.rowActionsLabel
+                                : chrome.manageAction,
                         onSelected: (value) {
                           switch (value) {
                             case 'manage':
@@ -1148,37 +1155,40 @@ class _EventsPageState extends State<EventsPage> {
                               break;
                           }
                         },
-                        itemBuilder: (context) => [
-                          PopupMenuItem(
-                            value: 'manage',
-                            child: Text(chrome.manageAction),
-                          ),
-                          if ((ev.shareUrl ?? '').trim().isNotEmpty &&
-                              chrome.copyLinkAction.isNotEmpty)
-                            PopupMenuItem(
-                              value: 'copy_link',
-                              child: Text(chrome.copyLinkAction),
-                            ),
-                          if (chrome.downloadQrAction.isNotEmpty)
-                            PopupMenuItem(
-                              value: 'download_qr',
-                              child: Text(chrome.downloadQrAction),
-                            ),
-                          if (canClose)
-                            PopupMenuItem(
-                              value: 'close',
-                              child: Text(
-                                softHostingCloseAction(chrome.closeAction),
+                        itemBuilder:
+                            (context) => [
+                              PopupMenuItem(
+                                value: 'manage',
+                                child: Text(chrome.manageAction),
                               ),
-                            ),
-                          if (canReopen)
-                            PopupMenuItem(
-                              value: 'reopen',
-                              child: Text(
-                                softHostingReopenAction(chrome.reopenAction),
-                              ),
-                            ),
-                        ],
+                              if ((ev.shareUrl ?? '').trim().isNotEmpty &&
+                                  chrome.copyLinkAction.isNotEmpty)
+                                PopupMenuItem(
+                                  value: 'copy_link',
+                                  child: Text(chrome.copyLinkAction),
+                                ),
+                              if (chrome.downloadQrAction.isNotEmpty)
+                                PopupMenuItem(
+                                  value: 'download_qr',
+                                  child: Text(chrome.downloadQrAction),
+                                ),
+                              if (canClose)
+                                PopupMenuItem(
+                                  value: 'close',
+                                  child: Text(
+                                    softHostingCloseAction(chrome.closeAction),
+                                  ),
+                                ),
+                              if (canReopen)
+                                PopupMenuItem(
+                                  value: 'reopen',
+                                  child: Text(
+                                    softHostingReopenAction(
+                                      chrome.reopenAction,
+                                    ),
+                                  ),
+                                ),
+                            ],
                       );
                     },
                   ),
@@ -1352,7 +1362,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
     if (enums == null) return false;
     final places =
         (enums['competition_payout_mode_places_percent'] as String?)?.trim() ??
-            '';
+        '';
     final dual =
         (enums['competition_payout_mode_dual_purse'] as String?)?.trim() ?? '';
     final mode = _payoutMode.trim();
@@ -1370,13 +1380,13 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
     if (_prizePercent1Ctrl.text.trim().isEmpty) {
       _prizePercent1Ctrl.text =
           (enums['competition_default_place_percent_1'] as String?)?.trim() ??
-              '';
+          '';
       _prizePercent2Ctrl.text =
           (enums['competition_default_place_percent_2'] as String?)?.trim() ??
-              '';
+          '';
       _prizePercent3Ctrl.text =
           (enums['competition_default_place_percent_3'] as String?)?.trim() ??
-              '';
+          '';
     }
   }
 
@@ -1385,7 +1395,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
     if (enums == null) return value;
     final places =
         (enums['competition_payout_mode_places_percent'] as String?)?.trim() ??
-            '';
+        '';
     final score =
         (enums['competition_payout_mode_score_share'] as String?)?.trim() ?? '';
     final dual =
@@ -1441,8 +1451,9 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
     }
     try {
       final res = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/api/v1/events/entry-fee-quote')
-            .replace(queryParameters: {'amount': raw}),
+        Uri.parse(
+          '${ApiConfig.baseUrl}/api/v1/events/entry-fee-quote',
+        ).replace(queryParameters: {'amount': raw}),
         headers: {'Authorization': 'Bearer ${widget.accessToken}'},
       );
       if (!mounted) return;
@@ -1475,9 +1486,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
       final results = await Future.wait([
         http.get(Uri.parse('${ApiConfig.baseUrl}/api/v1/events/catalog')),
         http.get(
-          Uri.parse(
-            '${ApiConfig.baseUrl}/api/v1/public/payment-modal-chrome',
-          ),
+          Uri.parse('${ApiConfig.baseUrl}/api/v1/public/payment-modal-chrome'),
         ),
         http.get(
           Uri.parse('${ApiConfig.baseUrl}/api/v1/platform/enums'),
@@ -1529,9 +1538,10 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         }
         if (catalog != null && catalog.formats.isNotEmpty) {
           _formatId = catalog.formats.first.id;
-          final allowed = catalog.sizes
-              .where((s) => s.allowedFormatIds.contains(_formatId))
-              .toList();
+          final allowed =
+              catalog.sizes
+                  .where((s) => s.allowedFormatIds.contains(_formatId))
+                  .toList();
           _sizeId = allowed.isNotEmpty ? allowed.first.id : null;
         }
         _loading = false;
@@ -1561,7 +1571,8 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
 
   Future<void> _submit(WalletCubit wallet) async {
     final chrome = widget.chrome;
-    final paidGamesEnabled = QueryCache.read<FeatureFlagsWire>(
+    final paidGamesEnabled =
+        QueryCache.read<FeatureFlagsWire>(
           CacheKeys.featureFlags,
           allowStale: true,
         )?.paidGamesEnabled ??
@@ -1590,8 +1601,9 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         blurb: chrome.arenaDurationBlurb,
       );
       if (!durChrome.isReady) {
-        setState(() =>
-            _error = softHostingToastCreateFailed(chrome.toastCreateFailed));
+        setState(
+          () => _error = softHostingToastCreateFailed(chrome.toastCreateFailed),
+        );
         return;
       }
       final mins = int.tryParse(_arenaDurationCtrl.text.trim());
@@ -1602,8 +1614,9 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
     }
     final country = wallet.state.country.trim().toUpperCase();
     if (country.isEmpty) {
-      setState(() =>
-          _error = softHostingToastCreateFailed(chrome.toastCreateFailed));
+      setState(
+        () => _error = softHostingToastCreateFailed(chrome.toastCreateFailed),
+      );
       return;
     }
     setState(() {
@@ -1659,8 +1672,9 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
       }
       final catalog = _catalog;
       if (_arenaFormatSelected) {
-        body['arena_duration_minutes'] =
-            int.parse(_arenaDurationCtrl.text.trim());
+        body['arena_duration_minutes'] = int.parse(
+          _arenaDurationCtrl.text.trim(),
+        );
       }
       if (paidGamesEnabled &&
           !_freeEntry &&
@@ -1689,21 +1703,24 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
             if (options.isNotEmpty && !options.contains(mode)) {
               setState(() {
                 _submitting = false;
-                _error = chrome.errPayoutModeInvalid.trim().isNotEmpty
-                    ? chrome.errPayoutModeInvalid
-                    : softHostingToastCreateFailed(chrome.toastCreateFailed);
+                _error =
+                    chrome.errPayoutModeInvalid.trim().isNotEmpty
+                        ? chrome.errPayoutModeInvalid
+                        : softHostingToastCreateFailed(
+                          chrome.toastCreateFailed,
+                        );
               });
               return;
             }
             body['prize_payout_mode'] = mode;
             final placesMode =
                 (enums?['competition_payout_mode_places_percent'] as String?)
-                        ?.trim() ??
-                    '';
+                    ?.trim() ??
+                '';
             final dualMode =
                 (enums?['competition_payout_mode_dual_purse'] as String?)
-                        ?.trim() ??
-                    '';
+                    ?.trim() ??
+                '';
             if ((placesMode.isNotEmpty && mode == placesMode) ||
                 (dualMode.isNotEmpty && mode == dualMode)) {
               if (placePercentsSumInvalid(
@@ -1713,9 +1730,12 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
               )) {
                 setState(() {
                   _submitting = false;
-                  _error = chrome.errPrizePlacePercentsSum.trim().isNotEmpty
-                      ? chrome.errPrizePlacePercentsSum
-                      : softHostingToastCreateFailed(chrome.toastCreateFailed);
+                  _error =
+                      chrome.errPrizePlacePercentsSum.trim().isNotEmpty
+                          ? chrome.errPrizePlacePercentsSum
+                          : softHostingToastCreateFailed(
+                            chrome.toastCreateFailed,
+                          );
                 });
                 return;
               }
@@ -1748,11 +1768,13 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
             key = (decoded['error_key'] as String?)?.trim() ?? '';
           }
         } catch (_) {}
-        final guaranteeShort = key == 'insufficient_prize_guarantee' ||
+        final guaranteeShort =
+            key == 'insufficient_prize_guarantee' ||
             key == 'err_reopen_guarantee_hold_failed';
-        final msg = guaranteeShort
-            ? chrome.insufficientPrizeGuarantee
-            : chrome.insufficientHostFee;
+        final msg =
+            guaranteeShort
+                ? chrome.insufficientPrizeGuarantee
+                : chrome.insufficientHostFee;
         setState(() {
           _submitting = false;
           _error = msg;
@@ -1779,36 +1801,38 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
           messenger.showSnackBar(
             SnackBar(
               content: Text(msg),
-              action: topUp.isNotEmpty && href.isNotEmpty
-                  ? SnackBarAction(
-                      label: topUp,
-                      onPressed: () {
-                        nav.pop();
-                        if (isWalletHrefPath(href)) {
-                          final focus = portalWalletFocusFromHref(href);
-                          final base = moneyBasePathFromHref(href);
-                          nav.push(
-                            MaterialPageRoute(
-                              builder: (_) => WalletPage(
-                                token: widget.accessToken,
-                                moneyBasePath: base,
-                                showOrganizerPayoutBlurb: true,
-                                focusPayout: focus.focusPayout,
-                                focusTopUp: focus.focusTopUp,
-                                focusPayoutHistoryId: focus.historyId,
+              action:
+                  topUp.isNotEmpty && href.isNotEmpty
+                      ? SnackBarAction(
+                        label: topUp,
+                        onPressed: () {
+                          nav.pop();
+                          if (isWalletHrefPath(href)) {
+                            final focus = portalWalletFocusFromHref(href);
+                            final base = moneyBasePathFromHref(href);
+                            nav.push(
+                              MaterialPageRoute(
+                                builder:
+                                    (_) => WalletPage(
+                                      token: widget.accessToken,
+                                      moneyBasePath: base,
+                                      showOrganizerPayoutBlurb: true,
+                                      focusPayout: focus.focusPayout,
+                                      focusTopUp: focus.focusTopUp,
+                                      focusPayoutHistoryId: focus.historyId,
+                                    ),
                               ),
-                            ),
-                          );
-                        } else {
-                          navigateNotificationHref(
-                            context,
-                            href: href,
-                            accessToken: widget.accessToken,
-                          );
-                        }
-                      },
-                    )
-                  : null,
+                            );
+                          } else {
+                            navigateNotificationHref(
+                              context,
+                              href: href,
+                              accessToken: widget.accessToken,
+                            );
+                          }
+                        },
+                      )
+                      : null,
             ),
           );
         });
@@ -1827,13 +1851,13 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
             hostKey == 'err_host_guarantee_requires_document_kyc'
                 ? chrome.errHostGuaranteeRequiresDocumentKyc.trim()
                 : hostKey == 'err_host_paid_requires_phone_kyc' ||
-                        hostKey == 'phone_kyc'
-                    ? chrome.errHostPaidRequiresPhoneKyc.trim()
-                    : hostKey == 'err_host_concurrent_open_paid_cap'
-                        ? chrome.errHostConcurrentOpenPaidCap.trim()
-                        : hostKey == 'err_host_reputation_blocked'
-                            ? chrome.errHostReputationBlocked.trim()
-                            : '';
+                    hostKey == 'phone_kyc'
+                ? chrome.errHostPaidRequiresPhoneKyc.trim()
+                : hostKey == 'err_host_concurrent_open_paid_cap'
+                ? chrome.errHostConcurrentOpenPaidCap.trim()
+                : hostKey == 'err_host_reputation_blocked'
+                ? chrome.errHostReputationBlocked.trim()
+                : '';
         // Map cash gates to wallet cash chrome - never raw API JSON/English.
         // phone_kyc / age: prefer host-trust chrome or cash blurb/title (form owns UX).
         final cashMsg = wallet.cashGateMessageForBody(
@@ -1896,9 +1920,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
           constraints: shellConstraints,
           child: SizedBox(
             height: shell.loadingHeight,
-            child: Center(
-              child: CircularProgressIndicator(color: tokens.gold),
-            ),
+            child: Center(child: CircularProgressIndicator(color: tokens.gold)),
           ),
         ),
       );
@@ -1942,17 +1964,19 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
       },
       child: WalletCheckoutResumeRefresher(
         child: BlocConsumer<WalletCubit, WalletState>(
-          listenWhen: (p, n) =>
-              p.checkoutMessage != n.checkoutMessage ||
-              p.error != n.error ||
-              p.balance != n.balance,
+          listenWhen:
+              (p, n) =>
+                  p.checkoutMessage != n.checkoutMessage ||
+                  p.error != n.error ||
+                  p.balance != n.balance,
           listener: (context, state) {
             final msg = chromeOnlyUserMessage(
               state.checkoutMessage ?? state.error,
             );
             if (msg != null) {
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(msg)));
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(msg)));
             }
             final bal = state.balance;
             final fee = hostFee;
@@ -1972,10 +1996,12 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
           },
           builder: (context, wallet) {
             final balance = wallet.balance;
-            final walletNeed = hostFee != null && hostFee > 0
-                ? _walletNeedForCreate(hostFee)
-                : null;
-            final canAfford = balance != null &&
+            final walletNeed =
+                hostFee != null && hostFee > 0
+                    ? _walletNeedForCreate(hostFee)
+                    : null;
+            final canAfford =
+                balance != null &&
                 walletNeed != null &&
                 walletNeed > 0 &&
                 balance >= walletNeed;
@@ -2056,19 +2082,25 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                           if (picked != null) {
                             setState(() {
                               _formatId = picked;
-                              final allowed = catalog.sizes
-                                  .where((s) =>
-                                      s.allowedFormatIds.contains(picked))
-                                  .toList();
+                              final allowed =
+                                  catalog.sizes
+                                      .where(
+                                        (s) =>
+                                            s.allowedFormatIds.contains(picked),
+                                      )
+                                      .toList();
                               if (_sizeId == null ||
                                   !allowed.any((s) => s.id == _sizeId)) {
-                                _sizeId = allowed.isNotEmpty
-                                    ? allowed.first.id
-                                    : null;
+                                _sizeId =
+                                    allowed.isNotEmpty
+                                        ? allowed.first.id
+                                        : null;
                               }
                               if (_prizePoolDisplay) {
-                                final options =
-                                    payoutModeOptions(_clientEnums, picked);
+                                final options = payoutModeOptions(
+                                  _clientEnums,
+                                  picked,
+                                );
                                 final cur = _payoutMode.trim();
                                 if (cur.isEmpty ||
                                     (options.isNotEmpty &&
@@ -2089,10 +2121,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                         const SizedBox(height: 4),
                         Text(
                           chrome.errFormatSizeRequired,
-                          style: TextStyle(
-                            color: tokens.danger,
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: tokens.danger, fontSize: 12),
                         ),
                       ],
                       if (_arenaFormatSelected) ...[
@@ -2118,13 +2147,15 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                             blurb: chrome.arenaDurationBlurb,
                           ),
                           minutesValue: _arenaDurationCtrl.text,
-                          errorText: _attempted &&
-                                  (int.tryParse(
-                                              _arenaDurationCtrl.text.trim()) ??
-                                          0) <
-                                      1
-                              ? chrome.arenaDurationRequired
-                              : null,
+                          errorText:
+                              _attempted &&
+                                      (int.tryParse(
+                                                _arenaDurationCtrl.text.trim(),
+                                              ) ??
+                                              0) <
+                                          1
+                                  ? chrome.arenaDurationRequired
+                                  : null,
                           onMinutesChanged: (v) {
                             _arenaDurationCtrl.text = v;
                             if (_attempted) setState(() {});
@@ -2139,8 +2170,10 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                           if (id == null) return '';
                           for (final s in catalog.sizes) {
                             if (s.id == id && s.label.isNotEmpty) {
-                              final fee =
-                                  catalog.effectiveHostFee(s, _visibility);
+                              final fee = catalog.effectiveHostFee(
+                                s,
+                                _visibility,
+                              );
                               final feeText = fee != null ? '$fee' : emptyCell;
                               final maxText = formatSeatCapDisplay(
                                 s.maxPlayers,
@@ -2199,10 +2232,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                         const SizedBox(height: 4),
                         Text(
                           chrome.errFormatSizeRequired,
-                          style: TextStyle(
-                            color: tokens.danger,
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: tokens.danger, fontSize: 12),
                         ),
                       ],
                       if (size != null) ...[
@@ -2221,7 +2251,8 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                       ],
                       Text(
                         softCommunityJoinStatusMessage(
-                            chrome.forceAutoApproveNote),
+                          chrome.forceAutoApproveNote,
+                        ),
                         style: TextStyle(color: tokens.onSurfaceMuted),
                       ),
                       const SizedBox(height: 8),
@@ -2263,17 +2294,15 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                   !catalog.publicEventsEnabled) {
                                 continue;
                               }
-                              final label = (pub.isNotEmpty && v == pub)
-                                  ? chrome.visibilityPublicLabel
-                                  : (priv.isNotEmpty && v == priv)
+                              final label =
+                                  (pub.isNotEmpty && v == pub)
+                                      ? chrome.visibilityPublicLabel
+                                      : (priv.isNotEmpty && v == priv)
                                       ? chrome.visibilityPrivateLabel
                                       : chrome.emptyValue;
                               if (label.isEmpty) continue;
                               options.add(
-                                ChromeSelectOption(
-                                  value: v,
-                                  label: label,
-                                ),
+                                ChromeSelectOption(value: v, label: label),
                               );
                             }
                             if (options.isEmpty) return;
@@ -2300,10 +2329,11 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                             if (pub.isNotEmpty && _visibility == pub) {
                               return catalog.publicEventsEnabled
                                   ? softHostingVisibilityPublicBlurb(
-                                      chrome.visibilityPublicBlurb,
-                                    )
+                                    chrome.visibilityPublicBlurb,
+                                  )
                                   : softHostingPublicDisabled(
-                                      chrome.publicDisabled);
+                                    chrome.publicDisabled,
+                                  );
                             }
                             return softHostingVisibilityPrivateBlurb(
                               chrome.visibilityPrivateBlurb,
@@ -2471,12 +2501,13 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                           const SizedBox(height: 8),
                           ChromeSelectField(
                             label: chrome.payoutModeLabel,
-                            valueLabel: _payoutMode.trim().isEmpty
-                                ? ''
-                                : _payoutModeOptionLabel(
-                                    _payoutMode.trim(),
-                                    chrome,
-                                  ),
+                            valueLabel:
+                                _payoutMode.trim().isEmpty
+                                    ? ''
+                                    : _payoutModeOptionLabel(
+                                      _payoutMode.trim(),
+                                      chrome,
+                                    ),
                             onTap: () async {
                               final fmt = (_formatId ?? '').trim();
                               final options = [
@@ -2492,13 +2523,14 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                               if (options.isEmpty) return;
                               final picked =
                                   await showChromeOptionSheet<String>(
-                                context: context,
-                                title: chrome.payoutModeLabel,
-                                selected: _payoutMode.trim().isEmpty
-                                    ? null
-                                    : _payoutMode.trim(),
-                                options: options,
-                              );
+                                    context: context,
+                                    title: chrome.payoutModeLabel,
+                                    selected:
+                                        _payoutMode.trim().isEmpty
+                                            ? null
+                                            : _payoutMode.trim(),
+                                    options: options,
+                                  );
                               if (picked != null) {
                                 setState(() => _payoutMode = picked);
                               }
@@ -2511,8 +2543,9 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                             const SizedBox(height: 12),
                             Text(
                               chrome.prizePlacePercentsSectionLabel,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w500),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                             if (chrome.prizePlacePercentsBlurb
                                 .trim()
@@ -2535,8 +2568,8 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                 controller: _prizePercent1Ctrl,
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
+                                      decimal: true,
+                                    ),
                                 inputFormatters: [
                                   FilteringTextInputFormatter.allow(
                                     RegExp(r'[\d.]'),
@@ -2561,8 +2594,8 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                   controller: _prizePercent2Ctrl,
                                   keyboardType:
                                       const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
+                                        decimal: true,
+                                      ),
                                   inputFormatters: [
                                     FilteringTextInputFormatter.allow(
                                       RegExp(r'[\d.]'),
@@ -2588,8 +2621,8 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                   controller: _prizePercent3Ctrl,
                                   keyboardType:
                                       const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
+                                        decimal: true,
+                                      ),
                                   inputFormatters: [
                                     FilteringTextInputFormatter.allow(
                                       RegExp(r'[\d.]'),
@@ -2639,8 +2672,8 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                               ),
                             ),
                             value: _prizePoolGuarantee,
-                            onChanged: (v) =>
-                                setState(() => _prizePoolGuarantee = v),
+                            onChanged:
+                                (v) => setState(() => _prizePoolGuarantee = v),
                           ),
                           if (_prizePoolGuarantee) ...[
                             const SizedBox(height: 4),
@@ -2648,8 +2681,8 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                               controller: _guaranteeAmountCtrl,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
-                                decimal: true,
-                              ),
+                                    decimal: true,
+                                  ),
                               inputFormatters: [
                                 FilteringTextInputFormatter.allow(
                                   RegExp(r'[\d.]'),
@@ -2679,17 +2712,15 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                             style: TextStyle(color: tokens.danger),
                           )
                         else
-                          Text(
-                            () {
-                              if (balance == null) return pay.balancePending;
-                              final cur = (wallet.walletCurrency ?? '').trim();
-                              final sep = chrome.amountCurrencySeparator;
-                              if (cur.isEmpty || sep.isEmpty) {
-                                return pay.balancePending;
-                              }
-                              return '${pay.balanceLabel} $balance$sep$cur';
-                            }(),
-                          ),
+                          Text(() {
+                            if (balance == null) return pay.balancePending;
+                            final cur = (wallet.walletCurrency ?? '').trim();
+                            final sep = chrome.amountCurrencySeparator;
+                            if (cur.isEmpty || sep.isEmpty) {
+                              return pay.balancePending;
+                            }
+                            return '${pay.balanceLabel} $balance$sep$cur';
+                          }()),
                       ],
                       if (!canAfford && balance != null) ...[
                         KeyedSubtree(
@@ -2698,24 +2729,23 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               const SizedBox(height: 8),
-                              Text(
-                                () {
-                                  // Prefight: if fee alone fits but fee+guarantee does not, show guarantee chrome.
-                                  final fee = hostFee ?? 0.0;
-                                  final g = _prizeGuaranteeActive
-                                      ? (parsePositiveDecimal(
-                                              _guaranteeAmountCtrl.text) ??
-                                          0.0)
-                                      : 0.0;
-                                  if (g > 0 &&
-                                      balance >= fee &&
-                                      balance < fee + g) {
-                                    return chrome.insufficientPrizeGuarantee;
-                                  }
-                                  return chrome.insufficientHostFee;
-                                }(),
-                                style: TextStyle(color: tokens.danger),
-                              ),
+                              Text(() {
+                                // Prefight: if fee alone fits but fee+guarantee does not, show guarantee chrome.
+                                final fee = hostFee ?? 0.0;
+                                final g =
+                                    _prizeGuaranteeActive
+                                        ? (parsePositiveDecimal(
+                                              _guaranteeAmountCtrl.text,
+                                            ) ??
+                                            0.0)
+                                        : 0.0;
+                                if (g > 0 &&
+                                    balance >= fee &&
+                                    balance < fee + g) {
+                                  return chrome.insufficientPrizeGuarantee;
+                                }
+                                return chrome.insufficientHostFee;
+                              }(), style: TextStyle(color: tokens.danger)),
                               if (pay != null &&
                                   wallet.routeProvider !=
                                       'manual_transfer') ...[
@@ -2724,8 +2754,8 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                   controller: _amountCtrl,
                                   keyboardType:
                                       const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
+                                        decimal: true,
+                                      ),
                                   inputFormatters: [
                                     FilteringTextInputFormatter.allow(
                                       RegExp(r'[\d.]'),
@@ -2746,24 +2776,26 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                         ),
                                       );
                                     }
-                                    context
-                                        .read<WalletCubit>()
-                                        .setAmountText(s);
+                                    context.read<WalletCubit>().setAmountText(
+                                      s,
+                                    );
                                     setState(() {});
                                   },
                                 ),
                                 const SizedBox(height: 8),
                                 FilledButton(
-                                  onPressed: wallet.loading ||
-                                          wallet.country.trim().isEmpty ||
-                                          parsePositiveDecimal(
-                                                _amountCtrl.text,
-                                              ) ==
-                                              null
-                                      ? null
-                                      : () => context
-                                          .read<WalletCubit>()
-                                          .checkout(),
+                                  onPressed:
+                                      wallet.loading ||
+                                              wallet.country.trim().isEmpty ||
+                                              parsePositiveDecimal(
+                                                    _amountCtrl.text,
+                                                  ) ==
+                                                  null
+                                          ? null
+                                          : () =>
+                                              context
+                                                  .read<WalletCubit>()
+                                                  .checkout(),
                                   child: Text(pay.checkoutAction),
                                 ),
                               ],
@@ -2779,20 +2811,22 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                     );
                                     Navigator.of(context).pop();
                                     if (isWalletHrefPath(href)) {
-                                      final focus =
-                                          portalWalletFocusFromHref(href);
+                                      final focus = portalWalletFocusFromHref(
+                                        href,
+                                      );
                                       final base = moneyBasePathFromHref(href);
                                       Navigator.of(context).push(
                                         MaterialPageRoute(
-                                          builder: (_) => WalletPage(
-                                            token: widget.accessToken,
-                                            moneyBasePath: base,
-                                            showOrganizerPayoutBlurb: true,
-                                            focusPayout: focus.focusPayout,
-                                            focusTopUp: focus.focusTopUp,
-                                            focusPayoutHistoryId:
-                                                focus.historyId,
-                                          ),
+                                          builder:
+                                              (_) => WalletPage(
+                                                token: widget.accessToken,
+                                                moneyBasePath: base,
+                                                showOrganizerPayoutBlurb: true,
+                                                focusPayout: focus.focusPayout,
+                                                focusTopUp: focus.focusTopUp,
+                                                focusPayoutHistoryId:
+                                                    focus.historyId,
+                                              ),
                                         ),
                                       );
                                     } else {
@@ -2828,9 +2862,10 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                   ),
                 ),
                 FilledButton(
-                  onPressed: _submitting
-                      ? null
-                      : () => _submit(context.read<WalletCubit>()),
+                  onPressed:
+                      _submitting
+                          ? null
+                          : () => _submit(context.read<WalletCubit>()),
                   child: Text(
                     _submitting ? chrome.createPending : chrome.payCreateAction,
                   ),
@@ -2879,9 +2914,9 @@ int _manageBrandingTabIndex() => _goLiveToolkitEnabled() ? 6 : 5;
 class _ManageEventPageState extends State<_ManageEventPage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   EdgeInsets? get _pagePad => EventsDialogShell.pageInsets(
-        insetH: widget.chrome.dialogShellInsetH,
-        insetV: widget.chrome.dialogShellInsetV,
-      );
+    insetH: widget.chrome.dialogShellInsetH,
+    insetV: widget.chrome.dialogShellInsetV,
+  );
 
   late final TabController _tabs;
   int _tabIndex = 0;
@@ -2955,12 +2990,12 @@ class _ManageEventPageState extends State<_ManageEventPage>
   bool get _managePlacesPercentMode {
     final places =
         (_clientEnums?['competition_payout_mode_places_percent'] as String?)
-                ?.trim() ??
-            '';
+            ?.trim() ??
+        '';
     final dual =
         (_clientEnums?['competition_payout_mode_dual_purse'] as String?)
-                ?.trim() ??
-            '';
+            ?.trim() ??
+        '';
     final mode = _managePayoutMode.trim();
     return (places.isNotEmpty && mode == places) ||
         (dual.isNotEmpty && mode == dual);
@@ -2974,7 +3009,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
     if (enums == null) return value;
     final places =
         (enums['competition_payout_mode_places_percent'] as String?)?.trim() ??
-            '';
+        '';
     final score =
         (enums['competition_payout_mode_score_share'] as String?)?.trim() ?? '';
     final dual =
@@ -3123,8 +3158,8 @@ class _ManageEventPageState extends State<_ManageEventPage>
   }
 
   Map<String, String> get _authHeaders => {
-        'Authorization': 'Bearer ${widget.accessToken}',
-      };
+    'Authorization': 'Bearer ${widget.accessToken}',
+  };
 
   Future<void> _load() async {
     setState(() {
@@ -3142,12 +3177,8 @@ class _ManageEventPageState extends State<_ManageEventPage>
           Uri.parse('${ApiConfig.baseUrl}/api/v1/events/$id/entries'),
           headers: _authHeaders,
         ),
-        http.get(
-          Uri.parse('${ApiConfig.baseUrl}/api/v1/events/$id/bracket'),
-        ),
-        http.get(
-          Uri.parse('${ApiConfig.baseUrl}/api/v1/events/$id/standings'),
-        ),
+        http.get(Uri.parse('${ApiConfig.baseUrl}/api/v1/events/$id/bracket')),
+        http.get(Uri.parse('${ApiConfig.baseUrl}/api/v1/events/$id/standings')),
         http.get(Uri.parse('${ApiConfig.baseUrl}/api/v1/events/catalog')),
         http.get(
           Uri.parse('${ApiConfig.baseUrl}/api/v1/platform/enums'),
@@ -3173,29 +3204,33 @@ class _ManageEventPageState extends State<_ManageEventPage>
       List<HostedEventEntry> entries = const [];
       if (results[1].statusCode < 300) {
         final body = jsonDecode(results[1].body);
-        final list = body is Map
-            ? (body['entries'] as List<dynamic>? ?? const [])
-            : (body is List ? body : const []);
-        entries = list
-            .whereType<Map<String, dynamic>>()
-            .map(HostedEventEntry.fromJson)
-            .toList();
+        final list =
+            body is Map
+                ? (body['entries'] as List<dynamic>? ?? const [])
+                : (body is List ? body : const []);
+        entries =
+            list
+                .whereType<Map<String, dynamic>>()
+                .map(HostedEventEntry.fromJson)
+                .toList();
       }
       List<HostedBracketMatch> bracket = const [];
       if (results[2].statusCode < 300) {
         final body = jsonDecode(results[2].body) as Map<String, dynamic>;
-        bracket = (body['bracket'] as List<dynamic>? ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(HostedBracketMatch.fromJson)
-            .toList();
+        bracket =
+            (body['bracket'] as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(HostedBracketMatch.fromJson)
+                .toList();
       }
       List<HostedStandingRow> standings = const [];
       if (results[3].statusCode < 300) {
         final body = jsonDecode(results[3].body) as Map<String, dynamic>;
-        standings = (body['standings'] as List<dynamic>? ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(HostedStandingRow.fromJson)
-            .toList();
+        standings =
+            (body['standings'] as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(HostedStandingRow.fromJson)
+                .toList();
       }
       var publicEnabled = false;
       var privateVis = '';
@@ -3284,10 +3319,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
     if (mounted) setState(() => _rosterSoftFetching = true);
     try {
       final id = widget.eventId;
-      final params = <String, String>{
-        'skip': '$nextSkip',
-        'limit': '$limit',
-      };
+      final params = <String, String>{'skip': '$nextSkip', 'limit': '$limit'};
       final status = _rosterStatusFilter.trim();
       if (status.isNotEmpty) params['status'] = status;
       final checked = _rosterCheckedInFilter.trim();
@@ -3295,9 +3327,9 @@ class _ManageEventPageState extends State<_ManageEventPage>
         params['checked_in'] = checked;
       }
       final res = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/api/v1/events/$id/entries').replace(
-          queryParameters: params,
-        ),
+        Uri.parse(
+          '${ApiConfig.baseUrl}/api/v1/events/$id/entries',
+        ).replace(queryParameters: params),
         headers: _authHeaders,
       );
       if (!mounted) return;
@@ -3320,10 +3352,11 @@ class _ManageEventPageState extends State<_ManageEventPage>
         setState(() => _rosterSoftFetching = false);
         return;
       }
-      final list = (body['entries'] as List<dynamic>)
-          .whereType<Map<String, dynamic>>()
-          .map(HostedEventEntry.fromJson)
-          .toList();
+      final list =
+          (body['entries'] as List<dynamic>)
+              .whereType<Map<String, dynamic>>()
+              .map(HostedEventEntry.fromJson)
+              .toList();
       final meta = SkipMeta.fromJson(metaRaw);
       setState(() {
         _rosterEntries = list;
@@ -3352,14 +3385,12 @@ class _ManageEventPageState extends State<_ManageEventPage>
     if (mounted) setState(() => _liveSoftFetching = true);
     try {
       final id = widget.eventId;
-      final params = <String, String>{
-        'skip': '$nextSkip',
-        'limit': '$limit',
-      };
+      final params = <String, String>{'skip': '$nextSkip', 'limit': '$limit'};
       if (_liveOfficialPausedOnly) params['official_only'] = '1';
       final res = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/api/v1/events/$id/live-boards')
-            .replace(queryParameters: params),
+        Uri.parse(
+          '${ApiConfig.baseUrl}/api/v1/events/$id/live-boards',
+        ).replace(queryParameters: params),
         headers: _authHeaders,
       );
       if (!mounted) return;
@@ -3376,10 +3407,11 @@ class _ManageEventPageState extends State<_ManageEventPage>
         setState(() => _liveSoftFetching = false);
         return;
       }
-      final matches = (body['matches'] as List<dynamic>)
-          .whereType<Map<String, dynamic>>()
-          .map(HostedBracketMatch.fromJson)
-          .toList();
+      final matches =
+          (body['matches'] as List<dynamic>)
+              .whereType<Map<String, dynamic>>()
+              .map(HostedBracketMatch.fromJson)
+              .toList();
       final meta = SkipMeta.fromJson(metaRaw);
       final pausedCount = (body['officially_paused_count'] as num).toInt();
       setState(() {
@@ -3417,8 +3449,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
             'err_host_guarantee_requires_document_kyc' =>
               chrome.errHostGuaranteeRequiresDocumentKyc.trim(),
             'err_host_paid_requires_phone_kyc' ||
-            'phone_kyc' =>
-              chrome.errHostPaidRequiresPhoneKyc.trim(),
+            'phone_kyc' => chrome.errHostPaidRequiresPhoneKyc.trim(),
             'age_required' => '',
             'err_host_concurrent_open_paid_cap' =>
               chrome.errHostConcurrentOpenPaidCap.trim(),
@@ -3497,9 +3528,11 @@ class _ManageEventPageState extends State<_ManageEventPage>
         mimeType: 'image/png',
       );
     } catch (_) {
-      await _toast(chrome.toastQrDownloadFailed.isNotEmpty
-          ? chrome.toastQrDownloadFailed
-          : chrome.qrUnavailable);
+      await _toast(
+        chrome.toastQrDownloadFailed.isNotEmpty
+            ? chrome.toastQrDownloadFailed
+            : chrome.qrUnavailable,
+      );
     } finally {
       if (mounted) setState(() => _qrDownloading = false);
     }
@@ -3562,17 +3595,16 @@ class _ManageEventPageState extends State<_ManageEventPage>
       }
       final res = await http.patch(
         Uri.parse('${ApiConfig.baseUrl}/api/v1/events/${ev.id}'),
-        headers: {
-          ..._authHeaders,
-          'Content-Type': 'application/json',
-        },
+        headers: {..._authHeaders, 'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
       if (!mounted) return;
       if (res.statusCode >= 300) {
         await _toast(
           await _apiError(
-              res, softHostingToastSaveFailed(chrome.toastSaveFailed)),
+            res,
+            softHostingToastSaveFailed(chrome.toastSaveFailed),
+          ),
         );
         setState(() => _busy = false);
         return;
@@ -3670,12 +3702,14 @@ class _ManageEventPageState extends State<_ManageEventPage>
         Uri.parse('${ApiConfig.baseUrl}/api/v1/events/${ev.id}/prize-image'),
       );
       req.headers['Authorization'] = 'Bearer ${widget.accessToken}';
-      req.files.add(await http.MultipartFile.fromPath(
-        'file',
-        file.path,
-        contentType: MediaType('image', 'jpeg'),
-        filename: file.name,
-      ));
+      req.files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          file.path,
+          contentType: MediaType('image', 'jpeg'),
+          filename: file.name,
+        ),
+      );
       final streamed = await req.send();
       final res = await http.Response.fromStream(streamed);
       if (!mounted) return;
@@ -3687,16 +3721,14 @@ class _ManageEventPageState extends State<_ManageEventPage>
         try {
           final decoded = jsonDecode(res.body);
           if (decoded is Map) {
-            errKey = (decoded['error'] as String?)?.trim() ??
+            errKey =
+                (decoded['error'] as String?)?.trim() ??
                 (decoded['error_key'] as String?)?.trim() ??
                 '';
           }
         } catch (_) {}
         await _toast(
-          await _apiError(
-            res,
-            _prizeMediaFailureMessage(apiError: errKey),
-          ),
+          await _apiError(res, _prizeMediaFailureMessage(apiError: errKey)),
         );
       }
     } catch (_) {
@@ -3729,9 +3761,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
         await _toast(chrome.toastThumbnailSaved);
         await _load();
       } else {
-        await _toast(
-          await _apiError(res, _prizeMediaFailureMessage()),
-        );
+        await _toast(await _apiError(res, _prizeMediaFailureMessage()));
       }
     } catch (_) {
       if (mounted) await _toast(_prizeMediaFailureMessage());
@@ -3762,12 +3792,14 @@ class _ManageEventPageState extends State<_ManageEventPage>
           Uri.parse('${ApiConfig.baseUrl}/api/v1/events/${ev.id}/gallery'),
         );
         req.headers['Authorization'] = 'Bearer ${widget.accessToken}';
-        req.files.add(await http.MultipartFile.fromPath(
-          'file',
-          file.path,
-          contentType: MediaType('image', 'jpeg'),
-          filename: file.name,
-        ));
+        req.files.add(
+          await http.MultipartFile.fromPath(
+            'file',
+            file.path,
+            contentType: MediaType('image', 'jpeg'),
+            filename: file.name,
+          ),
+        );
         final streamed = await req.send();
         if (streamed.statusCode >= 300) {
           ok = false;
@@ -3775,7 +3807,8 @@ class _ManageEventPageState extends State<_ManageEventPage>
           try {
             final decoded = jsonDecode(body);
             if (decoded is Map) {
-              errKey = (decoded['error'] as String?)?.trim() ??
+              errKey =
+                  (decoded['error'] as String?)?.trim() ??
                   (decoded['error_key'] as String?)?.trim();
             }
           } catch (_) {}
@@ -3811,9 +3844,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
     });
     try {
       final res = await http.delete(
-        Uri.parse(
-          '${ApiConfig.baseUrl}/api/v1/events/${ev.id}/gallery/$index',
-        ),
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/events/${ev.id}/gallery/$index'),
         headers: _authHeaders,
       );
       if (!mounted) return;
@@ -3821,9 +3852,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
         await _toast(chrome.toastGallerySaved);
         await _load();
       } else {
-        await _toast(
-          await _apiError(res, _prizeMediaFailureMessage()),
-        );
+        await _toast(await _apiError(res, _prizeMediaFailureMessage()));
       }
     } catch (_) {
       if (mounted) await _toast(_prizeMediaFailureMessage());
@@ -3855,7 +3884,9 @@ class _ManageEventPageState extends State<_ManageEventPage>
       if (res.statusCode >= 300) {
         await _toast(
           await _apiError(
-              res, softHostingToastSaveFailed(chrome.toastSaveFailed)),
+            res,
+            softHostingToastSaveFailed(chrome.toastSaveFailed),
+          ),
         );
       }
       setState(() => _busy = false);
@@ -3961,7 +3992,9 @@ class _ManageEventPageState extends State<_ManageEventPage>
       if (!mounted) return;
       if (res.statusCode >= 300) {
         final msg = await _apiError(
-            res, softHostingToastCloseFailed(chrome.toastCloseFailed));
+          res,
+          softHostingToastCloseFailed(chrome.toastCloseFailed),
+        );
         if (msg.isNotEmpty) await _toast(msg);
         setState(() => _busy = false);
         return;
@@ -3997,15 +4030,20 @@ class _ManageEventPageState extends State<_ManageEventPage>
             key = (decoded['error_key'] as String?)?.trim() ?? '';
           }
         } catch (_) {}
-        final walletShortfall = key == 'insufficient_host_fee' ||
+        final walletShortfall =
+            key == 'insufficient_host_fee' ||
             key == 'insufficient_prize_guarantee' ||
             key == 'err_reopen_guarantee_hold_failed';
         final msg = await _apiError(
-            res, softHostingToastReopenFailed(chrome.toastReopenFailed));
+          res,
+          softHostingToastReopenFailed(chrome.toastReopenFailed),
+        );
         if (msg.isNotEmpty) {
           final topUp = chrome.topUpAction.trim();
-          final href =
-              withWalletFocusParam(chrome.portalWalletHref.trim(), 'topup');
+          final href = withWalletFocusParam(
+            chrome.portalWalletHref.trim(),
+            'topup',
+          );
           if (walletShortfall && topUp.isNotEmpty && href.isNotEmpty) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -4018,14 +4056,15 @@ class _ManageEventPageState extends State<_ManageEventPage>
                       final base = moneyBasePathFromHref(href);
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => WalletPage(
-                            token: widget.accessToken,
-                            moneyBasePath: base,
-                            showOrganizerPayoutBlurb: true,
-                            focusPayout: focus.focusPayout,
-                            focusTopUp: focus.focusTopUp,
-                            focusPayoutHistoryId: focus.historyId,
-                          ),
+                          builder:
+                              (_) => WalletPage(
+                                token: widget.accessToken,
+                                moneyBasePath: base,
+                                showOrganizerPayoutBlurb: true,
+                                focusPayout: focus.focusPayout,
+                                focusTopUp: focus.focusTopUp,
+                                focusPayoutHistoryId: focus.historyId,
+                              ),
                         ),
                       );
                     } else {
@@ -4065,7 +4104,9 @@ class _ManageEventPageState extends State<_ManageEventPage>
   }
 
   Future<void> _forfeitMatch(
-      HostedBracketMatch match, String loserUserId) async {
+    HostedBracketMatch match,
+    String loserUserId,
+  ) async {
     final chrome = widget.chrome;
     final ev = _event;
     final uid = loserUserId.trim();
@@ -4131,9 +4172,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
     if (cached != null && cached.isReady) return cached;
     try {
       final res = await http.get(
-        Uri.parse(
-          '${ApiConfig.baseUrl}/api/v1/public/official-pause-chrome',
-        ),
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/public/official-pause-chrome'),
       );
       Map<String, dynamic>? map;
       try {
@@ -4150,7 +4189,8 @@ class _ManageEventPageState extends State<_ManageEventPage>
   }
 
   Future<void> _refreshOfficialPauseStates(
-      List<HostedBracketMatch> bracket) async {
+    List<HostedBracketMatch> bracket,
+  ) async {
     if (_closing) return;
     final ids = <String>{};
     for (final m in bracket) {
@@ -4171,28 +4211,31 @@ class _ManageEventPageState extends State<_ManageEventPage>
     }
     final paused = <String>{};
     final byId = <String, GameStatePayload>{};
-    await Future.wait(ids.map((gid) async {
-      try {
-        final res = await http.get(
-          Uri.parse(
-            '${ApiConfig.baseUrl}/api/v1/games/${Uri.encodeComponent(gid)}/state',
-          ),
-          headers: _authHeaders,
-        );
-        if (res.statusCode >= 300) return;
-        final map = jsonDecode(res.body);
-        if (map is! Map<String, dynamic>) return;
-        final payload = GameStatePayload.fromJson(map);
-        byId[gid] = payload;
-        if (payload.isOfficialPause) paused.add(gid);
-      } catch (_) {}
-    }));
+    await Future.wait(
+      ids.map((gid) async {
+        try {
+          final res = await http.get(
+            Uri.parse(
+              '${ApiConfig.baseUrl}/api/v1/games/${Uri.encodeComponent(gid)}/state',
+            ),
+            headers: _authHeaders,
+          );
+          if (res.statusCode >= 300) return;
+          final map = jsonDecode(res.body);
+          if (map is! Map<String, dynamic>) return;
+          final payload = GameStatePayload.fromJson(map);
+          byId[gid] = payload;
+          if (payload.isOfficialPause) paused.add(gid);
+        } catch (_) {}
+      }),
+    );
     if (!mounted || _closing) return;
-    final activityId = paused.isNotEmpty
-        ? paused.first
-        : (_activityGameId.isNotEmpty && ids.contains(_activityGameId)
-            ? _activityGameId
-            : ids.first);
+    final activityId =
+        paused.isNotEmpty
+            ? paused.first
+            : (_activityGameId.isNotEmpty && ids.contains(_activityGameId)
+                ? _activityGameId
+                : ids.first);
     setState(() {
       _officiallyPausedGameIds = paused;
       _officialPauseByGameId = byId;
@@ -4257,7 +4300,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
       if (res.statusCode >= 300) {
         await _toast(
           await _officialPauseApiError(
-              res, ops, chrome.toastOfficialPauseFailed),
+            res,
+            ops,
+            chrome.toastOfficialPauseFailed,
+          ),
         );
         setState(() => _busy = false);
         return;
@@ -4313,7 +4359,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
       if (res.statusCode >= 300) {
         await _toast(
           await _officialPauseApiError(
-              res, ops, chrome.toastOfficialResumeFailed),
+            res,
+            ops,
+            chrome.toastOfficialResumeFailed,
+          ),
         );
         setState(() => _busy = false);
         return;
@@ -4658,11 +4707,12 @@ class _ManageEventPageState extends State<_ManageEventPage>
       if (gameId.isNotEmpty && mounted) {
         await Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => MatchBoardPage(
-              accessToken: widget.accessToken,
-              gameId: gameId,
-              mode: 'pvp',
-            ),
+            builder:
+                (_) => MatchBoardPage(
+                  accessToken: widget.accessToken,
+                  gameId: gameId,
+                  mode: 'pvp',
+                ),
           ),
         );
       }
@@ -4724,34 +4774,35 @@ class _ManageEventPageState extends State<_ManageEventPage>
             tabs: [for (final l in labels) Tab(text: l)],
           ),
         ),
-        body: _loading
-            ? const WalletSkeleton()
-            : _event == null
+        body:
+            _loading
+                ? const WalletSkeleton()
+                : _event == null
                 ? Center(
-                    child: Text(_error, style: TextStyle(color: tokens.danger)),
-                  )
+                  child: Text(_error, style: TextStyle(color: tokens.danger)),
+                )
                 // IndexedStack keeps every tab mounted (web fixed-shell parity - no rebuild flicker).
                 : IndexedStack(
-                    index: _tabIndex,
-                    sizing: StackFit.expand,
-                    children: [
-                      _overviewTab(tokens),
-                      _joinTab(tokens),
-                      _playersTab(tokens),
-                      _bracketTab(),
-                      _liveBoardTab(),
-                      if (goLive)
-                        GoLivePanel(
-                          eventId: _event!.id,
-                          accessToken: token,
-                          chrome: chrome,
-                          goLiveFlagOn: goLive,
-                        ),
-                      _brandingTab(tokens),
-                      _paymentsTab(tokens),
-                      _resultsTab(),
-                    ],
-                  ),
+                  index: _tabIndex,
+                  sizing: StackFit.expand,
+                  children: [
+                    _overviewTab(tokens),
+                    _joinTab(tokens),
+                    _playersTab(tokens),
+                    _bracketTab(),
+                    _liveBoardTab(),
+                    if (goLive)
+                      GoLivePanel(
+                        eventId: _event!.id,
+                        accessToken: token,
+                        chrome: chrome,
+                        goLiveFlagOn: goLive,
+                      ),
+                    _brandingTab(tokens),
+                    _paymentsTab(tokens),
+                    _resultsTab(),
+                  ],
+                ),
       ),
     );
   }
@@ -4761,7 +4812,8 @@ class _ManageEventPageState extends State<_ManageEventPage>
     final ev = _event!;
     final hostBadge = ev.organizerHostTrustBadge.trim();
     final repSep = chrome.hostRepMetaSeparator;
-    final showRep = repSep.isNotEmpty &&
+    final showRep =
+        repSep.isNotEmpty &&
         chrome.hostRepFinishedLabel.trim().isNotEmpty &&
         chrome.hostRepCancelledLabel.trim().isNotEmpty &&
         chrome.hostRepReportsLabel.trim().isNotEmpty &&
@@ -4795,37 +4847,37 @@ class _ManageEventPageState extends State<_ManageEventPage>
           ],
           const SizedBox(height: 12),
         ],
-        Text(
-          () {
-            final left = ev.approvedCount != null
-                ? '${ev.approvedCount}'
-                : chrome.emptyValue;
-            final fillRight = seatCapFillRight(
-              ev.maxPlayers,
-              ev.seatCapUnlimited,
-              chrome.unlimitedPlayersLabel,
-            );
-            // Space before players suffix (web/player parity; not metaSeparator).
-            final playersLine = fillRight != null
-                ? '$left/$fillRight ${chrome.playersCountSuffix}'.trim()
-                : '$left ${chrome.playersCountSuffix}'.trim();
-            final size = ev.sizeLabel.trim();
-            final showSize = size.isNotEmpty &&
-                size != chrome.unlimitedPlayersLabel.trim() &&
-                size != (fillRight ?? '').trim();
-            return [
-              ev.statusLabel.isNotEmpty ? ev.statusLabel : chrome.emptyValue,
-              playersLine,
-              if (ev.formatLabel.isNotEmpty) ev.formatLabel,
-              if (showSize) size,
-              ...hostedEventPrizePoolLines(
-                ev,
-                PrizePoolCardLabels.fromOrganizer(chrome),
-              ),
-            ].join(chrome.metaSeparator);
-          }(),
-          style: TextStyle(color: tokens.onSurfaceMuted),
-        ),
+        Text(() {
+          final left =
+              ev.approvedCount != null
+                  ? '${ev.approvedCount}'
+                  : chrome.emptyValue;
+          final fillRight = seatCapFillRight(
+            ev.maxPlayers,
+            ev.seatCapUnlimited,
+            chrome.unlimitedPlayersLabel,
+          );
+          // Space before players suffix (web/player parity; not metaSeparator).
+          final playersLine =
+              fillRight != null
+                  ? '$left/$fillRight ${chrome.playersCountSuffix}'.trim()
+                  : '$left ${chrome.playersCountSuffix}'.trim();
+          final size = ev.sizeLabel.trim();
+          final showSize =
+              size.isNotEmpty &&
+              size != chrome.unlimitedPlayersLabel.trim() &&
+              size != (fillRight ?? '').trim();
+          return [
+            ev.statusLabel.isNotEmpty ? ev.statusLabel : chrome.emptyValue,
+            playersLine,
+            if (ev.formatLabel.isNotEmpty) ev.formatLabel,
+            if (showSize) size,
+            ...hostedEventPrizePoolLines(
+              ev,
+              PrizePoolCardLabels.fromOrganizer(chrome),
+            ),
+          ].join(chrome.metaSeparator);
+        }(), style: TextStyle(color: tokens.onSurfaceMuted)),
         const SizedBox(height: 12),
         Builder(
           builder: (context) {
@@ -4841,9 +4893,12 @@ class _ManageEventPageState extends State<_ManageEventPage>
                   decoration: InputDecoration(
                     labelText: softHostingTitleLabel(chrome.titleLabel),
                     border: const OutlineInputBorder(),
-                    helperText: titleLocked
-                        ? softHostingPatchTitleLocked(chrome.patchTitleLocked)
-                        : null,
+                    helperText:
+                        titleLocked
+                            ? softHostingPatchTitleLocked(
+                              chrome.patchTitleLocked,
+                            )
+                            : null,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -4872,7 +4927,8 @@ class _ManageEventPageState extends State<_ManageEventPage>
           ev.visibility == _publicVis
               ? softHostingVisibilityPublicBlurb(chrome.visibilityPublicBlurb)
               : softHostingVisibilityPrivateBlurb(
-                  chrome.visibilityPrivateBlurb),
+                chrome.visibilityPrivateBlurb,
+              ),
           style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
         ),
         const SizedBox(height: 8),
@@ -4882,9 +4938,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
           children: [
             if (ev.visibility != _publicVis)
               OutlinedButton(
-                onPressed: _busy || !_publicEventsEnabled
-                    ? null
-                    : () => _patch(visibility: _publicVis),
+                onPressed:
+                    _busy || !_publicEventsEnabled
+                        ? null
+                        : () => _patch(visibility: _publicVis),
                 child: Text(
                   _publicEventsEnabled
                       ? chrome.makePublicAction
@@ -4904,9 +4961,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
                     defStatus.isEmpty || ev.status.trim() != defStatus;
                 final titleDirty = _titleCtrl.text.trim() != ev.title.trim();
                 return FilledButton(
-                  onPressed: _busy || (titleLocked && titleDirty)
-                      ? null
-                      : () => _patch(),
+                  onPressed:
+                      _busy || (titleLocked && titleDirty)
+                          ? null
+                          : () => _patch(),
                   child: Text(_busy ? chrome.savePending : chrome.saveAction),
                 );
               },
@@ -4936,11 +4994,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
                       child: Text(
                         _arenaFinishBlocked(ev),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.65),
-                            ),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.65),
+                        ),
                       ),
                     ),
                 ],
@@ -4983,8 +5040,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
     return ListView(
       padding: _pagePad!,
       children: [
-        Text(chrome.joinCodeLabel,
-            style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(
+          chrome.joinCodeLabel,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         const SizedBox(height: 4),
         SelectableText(ev.joinCode),
         const SizedBox(height: 8),
@@ -4993,12 +5052,16 @@ class _ManageEventPageState extends State<_ManageEventPage>
           child: Text(chrome.copyCodeAction),
         ),
         const SizedBox(height: 16),
-        Text(chrome.joinLinkLabel,
-            style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(
+          chrome.joinLinkLabel,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         const SizedBox(height: 4),
         if (share.isNotEmpty) ...[
-          SelectableText(share,
-              style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 13)),
+          SelectableText(
+            share,
+            style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 13),
+          ),
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: () => _copy(share),
@@ -5012,24 +5075,26 @@ class _ManageEventPageState extends State<_ManageEventPage>
           children: [
             FilledButton.icon(
               onPressed: _qrDownloading ? null : _downloadQr,
-              icon: _qrDownloading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.qr_code_2),
+              icon:
+                  _qrDownloading
+                      ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                      : const Icon(Icons.qr_code_2),
               label: Text(chrome.downloadQrAction),
             ),
             OutlinedButton(
-              onPressed: ev.joinCode.isEmpty || share.isEmpty
-                  ? null
-                  : () {
-                      final text = chrome.inviteTextTemplate
-                          .replaceAll('{code}', ev.joinCode)
-                          .replaceAll('{link}', share);
-                      _copy(text);
-                    },
+              onPressed:
+                  ev.joinCode.isEmpty || share.isEmpty
+                      ? null
+                      : () {
+                        final text = chrome.inviteTextTemplate
+                            .replaceAll('{code}', ev.joinCode)
+                            .replaceAll('{link}', share);
+                        _copy(text);
+                      },
               child: Text(chrome.copyInviteAction),
             ),
           ],
@@ -5054,34 +5119,39 @@ class _ManageEventPageState extends State<_ManageEventPage>
 
     final pending = ofExact(pendingCode);
     final approved = ofExact(approvedCode);
-    final rejected = [
-      ...ofExact(rejectedCode),
-      ...ofExact(kickedCode),
-    ];
+    final rejected = [...ofExact(rejectedCode), ...ofExact(kickedCode)];
 
-    Widget section(String title, List<HostedEventEntry> rows,
-        {bool canKick = false}) {
+    Widget section(
+      String title,
+      List<HostedEventEntry> rows, {
+      bool canKick = false,
+    }) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           if (rows.isEmpty)
-            Text(softHostingEmptyList(chrome.emptyList),
-                style: TextStyle(color: tokens.onSurfaceMuted))
+            Text(
+              softHostingEmptyList(chrome.emptyList),
+              style: TextStyle(color: tokens.onSurfaceMuted),
+            )
           else
             for (final e in rows)
               Builder(
                 builder: (context) {
-                  final status = e.statusLabel.isNotEmpty
-                      ? e.statusLabel
-                      : chrome.emptyValue;
+                  final status =
+                      e.statusLabel.isNotEmpty
+                          ? e.statusLabel
+                          : chrome.emptyValue;
                   final checkedLabel = chrome.playersCheckedInLabel.trim();
-                  final checked = (e.checkedInAt ?? '').trim().isNotEmpty &&
+                  final checked =
+                      (e.checkedInAt ?? '').trim().isNotEmpty &&
                       checkedLabel.isNotEmpty;
-                  var subtitle = checked
-                      ? '$status${chrome.metaSeparator}$checkedLabel'
-                      : status;
+                  var subtitle =
+                      checked
+                          ? '$status${chrome.metaSeparator}$checkedLabel'
+                          : status;
                   if (e.placement != null) {
                     subtitle = '$subtitle${chrome.metaSeparator}${e.placement}';
                   }
@@ -5092,11 +5162,14 @@ class _ManageEventPageState extends State<_ManageEventPage>
                         e.username.isNotEmpty ? e.username : chrome.emptyValue,
                       ),
                       subtitle: Text(subtitle),
-                      onTap: e.userId.trim().isEmpty
-                          ? null
-                          : () => unawaited(
+                      onTap:
+                          e.userId.trim().isEmpty
+                              ? null
+                              : () => unawaited(
                                 showPlayerInspectSheet(
-                                    context, e.userId.trim()),
+                                  context,
+                                  e.userId.trim(),
+                                ),
                               ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -5104,19 +5177,21 @@ class _ManageEventPageState extends State<_ManageEventPage>
                           if (openLabel.isNotEmpty &&
                               e.userId.trim().isNotEmpty)
                             TextButton(
-                              onPressed: () => unawaited(
-                                showPlayerInspectSheet(
-                                  context,
-                                  e.userId.trim(),
-                                ),
-                              ),
+                              onPressed:
+                                  () => unawaited(
+                                    showPlayerInspectSheet(
+                                      context,
+                                      e.userId.trim(),
+                                    ),
+                                  ),
                               child: Text(openLabel),
                             ),
                           if (canKick)
                             TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () => _entryAction(e.userId, 'kick'),
+                              onPressed:
+                                  _busy
+                                      ? null
+                                      : () => _entryAction(e.userId, 'kick'),
                               child: Text(chrome.kickAction),
                             ),
                         ],
@@ -5130,14 +5205,16 @@ class _ManageEventPageState extends State<_ManageEventPage>
       );
     }
 
-    final approveNote =
-        softCommunityJoinStatusMessage(chrome.forceAutoApproveNote);
+    final approveNote = softCommunityJoinStatusMessage(
+      chrome.forceAutoApproveNote,
+    );
     final meta = _rosterMeta;
     final statusFilterLabel = chrome.playersFilterStatusLabel.trim();
     final checkedInFilterLabel = chrome.playersFilterCheckedInLabel.trim();
-    final filterAll = chrome.playersFilterAll.trim().isNotEmpty
-        ? chrome.playersFilterAll.trim()
-        : chrome.emptyValue;
+    final filterAll =
+        chrome.playersFilterAll.trim().isNotEmpty
+            ? chrome.playersFilterAll.trim()
+            : chrome.emptyValue;
     final statusOptions = _hostedEntryStatusOptions();
     return ListView(
       padding: _pagePad!,
@@ -5145,9 +5222,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
         if (pageSize > 0 && statusFilterLabel.isNotEmpty) ...[
           ChromeSelectField(
             label: statusFilterLabel,
-            valueLabel: _rosterStatusFilter.isEmpty
-                ? filterAll
-                : _hostedEntryStatusLabel(_rosterStatusFilter),
+            valueLabel:
+                _rosterStatusFilter.isEmpty
+                    ? filterAll
+                    : _hostedEntryStatusLabel(_rosterStatusFilter),
             onTap: () async {
               final options = <ChromeSelectOption<String>>[
                 ChromeSelectOption(value: '', label: filterAll),
@@ -5177,12 +5255,14 @@ class _ManageEventPageState extends State<_ManageEventPage>
           ChromeSelectField(
             label: checkedInFilterLabel,
             valueLabel: switch (_rosterCheckedInFilter) {
-              '1' => chrome.playersFilterCheckedIn.trim().isNotEmpty
-                  ? chrome.playersFilterCheckedIn.trim()
-                  : '1',
-              '0' => chrome.playersFilterNotCheckedIn.trim().isNotEmpty
-                  ? chrome.playersFilterNotCheckedIn.trim()
-                  : '0',
+              '1' =>
+                chrome.playersFilterCheckedIn.trim().isNotEmpty
+                    ? chrome.playersFilterCheckedIn.trim()
+                    : '1',
+              '0' =>
+                chrome.playersFilterNotCheckedIn.trim().isNotEmpty
+                    ? chrome.playersFilterNotCheckedIn.trim()
+                    : '0',
               _ => filterAll,
             },
             onTap: () async {
@@ -5312,8 +5392,9 @@ class _ManageEventPageState extends State<_ManageEventPage>
   }
 
   List<ResultCardPlacement> get _resultCardPlacements {
-    final placed = _entries.where((e) => e.placement != null).toList()
-      ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
+    final placed =
+        _entries.where((e) => e.placement != null).toList()
+          ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
     return placed
         .map(
           (e) => ResultCardPlacement(
@@ -5373,10 +5454,11 @@ class _ManageEventPageState extends State<_ManageEventPage>
             if (gid.isEmpty) return;
             Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => SpectatePage(
-                  accessToken: widget.accessToken,
-                  initialGameId: gid,
-                ),
+                builder:
+                    (_) => SpectatePage(
+                      accessToken: widget.accessToken,
+                      initialGameId: gid,
+                    ),
               ),
             );
           },
@@ -5392,9 +5474,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
     final ops = _officialPauseChrome;
     final live = _liveMatches;
     final pageSize = chrome.listPageSizeInt;
-    final activityTitle = chrome.activitySectionTitle.trim().isNotEmpty
-        ? chrome.activitySectionTitle.trim()
-        : (ops?.activityTitle ?? '').trim();
+    final activityTitle =
+        chrome.activitySectionTitle.trim().isNotEmpty
+            ? chrome.activitySectionTitle.trim()
+            : (ops?.activityTitle ?? '').trim();
     final bulkRoundIndexes = <int>{};
     if ((ops?.bulkPauseAction ?? '').trim().isNotEmpty) {
       for (final m in _bracket) {
@@ -5425,10 +5508,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
               children: [
                 Text(
                   '${chrome.kpiPausedBoardsLabel.trim()}${ops!.kpiCountSeparator}$liveOfficialCount',
-                  style: TextStyle(
-                    color: tokens.onSurfaceMuted,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
                 ),
               ],
             ),
@@ -5468,9 +5548,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
                 ),
               for (final r in bulkRounds)
                 TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => unawaited(_bulkOfficialPauseRound(r)),
+                  onPressed:
+                      _busy
+                          ? null
+                          : () => unawaited(_bulkOfficialPauseRound(r)),
                   child: Text(
                     '${ops!.bulkPauseAction}$sep${r + 1}',
                     style: TextStyle(color: tokens.brand),
@@ -5482,39 +5563,43 @@ class _ManageEventPageState extends State<_ManageEventPage>
             (ops?.selectRowLabel ?? '').trim().isNotEmpty &&
             live.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Builder(builder: (context) {
-            final visibleGids = live
-                .map((m) => (m.gameId ?? '').trim())
-                .where((id) => id.isNotEmpty)
-                .toList(growable: false);
-            final selectedOnPage = visibleGids
-                .where((id) => _liveSelectedGameIds.contains(id))
-                .length;
-            final allOn =
-                visibleGids.isNotEmpty && selectedOnPage == visibleGids.length;
-            return CheckboxListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                ops!.selectAllLabel,
-                style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
-              ),
-              value: allOn ? true : (selectedOnPage > 0 ? null : false),
-              tristate: true,
-              onChanged: (v) {
-                setState(() {
-                  final next = Set<String>.from(_liveSelectedGameIds);
-                  if (v == true) {
-                    next.addAll(visibleGids);
-                  } else {
-                    next.removeAll(visibleGids);
-                  }
-                  _liveSelectedGameIds = next;
-                });
-              },
-              controlAffinity: ListTileControlAffinity.leading,
-            );
-          }),
+          Builder(
+            builder: (context) {
+              final visibleGids = live
+                  .map((m) => (m.gameId ?? '').trim())
+                  .where((id) => id.isNotEmpty)
+                  .toList(growable: false);
+              final selectedOnPage =
+                  visibleGids
+                      .where((id) => _liveSelectedGameIds.contains(id))
+                      .length;
+              final allOn =
+                  visibleGids.isNotEmpty &&
+                  selectedOnPage == visibleGids.length;
+              return CheckboxListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  ops!.selectAllLabel,
+                  style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
+                ),
+                value: allOn ? true : (selectedOnPage > 0 ? null : false),
+                tristate: true,
+                onChanged: (v) {
+                  setState(() {
+                    final next = Set<String>.from(_liveSelectedGameIds);
+                    if (v == true) {
+                      next.addAll(visibleGids);
+                    } else {
+                      next.removeAll(visibleGids);
+                    }
+                    _liveSelectedGameIds = next;
+                  });
+                },
+                controlAffinity: ListTileControlAffinity.leading,
+              );
+            },
+          ),
         ],
         if ((ops?.selectAllLabel ?? '').trim().isNotEmpty &&
             (ops?.selectRowLabel ?? '').trim().isNotEmpty &&
@@ -5537,9 +5622,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
                     (id) => !_officiallyPausedGameIds.contains(id),
                   ))
                 TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => unawaited(_bulkOfficialPauseSelected()),
+                  onPressed:
+                      _busy
+                          ? null
+                          : () => unawaited(_bulkOfficialPauseSelected()),
                   child: Text(
                     ops!.bulkSelectedPauseAction,
                     style: TextStyle(color: tokens.brand),
@@ -5550,9 +5636,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
                     (id) => _officiallyPausedGameIds.contains(id),
                   ))
                 TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => unawaited(_bulkOfficialResumeSelected()),
+                  onPressed:
+                      _busy
+                          ? null
+                          : () => unawaited(_bulkOfficialResumeSelected()),
                   child: Text(
                     ops!.bulkSelectedResumeAction,
                     style: TextStyle(color: tokens.brand),
@@ -5589,20 +5676,22 @@ class _ManageEventPageState extends State<_ManageEventPage>
               final name = (ev['actor_display_name'] as String?)?.trim() ?? '';
               final reason = (ev['reason_label'] as String?)?.trim() ?? '';
               final note = (ev['note'] as String?)?.trim() ?? '';
-              final fmt = action == 'resume'
-                  ? (ops?.activityResumeFmt ?? '')
-                  : action == 'meta'
+              final fmt =
+                  action == 'resume'
+                      ? (ops?.activityResumeFmt ?? '')
+                      : action == 'meta'
                       ? (ops?.activityMetaFmt ?? '')
                       : (ops?.activityPauseFmt ?? '');
               if (fmt.trim().isEmpty) return const SizedBox.shrink();
               // Fail closed: never show hollow "by ·" (fmt needs both role and name).
               if (role.isEmpty || name.isEmpty) return const SizedBox.shrink();
-              final line = fmt
-                  .replaceAll('{role}', role)
-                  .replaceAll('{name}', name)
-                  .replaceAll('{reason}', reason)
-                  .replaceAll('{note}', note)
-                  .trim();
+              final line =
+                  fmt
+                      .replaceAll('{role}', role)
+                      .replaceAll('{name}', name)
+                      .replaceAll('{reason}', reason)
+                      .replaceAll('{note}', note)
+                      .trim();
               if (line.isEmpty) return const SizedBox.shrink();
               return Padding(
                 padding: const EdgeInsets.only(top: 2),
@@ -5626,9 +5715,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
           ),
         EventBracketView(
           matches: live,
-          bracketTitle: chrome.livePausedSectionTitle.trim().isNotEmpty
-              ? chrome.livePausedSectionTitle.trim()
-              : chrome.liveBoardTab,
+          bracketTitle:
+              chrome.livePausedSectionTitle.trim().isNotEmpty
+                  ? chrome.livePausedSectionTitle.trim()
+                  : chrome.liveBoardTab,
           startGameAction: chrome.startGameAction,
           openMatchAction: chrome.openMatchAction,
           metaSeparator: chrome.metaSeparator,
@@ -5682,10 +5772,11 @@ class _ManageEventPageState extends State<_ManageEventPage>
             if (gid.isEmpty) return;
             Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => SpectatePage(
-                  accessToken: widget.accessToken,
-                  initialGameId: gid,
-                ),
+                builder:
+                    (_) => SpectatePage(
+                      accessToken: widget.accessToken,
+                      initialGameId: gid,
+                    ),
               ),
             );
           },
@@ -5708,9 +5799,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
     final pageSize = chrome.listPageSizeInt;
     final hostAmt = ev.hostFeeAmount;
     final hostCur = ev.hostFeeCurrency.trim();
-    final hostLine = hostAmt == null
-        ? empty
-        : hostCur.isEmpty
+    final hostLine =
+        hostAmt == null
+            ? empty
+            : hostCur.isEmpty
             ? '$hostAmt'
             : '$hostAmt$sep$hostCur';
     final paidCount = _entryFeesPaidCount;
@@ -5751,10 +5843,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
           const SizedBox(height: 4),
           Text(
             empty,
-            style: TextStyle(
-              color: tokens.gold,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: tokens.gold, fontWeight: FontWeight.w600),
           ),
         ] else ...[
           Text(
@@ -5875,18 +5964,16 @@ class _ManageEventPageState extends State<_ManageEventPage>
           const SizedBox(height: 8),
           ChromeSelectField(
             label: chrome.payoutModeLabel,
-            valueLabel: _managePayoutMode.trim().isEmpty
-                ? ''
-                : _managePayoutModeOptionLabel(
-                    _managePayoutMode.trim(),
-                    chrome,
-                  ),
+            valueLabel:
+                _managePayoutMode.trim().isEmpty
+                    ? ''
+                    : _managePayoutModeOptionLabel(
+                      _managePayoutMode.trim(),
+                      chrome,
+                    ),
             onTap: () async {
               final options = [
-                for (final m in payoutModeOptions(
-                  _clientEnums,
-                  ev.formatId,
-                ))
+                for (final m in payoutModeOptions(_clientEnums, ev.formatId))
                   ChromeSelectOption(
                     value: m,
                     label: _managePayoutModeOptionLabel(m, chrome),
@@ -5896,9 +5983,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
               final picked = await showChromeOptionSheet<String>(
                 context: context,
                 title: chrome.payoutModeLabel,
-                selected: _managePayoutMode.trim().isEmpty
-                    ? null
-                    : _managePayoutMode.trim(),
+                selected:
+                    _managePayoutMode.trim().isEmpty
+                        ? null
+                        : _managePayoutMode.trim(),
                 options: options,
               );
               if (picked != null) {
@@ -5970,22 +6058,23 @@ class _ManageEventPageState extends State<_ManageEventPage>
           ],
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: _busy ||
-                    _managePayoutMode.trim().isEmpty ||
-                    (_managePlacesPercentMode &&
-                        (placePercentsSumInvalid(
-                              _managePct1Ctrl.text,
-                              _managePct2Ctrl.text,
-                              _managePct3Ctrl.text,
-                            ) ||
-                            buildPlacePercentsMap(
+            onPressed:
+                _busy ||
+                        _managePayoutMode.trim().isEmpty ||
+                        (_managePlacesPercentMode &&
+                            (placePercentsSumInvalid(
                                   _managePct1Ctrl.text,
                                   _managePct2Ctrl.text,
                                   _managePct3Ctrl.text,
-                                ) ==
-                                null))
-                ? null
-                : () => _patch(payoutOnly: true),
+                                ) ||
+                                buildPlacePercentsMap(
+                                      _managePct1Ctrl.text,
+                                      _managePct2Ctrl.text,
+                                      _managePct3Ctrl.text,
+                                    ) ==
+                                    null))
+                    ? null
+                    : () => _patch(payoutOnly: true),
             child: Text(_busy ? chrome.savePending : chrome.saveAction),
           ),
         ],
@@ -5999,17 +6088,18 @@ class _ManageEventPageState extends State<_ManageEventPage>
     final prizeThumb = (ev.prizeImageUrl ?? '').trim();
     final prizeGallery = ev.gallery;
     final mediaFirst = widget.focusPrizeMedia;
-    final descriptionField = chrome.descriptionLabel.isNotEmpty
-        ? TextField(
-            controller: _descriptionCtrl,
-            maxLines: 5,
-            decoration: InputDecoration(
-              labelText: chrome.descriptionLabel,
-              hintText: chrome.descriptionPlaceholder,
-              border: const OutlineInputBorder(),
-            ),
-          )
-        : null;
+    final descriptionField =
+        chrome.descriptionLabel.isNotEmpty
+            ? TextField(
+              controller: _descriptionCtrl,
+              maxLines: 5,
+              decoration: InputDecoration(
+                labelText: chrome.descriptionLabel,
+                hintText: chrome.descriptionPlaceholder,
+                border: const OutlineInputBorder(),
+              ),
+            )
+            : null;
     final prizeMediaInner = <Widget>[
       if (chrome.prizeMediaSectionTitle.isNotEmpty)
         Text(
@@ -6048,7 +6138,8 @@ class _ManageEventPageState extends State<_ManageEventPage>
           galleryUrls: prizeGallery,
           busyThumbnail: _busy && _prizeMediaUploadSlot == 'prize',
           busyGallery: _busy && _prizeMediaUploadSlot == 'gallery',
-          enabled: !_busy ||
+          enabled:
+              !_busy ||
               _prizeMediaUploadSlot == 'prize' ||
               _prizeMediaUploadSlot == 'gallery',
           onThumbnail: _uploadPrizeImage,
@@ -6058,17 +6149,18 @@ class _ManageEventPageState extends State<_ManageEventPage>
         ),
       ],
     ];
-    final prizeMediaSection = prizeMediaInner.isEmpty
-        ? const <Widget>[]
-        : <Widget>[
-            KeyedSubtree(
-              key: _prizeMediaKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: prizeMediaInner,
+    final prizeMediaSection =
+        prizeMediaInner.isEmpty
+            ? const <Widget>[]
+            : <Widget>[
+              KeyedSubtree(
+                key: _prizeMediaKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: prizeMediaInner,
+                ),
               ),
-            ),
-          ];
+            ];
     return ListView(
       padding: _pagePad!,
       children: [
@@ -6100,10 +6192,12 @@ class _ManageEventPageState extends State<_ManageEventPage>
         const SizedBox(height: 12),
         Builder(
           builder: (context) {
-            final previewH =
-                double.tryParse(chrome.brandingPreviewHeight.trim());
-            final previewMaxW =
-                double.tryParse(chrome.brandingPreviewMaxWidth.trim());
+            final previewH = double.tryParse(
+              chrome.brandingPreviewHeight.trim(),
+            );
+            final previewMaxW = double.tryParse(
+              chrome.brandingPreviewMaxWidth.trim(),
+            );
             if (previewH == null ||
                 previewH <= 0 ||
                 previewMaxW == null ||
@@ -6137,9 +6231,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
                     ),
                   ),
                 OutlinedButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _upload('sponsor-logo', sponsor: true),
+                  onPressed:
+                      _busy
+                          ? null
+                          : () => _upload('sponsor-logo', sponsor: true),
                   child: Text(chrome.uploadSponsorAction),
                 ),
                 const SizedBox(height: 12),
@@ -6217,16 +6312,18 @@ class _ManageEventPageState extends State<_ManageEventPage>
     final chrome = widget.chrome;
     final ev = _event;
     if (ev == null) return;
-    final placed = _entries.where((e) => e.placement != null).toList()
-      ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
+    final placed =
+        _entries.where((e) => e.placement != null).toList()
+          ..sort((a, b) => (a.placement ?? 999).compareTo(b.placement ?? 999));
     if (placed.isEmpty) return;
     final sep = chrome.metaSeparator;
-    final lines = placed
-        .map(
-          (e) =>
-              '${e.placement}$sep${e.username.isNotEmpty ? e.username : chrome.emptyValue}',
-        )
-        .toList();
+    final lines =
+        placed
+            .map(
+              (e) =>
+                  '${e.placement}$sep${e.username.isNotEmpty ? e.username : chrome.emptyValue}',
+            )
+            .toList();
     final header = <String>[
       if (ev.title.trim().isNotEmpty) ev.title.trim(),
       softCommunityWinnersTitle(chrome.winnersTitle),
@@ -6247,14 +6344,14 @@ class _ManageEventPageState extends State<_ManageEventPage>
       try {
         await Clipboard.setData(ClipboardData(text: text));
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(chrome.copiedBlurb)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(chrome.copiedBlurb)));
       } catch (_) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(chrome.toastCopyFailed)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(chrome.toastCopyFailed)));
       }
     }
   }
@@ -6280,8 +6377,9 @@ class _ManageEventPageState extends State<_ManageEventPage>
             spacing: 8,
             runSpacing: 8,
             children: [
-              if (softCommunityShareResultAction(chrome.shareResultAction)
-                  .isNotEmpty)
+              if (softCommunityShareResultAction(
+                chrome.shareResultAction,
+              ).isNotEmpty)
                 OutlinedButton(
                   onPressed: _busy ? null : _shareResults,
                   child: Text(
@@ -6290,9 +6388,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
                 ),
               if (_resultCardImageReady) ...[
                 OutlinedButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _shareResultCardImage(preferShare: true),
+                  onPressed:
+                      _busy
+                          ? null
+                          : () => _shareResultCardImage(preferShare: true),
                   child: Text(
                     softCommunityResultCardShareImageAction(
                       chrome.resultCardShareImageAction,
@@ -6300,9 +6399,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
                   ),
                 ),
                 OutlinedButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _shareResultCardImage(preferShare: false),
+                  onPressed:
+                      _busy
+                          ? null
+                          : () => _shareResultCardImage(preferShare: false),
                   child: Text(
                     softCommunityResultCardDownloadAction(
                       chrome.resultCardDownloadAction,

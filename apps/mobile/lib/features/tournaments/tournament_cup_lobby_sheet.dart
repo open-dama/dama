@@ -86,21 +86,22 @@ TournamentBracketMatch? _pickNextMatch(
 ) {
   final id = userId.trim();
   if (id.isEmpty) return null;
-  final mine = bracket
-      .where(
-        (m) =>
-            !m.isBye &&
-            ((m.playerAId ?? '').trim() == id ||
-                (m.playerBId ?? '').trim() == id) &&
-            (m.finishedAt ?? '').trim().isEmpty,
-      )
-      .toList()
-    ..sort((a, b) {
-      if (a.roundIndex != b.roundIndex) {
-        return a.roundIndex.compareTo(b.roundIndex);
-      }
-      return a.matchIndex.compareTo(b.matchIndex);
-    });
+  final mine =
+      bracket
+          .where(
+            (m) =>
+                !m.isBye &&
+                ((m.playerAId ?? '').trim() == id ||
+                    (m.playerBId ?? '').trim() == id) &&
+                (m.finishedAt ?? '').trim().isEmpty,
+          )
+          .toList()
+        ..sort((a, b) {
+          if (a.roundIndex != b.roundIndex) {
+            return a.roundIndex.compareTo(b.roundIndex);
+          }
+          return a.matchIndex.compareTo(b.matchIndex);
+        });
   return mine.isEmpty ? null : mine.first;
 }
 
@@ -118,12 +119,13 @@ Future<void> showTournamentCupLobbySheet(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: damaColorsOf(context).card,
-    builder: (ctx) => _TournamentCupLobbySheet(
-      tournamentId: id,
-      accessToken: accessToken,
-      chrome: chrome,
-      config: config ?? ApiConfig.defaults,
-    ),
+    builder:
+        (ctx) => _TournamentCupLobbySheet(
+          tournamentId: id,
+          accessToken: accessToken,
+          chrome: chrome,
+          config: config ?? ApiConfig.defaults,
+        ),
   );
 }
 
@@ -176,9 +178,9 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
   bool _closing = false;
 
   Map<String, String> get _headers => {
-        'Authorization': 'Bearer ${widget.accessToken}',
-        'Content-Type': 'application/json',
-      };
+    'Authorization': 'Bearer ${widget.accessToken}',
+    'Content-Type': 'application/json',
+  };
 
   @override
   void initState() {
@@ -244,10 +246,11 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
       if (results[1].statusCode < 300) {
         final bBody =
             jsonDecode(results[1].body) as Map<String, dynamic>? ?? {};
-        bracket = (bBody['bracket'] as List<dynamic>? ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(TournamentBracketMatch.fromJson)
-            .toList();
+        bracket =
+            (bBody['bracket'] as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(TournamentBracketMatch.fromJson)
+                .toList();
       }
       var standings = const <HostedStandingRow>[];
       var usesTable = false;
@@ -267,16 +270,18 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
         if (isArena) {
           final arRes = await http.get(
             Uri.parse(
-                '${widget.config.restUrl}/tournaments/$id/arena/standings'),
+              '${widget.config.restUrl}/tournaments/$id/arena/standings',
+            ),
             headers: _headers,
           );
           if (arRes.statusCode < 300) {
             final arBody =
                 jsonDecode(arRes.body) as Map<String, dynamic>? ?? {};
-            arenaStandings = (arBody['standings'] as List<dynamic>? ?? const [])
-                .whereType<Map<String, dynamic>>()
-                .map(ArenaStandingRow.fromJson)
-                .toList();
+            arenaStandings =
+                (arBody['standings'] as List<dynamic>? ?? const [])
+                    .whereType<Map<String, dynamic>>()
+                    .map(ArenaStandingRow.fromJson)
+                    .toList();
           }
         } else {
           final catRes = await http.get(
@@ -289,7 +294,7 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
             catalog = EventsCatalog.fromJson(catBody);
             final ko =
                 (catBody['hosted_event_knockout_format'] as String?)?.trim() ??
-                    '';
+                '';
             final fid = (t.formatId).trim();
             usesTable = fid.isNotEmpty && (ko.isEmpty || fid != ko);
           }
@@ -297,15 +302,15 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
           final mode = t.prizePayoutMode.trim();
           final scoreMode =
               (enums?['competition_payout_mode_score_share'] as String?)
-                      ?.trim() ??
-                  '';
+                  ?.trim() ??
+              '';
           final dualMode =
               (enums?['competition_payout_mode_dual_purse'] as String?)
-                      ?.trim() ??
-                  '';
+                  ?.trim() ??
+              '';
           final needsStandingsPts =
               (scoreMode.isNotEmpty && mode == scoreMode) ||
-                  (dualMode.isNotEmpty && mode == dualMode);
+              (dualMode.isNotEmpty && mode == dualMode);
           if (usesTable || needsStandingsPts) {
             final stRes = await http.get(
               Uri.parse('${widget.config.restUrl}/tournaments/$id/standings'),
@@ -314,10 +319,11 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
             if (stRes.statusCode < 300) {
               final stBody =
                   jsonDecode(stRes.body) as Map<String, dynamic>? ?? {};
-              standings = (stBody['standings'] as List<dynamic>? ?? const [])
-                  .whereType<Map<String, dynamic>>()
-                  .map(HostedStandingRow.fromJson)
-                  .toList();
+              standings =
+                  (stBody['standings'] as List<dynamic>? ?? const [])
+                      .whereType<Map<String, dynamic>>()
+                      .map(HostedStandingRow.fromJson)
+                      .toList();
             }
           }
         }
@@ -366,9 +372,7 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
       final res = await http.get(
         Uri.parse(
           '${widget.config.restUrl}/tournaments/${widget.tournamentId}/entries',
-        ).replace(
-          queryParameters: {'skip': '$nextSkip', 'limit': '$limit'},
-        ),
+        ).replace(queryParameters: {'skip': '$nextSkip', 'limit': '$limit'}),
         headers: _headers,
       );
       if (!mounted || _closing) return;
@@ -386,10 +390,11 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
         if (mounted) setState(() => _rosterSoftFetching = false);
         return;
       }
-      final list = (body['entries'] as List<dynamic>)
-          .whereType<Map<String, dynamic>>()
-          .map(TournamentRosterEntry.fromJson)
-          .toList();
+      final list =
+          (body['entries'] as List<dynamic>)
+              .whereType<Map<String, dynamic>>()
+              .map(TournamentRosterEntry.fromJson)
+              .toList();
       final meta = SkipMeta.fromJson(metaRaw);
       setState(() {
         _entries = list;
@@ -437,10 +442,11 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
         if (mounted) setState(() => _placedSoftFetching = false);
         return;
       }
-      final list = (body['entries'] as List<dynamic>)
-          .whereType<Map<String, dynamic>>()
-          .map(TournamentRosterEntry.fromJson)
-          .toList();
+      final list =
+          (body['entries'] as List<dynamic>)
+              .whereType<Map<String, dynamic>>()
+              .map(TournamentRosterEntry.fromJson)
+              .toList();
       final meta = SkipMeta.fromJson(metaRaw);
       setState(() {
         _placedEntries = list;
@@ -480,15 +486,19 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
       if (!mounted) return;
       if (res.statusCode >= 300) {
         final msg = _playerApiErrSnack(
-            res, softCommunityLoadFailed(widget.chrome.loadFailed));
+          res,
+          softCommunityLoadFailed(widget.chrome.loadFailed),
+        );
         if (msg.isNotEmpty) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(msg)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(msg)));
         }
         return;
       }
       final body = jsonDecode(res.body) as Map<String, dynamic>? ?? {};
-      final gameId = (body['game_id'] as String?)?.trim() ??
+      final gameId =
+          (body['game_id'] as String?)?.trim() ??
           ((body['match'] is Map)
               ? ((body['match'] as Map)['game_id']?.toString().trim())
               : null);
@@ -524,20 +534,23 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
           }
         } catch (_) {}
         final chrome = widget.chrome;
-        final msg = key == 'err_check_in_not_open'
-            ? softCommunityJoinStatusMessage(chrome.checkInNotOpen)
-            : key == 'err_check_in_closed'
+        final msg =
+            key == 'err_check_in_not_open'
+                ? softCommunityJoinStatusMessage(chrome.checkInNotOpen)
+                : key == 'err_check_in_closed'
                 ? softCommunityJoinStatusMessage(chrome.checkInClosed)
                 : softCommunityLoadFailed(chrome.loadFailed).trim();
         if (msg.isNotEmpty) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(msg)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(msg)));
         }
       } else {
         final ok = softCommunityJoinStatusMessage(widget.chrome.checkInSuccess);
         if (ok.isNotEmpty) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(ok)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(ok)));
         }
         await _load();
       }
@@ -559,10 +572,13 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
       if (!mounted) return;
       if (res.statusCode >= 300) {
         final msg = _playerApiErrSnack(
-            res, softCommunityLoadFailed(widget.chrome.loadFailed));
+          res,
+          softCommunityLoadFailed(widget.chrome.loadFailed),
+        );
         if (msg.isNotEmpty) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(msg)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(msg)));
         }
         return;
       }
@@ -571,7 +587,8 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
       if (ok.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok)));
       }
-      final gameId = (body['game_id'] as String?)?.trim() ??
+      final gameId =
+          (body['game_id'] as String?)?.trim() ??
           ((body['match'] is Map)
               ? ((body['match'] as Map)['game_id']?.toString().trim())
               : null);
@@ -580,11 +597,12 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
       if (gameId != null && gameId.isNotEmpty) {
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => MatchBoardPage(
-              accessToken: widget.accessToken,
-              gameId: gameId,
-              mode: 'pvp',
-            ),
+            builder:
+                (_) => MatchBoardPage(
+                  accessToken: widget.accessToken,
+                  gameId: gameId,
+                  mode: 'pvp',
+                ),
           ),
         );
       }
@@ -667,19 +685,23 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
             apiErr.toLowerCase().contains('age verification')) {
           return;
         }
-        final msg = key == 'toast_arena_queue_failed'
-            ? (chrome.toastArenaQueueFailed.isNotEmpty
-                ? softCommunityJoinStatusMessage(chrome.toastArenaQueueFailed)
+        final msg =
+            key == 'toast_arena_queue_failed'
+                ? (chrome.toastArenaQueueFailed.isNotEmpty
+                    ? softCommunityJoinStatusMessage(
+                      chrome.toastArenaQueueFailed,
+                    )
+                    : (apiErr.isNotEmpty
+                        ? softCommunityJoinStatusMessage(apiErr)
+                        : softCommunityLoadFailed(chrome.loadFailed)))
                 : (apiErr.isNotEmpty
                     ? softCommunityJoinStatusMessage(apiErr)
-                    : softCommunityLoadFailed(chrome.loadFailed)))
-            : (apiErr.isNotEmpty
-                ? softCommunityJoinStatusMessage(apiErr)
-                : softCommunityLoadFailed(chrome.loadFailed));
+                    : softCommunityLoadFailed(chrome.loadFailed));
         final shown = chromeOnlyUserMessage(msg);
         if (shown != null && shown.isNotEmpty) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(shown)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(shown)));
         }
         return;
       }
@@ -729,19 +751,23 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
             apiErr.toLowerCase().contains('age verification')) {
           return;
         }
-        final msg = key == 'toast_arena_queue_failed'
-            ? (chrome.toastArenaQueueFailed.isNotEmpty
-                ? softCommunityJoinStatusMessage(chrome.toastArenaQueueFailed)
+        final msg =
+            key == 'toast_arena_queue_failed'
+                ? (chrome.toastArenaQueueFailed.isNotEmpty
+                    ? softCommunityJoinStatusMessage(
+                      chrome.toastArenaQueueFailed,
+                    )
+                    : (apiErr.isNotEmpty
+                        ? softCommunityJoinStatusMessage(apiErr)
+                        : softCommunityLoadFailed(chrome.loadFailed)))
                 : (apiErr.isNotEmpty
                     ? softCommunityJoinStatusMessage(apiErr)
-                    : softCommunityLoadFailed(chrome.loadFailed)))
-            : (apiErr.isNotEmpty
-                ? softCommunityJoinStatusMessage(apiErr)
-                : softCommunityLoadFailed(chrome.loadFailed));
+                    : softCommunityLoadFailed(chrome.loadFailed));
         final shown = chromeOnlyUserMessage(msg);
         if (shown != null && shown.isNotEmpty) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(shown)));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(shown)));
         }
         return;
       }
@@ -772,7 +798,7 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
     if (enums == null) return null;
     final placesMode =
         (enums['competition_payout_mode_places_percent'] as String?)?.trim() ??
-            '';
+        '';
     final scoreMode =
         (enums['competition_payout_mode_score_share'] as String?)?.trim() ?? '';
     final dualMode =
@@ -799,8 +825,9 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
     }
     int? placement = t.viewerPlacement;
     if (placement == null && _isArena) {
-      final arenaIdx =
-          _arenaStandings.indexWhere((r) => r.userId.trim() == myUserId);
+      final arenaIdx = _arenaStandings.indexWhere(
+        (r) => r.userId.trim() == myUserId,
+      );
       if (arenaIdx >= 0) {
         placement = _arenaStandings[arenaIdx].placement ?? (arenaIdx + 1);
       }
@@ -842,11 +869,12 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
     if (gid.isEmpty) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => MatchBoardPage(
-          accessToken: widget.accessToken,
-          gameId: gid,
-          mode: 'pvp',
-        ),
+        builder:
+            (_) => MatchBoardPage(
+              accessToken: widget.accessToken,
+              gameId: gid,
+              mode: 'pvp',
+            ),
       ),
     );
   }
@@ -867,7 +895,8 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
         isArena && started && (t?.finishedAt ?? '').trim().isNotEmpty;
     final checkInState = _checkInWindow(t);
     final enrolled = t?.viewerEnrolled == true;
-    final checkedIn = t?.viewerCheckedIn == true ||
+    final checkedIn =
+        t?.viewerCheckedIn == true ||
         (t?.viewerCheckedInAt ?? '').trim().isNotEmpty;
     final pageSize = chrome.listPageSizeInt;
     final showPlacedFallback = _showPlacedFallback(t);
@@ -875,10 +904,7 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
     final gameId = (next?.gameId ?? '').trim();
     final estShareLine = _estPrizeShareLine(t, myUserId);
     final lifecycleStatus = cupLifecycleStatusLabel(
-      CupLifecycleFields(
-        startedAt: t?.startedAt,
-        finishedAt: t?.finishedAt,
-      ),
+      CupLifecycleFields(startedAt: t?.startedAt, finishedAt: t?.finishedAt),
       CupLifecycleLabelChrome(
         openLabel: chrome.filterLifecycleOpenLabel,
         liveLabel: chrome.filterLifecycleLiveLabel,
@@ -935,7 +961,8 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
                         Text(
                           isArena
                               ? softCommunityArenaLobbyTitle(
-                                  chrome.arenaLobbyTitle)
+                                chrome.arenaLobbyTitle,
+                              )
                               : softCommunityLobbyTitle(chrome.lobbyTitle),
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
@@ -946,7 +973,8 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
                           Text(
                             isArena
                                 ? softCommunityArenaLobbyBlurb(
-                                    chrome.arenaLobbyBlurb)
+                                  chrome.arenaLobbyBlurb,
+                                )
                                 : softCommunityLobbyBlurb(chrome.lobbyBlurb),
                             style: TextStyle(
                               color: tokens.onSurfaceMuted,
@@ -968,436 +996,433 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
             ),
             const Divider(height: 1),
             Expanded(
-              child: _loading
-                  ? const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: GameLobbySkeleton(),
-                    )
-                  : _loadError != null
+              child:
+                  _loading
+                      ? const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: GameLobbySkeleton(),
+                      )
+                      : _loadError != null
                       ? Center(child: Text(_loadError!))
                       : ListView(
-                          padding: const EdgeInsets.all(16),
-                          children: [
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          Text(
+                            (t?.title ?? '').trim().isNotEmpty
+                                ? t!.title.trim()
+                                : empty,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 16,
+                            ),
+                          ),
+                          if (lifecycleStatus.isNotEmpty)
                             Text(
-                              (t?.title ?? '').trim().isNotEmpty
-                                  ? t!.title.trim()
-                                  : empty,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 16,
+                              lifecycleStatus,
+                              style: TextStyle(color: tokens.onSurfaceMuted),
+                            ),
+                          if (estShareLine != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              estShareLine,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: tokens.brand,
                               ),
                             ),
-                            if (lifecycleStatus.isNotEmpty)
-                              Text(
-                                lifecycleStatus,
-                                style: TextStyle(color: tokens.onSurfaceMuted),
+                          ],
+                          // Escrow opened (paid pot). Free/no-escrow finishes omit disputeWindowEndsAt.
+                          if ((t?.prizeSettledAt ?? '').trim().isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              softCommunityJoinStatusMessage(
+                                chrome.prizeSettledBlurb,
                               ),
-                            if (estShareLine != null) ...[
-                              const SizedBox(height: 6),
-                              Text(
-                                estShareLine,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: tokens.brand,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: tokens.brand,
+                              ),
+                            ),
+                          ] else if ((t?.disputeWindowEndsAt ?? '')
+                              .trim()
+                              .isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              softCommunityPrizePendingBlurb(
+                                chrome.prizePendingBlurb,
+                              ),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: tokens.onSurfaceMuted,
+                              ),
+                            ),
+                          ],
+                          if (enrolled &&
+                              started &&
+                              chrome.isReportReady &&
+                              (_catalog?.reportReasonCodes.isNotEmpty ??
+                                  false)) ...[
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: _openReport,
+                              child: Text(
+                                softHostingReportAction(chrome.reportAction),
+                              ),
+                            ),
+                          ],
+                          if (!started && enrolled) ...[
+                            const SizedBox(height: 12),
+                            if (softCommunityJoinStatusMessage(
+                              chrome.checkInRequiredBlurb,
+                            ).isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Text(
+                                  softCommunityJoinStatusMessage(
+                                    chrome.checkInRequiredBlurb,
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: tokens.onSurfaceMuted,
+                                  ),
                                 ),
                               ),
-                            ],
-                            // Escrow opened (paid pot). Free/no-escrow finishes omit disputeWindowEndsAt.
-                            if ((t?.prizeSettledAt ?? '')
-                                .trim()
-                                .isNotEmpty) ...[
-                              const SizedBox(height: 6),
+                            if (checkedIn)
+                              Text(
+                                chrome.checkInDone,
+                                style: TextStyle(color: tokens.brand),
+                              )
+                            else if (checkInState ==
+                                _CheckInWindowState.notOpen)
                               Text(
                                 softCommunityJoinStatusMessage(
-                                  chrome.prizeSettledBlurb,
+                                  chrome.checkInNotOpen,
                                 ),
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: tokens.brand,
-                                ),
-                              ),
-                            ] else if ((t?.disputeWindowEndsAt ?? '')
-                                .trim()
-                                .isNotEmpty) ...[
-                              const SizedBox(height: 6),
+                                style: TextStyle(color: tokens.onSurfaceMuted),
+                              )
+                            else if (checkInState == _CheckInWindowState.closed)
                               Text(
-                                softCommunityPrizePendingBlurb(
-                                  chrome.prizePendingBlurb,
+                                softCommunityJoinStatusMessage(
+                                  chrome.checkInClosed,
                                 ),
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: tokens.onSurfaceMuted,
-                                ),
-                              ),
-                            ],
-                            if (enrolled &&
-                                started &&
-                                chrome.isReportReady &&
-                                (_catalog?.reportReasonCodes.isNotEmpty ??
-                                    false)) ...[
-                              const SizedBox(height: 12),
-                              OutlinedButton(
-                                onPressed: _openReport,
+                                style: TextStyle(color: tokens.onSurfaceMuted),
+                              )
+                            else
+                              FilledButton(
+                                onPressed: _checkInBusy ? null : _checkIn,
                                 child: Text(
-                                  softHostingReportAction(chrome.reportAction),
+                                  _checkInBusy
+                                      ? chrome.checkInPending
+                                      : chrome.checkInAction,
                                 ),
                               ),
-                            ],
-                            if (!started && enrolled) ...[
-                              const SizedBox(height: 12),
-                              if (softCommunityJoinStatusMessage(
-                                chrome.checkInRequiredBlurb,
-                              ).isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Text(
-                                    softCommunityJoinStatusMessage(
-                                      chrome.checkInRequiredBlurb,
-                                    ),
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: tokens.onSurfaceMuted,
-                                    ),
-                                  ),
-                                ),
-                              if (checkedIn)
+                          ],
+                          if (isArena && started && enrolled) ...[
+                            const SizedBox(height: 12),
+                            if (arenaFinished)
+                              Text(
+                                chrome.arenaFinishedBlurb,
+                                style: TextStyle(color: tokens.onSurfaceMuted),
+                              )
+                            else ...[
+                              if (arenaActive &&
+                                  formatArenaClock(t?.arenaEndsAt).isNotEmpty)
                                 Text(
-                                  chrome.checkInDone,
+                                  '${chrome.arenaClockLabel} ${formatArenaClock(t?.arenaEndsAt)}',
                                   style: TextStyle(color: tokens.brand),
-                                )
-                              else if (checkInState ==
-                                  _CheckInWindowState.notOpen)
-                                Text(
-                                  softCommunityJoinStatusMessage(
-                                    chrome.checkInNotOpen,
-                                  ),
-                                  style:
-                                      TextStyle(color: tokens.onSurfaceMuted),
-                                )
-                              else if (checkInState ==
-                                  _CheckInWindowState.closed)
-                                Text(
-                                  softCommunityJoinStatusMessage(
-                                    chrome.checkInClosed,
-                                  ),
-                                  style:
-                                      TextStyle(color: tokens.onSurfaceMuted),
-                                )
-                              else
-                                FilledButton(
-                                  onPressed: _checkInBusy ? null : _checkIn,
-                                  child: Text(
-                                    _checkInBusy
-                                        ? chrome.checkInPending
-                                        : chrome.checkInAction,
-                                  ),
                                 ),
-                            ],
-                            if (isArena && started && enrolled) ...[
-                              const SizedBox(height: 12),
-                              if (arenaFinished)
-                                Text(
-                                  chrome.arenaFinishedBlurb,
-                                  style:
-                                      TextStyle(color: tokens.onSurfaceMuted),
-                                )
-                              else ...[
-                                if (arenaActive &&
-                                    formatArenaClock(t?.arenaEndsAt).isNotEmpty)
-                                  Text(
-                                    '${chrome.arenaClockLabel} ${formatArenaClock(t?.arenaEndsAt)}',
-                                    style: TextStyle(color: tokens.brand),
-                                  ),
-                                if (arenaActive) const SizedBox(height: 8),
-                                if (gameId.isNotEmpty)
-                                  FilledButton(
-                                    onPressed: () => _openBoard(gameId),
-                                    child: Text(chrome.lobbyOpenPlayAction),
-                                  )
-                                else if (arenaActive && _arenaQueued)
-                                  Wrap(
-                                    spacing: 8,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      Text(
-                                        chrome.arenaWaitingPair,
-                                        style: TextStyle(
-                                          color: tokens.onSurfaceMuted,
-                                        ),
-                                      ),
-                                      OutlinedButton(
-                                        onPressed: _arenaQueueBusy
-                                            ? null
-                                            : _leaveArenaQueue,
-                                        child: Text(
-                                          _arenaQueueBusy
-                                              ? chrome.arenaLeaveQueuePending
-                                              : chrome.arenaLeaveQueueAction,
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                else if (arenaActive)
-                                  FilledButton(
-                                    onPressed: _arenaQueueBusy
-                                        ? null
-                                        : _joinArenaQueue,
-                                    child: Text(
-                                      _arenaQueueBusy
-                                          ? chrome.arenaQueuePending
-                                          : chrome.arenaQueueAction,
-                                    ),
-                                  ),
-                              ],
-                            ],
-                            if (!isArena &&
-                                started &&
-                                next == null &&
-                                gameId.isEmpty) ...[
-                              const SizedBox(height: 12),
-                              Text(
-                                chrome.lobbyWaitingStart,
-                                style: TextStyle(color: tokens.onSurfaceMuted),
-                              ),
-                            ],
-                            if (!isArena && next != null) ...[
-                              const SizedBox(height: 16),
-                              Text(
-                                chrome.lobbyNextMatchTitle,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: tokens.brand,
-                                ),
-                              ),
-                              Text(
-                                '${(next.playerAUsername).trim().isNotEmpty ? next.playerAUsername.trim() : empty}$sep${(next.playerBUsername).trim().isNotEmpty ? next.playerBUsername.trim() : empty}',
-                                style: TextStyle(color: tokens.onSurfaceMuted),
-                              ),
-                              const SizedBox(height: 8),
-                              if (gameId.isEmpty &&
-                                  softCommunityJoinStatusMessage(
-                                    chrome.readyTimeoutBlurb,
-                                  ).isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Text(
-                                    softCommunityJoinStatusMessage(
-                                      chrome.readyTimeoutBlurb,
-                                    ),
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: tokens.onSurfaceMuted,
-                                    ),
-                                  ),
-                                ),
+                              if (arenaActive) const SizedBox(height: 8),
                               if (gameId.isNotEmpty)
                                 FilledButton(
                                   onPressed: () => _openBoard(gameId),
                                   child: Text(chrome.lobbyOpenPlayAction),
                                 )
-                              else if (myReady && oppReady)
+                              else if (arenaActive && _arenaQueued)
+                                Wrap(
+                                  spacing: 8,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      chrome.arenaWaitingPair,
+                                      style: TextStyle(
+                                        color: tokens.onSurfaceMuted,
+                                      ),
+                                    ),
+                                    OutlinedButton(
+                                      onPressed:
+                                          _arenaQueueBusy
+                                              ? null
+                                              : _leaveArenaQueue,
+                                      child: Text(
+                                        _arenaQueueBusy
+                                            ? chrome.arenaLeaveQueuePending
+                                            : chrome.arenaLeaveQueueAction,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else if (arenaActive)
                                 FilledButton(
-                                  onPressed: _startGameBusy
-                                      ? null
-                                      : () => unawaited(_startMatchGame(next)),
+                                  onPressed:
+                                      _arenaQueueBusy ? null : _joinArenaQueue,
                                   child: Text(
-                                    _startGameBusy
-                                        ? chrome.readyPending
-                                        : chrome.lobbyOpenPlayAction,
+                                    _arenaQueueBusy
+                                        ? chrome.arenaQueuePending
+                                        : chrome.arenaQueueAction,
                                   ),
-                                )
-                              else if (myReady)
-                                Text(
+                                ),
+                            ],
+                          ],
+                          if (!isArena &&
+                              started &&
+                              next == null &&
+                              gameId.isEmpty) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              chrome.lobbyWaitingStart,
+                              style: TextStyle(color: tokens.onSurfaceMuted),
+                            ),
+                          ],
+                          if (!isArena && next != null) ...[
+                            const SizedBox(height: 16),
+                            Text(
+                              chrome.lobbyNextMatchTitle,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: tokens.brand,
+                              ),
+                            ),
+                            Text(
+                              '${(next.playerAUsername).trim().isNotEmpty ? next.playerAUsername.trim() : empty}$sep${(next.playerBUsername).trim().isNotEmpty ? next.playerBUsername.trim() : empty}',
+                              style: TextStyle(color: tokens.onSurfaceMuted),
+                            ),
+                            const SizedBox(height: 8),
+                            if (gameId.isEmpty &&
+                                softCommunityJoinStatusMessage(
+                                  chrome.readyTimeoutBlurb,
+                                ).isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Text(
                                   softCommunityJoinStatusMessage(
-                                    chrome.readyWaitingOpponent,
+                                    chrome.readyTimeoutBlurb,
                                   ),
-                                  style: TextStyle(color: tokens.brand),
-                                )
-                              else
-                                OutlinedButton(
-                                  onPressed: _readyBusy
-                                      ? null
-                                      : () => unawaited(_markReady(next)),
-                                  child: Text(
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: tokens.onSurfaceMuted,
+                                  ),
+                                ),
+                              ),
+                            if (gameId.isNotEmpty)
+                              FilledButton(
+                                onPressed: () => _openBoard(gameId),
+                                child: Text(chrome.lobbyOpenPlayAction),
+                              )
+                            else if (myReady && oppReady)
+                              FilledButton(
+                                onPressed:
+                                    _startGameBusy
+                                        ? null
+                                        : () =>
+                                            unawaited(_startMatchGame(next)),
+                                child: Text(
+                                  _startGameBusy
+                                      ? chrome.readyPending
+                                      : chrome.lobbyOpenPlayAction,
+                                ),
+                              )
+                            else if (myReady)
+                              Text(
+                                softCommunityJoinStatusMessage(
+                                  chrome.readyWaitingOpponent,
+                                ),
+                                style: TextStyle(color: tokens.brand),
+                              )
+                            else
+                              OutlinedButton(
+                                onPressed:
                                     _readyBusy
-                                        ? chrome.readyPending
-                                        : chrome.readyAction,
-                                  ),
-                                ),
-                            ],
-                            if (pageSize > 0) ...[
-                              const SizedBox(height: 16),
-                              Text(
-                                softCommunityRosterTitle(
-                                    chrome.lobbyRosterTitle),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: tokens.brand,
+                                        ? null
+                                        : () => unawaited(_markReady(next)),
+                                child: Text(
+                                  _readyBusy
+                                      ? chrome.readyPending
+                                      : chrome.readyAction,
                                 ),
                               ),
-                              if (_entries.isNotEmpty)
-                                ..._entries.map(
-                                  (e) => ListTile(
-                                    dense: true,
-                                    title: Text(
-                                      e.username.trim().isNotEmpty
-                                          ? e.username.trim()
-                                          : empty,
-                                    ),
-                                    trailing:
-                                        (e.checkedInAt ?? '').trim().isNotEmpty
-                                            ? Text(
-                                                chrome.checkInDone,
-                                                style: TextStyle(
-                                                  fontSize: 12,
-                                                  color: tokens.brand,
-                                                ),
-                                              )
-                                            : null,
-                                  ),
-                                ),
-                              if (_rosterMeta != null)
-                                SkipPaginationBar(
-                                  meta: _rosterMeta!,
-                                  busy: _rosterSoftFetching,
-                                  onSkip: (s) =>
-                                      unawaited(_loadRosterPage(skip: s)),
-                                ),
-                            ],
-                            if (isArena && _arenaStandings.isNotEmpty) ...[
-                              const SizedBox(height: 16),
-                              Text(
-                                softCompetitionArenaStandingsTitle(
-                                  chrome.arenaStandingsTitle,
-                                ),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: tokens.brand,
-                                ),
+                          ],
+                          if (pageSize > 0) ...[
+                            const SizedBox(height: 16),
+                            Text(
+                              softCommunityRosterTitle(chrome.lobbyRosterTitle),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: tokens.brand,
                               ),
-                              ..._arenaStandings.map(
-                                (r) => ListTile(
-                                  dense: true,
-                                  title: Text(
-                                    r.username.trim().isNotEmpty
-                                        ? r.username.trim()
-                                        : empty,
-                                  ),
-                                  trailing: Text(
-                                    '${softCompetitionPointsLabel(chrome.arenaPointsLabel)} ${r.arenaPoints}  ${softCompetitionArenaStreakLabel(chrome.arenaStreakLabel)} ${r.arenaStreak}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: tokens.onSurfaceMuted,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                            if (_usesStandingsTable &&
-                                _standings.isNotEmpty) ...[
-                              const SizedBox(height: 16),
-                              EventStandingsView(
-                                standings: _standings,
-                                standingsTitle: chrome.lobbyStandingsTitle,
-                                playedLabel: chrome.standingsPlayedLabel,
-                                winsLabel: chrome.standingsWinsLabel,
-                                lossesLabel: chrome.standingsLossesLabel,
-                                pointsLabel: chrome.standingsPointsLabel,
-                                emptyValue: chrome.emptyValue,
-                              ),
-                            ] else if (showPlacedFallback && pageSize > 0) ...[
-                              const SizedBox(height: 16),
-                              Text(
-                                chrome.lobbyStandingsTitle,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: tokens.brand,
-                                ),
-                              ),
-                              ..._placedEntries.map(
+                            ),
+                            if (_entries.isNotEmpty)
+                              ..._entries.map(
                                 (e) => ListTile(
                                   dense: true,
-                                  leading: Text('${e.placement}'),
                                   title: Text(
                                     e.username.trim().isNotEmpty
                                         ? e.username.trim()
                                         : empty,
                                   ),
-                                ),
-                              ),
-                              if (_placedMeta != null)
-                                SkipPaginationBar(
-                                  meta: _placedMeta!,
-                                  busy: _placedSoftFetching,
-                                  onSkip: (s) =>
-                                      unawaited(_loadPlacedPage(skip: s)),
-                                ),
-                            ],
-                            if (_bracket.isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              Text(
-                                softCommunityBracketTitle(
-                                    chrome.lobbyBracketTitle),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: tokens.brand,
-                                ),
-                              ),
-                              ..._bracket.map(
-                                (m) {
-                                  final gid = (m.gameId ?? '').trim();
-                                  return ListTile(
-                                    dense: true,
-                                    title: Text(
-                                      '${m.roundIndex + 1}/${m.matchIndex + 1} ${(m.statusLabel).trim().isNotEmpty ? m.statusLabel.trim() : empty}',
-                                    ),
-                                    subtitle: m.isBye
-                                        ? null
-                                        : Text(
-                                            '${m.playerAUsername.trim().isNotEmpty ? m.playerAUsername.trim() : empty}$sep${m.playerBUsername.trim().isNotEmpty ? m.playerBUsername.trim() : empty}',
-                                          ),
-                                    trailing: gid.isEmpty
-                                        ? null
-                                        : TextButton(
-                                            onPressed: () {
-                                              Navigator.of(context).push(
-                                                MaterialPageRoute<void>(
-                                                  builder: (_) => SpectatePage(
-                                                    accessToken:
-                                                        widget.accessToken,
-                                                    initialGameId: gid,
-                                                  ),
-                                                ),
-                                              );
-                                            },
-                                            child: Text(
-                                              softCommunitySpectateAction(
-                                                chrome.lobbySpectateAction,
-                                              ),
+                                  trailing:
+                                      (e.checkedInAt ?? '').trim().isNotEmpty
+                                          ? Text(
+                                            chrome.checkInDone,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: tokens.brand,
                                             ),
-                                          ),
-                                  );
-                                },
+                                          )
+                                          : null,
+                                ),
                               ),
-                              if (started &&
-                                  !_bracket.any(
-                                    (m) => (m.gameId ?? '').trim().isNotEmpty,
-                                  ) &&
-                                  chrome.lobbyNoLiveBoards.trim().isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: Text(
-                                    chrome.lobbyNoLiveBoards.trim(),
-                                    style: TextStyle(
-                                      color: tokens.onSurfaceMuted,
-                                      fontSize: 13,
-                                    ),
+                            if (_rosterMeta != null)
+                              SkipPaginationBar(
+                                meta: _rosterMeta!,
+                                busy: _rosterSoftFetching,
+                                onSkip:
+                                    (s) => unawaited(_loadRosterPage(skip: s)),
+                              ),
+                          ],
+                          if (isArena && _arenaStandings.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            Text(
+                              softCompetitionArenaStandingsTitle(
+                                chrome.arenaStandingsTitle,
+                              ),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: tokens.brand,
+                              ),
+                            ),
+                            ..._arenaStandings.map(
+                              (r) => ListTile(
+                                dense: true,
+                                title: Text(
+                                  r.username.trim().isNotEmpty
+                                      ? r.username.trim()
+                                      : empty,
+                                ),
+                                trailing: Text(
+                                  '${softCompetitionPointsLabel(chrome.arenaPointsLabel)} ${r.arenaPoints}  ${softCompetitionArenaStreakLabel(chrome.arenaStreakLabel)} ${r.arenaStreak}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: tokens.onSurfaceMuted,
                                   ),
                                 ),
-                            ],
+                              ),
+                            ),
                           ],
-                        ),
+                          if (_usesStandingsTable && _standings.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            EventStandingsView(
+                              standings: _standings,
+                              standingsTitle: chrome.lobbyStandingsTitle,
+                              playedLabel: chrome.standingsPlayedLabel,
+                              winsLabel: chrome.standingsWinsLabel,
+                              lossesLabel: chrome.standingsLossesLabel,
+                              pointsLabel: chrome.standingsPointsLabel,
+                              emptyValue: chrome.emptyValue,
+                            ),
+                          ] else if (showPlacedFallback && pageSize > 0) ...[
+                            const SizedBox(height: 16),
+                            Text(
+                              chrome.lobbyStandingsTitle,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: tokens.brand,
+                              ),
+                            ),
+                            ..._placedEntries.map(
+                              (e) => ListTile(
+                                dense: true,
+                                leading: Text('${e.placement}'),
+                                title: Text(
+                                  e.username.trim().isNotEmpty
+                                      ? e.username.trim()
+                                      : empty,
+                                ),
+                              ),
+                            ),
+                            if (_placedMeta != null)
+                              SkipPaginationBar(
+                                meta: _placedMeta!,
+                                busy: _placedSoftFetching,
+                                onSkip:
+                                    (s) => unawaited(_loadPlacedPage(skip: s)),
+                              ),
+                          ],
+                          if (_bracket.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              softCommunityBracketTitle(
+                                chrome.lobbyBracketTitle,
+                              ),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: tokens.brand,
+                              ),
+                            ),
+                            ..._bracket.map((m) {
+                              final gid = (m.gameId ?? '').trim();
+                              return ListTile(
+                                dense: true,
+                                title: Text(
+                                  '${m.roundIndex + 1}/${m.matchIndex + 1} ${(m.statusLabel).trim().isNotEmpty ? m.statusLabel.trim() : empty}',
+                                ),
+                                subtitle:
+                                    m.isBye
+                                        ? null
+                                        : Text(
+                                          '${m.playerAUsername.trim().isNotEmpty ? m.playerAUsername.trim() : empty}$sep${m.playerBUsername.trim().isNotEmpty ? m.playerBUsername.trim() : empty}',
+                                        ),
+                                trailing:
+                                    gid.isEmpty
+                                        ? null
+                                        : TextButton(
+                                          onPressed: () {
+                                            Navigator.of(context).push(
+                                              MaterialPageRoute<void>(
+                                                builder:
+                                                    (_) => SpectatePage(
+                                                      accessToken:
+                                                          widget.accessToken,
+                                                      initialGameId: gid,
+                                                    ),
+                                              ),
+                                            );
+                                          },
+                                          child: Text(
+                                            softCommunitySpectateAction(
+                                              chrome.lobbySpectateAction,
+                                            ),
+                                          ),
+                                        ),
+                              );
+                            }),
+                            if (started &&
+                                !_bracket.any(
+                                  (m) => (m.gameId ?? '').trim().isNotEmpty,
+                                ) &&
+                                chrome.lobbyNoLiveBoards.trim().isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                  chrome.lobbyNoLiveBoards.trim(),
+                                  style: TextStyle(
+                                    color: tokens.onSurfaceMuted,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ],
+                      ),
             ),
           ],
         ),

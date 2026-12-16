@@ -150,7 +150,9 @@ class _MatchIntroOverlayState extends State<MatchIntroOverlay>
             mainAxisSize: MainAxisSize.max,
             children: [
               CountryFlag(
-                  code: p.countryCode, height: nameFontSize >= 18 ? 14 : 12),
+                code: p.countryCode,
+                height: nameFontSize >= 18 ? 14 : 12,
+              ),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
@@ -210,28 +212,34 @@ class _MatchIntroOverlayState extends State<MatchIntroOverlay>
             child: LayoutBuilder(
               builder: (context, constraints) {
                 // Square board plane is often ~300–420px on phone/tablet - scale down.
-                final shortSide = constraints.maxHeight < constraints.maxWidth
-                    ? constraints.maxHeight
-                    : constraints.maxWidth;
+                final shortSide =
+                    constraints.maxHeight < constraints.maxWidth
+                        ? constraints.maxHeight
+                        : constraints.maxWidth;
                 final compact = shortSide < 380;
                 final cozy = shortSide < 460;
-                final avatarSize = compact
-                    ? 52.0
-                    : cozy
+                final avatarSize =
+                    compact
+                        ? 52.0
+                        : cozy
                         ? 72.0
                         : 92.0;
-                final nameFontSize = compact
-                    ? 14.0
-                    : cozy
+                final nameFontSize =
+                    compact
+                        ? 14.0
+                        : cozy
                         ? 16.0
                         : 18.0;
-                final vsFontSize = compact
-                    ? 22.0
-                    : cozy
+                final vsFontSize =
+                    compact
+                        ? 22.0
+                        : cozy
                         ? 28.0
                         : 32.0;
-                final maxNameWidth =
-                    (constraints.maxWidth - 24).clamp(120.0, 288.0);
+                final maxNameWidth = (constraints.maxWidth - 24).clamp(
+                  120.0,
+                  288.0,
+                );
                 final hPad = compact ? 10.0 : 14.0;
                 final vGap = compact ? 10.0 : (cozy ? 14.0 : 18.0);
                 final bottomReserve =
@@ -302,8 +310,10 @@ class _MatchIntroOverlayState extends State<MatchIntroOverlay>
                                 Padding(
                                   padding: EdgeInsets.only(bottom: vGap),
                                   child: FadeTransition(
-                                    opacity: Tween(begin: 0.55, end: 1.0)
-                                        .animate(_pulse),
+                                    opacity: Tween(
+                                      begin: 0.55,
+                                      end: 1.0,
+                                    ).animate(_pulse),
                                     child: Text(
                                       starting.toUpperCase(),
                                       maxLines: 1,
@@ -337,15 +347,18 @@ class _MatchIntroOverlayState extends State<MatchIntroOverlay>
                                   alignment: Alignment.center,
                                   children: [
                                     ScaleTransition(
-                                      scale: Tween(begin: 0.85, end: 1.25)
-                                          .animate(_pulse),
+                                      scale: Tween(
+                                        begin: 0.85,
+                                        end: 1.25,
+                                      ).animate(_pulse),
                                       child: Container(
                                         width: compact ? 48 : 72,
                                         height: compact ? 48 : 72,
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
-                                          color: tokens.brand
-                                              .withValues(alpha: 0.18),
+                                          color: tokens.brand.withValues(
+                                            alpha: 0.18,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -358,11 +371,12 @@ class _MatchIntroOverlayState extends State<MatchIntroOverlay>
                                             fontSize: vsFontSize,
                                             fontWeight: FontWeight.w900,
                                             letterSpacing: compact ? 3 : 5,
-                                            foreground: Paint()
-                                              ..style = PaintingStyle.stroke
-                                              ..strokeWidth = 5
-                                              // Theme card (not hard white) for dark/light pause+intro.
-                                              ..color = tokens.card,
+                                            foreground:
+                                                Paint()
+                                                  ..style = PaintingStyle.stroke
+                                                  ..strokeWidth = 5
+                                                  // Theme card (not hard white) for dark/light pause+intro.
+                                                  ..color = tokens.card,
                                           ),
                                         ),
                                         Text(
@@ -374,8 +388,9 @@ class _MatchIntroOverlayState extends State<MatchIntroOverlay>
                                             color: tokens.brand,
                                             shadows: [
                                               Shadow(
-                                                color: tokens.brand
-                                                    .withValues(alpha: 0.7),
+                                                color: tokens.brand.withValues(
+                                                  alpha: 0.7,
+                                                ),
                                                 blurRadius: 18,
                                               ),
                                             ],
@@ -411,9 +426,10 @@ class _MatchIntroOverlayState extends State<MatchIntroOverlay>
 
     return Semantics(
       label: widget.ariaLabel,
-      child: widget.persistent
-          ? AbsorbPointer(absorbing: true, child: visual)
-          : IgnorePointer(ignoring: true, child: visual),
+      child:
+          widget.persistent
+              ? AbsorbPointer(absorbing: true, child: visual)
+              : IgnorePointer(ignoring: true, child: visual),
     );
   }
 }

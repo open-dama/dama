@@ -197,9 +197,10 @@ class _InMatchAdOverlayState extends State<InMatchAdOverlay> {
         _schedule(minFirst - elapsed);
         return;
       }
-      final sinceLast = _lastShownAt == null
-          ? null
-          : DateTime.now().difference(_lastShownAt!).inSeconds;
+      final sinceLast =
+          _lastShownAt == null
+              ? null
+              : DateTime.now().difference(_lastShownAt!).inSeconds;
       final viewer = await AdViewerSession.viewerKey();
       final session = await AdViewerSession.sessionKey();
       // Parity with lobby: do not eligibility/impress without keys (freq + session caps).
@@ -260,7 +261,8 @@ class _InMatchAdOverlayState extends State<InMatchAdOverlay> {
           }
           return;
         }
-        final width = MediaQuery.maybeSizeOf(context)?.width ??
+        final width =
+            MediaQuery.maybeSizeOf(context)?.width ??
             bp.tabletMax.toDouble() + 1;
         final viewportSlot = resolveViewportSlot(width, bp);
         final picked = pickCampaignCreative(
@@ -370,15 +372,14 @@ class _InMatchAdOverlayState extends State<InMatchAdOverlay> {
     final canSkip = _remaining! <= 0;
     final tokens = damaColorsOf(context);
     final chrome = _playerChrome!;
-    final skipLabel = (chrome['skip_in_template']?.toString() ?? '')
-        .replaceAll('{seconds}', '$_remaining');
+    final skipLabel = (chrome['skip_in_template']?.toString() ?? '').replaceAll(
+      '{seconds}',
+      '$_remaining',
+    );
     final source = viewportSourceFromServed(_campaign!);
     final width = MediaQuery.sizeOf(context).width;
     final bp = _viewportBreakpoints!;
-    final picked = pickCampaignCreative(
-      source,
-      resolveViewportSlot(width, bp),
-    );
+    final picked = pickCampaignCreative(source, resolveViewportSlot(width, bp));
     var videoId = picked.videoId.trim();
     if (isStubVideoId(videoId)) videoId = '';
     final imageUrl = resolvePublicMediaUrl(picked.imageUrl);
@@ -438,8 +439,9 @@ class _InMatchAdOverlayState extends State<InMatchAdOverlay> {
                       ),
                       FilledButton(
                         onPressed: canSkip ? _close : null,
-                        child:
-                            Text(chrome['continue_action']?.toString() ?? ''),
+                        child: Text(
+                          chrome['continue_action']?.toString() ?? '',
+                        ),
                       ),
                     ],
                   ),
