@@ -96,6 +96,30 @@ class EventsOrganizerChrome {
     this.toastOfficialPauseFailed = '',
     this.toastOfficialResumeFailed = '',
     this.officialPauseStatusLabel = '',
+    this.goLiveTab = '',
+    this.goLiveTitle = '',
+    this.goLiveBlurb = '',
+    this.goLiveBoardLinkLabel = '',
+    this.goLiveOverlayLinkLabel = '',
+    this.goLiveCopyBoardAction = '',
+    this.goLiveCopyOverlayAction = '',
+    this.goLiveGenerateAction = '',
+    this.goLiveGeneratePending = '',
+    this.goLiveRevokeAction = '',
+    this.goLiveRevokePending = '',
+    this.goLiveExpiresLabel = '',
+    this.goLiveInactiveBlurb = '',
+    this.goLiveDisabledBlurb = '',
+    this.goLiveVerifyRequiredBlurb = '',
+    this.goLiveYoutubeChecklistTitle = '',
+    this.goLiveYoutubeStep1 = '',
+    this.goLiveYoutubeStep2 = '',
+    this.goLiveYoutubeStep3 = '',
+    this.goLiveYoutubeStep4 = '',
+    this.goLiveToastGenerated = '',
+    this.goLiveToastRevoked = '',
+    this.goLiveToastGenerateFailed = '',
+    this.goLiveToastRevokeFailed = '',
     required this.openMatchAction,
     required this.playersPendingLabel,
     required this.playersApprovedLabel,
@@ -421,6 +445,30 @@ class EventsOrganizerChrome {
   final String playersTab;
   final String bracketTab;
   final String liveBoardTab;
+  final String goLiveTab;
+  final String goLiveTitle;
+  final String goLiveBlurb;
+  final String goLiveBoardLinkLabel;
+  final String goLiveOverlayLinkLabel;
+  final String goLiveCopyBoardAction;
+  final String goLiveCopyOverlayAction;
+  final String goLiveGenerateAction;
+  final String goLiveGeneratePending;
+  final String goLiveRevokeAction;
+  final String goLiveRevokePending;
+  final String goLiveExpiresLabel;
+  final String goLiveInactiveBlurb;
+  final String goLiveDisabledBlurb;
+  final String goLiveVerifyRequiredBlurb;
+  final String goLiveYoutubeChecklistTitle;
+  final String goLiveYoutubeStep1;
+  final String goLiveYoutubeStep2;
+  final String goLiveYoutubeStep3;
+  final String goLiveYoutubeStep4;
+  final String goLiveToastGenerated;
+  final String goLiveToastRevoked;
+  final String goLiveToastGenerateFailed;
+  final String goLiveToastRevokeFailed;
   final String brandingTab;
   final String paymentsTab;
   final String resultsTab;
@@ -1108,6 +1156,30 @@ class EventsOrganizerChrome {
       playersTab: s('players_tab'),
       bracketTab: s('bracket_tab'),
       liveBoardTab: s('live_board_tab'),
+      goLiveTab: s('go_live_tab'),
+      goLiveTitle: s('go_live_title'),
+      goLiveBlurb: s('go_live_blurb'),
+      goLiveBoardLinkLabel: s('go_live_board_link_label'),
+      goLiveOverlayLinkLabel: s('go_live_overlay_link_label'),
+      goLiveCopyBoardAction: s('go_live_copy_board_action'),
+      goLiveCopyOverlayAction: s('go_live_copy_overlay_action'),
+      goLiveGenerateAction: s('go_live_generate_action'),
+      goLiveGeneratePending: s('go_live_generate_pending'),
+      goLiveRevokeAction: s('go_live_revoke_action'),
+      goLiveRevokePending: s('go_live_revoke_pending'),
+      goLiveExpiresLabel: s('go_live_expires_label'),
+      goLiveInactiveBlurb: s('go_live_inactive_blurb'),
+      goLiveDisabledBlurb: s('go_live_disabled_blurb'),
+      goLiveVerifyRequiredBlurb: s('go_live_verify_required_blurb'),
+      goLiveYoutubeChecklistTitle: s('go_live_youtube_checklist_title'),
+      goLiveYoutubeStep1: s('go_live_youtube_step_1'),
+      goLiveYoutubeStep2: s('go_live_youtube_step_2'),
+      goLiveYoutubeStep3: s('go_live_youtube_step_3'),
+      goLiveYoutubeStep4: s('go_live_youtube_step_4'),
+      goLiveToastGenerated: s('go_live_toast_generated'),
+      goLiveToastRevoked: s('go_live_toast_revoked'),
+      goLiveToastGenerateFailed: s('go_live_toast_generate_failed'),
+      goLiveToastRevokeFailed: s('go_live_toast_revoke_failed'),
       brandingTab: s('branding_tab'),
       paymentsTab: s('payments_tab'),
       resultsTab: s('results_tab'),

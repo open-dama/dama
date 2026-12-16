@@ -113,6 +113,7 @@ class GFeatureFlags {
     required this.vsAiEnabled,
     required this.otpRequired,
     required this.paidGamesEnabled,
+    required this.goLiveEnabled,
     required this.cashRmgEnabled,
     required this.cashPhoneKycRequired,
     required this.cashPhoneOtpRequired,
@@ -132,6 +133,9 @@ class GFeatureFlags {
 
   /// Fail closed: paid entry disabled unless explicitly true.
   final bool paidGamesEnabled;
+
+  /// Fail closed: Go Live toolkit off unless explicitly true.
+  final bool goLiveEnabled;
   final bool cashRmgEnabled;
   final bool cashPhoneKycRequired;
   final bool cashPhoneOtpRequired;
@@ -149,6 +153,7 @@ class GFeatureFlags {
         vsAiEnabled: json['vsAiEnabled'] == true,
         otpRequired: json['otpRequired'] == true,
         paidGamesEnabled: json['paidGamesEnabled'] == true,
+        goLiveEnabled: json['goLiveEnabled'] == true,
         cashRmgEnabled: json['cashRmgEnabled'] == true,
         cashPhoneKycRequired: json['cashPhoneKycRequired'] == true,
         cashPhoneOtpRequired: json['cashPhoneOtpRequired'] == true,

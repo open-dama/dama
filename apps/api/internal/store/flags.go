@@ -14,6 +14,7 @@ type FeatureFlags struct {
 	VSAIEnabled               bool     `json:"vs_ai_enabled"`
 	OTPRequired               bool     `json:"otp_required"`
 	PaidGamesEnabled          bool     `json:"paid_games_enabled"`
+	GoLiveEnabled             bool     `json:"go_live_enabled"`
 	CashRmgEnabled            bool     `json:"cash_rmg_enabled"`
 	CashPhoneKycRequired      bool     `json:"cash_phone_kyc_required"`
 	CashPhoneOtpRequired      bool     `json:"cash_phone_otp_required"`
@@ -76,6 +77,7 @@ func (s *FlagStore) Get(ctx context.Context) FeatureFlags {
 		VSAIEnabled:               false,
 		OTPRequired:               false,
 		PaidGamesEnabled:          false,
+		GoLiveEnabled:             false,
 		CashRmgEnabled:            false,
 		CashPhoneKycRequired:      false,
 		CashPhoneOtpRequired:      false, // optional OTP; default off until flag says on
@@ -143,6 +145,7 @@ func (s *FlagStore) fromMemLocked(source string) FeatureFlags {
 		VSAIEnabled:               false,
 		OTPRequired:               false,
 		PaidGamesEnabled:          false,
+		GoLiveEnabled:             false,
 		CashRmgEnabled:            false,
 		CashPhoneKycRequired:      false,
 		CashPhoneOtpRequired:      false, // default OFF until catalog row says otherwise
@@ -159,7 +162,7 @@ func (s *FlagStore) fromMemLocked(source string) FeatureFlags {
 		Source:                    source,
 		Raw:                       map[string]any{},
 	}
-	vsKey, otpKey, paidGamesKey, payKey, cashKey, phoneKycKey, phoneOtpKey, eventsKey, publicEventsKey, publicRatedKey, prizePoolKey, prizeGuaranteeKey, kycAutoKey, geoGpsKey := "", "", "", "", "", "", "", "", "", "", "", "", "", ""
+	vsKey, otpKey, paidGamesKey, goLiveKey, payKey, cashKey, phoneKycKey, phoneOtpKey, eventsKey, publicEventsKey, publicRatedKey, prizePoolKey, prizeGuaranteeKey, kycAutoKey, geoGpsKey := "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""
 	if s.settings != nil {
 		cat := s.settings.FeatureFlagCatalog()
 		if cat.Source == "database" {
@@ -178,6 +181,8 @@ func (s *FlagStore) fromMemLocked(source string) FeatureFlags {
 					cashKey = t.Key
 				case "paidGamesEnabled":
 					paidGamesKey = t.Key
+				case "goLiveEnabled":
+					goLiveKey = t.Key
 				case "cashPhoneKycRequired":
 					phoneKycKey = t.Key
 				case "cashPhoneOtpRequired":
@@ -225,6 +230,11 @@ func (s *FlagStore) fromMemLocked(source string) FeatureFlags {
 	if paidGamesKey != "" {
 		if row, ok := s.mem[paidGamesKey]; ok {
 			flags.PaidGamesEnabled = row.Enabled
+		}
+	}
+	if goLiveKey != "" {
+		if row, ok := s.mem[goLiveKey]; ok {
+			flags.GoLiveEnabled = row.Enabled
 		}
 	}
 	if cashKey != "" {

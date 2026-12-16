@@ -54,6 +54,7 @@ jobs:
           grep -q "recentMatches" apps/api/graphql/schema.graphql
           grep -q "type MatchSummary" apps/api/graphql/schema.graphql
           grep -q "consoleFeatureFlags" apps/api/graphql/schema.graphql
+          grep -q "goLiveEnabled" apps/api/graphql/schema.graphql
           grep -q "isFree" apps/api/graphql/schema.graphql
           grep -q "aiDepths" apps/api/graphql/schema.graphql
           grep -q "prizePoolAmount" apps/api/graphql/schema.graphql

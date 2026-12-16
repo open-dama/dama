@@ -38,6 +38,7 @@ type HostedEventsAPI struct {
 	Cash              *store.CashRmgStore
 	Docs              *store.KycDocumentStore
 	Games             *gamestore.Store
+	GoLive            *store.GoLiveStore
 	OfficialPause     *store.OfficialPauseStore
 	Avatars           *media.AvatarService
 	Hub               *ws.Hub

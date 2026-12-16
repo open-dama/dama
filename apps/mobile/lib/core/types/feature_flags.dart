@@ -9,6 +9,7 @@ class FeatureFlagsWire {
     required this.vsAiEnabled,
     required this.otpRequired,
     required this.paidGamesEnabled,
+    required this.goLiveEnabled,
     required this.cashRmgEnabled,
     required this.cashPhoneKycRequired,
     required this.cashPhoneOtpRequired,
@@ -26,6 +27,7 @@ class FeatureFlagsWire {
   final bool vsAiEnabled;
   final bool otpRequired;
   final bool paidGamesEnabled;
+  final bool goLiveEnabled;
   final bool cashRmgEnabled;
   final bool cashPhoneKycRequired;
 
@@ -85,6 +87,8 @@ class FeatureFlagsWire {
       otpRequired: json['otpRequired'] == true || json['otp_required'] == true,
       paidGamesEnabled: json['paidGamesEnabled'] == true ||
           json['paid_games_enabled'] == true,
+      goLiveEnabled:
+          json['goLiveEnabled'] == true || json['go_live_enabled'] == true,
       cashRmgEnabled:
           json['cashRmgEnabled'] == true || json['cash_rmg_enabled'] == true,
       cashPhoneKycRequired: json['cashPhoneKycRequired'] == true ||
@@ -113,6 +117,7 @@ class FeatureFlagsWire {
         vsAiEnabled: vsAiEnabled,
         otpRequired: otpRequired,
         paidGamesEnabled: paidGamesEnabled,
+        goLiveEnabled: goLiveEnabled,
         cashRmgEnabled: cashRmgEnabled,
         cashPhoneKycRequired: cashPhoneKycRequired,
         cashPhoneOtpRequired: cashPhoneOtpRequired,

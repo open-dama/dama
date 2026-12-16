@@ -38,6 +38,7 @@ type FeatureFlags {
   vsAiEnabled: Boolean!
   otpRequired: Boolean!
   paidGamesEnabled: Boolean!
+  goLiveEnabled: Boolean!
   cashRmgEnabled: Boolean!
   cashPhoneKycRequired: Boolean!
   cashPhoneOtpRequired: Boolean!
@@ -56,6 +57,7 @@ type ConsoleFeatureFlags {
   vsAiEnabled: Boolean!
   otpRequired: Boolean!
   paidGamesEnabled: Boolean!
+  goLiveEnabled: Boolean!
   cashRmgEnabled: Boolean!
   cashPhoneKycRequired: Boolean!
   cashPhoneOtpRequired: Boolean!
