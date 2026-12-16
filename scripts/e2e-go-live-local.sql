@@ -45,7 +45,7 @@ BEGIN
   IF position(E'\u2014' in v_chrome) > 0 OR position(E'\u2013' in v_chrome) > 0 THEN
     RAISE EXCEPTION 'FAIL em dash in chrome';
   END IF;
-  RAISE NOTICE 'PASS youtube checklist chrome';
+  RAISE NOTICE 'PASS stream checklist chrome';
 
   SELECT EXISTS (
     SELECT 1 FROM jsonb_array_elements(
