@@ -23,7 +23,7 @@ SET value = jsonb_set(
     ELSE jsonb_build_array(jsonb_build_object(
       'key', 'go_live_enabled',
       'title', 'Go Live toolkit',
-      'description', 'When on, verified hosts can generate tokenized board and overlay links for OBS Browser Source. YouTube stream keys stay in OBS and YouTube Studio only.',
+      'description', 'When on, verified hosts can generate tokenized board and overlay links for OBS Browser Source (or similar). Stream keys stay in the host encoder or platform studio only.',
       'kind', 'boolean',
       'state_field', 'goLiveEnabled'
     ))
@@ -45,7 +45,7 @@ SET value = jsonb_set(
             'title', COALESCE(NULLIF(trim(elem->>'title'), ''), 'Go Live toolkit'),
             'description', COALESCE(
               NULLIF(trim(elem->>'description'), ''),
-              'When on, verified hosts can generate tokenized board and overlay links for OBS Browser Source. YouTube stream keys stay in OBS and YouTube Studio only.'
+              'When on, verified hosts can generate tokenized board and overlay links for OBS Browser Source (or similar). Stream keys stay in the host encoder or platform studio only.'
             )
           )
         ELSE elem
@@ -140,7 +140,7 @@ SET value = COALESCE(value, '{}'::jsonb) || jsonb_build_object(
   'go_live_title', COALESCE(NULLIF(trim(value->>'go_live_title'), ''), 'Go Live'),
   'go_live_blurb', COALESCE(
     NULLIF(trim(value->>'go_live_blurb'), ''),
-    'Generate secure board and overlay links for OBS Browser Source. Paste your YouTube stream key only in OBS Settings, Stream. Digital Dama never stores that key.'
+    'Generate secure board and overlay links for OBS Browser Source (or similar). Use them for any stream destination or TV workflow. Digital Dama never stores your platform stream key.'
   ),
   'go_live_board_link_label', COALESCE(NULLIF(trim(value->>'go_live_board_link_label'), ''), 'Board link'),
   'go_live_overlay_link_label', COALESCE(NULLIF(trim(value->>'go_live_overlay_link_label'), ''), 'Overlay link'),
@@ -163,23 +163,23 @@ SET value = COALESCE(value, '{}'::jsonb) || jsonb_build_object(
   ),
   'go_live_youtube_checklist_title', COALESCE(
     NULLIF(trim(value->>'go_live_youtube_checklist_title'), ''),
-    'YouTube stream key (OBS only)'
+    'Stream destination (OBS or encoder)'
   ),
   'go_live_youtube_step_1', COALESCE(
     NULLIF(trim(value->>'go_live_youtube_step_1'), ''),
-    'Open YouTube Studio, Go live, and copy your stream key.'
+    'In OBS (or your encoder): Settings, Stream, pick your service (YouTube, Twitch, Facebook, custom RTMP, and so on) and paste that platform stream key there only.'
   ),
   'go_live_youtube_step_2', COALESCE(
     NULLIF(trim(value->>'go_live_youtube_step_2'), ''),
-    'In OBS: Settings, Stream, Service = YouTube, paste the stream key.'
+    'Add Browser Source, paste the overlay link (names + clocks over camera). Keep default transparent CSS.'
   ),
   'go_live_youtube_step_3', COALESCE(
     NULLIF(trim(value->>'go_live_youtube_step_3'), ''),
-    'Add Browser Source, paste the overlay link (names + clocks on camera).'
+    'Add Browser Source or Window Capture for the board link to show the match.'
   ),
   'go_live_youtube_step_4', COALESCE(
     NULLIF(trim(value->>'go_live_youtube_step_4'), ''),
-    'Add Browser Source or Window Capture for the board link, then Start Streaming.'
+    'Start streaming (or send the program feed to your TV / production switcher).'
   ),
   'go_live_obs_board_hint', COALESCE(
     NULLIF(trim(value->>'go_live_obs_board_hint'), ''),

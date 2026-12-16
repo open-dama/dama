@@ -258,7 +258,7 @@ class _GoLivePanelState extends State<GoLivePanel> {
         Text(
           _soft(
             chrome.goLiveBlurb,
-            'Generate secure board and overlay links for OBS Browser Source. Paste your YouTube stream key only in OBS Settings, Stream.',
+            'Generate secure board and overlay links for OBS Browser Source (or similar). Use them for any stream destination or TV workflow. Digital Dama never stores your platform stream key.',
           ),
           style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 13),
         ),
@@ -274,19 +274,25 @@ class _GoLivePanelState extends State<GoLivePanel> {
         ],
         const SizedBox(height: 16),
         Text(
-          _soft(chrome.goLiveYoutubeChecklistTitle,
-              'YouTube stream key (OBS only)'),
+          _soft(
+            chrome.goLiveYoutubeChecklistTitle,
+            'Stream destination (OBS or encoder)',
+          ),
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         Text(
-            '1. ${_soft(chrome.goLiveYoutubeStep1, 'Open YouTube Studio and copy your stream key.')}'),
+          '1. ${_soft(chrome.goLiveYoutubeStep1, 'In OBS (or your encoder): Settings, Stream, pick your service (YouTube, Twitch, Facebook, custom RTMP, and so on) and paste that platform stream key there only.')}',
+        ),
         Text(
-            '2. ${_soft(chrome.goLiveYoutubeStep2, 'In OBS: Settings, Stream, paste the key.')}'),
+          '2. ${_soft(chrome.goLiveYoutubeStep2, 'Add Browser Source, paste the overlay link (names + clocks over camera). Keep default transparent CSS.')}',
+        ),
         Text(
-            '3. ${_soft(chrome.goLiveYoutubeStep3, 'Add Browser Source with the overlay link.')}'),
+          '3. ${_soft(chrome.goLiveYoutubeStep3, 'Add Browser Source or Window Capture for the board link to show the match.')}',
+        ),
         Text(
-            '4. ${_soft(chrome.goLiveYoutubeStep4, 'Add board link, then Start Streaming.')}'),
+          '4. ${_soft(chrome.goLiveYoutubeStep4, 'Start streaming (or send the program feed to your TV / production switcher).')}',
+        ),
         const SizedBox(height: 16),
         Wrap(
           spacing: 8,

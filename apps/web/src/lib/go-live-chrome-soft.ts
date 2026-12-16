@@ -19,7 +19,7 @@ export function softGoLiveTitle(raw?: string): string {
 export function softGoLiveBlurb(raw?: string): string {
   return soft(
     raw,
-    "Generate secure board and overlay links for OBS Browser Source. Paste your YouTube stream key only in OBS Settings, Stream. Digital Dama never stores that key.",
+    "Generate secure board and overlay links for OBS Browser Source (or similar). Use them for any stream destination or TV workflow. Digital Dama never stores your platform stream key.",
   );
 }
 
@@ -75,26 +75,29 @@ export function softGoLiveVerifyRequiredBlurb(raw?: string): string {
 }
 
 export function softGoLiveYoutubeChecklistTitle(raw?: string): string {
-  return soft(raw, "YouTube stream key (OBS only)");
+  return soft(raw, "Stream destination (OBS or encoder)");
 }
 
 export function softGoLiveYoutubeStep1(raw?: string): string {
-  return soft(raw, "Open YouTube Studio, Go live, and copy your stream key.");
+  return soft(
+    raw,
+    "In OBS (or your encoder): Settings, Stream, pick your service (YouTube, Twitch, Facebook, custom RTMP, and so on) and paste that platform stream key there only.",
+  );
 }
 
 export function softGoLiveYoutubeStep2(raw?: string): string {
-  return soft(raw, "In OBS: Settings, Stream, Service = YouTube, paste the stream key.");
+  return soft(
+    raw,
+    "Add Browser Source, paste the overlay link (names + clocks over camera). Keep default transparent CSS.",
+  );
 }
 
 export function softGoLiveYoutubeStep3(raw?: string): string {
-  return soft(raw, "Add Browser Source, paste the overlay link (names + clocks on camera).");
+  return soft(raw, "Add Browser Source or Window Capture for the board link to show the match.");
 }
 
 export function softGoLiveYoutubeStep4(raw?: string): string {
-  return soft(
-    raw,
-    "Add Browser Source or Window Capture for the board link, then Start Streaming.",
-  );
+  return soft(raw, "Start streaming (or send the program feed to your TV / production switcher).");
 }
 
 export function softGoLiveObsBoardHint(raw?: string): string {
