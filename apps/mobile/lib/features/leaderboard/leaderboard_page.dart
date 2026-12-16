@@ -25,7 +25,7 @@ String _formatScore(int n) => NumberFormat.decimalPattern().format(n);
 
 class LeaderboardPage extends StatefulWidget {
   LeaderboardPage({super.key, ApiConfig? config})
-    : config = config ?? ApiConfig.defaults;
+      : config = config ?? ApiConfig.defaults;
 
   final ApiConfig config;
 
@@ -60,10 +60,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         if (!mounted) return;
         setState(() {
           _chromeLoading = false;
-          _chromeError =
-              fromBody.isNotEmpty
-                  ? fromBody
-                  : ((map?['error'] as String?)?.trim() ?? '');
+          _chromeError = fromBody.isNotEmpty
+              ? fromBody
+              : ((map?['error'] as String?)?.trim() ?? '');
         });
         return;
       }
@@ -120,14 +119,13 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     }
     return BlocProvider(
       key: ValueKey('hof-$tokenKey-$initialPeriod-$pageSize'),
-      create:
-          (_) => LeaderboardCubit(
-            config: widget.config,
-            loadFailedMessage: chrome.loadFailed,
-            accessToken: token,
-            pageSize: pageSize,
-            initialPeriod: initialPeriod,
-          )..load(),
+      create: (_) => LeaderboardCubit(
+        config: widget.config,
+        loadFailedMessage: chrome.loadFailed,
+        accessToken: token,
+        pageSize: pageSize,
+        initialPeriod: initialPeriod,
+      )..load(),
       child: _LeaderboardView(chrome: chrome),
     );
   }
@@ -177,10 +175,10 @@ class _LeaderboardViewState extends State<_LeaderboardView> {
     final uid = (rt.lastAvatarUserId ?? '').trim();
     if (uid.isEmpty) return;
     context.read<LeaderboardCubit>().patchAvatar(
-      uid,
-      rt.lastAvatarThumbUrl,
-      rt.lastAvatarFullUrl,
-    );
+          uid,
+          rt.lastAvatarThumbUrl,
+          rt.lastAvatarFullUrl,
+        );
   }
 
   @override
@@ -197,18 +195,17 @@ class _LeaderboardViewState extends State<_LeaderboardView> {
     if (req == null || !context.mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder:
-            (_) => HomePage(
-              launchUri: Uri(
-                path: '/',
-                queryParameters: {
-                  'view': 'match',
-                  'opponent': req.username,
-                  'opponentId': req.id,
-                  'opponentRating': '${req.rating}',
-                },
-              ),
-            ),
+        builder: (_) => HomePage(
+          launchUri: Uri(
+            path: '/',
+            queryParameters: {
+              'view': 'match',
+              'opponent': req.username,
+              'opponentId': req.id,
+              'opponentRating': '${req.rating}',
+            },
+          ),
+        ),
       ),
     );
   }
@@ -232,10 +229,9 @@ class _LeaderboardViewState extends State<_LeaderboardView> {
             ('year', chrome.periodYear),
           ];
           // Score labels follow paintedPeriod while soft-fetching a new tab.
-          final painted =
-              state.paintedPeriod.trim().isNotEmpty
-                  ? state.paintedPeriod.trim()
-                  : state.period;
+          final painted = state.paintedPeriod.trim().isNotEmpty
+              ? state.paintedPeriod.trim()
+              : state.period;
           final showSkeleton = state.loading && state.rows.isEmpty;
           return RefreshIndicator(
             onRefresh: () => context.read<LeaderboardCubit>().refresh(),
@@ -262,10 +258,9 @@ class _LeaderboardViewState extends State<_LeaderboardView> {
                                 ChoiceChip(
                                   label: Text(p.$2),
                                   selected: state.period == p.$1,
-                                  onSelected:
-                                      (_) => context
-                                          .read<LeaderboardCubit>()
-                                          .setPeriod(p.$1),
+                                  onSelected: (_) => context
+                                      .read<LeaderboardCubit>()
+                                      .setPeriod(p.$1),
                                 ),
                             ],
                           ),
@@ -296,18 +291,15 @@ class _LeaderboardViewState extends State<_LeaderboardView> {
                               _PodiumRow(
                                 chrome: chrome,
                                 tokens: tokens,
-                                first:
-                                    state.rows.isNotEmpty
-                                        ? state.rows[0]
-                                        : null,
-                                second:
-                                    state.rows.length > 1
-                                        ? state.rows[1]
-                                        : null,
-                                third:
-                                    state.rows.length > 2
-                                        ? state.rows[2]
-                                        : null,
+                                first: state.rows.isNotEmpty
+                                    ? state.rows[0]
+                                    : null,
+                                second: state.rows.length > 1
+                                    ? state.rows[1]
+                                    : null,
+                                third: state.rows.length > 2
+                                    ? state.rows[2]
+                                    : null,
                                 period: painted,
                                 onSelect: (p) => _openPlayer(context, p),
                               ),
@@ -336,8 +328,8 @@ class _LeaderboardViewState extends State<_LeaderboardView> {
                                     (state.skip == 0 && state.rows.length > 3)
                                         ? state.rows.sublist(3)
                                         : state.skip == 0
-                                        ? const <PublicPlayerCard>[]
-                                        : state.rows,
+                                            ? const <PublicPlayerCard>[]
+                                            : state.rows,
                                 onSelect: (p) => _openPlayer(context, p),
                               ),
                               const SizedBox(height: 12),
@@ -362,20 +354,18 @@ class _LeaderboardViewState extends State<_LeaderboardView> {
                                             : '${chrome.yourRankPrefix} ${chrome.unrankedLabel}',
                                         style: TextStyle(
                                           fontWeight: FontWeight.w700,
-                                          color:
-                                              state.me != null &&
-                                                      state.me!.rank > 0
-                                                  ? tokens.gold
-                                                  : tokens.onSurfaceMuted,
+                                          color: state.me != null &&
+                                                  state.me!.rank > 0
+                                              ? tokens.gold
+                                              : tokens.onSurfaceMuted,
                                         ),
                                       ),
                                     ),
                                     if (state.period != 'all')
                                       TextButton(
-                                        onPressed:
-                                            () => context
-                                                .read<LeaderboardCubit>()
-                                                .setPeriod('all'),
+                                        onPressed: () => context
+                                            .read<LeaderboardCubit>()
+                                            .setPeriod('all'),
                                         child: Text(chrome.viewFullLeaderboard),
                                       ),
                                   ],
@@ -391,9 +381,8 @@ class _LeaderboardViewState extends State<_LeaderboardView> {
                       SkipPaginationBar(
                         meta: meta,
                         busy: state.softFetching,
-                        onSkip:
-                            (skip) =>
-                                context.read<LeaderboardCubit>().goToSkip(skip),
+                        onSkip: (skip) =>
+                            context.read<LeaderboardCubit>().goToSkip(skip),
                       ),
                   ],
                 ),
@@ -446,29 +435,27 @@ class _RankGridPanel extends StatelessWidget {
             border: Border.all(color: tokens.gold.withValues(alpha: 0.35)),
             color: tokens.brand.withValues(alpha: 0.08),
           ),
-          child:
-              twoCol
-                  ? GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: players.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisExtent: 76,
-                          crossAxisSpacing: 8,
-                          mainAxisSpacing: 8,
-                        ),
-                    itemBuilder: (context, i) => _rankTile(context, i),
-                  )
-                  : Column(
-                    children: [
-                      for (var i = 0; i < players.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 8),
-                        _rankTile(context, i),
-                      ],
-                    ],
+          child: twoCol
+              ? GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: players.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisExtent: 76,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
                   ),
+                  itemBuilder: (context, i) => _rankTile(context, i),
+                )
+              : Column(
+                  children: [
+                    for (var i = 0; i < players.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      _rankTile(context, i),
+                    ],
+                  ],
+                ),
         );
         return panel;
       },
@@ -485,8 +472,7 @@ class _RankGridPanel extends StatelessWidget {
     final level = p.levelLabel;
     final country = p.countryCode;
     final displayRank = skip == 0 ? skip + i + 4 : metaSkip + i + 1;
-    final stats =
-        '${p.wins}${chrome.winsAbbr}'
+    final stats = '${p.wins}${chrome.winsAbbr}'
         '${chrome.statsSeparator}'
         '${p.losses}${chrome.lossesAbbr}'
         '${chrome.statsSeparator}'
@@ -494,14 +480,12 @@ class _RankGridPanel extends StatelessWidget {
         '${level != null && level.isNotEmpty ? '${chrome.metaSeparator}$level' : ''}'
         '${country != null && country.isNotEmpty ? '${chrome.metaSeparator}${country.toUpperCase()}' : ''}'
         '${rank != null ? '${chrome.metaSeparator}${chrome.rankPrefix}$rank' : ''}';
-    final scoreLabel =
-        period == 'all'
-            ? _formatScore(p.rating)
-            : (p.points != null ? _formatScore(p.points!) : '');
-    final scoreSub =
-        period == 'all'
-            ? '${_formatScore(p.xp)} ${chrome.xpSuffix}'
-            : chrome.ptsSuffix;
+    final scoreLabel = period == 'all'
+        ? _formatScore(p.rating)
+        : (p.points != null ? _formatScore(p.points!) : '');
+    final scoreSub = period == 'all'
+        ? '${_formatScore(p.xp)} ${chrome.xpSuffix}'
+        : chrome.ptsSuffix;
     return Material(
       color: tokens.card,
       borderRadius: BorderRadius.circular(12),
@@ -544,10 +528,9 @@ class _RankGridPanel extends StatelessWidget {
                         width: 10,
                         height: 10,
                         decoration: BoxDecoration(
-                          color:
-                              playing
-                                  ? tokens.playing
-                                  : online
+                          color: playing
+                              ? tokens.playing
+                              : online
                                   ? tokens.online
                                   : tokens.offline,
                           shape: BoxShape.circle,
@@ -576,10 +559,9 @@ class _RankGridPanel extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Semantics(
-                          label:
-                              id.isEmpty
-                                  ? ''
-                                  : '${chrome.inspectAriaPrefix} ${p.username}',
+                          label: id.isEmpty
+                              ? ''
+                              : '${chrome.inspectAriaPrefix} ${p.username}',
                           button: id.isNotEmpty,
                           child: InkWell(
                             onTap: id.isEmpty ? null : () => onSelect(p),
@@ -792,10 +774,9 @@ class _PodiumSeat extends StatelessWidget {
                       width: 12,
                       height: 12,
                       decoration: BoxDecoration(
-                        color:
-                            p.playing
-                                ? tokens.playing
-                                : p.online
+                        color: p.playing
+                            ? tokens.playing
+                            : p.online
                                 ? tokens.online
                                 : tokens.offline,
                         shape: BoxShape.circle,
@@ -864,8 +845,8 @@ class _PodiumSeat extends StatelessWidget {
             pts == null
                 ? ''
                 : period == 'all'
-                ? _formatScore(pts)
-                : '${_formatScore(pts)} ${chrome.ptsSuffix}',
+                    ? _formatScore(pts)
+                    : '${_formatScore(pts)} ${chrome.ptsSuffix}',
             style: TextStyle(color: tokens.gold, fontSize: 11),
           ),
           const SizedBox(height: 6),

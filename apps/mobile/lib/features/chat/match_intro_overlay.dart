@@ -212,28 +212,24 @@ class _MatchIntroOverlayState extends State<MatchIntroOverlay>
             child: LayoutBuilder(
               builder: (context, constraints) {
                 // Square board plane is often ~300–420px on phone/tablet - scale down.
-                final shortSide =
-                    constraints.maxHeight < constraints.maxWidth
-                        ? constraints.maxHeight
-                        : constraints.maxWidth;
+                final shortSide = constraints.maxHeight < constraints.maxWidth
+                    ? constraints.maxHeight
+                    : constraints.maxWidth;
                 final compact = shortSide < 380;
                 final cozy = shortSide < 460;
-                final avatarSize =
-                    compact
-                        ? 52.0
-                        : cozy
+                final avatarSize = compact
+                    ? 52.0
+                    : cozy
                         ? 72.0
                         : 92.0;
-                final nameFontSize =
-                    compact
-                        ? 14.0
-                        : cozy
+                final nameFontSize = compact
+                    ? 14.0
+                    : cozy
                         ? 16.0
                         : 18.0;
-                final vsFontSize =
-                    compact
-                        ? 22.0
-                        : cozy
+                final vsFontSize = compact
+                    ? 22.0
+                    : cozy
                         ? 28.0
                         : 32.0;
                 final maxNameWidth = (constraints.maxWidth - 24).clamp(
@@ -371,12 +367,11 @@ class _MatchIntroOverlayState extends State<MatchIntroOverlay>
                                             fontSize: vsFontSize,
                                             fontWeight: FontWeight.w900,
                                             letterSpacing: compact ? 3 : 5,
-                                            foreground:
-                                                Paint()
-                                                  ..style = PaintingStyle.stroke
-                                                  ..strokeWidth = 5
-                                                  // Theme card (not hard white) for dark/light pause+intro.
-                                                  ..color = tokens.card,
+                                            foreground: Paint()
+                                              ..style = PaintingStyle.stroke
+                                              ..strokeWidth = 5
+                                              // Theme card (not hard white) for dark/light pause+intro.
+                                              ..color = tokens.card,
                                           ),
                                         ),
                                         Text(
@@ -426,10 +421,9 @@ class _MatchIntroOverlayState extends State<MatchIntroOverlay>
 
     return Semantics(
       label: widget.ariaLabel,
-      child:
-          widget.persistent
-              ? AbsorbPointer(absorbing: true, child: visual)
-              : IgnorePointer(ignoring: true, child: visual),
+      child: widget.persistent
+          ? AbsorbPointer(absorbing: true, child: visual)
+          : IgnorePointer(ignoring: true, child: visual),
     );
   }
 }

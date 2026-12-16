@@ -85,94 +85,93 @@ class _LoginPageState extends State<LoginPage> {
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child:
-                      _loadingChrome
-                          ? const AuthLoginSkeleton()
-                          : Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Center(child: DamaBrandMark(size: 56)),
-                              if (_brandName.isNotEmpty) ...[
-                                const SizedBox(height: 12),
-                                Text(
-                                  _brandName,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall
-                                      ?.copyWith(fontWeight: FontWeight.w700),
-                                ),
-                              ],
-                              const SizedBox(height: 20),
-                              if (title.isNotEmpty)
-                                Text(
-                                  title,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall
-                                      ?.copyWith(fontWeight: FontWeight.w700),
-                                ),
-                              if (subtitle.isNotEmpty) ...[
-                                const SizedBox(height: 12),
-                                Text(
-                                  subtitle,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.bodyMedium?.copyWith(
-                                    color: damaColorsOf(context).onSurfaceMuted,
-                                  ),
-                                ),
-                              ],
-                              if (chrome != null && chrome.items.isEmpty) ...[
-                                const SizedBox(height: 12),
-                                Text(
-                                  chrome.providersEmptyMessage,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
-                              ],
-                              if (state.error != null) ...[
-                                const SizedBox(height: 16),
-                                Text(
-                                  state.error!,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: damaColorsOf(context).danger,
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 28),
-                              for (final item in items) ...[
-                                FilledButton.icon(
-                                  onPressed:
-                                      loading || !chrome!.oauthReady(item.id)
-                                          ? null
-                                          : () => context
-                                              .read<AuthCubit>()
-                                              .signInWithProvider(item.id),
-                                  icon:
-                                      loading
-                                          ? const SizedBox(
-                                            width: 18,
-                                            height: 18,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                          : const Icon(Icons.login),
-                                  label: Text(
-                                    loading
-                                        ? item.pendingLabel
-                                        : item.actionLabel,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                              ],
+                  child: _loadingChrome
+                      ? const AuthLoginSkeleton()
+                      : Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Center(child: DamaBrandMark(size: 56)),
+                            if (_brandName.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              Text(
+                                _brandName,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
                             ],
-                          ),
+                            const SizedBox(height: 20),
+                            if (title.isNotEmpty)
+                              Text(
+                                title,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            if (subtitle.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              Text(
+                                subtitle,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.bodyMedium?.copyWith(
+                                      color:
+                                          damaColorsOf(context).onSurfaceMuted,
+                                    ),
+                              ),
+                            ],
+                            if (chrome != null && chrome.items.isEmpty) ...[
+                              const SizedBox(height: 12),
+                              Text(
+                                chrome.providersEmptyMessage,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                            ],
+                            if (state.error != null) ...[
+                              const SizedBox(height: 16),
+                              Text(
+                                state.error!,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: damaColorsOf(context).danger,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 28),
+                            for (final item in items) ...[
+                              FilledButton.icon(
+                                onPressed:
+                                    loading || !chrome!.oauthReady(item.id)
+                                        ? null
+                                        : () => context
+                                            .read<AuthCubit>()
+                                            .signInWithProvider(item.id),
+                                icon: loading
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.login),
+                                label: Text(
+                                  loading
+                                      ? item.pendingLabel
+                                      : item.actionLabel,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                          ],
+                        ),
                 ),
               ),
             ),

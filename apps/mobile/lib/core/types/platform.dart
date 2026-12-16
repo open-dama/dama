@@ -38,18 +38,15 @@ class ClientEnums {
 
   factory ClientEnums.fromJson(Map<String, dynamic> json) {
     return ClientEnums(
-      roles:
-          (json['roles'] as List<dynamic>? ?? const [])
-              .map((e) => e.toString())
-              .toList(),
-      consoleRoles:
-          (json['console_roles'] as List<dynamic>? ?? const [])
-              .map((e) => e.toString())
-              .toList(),
-      publisherRoles:
-          (json['publisher_roles'] as List<dynamic>? ?? const [])
-              .map((e) => e.toString())
-              .toList(),
+      roles: (json['roles'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      consoleRoles: (json['console_roles'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      publisherRoles: (json['publisher_roles'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
       tournamentStatuses:
           (json['tournament_statuses'] as List<dynamic>? ?? const [])
               .map((e) => e.toString())

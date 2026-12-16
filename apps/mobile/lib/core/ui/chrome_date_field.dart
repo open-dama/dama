@@ -147,10 +147,9 @@ class ChromeDateField extends StatelessWidget {
               padding: const EdgeInsets.only(right: 8),
               child: Icon(
                 Icons.calendar_today_outlined,
-                color:
-                    enabled
-                        ? tokens.onSurfaceMuted
-                        : tokens.onSurfaceMuted.withValues(alpha: 0.4),
+                color: enabled
+                    ? tokens.onSurfaceMuted
+                    : tokens.onSurfaceMuted.withValues(alpha: 0.4),
               ),
             ),
             suffixIconConstraints: const BoxConstraints(
@@ -161,10 +160,9 @@ class ChromeDateField extends StatelessWidget {
           child: Text(
             display,
             style: TextStyle(
-              color:
-                  empty
-                      ? tokens.onSurfaceMuted
-                      : (enabled ? tokens.onSurface : tokens.onSurfaceMuted),
+              color: empty
+                  ? tokens.onSurfaceMuted
+                  : (enabled ? tokens.onSurface : tokens.onSurfaceMuted),
             ),
           ),
         ),
@@ -269,10 +267,9 @@ class ChromeDateTimeField extends StatelessWidget {
               padding: const EdgeInsets.only(right: 8),
               child: Icon(
                 Icons.calendar_today_outlined,
-                color:
-                    enabled
-                        ? tokens.onSurfaceMuted
-                        : tokens.onSurfaceMuted.withValues(alpha: 0.4),
+                color: enabled
+                    ? tokens.onSurfaceMuted
+                    : tokens.onSurfaceMuted.withValues(alpha: 0.4),
               ),
             ),
             suffixIconConstraints: const BoxConstraints(
@@ -283,10 +280,9 @@ class ChromeDateTimeField extends StatelessWidget {
           child: Text(
             display,
             style: TextStyle(
-              color:
-                  empty
-                      ? tokens.onSurfaceMuted
-                      : (enabled ? tokens.onSurface : tokens.onSurfaceMuted),
+              color: empty
+                  ? tokens.onSurfaceMuted
+                  : (enabled ? tokens.onSurface : tokens.onSurfaceMuted),
             ),
           ),
         ),

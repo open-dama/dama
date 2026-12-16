@@ -42,6 +42,8 @@ class _GoLivePanelState extends State<GoLivePanel> {
   String? _directorUrl;
   String? _expiresAt;
   bool _active = false;
+  String? _copiedUrl;
+  Timer? _copiedTimer;
 
   String _soft(String raw, String fallback) {
     final t = raw.trim();
@@ -52,6 +54,12 @@ class _GoLivePanelState extends State<GoLivePanel> {
   void initState() {
     super.initState();
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _copiedTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -156,13 +164,12 @@ class _GoLivePanelState extends State<GoLivePanel> {
       if (!mounted) return;
       if (res.statusCode != 200 && res.statusCode != 201) {
         final map = jsonDecode(res.body);
-        final msg =
-            map is Map && map['error'] is String
-                ? (map['error'] as String).trim()
-                : _soft(
-                  widget.chrome.goLiveToastGenerateFailed,
-                  'Could not generate',
-                );
+        final msg = map is Map && map['error'] is String
+            ? (map['error'] as String).trim()
+            : _soft(
+                widget.chrome.goLiveToastGenerateFailed,
+                'Could not generate',
+              );
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(msg)));
@@ -245,11 +252,24 @@ class _GoLivePanelState extends State<GoLivePanel> {
   Future<void> _copy(String text) async {
     final next = text.trim();
     if (next.isEmpty) return;
-    await Clipboard.setData(ClipboardData(text: next));
-    if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(widget.chrome.copiedBlurb)));
+    try {
+      await Clipboard.setData(ClipboardData(text: next));
+      if (!mounted) return;
+      _copiedTimer?.cancel();
+      setState(() => _copiedUrl = next);
+      _copiedTimer = Timer(const Duration(milliseconds: 1800), () {
+        if (mounted) setState(() => _copiedUrl = null);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _soft(widget.chrome.toastCopyFailed, 'Could not copy'),
+          ),
+        ),
+      );
+    }
   }
 
   Widget _linkBlock({
@@ -257,13 +277,46 @@ class _GoLivePanelState extends State<GoLivePanel> {
     required String url,
     required String copyLabel,
   }) {
+    final tokens = damaColorsOf(context);
+    final copied = _copiedUrl == url;
+    final tip = copied ? _soft(widget.chrome.copiedBlurb, 'Copied') : copyLabel;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        SelectableText(url, style: const TextStyle(fontSize: 12)),
-        TextButton(onPressed: () => _copy(url), child: Text(copyLabel)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(color: tokens.borderSubtle),
+            borderRadius: BorderRadius.circular(8),
+            color: tokens.surface,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: SelectableText(
+                    url,
+                    style: const TextStyle(fontSize: 12, height: 1.4),
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: tip,
+                  onPressed: () => _copy(url),
+                  icon: Icon(
+                    copied ? Icons.check : Icons.copy_outlined,
+                    size: 18,
+                    color: copied ? tokens.online : tokens.onSurfaceMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
       ],
     );
   }
@@ -293,12 +346,10 @@ class _GoLivePanelState extends State<GoLivePanel> {
         child: Text(_error, style: TextStyle(color: tokens.danger)),
       );
     }
-    final hasCore =
-        _active &&
+    final hasCore = _active &&
         (_boardUrl ?? '').isNotEmpty &&
         (_overlayUrl ?? '').isNotEmpty;
-    final hasPacks =
-        _active &&
+    final hasPacks = _active &&
         ((_chatUrl ?? '').isNotEmpty ||
             (_voteUrl ?? '').isNotEmpty ||
             (_tickerUrl ?? '').isNotEmpty ||

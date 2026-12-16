@@ -101,17 +101,15 @@ class _PublisherAnalyticsPageState extends State<PublisherAnalyticsPage> {
           return;
         }
         final body = jsonDecode(list.body) as Map<String, dynamic>;
-        final rows =
-            (body['campaigns'] as List<dynamic>? ?? [])
-                .whereType<Map<String, dynamic>>()
-                .toList();
+        final rows = (body['campaigns'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
         all.addAll(rows);
         final meta = body['meta'];
         final hasMore = meta is Map && meta['has_more'] == true;
-        final next =
-            meta is Map && meta['next_skip'] is num
-                ? (meta['next_skip'] as num).toInt()
-                : null;
+        final next = meta is Map && meta['next_skip'] is num
+            ? (meta['next_skip'] as num).toInt()
+            : null;
         if (!hasMore || next == null) break;
         skip = next;
       }
@@ -195,14 +193,12 @@ class _PublisherAnalyticsPageState extends State<PublisherAnalyticsPage> {
     final moneySep = _c('amount_currency_separator');
     final cpcVal = dash?.cpc;
     final cpcCur = (dash?.cpcCurrency ?? '').trim();
-    final cpc =
-        cpcVal != null && cpcCur.isNotEmpty && moneySep.isNotEmpty
-            ? '${cpcVal.toStringAsFixed(4)}$moneySep$cpcCur'
-            : '';
-    final completionRate =
-        dash?.completionPercent != null
-            ? dash!.completionPercent!.toStringAsFixed(2)
-            : '';
+    final cpc = cpcVal != null && cpcCur.isNotEmpty && moneySep.isNotEmpty
+        ? '${cpcVal.toStringAsFixed(4)}$moneySep$cpcCur'
+        : '';
+    final completionRate = dash?.completionPercent != null
+        ? dash!.completionPercent!.toStringAsFixed(2)
+        : '';
 
     return ListView(
       padding: const EdgeInsets.all(16),

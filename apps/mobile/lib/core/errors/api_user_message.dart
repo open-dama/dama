@@ -66,8 +66,7 @@ String apiErrorKeyFromBody(String responseBody) {
   }
   // Hybrid chrome+JSON or unparsed bodies - pull error_key via regex.
   final t = responseBody.trim();
-  final m =
-      RegExp(r'"error_key"\s*:\s*"([^"]+)"').firstMatch(t) ??
+  final m = RegExp(r'"error_key"\s*:\s*"([^"]+)"').firstMatch(t) ??
       RegExp(r"'error_key'\s*:\s*'([^']+)'").firstMatch(t);
   if (m != null) return (m.group(1) ?? '').trim();
   // Legacy English-only age bodies without a parseable key.

@@ -132,8 +132,8 @@ class _OnboardingGateState extends State<OnboardingGate> {
                 chrome.brandMarkAlt.trim(),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                      fontWeight: FontWeight.w700,
+                    ),
               ),
             ],
             const SizedBox(height: 24),
@@ -152,7 +152,9 @@ class _OnboardingGateState extends State<OnboardingGate> {
                         Text(
                           slide.title,
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineSmall
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 16),
@@ -162,9 +164,9 @@ class _OnboardingGateState extends State<OnboardingGate> {
                           style: Theme.of(
                             context,
                           ).textTheme.bodyLarge?.copyWith(
-                            color: tokens.onSurfaceMuted,
-                            height: 1.45,
-                          ),
+                                color: tokens.onSurfaceMuted,
+                                height: 1.45,
+                              ),
                         ),
                       ],
                     ),

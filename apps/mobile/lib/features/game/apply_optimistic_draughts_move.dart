@@ -3,13 +3,12 @@ import 'package:dama_mobile/core/types/game.dart';
 List<List<dynamic>> _cloneBoard(List<List<dynamic>> board) {
   return board
       .map(
-        (row) =>
-            row.map((cell) {
-              if (cell is Map) {
-                return {'p': cell['p'], 'k': cell['k'] == true};
-              }
-              return null;
-            }).toList(),
+        (row) => row.map((cell) {
+          if (cell is Map) {
+            return {'p': cell['p'], 'k': cell['k'] == true};
+          }
+          return null;
+        }).toList(),
       )
       .toList();
 }
@@ -99,8 +98,7 @@ bool _hasCaptureFrom(
   int moveCount,
   List<MoveHistoryEntry> moveHistory,
   int? outcome,
-})?
-applyOptimisticDraughtsMove({
+})? applyOptimisticDraughtsMove({
   required List<List<dynamic>>? board,
   required int turn,
   required int yourPlayer,

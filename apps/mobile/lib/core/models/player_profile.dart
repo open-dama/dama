@@ -31,18 +31,15 @@ abstract class PlayerProfile with _$PlayerProfile {
       wins: (json['wins'] as num?)?.toInt() ?? 0,
       losses: (json['losses'] as num?)?.toInt() ?? 0,
       draws: (json['draws'] as num?)?.toInt() ?? 0,
-      avatarThumbUrl:
-          json['avatar_thumb_url'] as String? ??
+      avatarThumbUrl: json['avatar_thumb_url'] as String? ??
           json['avatarThumbUrl'] as String?,
-      avatarFullUrl:
-          json['avatar_full_url'] as String? ??
+      avatarFullUrl: json['avatar_full_url'] as String? ??
           json['avatarFullUrl'] as String?,
       region: json['region'] as String?,
       countryCode:
           json['country_code'] as String? ?? json['countryCode'] as String?,
       online: json['online'] as bool? ?? false,
-      regionalRank:
-          (json['regional_rank'] as num?)?.toInt() ??
+      regionalRank: (json['regional_rank'] as num?)?.toInt() ??
           (json['regionalRank'] as num?)?.toInt(),
       regionLabel:
           json['region_label'] as String? ?? json['regionLabel'] as String?,

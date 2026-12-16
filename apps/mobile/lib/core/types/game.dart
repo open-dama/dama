@@ -98,10 +98,9 @@ class ProgressionConfig {
   factory ProgressionConfig.fromJson(Map<String, dynamic> json) {
     final clock = json['match_clock'];
     return ProgressionConfig(
-      matchClock:
-          clock is Map<String, dynamic>
-              ? MatchClockSettings.fromJson(clock)
-              : null,
+      matchClock: clock is Map<String, dynamic>
+          ? MatchClockSettings.fromJson(clock)
+          : null,
     );
   }
 }
@@ -128,12 +127,12 @@ class LegalMoveDetail {
   final bool promotes;
 
   BoardLegalMove get asBoardLegalMove => [
-    fromR,
-    fromC,
-    toR,
-    toC,
-    captures.length,
-  ];
+        fromR,
+        fromC,
+        toR,
+        toC,
+        captures.length,
+      ];
 }
 
 /// One ply from API `move_history` (smart-menu / web parity).

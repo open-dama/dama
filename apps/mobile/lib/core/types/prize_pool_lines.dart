@@ -106,8 +106,7 @@ List<String> buildPrizePoolLines({
     out.add(_moneyLine(labels.ifFullLabel, ifFull, cur, labels));
   }
   // Guaranteed line only when funds are held (or tournament declared, held omitted).
-  final showGuarantee =
-      guaranteeEnabled &&
+  final showGuarantee = guaranteeEnabled &&
       guaranteeAmount != null &&
       guaranteeAmount > 0 &&
       guaranteeHeld != false &&
@@ -148,8 +147,7 @@ List<String> restTournamentPrizePoolLines(
     displayEnabled: t.prizePoolDisplayEnabled,
     now: t.prizePoolNow,
     ifFull: t.prizePoolIfFull,
-    guaranteeEnabled:
-        t.prizePoolGuaranteeAmount != null &&
+    guaranteeEnabled: t.prizePoolGuaranteeAmount != null &&
         (t.prizePoolGuaranteeAmount ?? 0) > 0,
     guaranteeAmount: t.prizePoolGuaranteeAmount,
     frozen: t.prizePoolFrozen,
