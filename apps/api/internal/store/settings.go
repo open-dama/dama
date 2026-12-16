@@ -4590,3 +4590,21 @@ func (s *SettingsStore) AllowedAuthProviders(ctx context.Context) ([]string, err
 	}
 	return out, nil
 }
+
+// GoLiveSettings loads platform_settings.go_live_settings (fail closed).
+func (s *SettingsStore) GoLiveSettings(ctx context.Context) (GoLiveSettings, error) {
+	cfg := GoLiveSettings{Source: "unavailable"}
+	if s == nil || s.db == nil || !s.db.Ready() {
+		return cfg, errors.New("go_live_settings unavailable")
+	}
+	var raw []byte
+	err := s.db.Pool.QueryRow(ctx, `SELECT value FROM platform_settings WHERE key = 'go_live_settings'`).Scan(&raw)
+	if err != nil {
+		return cfg, err
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return cfg, err
+	}
+	return GoLiveSettingsFromDoc(doc)
+}

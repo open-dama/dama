@@ -3,6 +3,7 @@ query FeatureFlags {
     vsAiEnabled
     otpRequired
     paidGamesEnabled
+    goLiveEnabled
     cashRmgEnabled
     cashPhoneKycRequired
     cashPhoneOtpRequired

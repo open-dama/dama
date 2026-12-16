@@ -137,6 +137,8 @@ const String featureFlagsQuery = r'''
     featureFlags {
       vsAiEnabled
       otpRequired
+      paidGamesEnabled
+      goLiveEnabled
       cashRmgEnabled
       cashPhoneKycRequired
       cashPhoneOtpRequired

@@ -157,6 +157,7 @@ func main() {
 	officialPauseRateLimit := middleware.NewRateLimit(redisClient, officialPausePerMin)
 
 	hostedEvents := store.NewHostedEventStore(handle)
+	goLiveStore := store.NewGoLiveStore(handle)
 	competitionPrizes := store.NewCompetitionPrizeStore(handle, settings)
 	rbacStore := store.NewRBACStore(handle)
 	officialPauseStore := store.NewOfficialPauseStore(handle)
@@ -197,6 +198,7 @@ func main() {
 			"prize_pool_guarantee_enabled": f.PrizePoolGuaranteeEnabled,
 			"kyc_auto_approve":             f.KycAutoApprove,
 			"geo_prefer_device_gps":        f.GeoPreferDeviceGps,
+			"go_live_enabled":              f.GoLiveEnabled,
 			"ai_depths":                    f.AIDepths,
 		}
 	})
@@ -290,6 +292,7 @@ func main() {
 		Cash:              cashRmg,
 		Docs:              kycDocs,
 		Games:             gameStore,
+		GoLive:            goLiveStore,
 		Avatars:           avatars,
 		Hub:               hub,
 		DB:                handle,
@@ -389,6 +392,7 @@ func main() {
 		r.Get("/public/spectate-chrome", payAPI.SpectateChrome)
 		r.Get("/public/leaderboard-chrome", payAPI.LeaderboardChrome)
 		r.Get("/public/tournaments-player-chrome", payAPI.TournamentsPlayerChrome)
+		r.Get("/public/go-live/{token}", eventsAPI.PublicGoLiveSnapshot)
 		r.Get("/public/events-organizer-chrome", payAPI.EventsOrganizerChrome)
 		r.Get("/public/events-player-chrome", payAPI.EventsPlayerChrome)
 		r.Get("/public/events-admin-chrome", payAPI.EventsAdminChrome)
@@ -669,6 +673,10 @@ func main() {
 			r.Get("/{id}/qr.png", eventsAPI.GetQRPNG)
 			r.Get("/{id}/entries", eventsAPI.ListEntries)
 			r.With(auth.RequireAuth).Get("/{id}/live-boards", eventsAPI.ListLiveBoards)
+			r.With(auth.RequireAuth).Get("/{id}/go-live", eventsAPI.GetGoLive)
+			r.With(auth.RequireAuth, otpGate).Post("/{id}/go-live", eventsAPI.CreateGoLive)
+			r.With(auth.RequireAuth, otpGate).Post("/{id}/go-live/revoke", eventsAPI.RevokeGoLive)
+			r.With(auth.RequireAuth).Patch("/{id}/go-live", eventsAPI.PinGoLiveGame)
 			r.Get("/{id}/bracket", eventsAPI.GetBracket)
 			r.Get("/{id}/standings", eventsAPI.GetStandings)
 			r.With(auth.RequireAuth).Post("/{id}/check-in", eventsAPI.CheckIn)

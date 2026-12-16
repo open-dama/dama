@@ -1,6 +1,7 @@
 "use client";
 
 import { EventStandingsTable } from "@/components/events/EventStandingsTable";
+import { GoLivePanel } from "@/components/events/GoLivePanel";
 import { OfficialPauseConfirmDialog } from "@/components/events/OfficialPauseConfirmDialog";
 import { EntityMediaEditor } from "@/components/media/EntityMediaEditor";
 import { HostTrustBadge } from "@/components/trust/HostTrustBadge";
@@ -54,6 +55,7 @@ import { useEventLiveBoardsQuery } from "@/hooks/query/useEventLiveBoardsQuery";
 import { useEventShareQuery } from "@/hooks/query/useEventShareQuery";
 import { useEventStandingsQuery } from "@/hooks/query/useEventStandingsQuery";
 import { useEventsCatalogQuery } from "@/hooks/query/useEventsCatalogQuery";
+import { useFeatureFlagsQuery } from "@/hooks/query/useFeatureFlagsQuery";
 import { useMediaUploadChromeQuery } from "@/hooks/query/useMediaUploadChromeQuery";
 import { useOfficialPauseChromeQuery } from "@/hooks/query/useOfficialPauseChromeQuery";
 import { useOfficialPauseEventsQuery } from "@/hooks/query/useOfficialPauseEventsQuery";
@@ -91,6 +93,7 @@ import {
 } from "@/lib/events-result-card";
 import { filenameFromContentDisposition } from "@/lib/filename-from-content-disposition";
 import { hostReputationLine } from "@/lib/host-reputation-line";
+import { softGoLiveTab } from "@/lib/go-live-chrome-soft";
 import {
   softHostingCloseAction,
   softHostingPatchTitleLocked,
@@ -134,6 +137,7 @@ type TabId =
   | "players"
   | "bracket"
   | "live"
+  | "go_live"
   | "branding"
   | "payments"
   | "results";
@@ -227,13 +231,15 @@ export function ManageEventDialog({
     sessionActive && pageSize > 0 && Boolean(token),
     { requireFeeTotals: true },
   );
+  const featureFlagsQuery = useFeatureFlagsQuery();
+  const goLiveFlagOn = featureFlagsQuery.data?.goLiveEnabled === true;
   const liveBoardsQuery = useEventLiveBoardsQuery(
     token,
     eventId,
     liveSkip,
     pageSize,
     liveOfficialPausedOnly,
-    sessionActive && pageSize > 0 && tab === "live",
+    sessionActive && pageSize > 0 && (tab === "live" || tab === "go_live"),
   );
   const bracketQuery = useEventBracketQuery(eventId, sessionActive);
   const standingsQuery = useEventStandingsQuery(eventId, sessionActive);
@@ -462,6 +468,7 @@ export function ManageEventDialog({
     { id: "players", label: chrome.players_tab },
     { id: "bracket", label: chrome.bracket_tab },
     { id: "live", label: chrome.live_board_tab },
+    ...(goLiveFlagOn ? [{ id: "go_live" as const, label: softGoLiveTab(chrome.go_live_tab) }] : []),
     { id: "branding", label: chrome.branding_tab },
     { id: "payments", label: chrome.payments_tab },
     { id: "results", label: chrome.results_tab },
@@ -2259,6 +2266,16 @@ export function ManageEventDialog({
                     />
                   ) : null}
                 </div>
+              ) : null}
+
+              {tab === "go_live" && eventId ? (
+                <GoLivePanel
+                  eventId={eventId}
+                  token={token}
+                  chrome={chrome}
+                  liveMatches={liveBoardsQuery.data?.matches ?? []}
+                  goLiveFlagOn={goLiveFlagOn}
+                />
               ) : null}
 
               {tab === "branding" ? (

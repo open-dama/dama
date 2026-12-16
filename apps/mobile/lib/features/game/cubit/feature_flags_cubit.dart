@@ -14,6 +14,7 @@ class FeatureFlagsState extends Equatable {
     this.loading = false,
     this.vsAiEnabled = false,
     this.paidGamesEnabled = false,
+    this.goLiveEnabled = false,
     this.cashRmgEnabled = false,
     this.cashPhoneKycRequired = false,
     this.cashPhoneOtpRequired = false,
@@ -25,6 +26,7 @@ class FeatureFlagsState extends Equatable {
   final bool loading;
   final bool vsAiEnabled;
   final bool paidGamesEnabled;
+  final bool goLiveEnabled;
   final bool cashRmgEnabled;
   final bool cashPhoneKycRequired;
   final bool cashPhoneOtpRequired;
@@ -36,6 +38,7 @@ class FeatureFlagsState extends Equatable {
     bool? loading,
     bool? vsAiEnabled,
     bool? paidGamesEnabled,
+    bool? goLiveEnabled,
     bool? cashRmgEnabled,
     bool? cashPhoneKycRequired,
     bool? cashPhoneOtpRequired,
@@ -47,6 +50,7 @@ class FeatureFlagsState extends Equatable {
       loading: loading ?? this.loading,
       vsAiEnabled: vsAiEnabled ?? this.vsAiEnabled,
       paidGamesEnabled: paidGamesEnabled ?? this.paidGamesEnabled,
+      goLiveEnabled: goLiveEnabled ?? this.goLiveEnabled,
       cashRmgEnabled: cashRmgEnabled ?? this.cashRmgEnabled,
       cashPhoneKycRequired: cashPhoneKycRequired ?? this.cashPhoneKycRequired,
       cashPhoneOtpRequired: cashPhoneOtpRequired ?? this.cashPhoneOtpRequired,
@@ -62,6 +66,7 @@ class FeatureFlagsState extends Equatable {
         loading,
         vsAiEnabled,
         paidGamesEnabled,
+        goLiveEnabled,
         cashRmgEnabled,
         cashPhoneKycRequired,
         cashPhoneOtpRequired,
@@ -164,6 +169,7 @@ class FeatureFlagsCubit extends Cubit<FeatureFlagsState> {
       loading: false,
       vsAiEnabled: flags.vsAiEnabled,
       paidGamesEnabled: flags.paidGamesEnabled,
+      goLiveEnabled: flags.goLiveEnabled,
       cashRmgEnabled: flags.cashRmgEnabled,
       cashPhoneKycRequired: flags.cashPhoneKycRequired,
       cashPhoneOtpRequired: flags.cashPhoneOtpRequired,

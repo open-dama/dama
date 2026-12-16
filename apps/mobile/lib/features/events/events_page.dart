@@ -25,6 +25,7 @@ import 'package:dama_mobile/features/events/event_result_card.dart';
 import 'package:dama_mobile/features/events/event_standings.dart';
 import 'package:dama_mobile/features/events/event_winners_board.dart';
 import 'package:dama_mobile/features/events/events_dialog_shell.dart';
+import 'package:dama_mobile/features/events/go_live_panel.dart';
 import 'package:dama_mobile/features/events/hosting_organizer_chrome_soft.dart';
 import 'package:dama_mobile/features/events/official_pause_dialog.dart';
 import 'package:dama_mobile/features/game/match_board_page.dart';
@@ -411,7 +412,7 @@ class _EventsPageState extends State<EventsPage> {
     if (!mounted) return;
     await _openManage(
       created,
-      initialTabIndex: _kManageBrandingTabIndex,
+      initialTabIndex: _manageBrandingTabIndex(),
       focusPrizeMedia: true,
     );
   }
@@ -425,7 +426,7 @@ class _EventsPageState extends State<EventsPage> {
     if (chrome == null) return;
     final missingPrize = (ev.prizeImageUrl ?? '').trim().isEmpty;
     final focusMedia = focusPrizeMedia ?? missingPrize;
-    final tab = initialTabIndex ?? (focusMedia ? _kManageBrandingTabIndex : 0);
+    final tab = initialTabIndex ?? (focusMedia ? _manageBrandingTabIndex() : 0);
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => _ManageEventPage(
@@ -2862,9 +2863,18 @@ class _ManageEventPage extends StatefulWidget {
   State<_ManageEventPage> createState() => _ManageEventPageState();
 }
 
-/// Manage TabBar/IndexedStack order: overview, join, players, bracket, live, branding, payments, results.
+/// Manage TabBar/IndexedStack order: overview, join, players, bracket, live, [go live], branding, payments, results.
 const int _kManageLiveTabIndex = 4;
-const int _kManageBrandingTabIndex = 5;
+
+bool _goLiveToolkitEnabled() {
+  return QueryCache.read<FeatureFlagsWire>(
+        CacheKeys.featureFlags,
+        allowStale: true,
+      )?.goLiveEnabled ==
+      true;
+}
+
+int _manageBrandingTabIndex() => _goLiveToolkitEnabled() ? 6 : 5;
 
 class _ManageEventPageState extends State<_ManageEventPage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
@@ -2985,8 +2995,10 @@ class _ManageEventPageState extends State<_ManageEventPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    final initial = widget.initialTabIndex.clamp(0, 7);
-    _tabs = TabController(length: 8, vsync: this, initialIndex: initial);
+    final goLive = _goLiveToolkitEnabled();
+    final tabCount = goLive ? 9 : 8;
+    final initial = widget.initialTabIndex.clamp(0, tabCount - 1);
+    _tabs = TabController(length: tabCount, vsync: this, initialIndex: initial);
     _tabIndex = _tabs.index;
     _prizeMediaFocusPending = widget.focusPrizeMedia;
     _tabs.addListener(() {
@@ -4667,17 +4679,22 @@ class _ManageEventPageState extends State<_ManageEventPage>
     if (_pagePad == null) {
       return const Scaffold(body: SizedBox.shrink());
     }
+    final goLive = _goLiveToolkitEnabled();
+    final goLiveLabel =
+        chrome.goLiveTab.trim().isEmpty ? 'Go Live' : chrome.goLiveTab.trim();
     final labels = [
       chrome.overviewTab,
       chrome.joinTab,
       chrome.playersTab,
       chrome.bracketTab,
       chrome.liveBoardTab,
+      if (goLive) goLiveLabel,
       chrome.brandingTab,
       chrome.paymentsTab,
       chrome.resultsTab,
     ];
     final manageBadge = (_event?.organizerHostTrustBadge ?? '').trim();
+    final token = widget.accessToken.trim();
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) _beginClose();
@@ -4723,6 +4740,13 @@ class _ManageEventPageState extends State<_ManageEventPage>
                       _playersTab(tokens),
                       _bracketTab(),
                       _liveBoardTab(),
+                      if (goLive)
+                        GoLivePanel(
+                          eventId: _event!.id,
+                          accessToken: token,
+                          chrome: chrome,
+                          goLiveFlagOn: goLive,
+                        ),
                       _brandingTab(tokens),
                       _paymentsTab(tokens),
                       _resultsTab(),
