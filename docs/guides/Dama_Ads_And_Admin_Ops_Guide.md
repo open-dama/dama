@@ -82,13 +82,13 @@ Currency, Geo, Document KYC review, Payouts, Receipts (view/PDF/print), Transact
 Official tournaments lifecycle (create, start, force tools, settle).
 Hosted events catalog (formats, Swiss rounds map, groups target/advance, arena defaults). Host sizes use a DataTable with Ethiopia and global host fees per size (currencies from payment_currency), same geo pattern as Campaign create fees on Progression. Unlimited sizes (null max or high safety ceiling) are Arena-only for Community and Official; admin labels them Unlimited from DB chrome; the Unlimited toggle requires empty max or a high ceiling (classic-range max is rejected so it cannot save as a fixed Arena size by mistake; mig **490** `err_unlimited_max_high_or_empty`; EventsAdminChrome API requires that key fail-closed with the admin SPA); classic sizes stay fixed. Official Arena create/edit uses the same null or high ceiling rules (`ValidateOfficialMaxPlayers`).
 Hosted reports moderation.
-Progression: XP ladder; **rated match rewards** (win/draw/loss XP + rating deltas + **minimum rating floor** + **new player starting rating** - full admin edit of `match_rewards`; floor ≥ 0; starting ≥ floor; starting applies to new accounts only; match results clamp to floor); match_clock (enable, default preset, increment, invite TTL; presets listed from DB; **pause_enabled** + **pause_duration** as number + Seconds/Minutes unit stored as seconds - PauseDurationField, not a calendar picker); **ad marketplace** (on/off, auction/reservation, floors, tiers, packages, agency, audience, impression settle) plus Ethiopia/global **campaign create fees** and flat impression unit cost for Standard path.
+Progression: XP ladder; **rated match rewards** (win/draw/loss XP + rating deltas + **minimum rating floor** + **new player starting rating** - full admin edit of `match_rewards`; floor at least 0; starting at least floor; starting applies to new accounts only; match results clamp to floor); match_clock (enable, default preset, increment, invite TTL; presets listed from DB; **pause_enabled** + **pause_duration** as number + Seconds/Minutes unit stored as seconds - PauseDurationField, not a calendar picker); **Player web app origin** (public `https` player site with no trailing slash; used for challenge/share links, QR, and every Go Live / OBS Browser Source URL - never leave production on localhost); **ad marketplace** (on/off, auction/reservation, floors, tiers, packages, agency, audience, impression settle) plus Ethiopia/global **campaign create fees** and flat impression unit cost for Standard path.
 
 ### Product and growth
 Ads + Media pool.
 
 ### Access and security
-Feature flags (VS-AI, OTP, cash switches, hosted events, rated public events, etc.).
+Feature flags (VS-AI, OTP, cash switches, hosted events, rated public events, **Go Live enabled**, etc.).
 RBAC (usually superadmin).
 Telemetry vault.
 
@@ -100,12 +100,14 @@ payments.review, tournaments.write, events.manage_catalog, events.manage_reports
 2. Check KYC queue (and Events / Feature Flags KYC auto-approve, mig 522 to 529: ON = government ID approved right away; OFF = manual Payments → KYC)
 3. Healthy Official cups
 4. Skim hosted reports (too many open reports or cancel-heavy hosts can be blocked from paid create)
-5. Confirm feature flags for market (include host-trust cash/KYC flags). Edit open-cup caps and reputation on Sales → Host trust policy (new 1 / phone 3 / ID 25 defaults).
-6. If ads live, skim runtime and stuck campaigns; confirm marketplace switches, floors, and exclusive packages match the market plan
-7. If Telegram ops on, confirm Ready and overnight notifies
+5. Confirm feature flags for market (include host-trust cash/KYC flags and Go Live when hosts will stream). Edit open-cup caps and reputation on Sales → Host trust policy (new 1 / phone 3 / ID 25 defaults).
+6. Confirm Progression **Player web app origin** is the real public player site (`https`, no trailing slash). Wrong origin makes Go Live and share links say localhost.
+7. If ads live, skim runtime and stuck campaigns; confirm marketplace switches, floors, and exclusive packages match the market plan
+8. If Telegram ops on, confirm Ready and overnight notifies
 
 Scammer protection (human steps): `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`.
 Ad marketplace (Auction / Reservation): `docs/guides/Dama_Ad_Marketplace_Auction_And_Reservation_Guide.md`.
+Go Live / OBS (admin origin + flag + host Generate/Pin/OBS; Generate needs phone or ID verify): `docs/guides/Dama_Competition_Formats_Guide.md` Part P. Host Trust gate: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md` section Go Live.
 
 
 # 15. Admin Leaf Deep Dives (Operator Notes)
@@ -126,7 +128,7 @@ Work receipts before payouts when liquidity ops require it. Always leave review_
 After secret key rotation, re-enter account numbers. Players must never see sealed ciphertext.
 
 ## Tournaments / Events / Progression
-See Competition bible for formats. Progression also owns match_clock (including pause on/off and max pause duration) and ad_pricing - coordinate with Play and Ads owners before changing unit cost or pause length.
+See Competition bible for formats. Progression also owns match_clock (including pause on/off and max pause duration), **Player web app origin** (share + Go Live URLs), and ad_pricing - coordinate with Play and Ads owners before changing unit cost or pause length. Go Live feature flag lives under Feature flags; host OBS steps are Competition Formats Guide Part P.
 
 ## Ads runtime
 Global non-skippable and pacing. Console can patch campaign schedule/status for any publisher campaign with ads.manage_campaigns.

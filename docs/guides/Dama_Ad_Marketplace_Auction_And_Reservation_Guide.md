@@ -14,6 +14,7 @@ Screen button text may differ slightly because labels come from the database.
 Companion guides:
 - Ads day-to-day ops: `Dama_Ads_And_Admin_Ops_Guide`
 - Whole product map: `Dama_Complete_App_Guide`
+- Cup streaming / OBS Browser Sources (not ads): `Dama_Competition_Formats_Guide` Part P
 
 Regular hyphens only.
 
@@ -660,6 +661,7 @@ This FAQ = short answers. Cheat sheet = shortest memory list.
 | Creatives, schedule, pause, auto-close | `Dama_Ads_And_Admin_Ops_Guide` |
 | Wallet, KYC, receipts | `Dama_Wallet_Payments_And_Compliance_Guide` |
 | Whole app roles | `Dama_Complete_App_Guide` |
+| Cup Go Live / OBS Browser Sources | `Dama_Competition_Formats_Guide` Part P |
 
 Marketplace changes how views are **priced and chosen**.
 It keeps Standard when Marketplace is off, and does not remove creatives, schedule, or wallet basics.
