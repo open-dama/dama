@@ -252,6 +252,8 @@ A Watch row typically shows:
 6. Game id truncated per chrome
 7. Tap opens spectate; viewers panel can open roster search
 
+Spectate / Watch inside Dama is not Go Live. Go Live is the host Manage tab that creates secret OBS Browser Source URLs for a cup stream (Board, Overlay, Chat, Vote, Ticker, Intermission, Director). Generate needs phone or ID verify. Full human path (admin origin, Generate, Pin match, each pack, OBS, revoke): Competition Formats Guide Part P.
+
 # 24. Chat Quality Rules (Support)
 
 1. Images only through allowlisted chat upload path (Cloudinary dama/chat).

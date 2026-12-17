@@ -4,7 +4,7 @@ This guide explains every competition format in everyday words. It is for player
 
 We avoid short abbreviations like QF or SF. When a sports word is needed, we spell it out and explain it.
 
-Companion: Complete App Guide (roles, wallet, apps). This file is only about cups and formats.
+Companion: Complete App Guide (roles, wallet, apps). This file is about cups, formats, and Go Live / OBS Browser Sources (Part P).
 
 ---
 
@@ -159,6 +159,16 @@ Share-score means the pot is sliced by points. More points, bigger slice. Place 
 ## What is dual purse?
 Dual purse means two cash boxes: podium money (place percent) and score money (share-score). An admin dual place percent decides how much of the pot goes into each box first.
 
+## What is Go Live?
+Go Live is the Hosting Manage tab that creates secure links for streaming graphics. Full human path is Part P.
+Who: the cup organizer (and admins who set origin and the feature flag).
+What you get: separate Browser Source URLs for Board, Overlay, optional Chat/Vote/Ticker/Intermission, or one Director layout.
+What you never put in Dama: your YouTube, Twitch, Facebook, or other platform stream key. That key stays in OBS.
+Related: Pin match chooses which live cup game Board/Overlay show. Player web app origin (Admin Progression) is the public site prefix on every link.
+
+## What is a Browser Source?
+A Browser Source is an OBS (or similar encoder) source that loads a web page as graphics in your scene. Each Go Live pack is one URL you paste there.
+
 ---
 
 # Part B - Who this guide is for
@@ -168,8 +178,9 @@ Dual purse means two cash boxes: podium money (place percent) and score money (s
 | Official cup player | How to join, check in, Ready, play, understand brackets |
 | Community participant | Same as above for someone else cup |
 | Hosting organizer | How to create/start, what each format does, what you cannot configure |
-| Platform admin | Catalog rules (Swiss rounds, group size), Official cups, arena settings |
-| Support | How to explain lobby, seats, check-in, shuffle, draws, queue, paid |
+| Streaming host | Go Live Generate, Pin match, OBS Browser Sources (Part P); never put stream key in Dama |
+| Platform admin | Catalog rules (Swiss rounds, group size), Official cups, arena settings, Player web app origin, Go Live flag |
+| Support | How to explain lobby, seats, check-in, shuffle, draws, queue, paid, localhost Go Live links |
 
 ---
 
@@ -822,3 +833,144 @@ No one pressed "promote".
 - [ ] Arena settings reviewed
 - [ ] Prize flags reviewed
 - [ ] Sample cup per format started in staging
+- [ ] Go Live flag on when hosts will stream
+- [ ] Player web app origin is the real public site (not localhost)
+- [ ] Sample Generate + Pin + OBS Browser Source checked in staging
+
+---
+
+# Part P - Go Live and OBS Browser Sources (full human path)
+
+This section is the streaming bible for Community cups (and the same Go Live panel when the product shows it on a cup the host manages). Digital Dama never stores YouTube, Twitch, Facebook, or other platform stream keys. The host streams with their own encoder. Dama only gives secure web pages that OBS (or similar) can load as Browser Sources.
+
+Related trust rules (phone / ID verify before Generate): Host Trust and Scammer Protection Guide.
+
+## Words first
+
+| Word | Meaning |
+|------|---------|
+| Go Live | Hosting Manage tab that creates and shows OBS Browser Source links for one cup |
+| Browser Source | An OBS source type that loads a web URL like a tiny browser inside the scene |
+| Pack | One separate link / one OBS job (Board, Overlay, Chat, Vote, Ticker, Intermission, or Director) |
+| Token | Long secret in the URL. Treat it like a password. Prefixes: `glb_` Board, `glo_` Overlay, `glc_` Chat, `glv_` Vote, `glt_` Ticker, `gli_` Intermission, `gld_` Director |
+| Pin match | Choose which live game Board and Overlay (and related packs) show. Auto lets the product pick when only one live game fits |
+| Player web app origin | Admin Progression setting for the public player site (example `https://www.opendama.com`). Every Go Live URL starts with this. No trailing slash |
+| Producer packs | Optional links beyond Board + Overlay: Chat, Vote, Ticker, Intermission, Director |
+| Revoke | Kill every current Go Live link for that cup. Old pastes stop working |
+| Expire | Links also stop after the session expiry time shown in the panel (default about 72 hours; hard cap about 168 hours) |
+| Snapshot poll | Each Browser Source page refreshes from Dama about once per second while open |
+
+## Who / What / When / Why / Where
+
+Who:
+- Admin: turns Go Live on and sets the public web origin once
+- Cup organizer who is phone-verified or government-ID-verified: generates links, pins a match, pastes into OBS
+- Unverified organizer: can open the Go Live tab when the flag is on, but Generate stays blocked until phone or ID verify
+- Players: play normally on Dama (they do not paste OBS links)
+- Viewers on YouTube/Twitch/etc.: watch the host stream (not the raw Go Live URL)
+
+What: Modular OBS graphics for one cup session (board, overlay, optional chat/vote/ticker/intermission, or one combined Director layout).
+
+When: After the cup exists, preferably when a match is live or about to be live. Links can be generated earlier; the board may say waiting until a live pinned match exists.
+
+Why: Hosts can put Dama graphics over camera without giving Dama their platform stream key.
+
+Where:
+- Admin: Progression (Player web app origin); Feature flags (Go Live enabled)
+- Host web: Hosting Manage cup -> Go Live tab
+- Host Flutter: same Manage -> Go Live panel
+- OBS: Sources -> Browser (one source per pack, or one Director)
+- Public pack pages: `{origin}/go-live/{pack}/{token}` (board, overlay, chat, vote, ticker, intermission, director)
+
+## Admin setup (do once per environment)
+
+1. Open Admin Console -> Progression.
+2. Set **Player web app origin** to the real player site with `https` and no trailing slash (example `https://www.opendama.com`). Save.
+3. Open Feature flags and turn **Go Live** on (catalog description: verified hosts get tokenized Browser Source links; stream keys stay in the encoder).
+4. Confirm Hosting / public events flags match your market so hosts can create and manage cups.
+
+If origin stays `http://localhost:3000`, every generated link points at the host machine only and will fail for real OBS PCs and viewers.
+
+## Host steps (web or Flutter)
+
+1. Sign in as the cup organizer.
+2. Confirm phone verify or government ID verify (Generate requires one of these). See Host Trust bible.
+3. Open Hosting -> manage that cup -> **Go Live** tab.
+4. Read the in-panel stream destination checklist (OBS / encoder steps). It reminds you: stream key stays in OBS; paste Overlay and Board Browser Sources; then start streaming.
+5. Under match select: leave **Auto** or pick a live game (`player A vs player B`). If no live game yet, the panel says so; you can still Generate, and Board/Overlay may wait until a live pin exists.
+6. Tap **Generate links**. The panel shows Board, Overlay, expiry time, and optional producer packs (Chat, Vote, Ticker, Intermission, Director). Generate rotates the whole set: old tokens die; new ones appear.
+7. If you need a different on-air game after Generate, change the match select and tap **Pin match**.
+8. Copy each URL with the copy icon (it flips to a check briefly). Do not post tokens in public chat or social posts.
+9. When the show ends, or if a link leaked, tap **Revoke links**, then Generate again for the next broadcast.
+10. If an older Board/Overlay-only session is missing producer packs, tap Generate again to mint the full pack set.
+
+Cannot: Store a YouTube/Twitch stream key inside Dama. Cannot Generate while unverified. Cannot use revoked or expired tokens. Cannot open another host cup Go Live without permission.
+
+## What each pack is for
+
+| Pack | Token prefix | URL path | What the page shows | Suggested OBS size | Tip |
+|------|--------------|----------|---------------------|--------------------|-----|
+| Board | `glb_` | `/go-live/board/{token}` | Match board + seat names/clocks | about 1280x720 | Main graphics for the game |
+| Overlay | `glo_` | `/go-live/overlay/{token}` | Names/clocks over camera (transparent page) | about 1920x1080 | Keep OBS default transparent CSS |
+| Chat | `glc_` | `/go-live/chat/{token}` | Live chat strip | about 480x720 | Optional; stack only if you need it |
+| Vote | `glv_` | `/go-live/vote/{token}` | Active vote / poll graphic | about 640x360 | Optional |
+| Ticker | `glt_` | `/go-live/ticker/{token}` | Thin lower rail / status / next match | about 1920x80 | Optional |
+| Intermission | `gli_` | `/go-live/intermission/{token}` | Break / next round card | about 1280x720 | Optional between games |
+| Director | `gld_` | `/go-live/director/{token}` | One combined layout (board + overlay zones + chat + vote) | 1920x1080 | Use when you want a single paste |
+
+Simple show: Board + Overlay, or only Director. Richer show: add Chat, Vote, Ticker, or Intermission as extra Browser Sources. All packs for one cup share one session: they expire together and revoke together.
+
+## OBS / encoder steps (human)
+
+Same idea as the in-app checklist (platform-agnostic; works for YouTube, Twitch, Facebook, custom RTMP, or a switcher):
+
+1. Open OBS (or another encoder that supports a Browser / webpage source).
+2. Settings -> Stream: pick the service and paste that platform stream key there only. Never into Dama.
+3. Add **Browser Source** for Overlay. Paste the Overlay URL. Width/height about 1920x1080. Keep default transparent CSS.
+4. Add **Browser Source** (or Window Capture) for Board. Paste the Board URL. Width/height about 1280x720.
+5. Optionally add more Browser Sources for Chat, Vote, Ticker, Intermission, or use one Director URL instead of stacking many.
+6. Place sources in the scene (camera under Overlay, Board beside or full frame, etc.).
+7. Start streaming (or send the program feed to TV / production). When players move and clocks tick, the Browser Source pages refresh from Dama automatically (about once per second).
+
+If the page says waiting for a live match: keep the source; Pin match or wait until a cup board is live.
+
+## How the picture stays correct end to end
+
+1. Players play on Dama as usual.
+2. Host pins the live match (or Auto / only one live match exists).
+3. Each Browser Source loads its tokenized page and polls the public Go Live snapshot API.
+4. Board, overlay, and packs update. OBS composites them into the outgoing stream.
+5. Viewers watch the platform stream. They do not need the Go Live URL.
+
+## Security and hygiene
+
+- Treat every Go Live URL as secret. Anyone with the URL can load that graphic.
+- Revoke after the stream or if leaked.
+- Links expire at the time shown in the panel (default about 72 hours from Generate; max about 168 hours by platform settings).
+- Generate or Revoke replaces the whole set; regenerate to get new tokens for every pack.
+- Localhost origin is for local testing only, never for a real broadcast PC.
+- Stream keys never leave the encoder / streaming platform.
+
+## Support cheatsheet
+
+| Someone says | You check |
+|--------------|-----------|
+| Links say localhost | Admin Progression -> Player web app origin must be the public `https` site; then Revoke + Generate |
+| Generate blocked / verify required | Host needs phone KYC or document KYC (Host Trust bible) |
+| Blank / cannot open URL | Web and API must be reachable at that origin; OBS machine needs internet to that host |
+| Waiting for a live match | Pin match (or Auto); confirm a cup game is actually live |
+| Old link dead | Expired or Revoked; Generate again |
+| Missing Chat/Vote/Ticker packs | Older session before packs; Generate again to mint the full set |
+| Where is Go Live? | Hosting Manage that cup -> Go Live (flag must be on; host must be organizer) |
+| Do we need their stream key? | No. Never. Key stays in OBS / the streaming platform |
+
+## Closing checklist for Go Live
+- [ ] Origin is public https site (no trailing slash)
+- [ ] Go Live feature flag on
+- [ ] Host is phone-verified or ID-verified
+- [ ] Host can open Manage -> Go Live
+- [ ] Generate shows Board + Overlay + producer packs + expiry
+- [ ] Pin match (or Auto) selects the on-air game
+- [ ] Copy icon works (check briefly after copy)
+- [ ] OBS Browser Source loads and updates
+- [ ] Revoke kills old URLs

@@ -74,6 +74,7 @@ Full human steps: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`.
 Cannot: Edit global catalog (formats/fees) - that is admin; cannot edit Official cups.
 Where: Hosting `/events/*`, Host CTA on Tournaments hub.
 How: Create -> pay host fee -> share -> Start -> players check-in/Ready or arena queue -> finish.
+Go Live / OBS (when the Go Live flag is on): Manage cup -> Go Live -> host must be phone-verified or ID-verified -> Generate secure Browser Source links (Board, Overlay, optional Chat/Vote/Ticker/Intermission, or one Director layout) -> Pin match (or Auto) -> copy icon -> paste into OBS. Dama never stores the host platform stream key. Admin must set Player web app origin to the real public site first. Full steps: Competition Formats Guide Part P. Trust gate: Host Trust Guide.
 
 ### 1.6 Ads publisher / ad creator
 Who: Signed-in user of the Ads shell.
@@ -223,6 +224,7 @@ How: Pick opponent or open link -> choose preset -> send -> accept -> game creat
 Who: Anyone for public games
 What: Watch live board and clocks; spectators do not burn clocks
 Where: `/?view=spectate&gameId=` or Games Watch
+Not the same as Go Live: Spectate is for people watching inside Dama. Go Live URLs are for the host OBS / encoder only (secret tokenized Browser Sources). See Competition Formats Guide Part P.
 
 ### 5.5 Friends, DMs, game chat
 Who: Signed-in
@@ -320,6 +322,10 @@ Both kinds can use the same five formats. Once a match exists, Ready, the live b
 - Place percent: money by finish place envelopes only (example 50/30/20).
 - Share-score: money by points on the scoreboard.
 - Dual purse: pot split into podium money and score money.
+- Go Live: Host Manage tab that creates OBS Browser Source links for one cup.
+- Browser Source: OBS source that loads a Dama Go Live URL as graphics.
+- Pin match: Choose which live cup game Board/Overlay show on air.
+- Player web app origin: Admin Progression setting for the public player site used in share and Go Live URLs.
 
 We do not use short forms like QF or SF. For an 8-player knockout we say Round of 8, then Semifinals, then Final.
 

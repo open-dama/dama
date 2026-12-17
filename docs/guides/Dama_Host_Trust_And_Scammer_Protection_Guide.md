@@ -205,19 +205,36 @@ The numeric caps live in database policy. Admins edit them on Sales → Host tru
 
 ---
 
-## 10. What is not blocked on purpose
+## 10. Go Live / OBS (verify before Generate)
+
+Who: Community cup organizer who wants OBS Browser Source graphics.
+What: Generate secure Board / Overlay / producer pack URLs for OBS. Dama never stores the platform stream key.
+When: After the cup exists; when Feature flag Go Live is on.
+Why: Streaming graphics without handing stream keys to Dama.
+Where: Hosting Manage cup -> Go Live (web + Flutter). Full pack list, Pin match, OBS sizes, revoke: Competition Formats Guide Part P.
+How:
+1. Host must be **phone verified or government ID verified**. Unverified hosts see the panel but Generate stays blocked.
+2. Admin must set Progression **Player web app origin** to the real public `https` player site (not localhost).
+3. Host taps Generate, copies links (copy icon -> brief check), pastes into OBS Browser Sources, keeps the stream key only in OBS.
+
+Cannot: Generate Go Live while completely unverified. Cannot put YouTube/Twitch/Facebook stream keys into Dama.
+
+---
+
+## 11. What is not blocked on purpose
 
 - Free Community cups and free enroll
 - Casual non-cash matchmaking
 - Guest practice vs AI
 - Phone save without OTP when Cash phone OTP is off
 - ID auto-approve when KYC auto-approve is on (default)
+- Opening the Go Live tab to read the checklist (Generate still needs verify)
 
 Paid create, paid join, paid enroll, payout, and guaranteed pots always run the real checks.
 
 ---
 
-## 11. Desk card (ops)
+## 12. Desk card (ops)
 
 - Lock prize money for guarantees; do not trust empty promises
 - Phone for paid create (default)
@@ -226,11 +243,12 @@ Paid create, paid join, paid enroll, payout, and guaranteed pots always run the 
 - Too many reports or cancel-heavy hosts: block paid create
 - KYC auto-approve on = instant ID; off = Payments → KYC
 - Badges: Unverified host / Phone verified / Verified host
+- Go Live Generate needs phone or ID verify; stream key stays in OBS only (Competition Formats Part P)
 
 ---
 
-## 12. Document control
+## 13. Document control
 
-Update this bible when host trust policy, KYC flags, money lock / unlock / start / finish, or badge surfaces change.
+Update this bible when host trust policy, KYC flags, money lock / unlock / start / finish, badge surfaces, or Go Live verify rules change.
 Keep Markdown sources and `docs/guides/downloads/` mirrors in sync.
 Regenerate DOCX with `python scripts/build-dama-guide-docx.py` when the download pack should refresh.

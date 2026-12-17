@@ -202,6 +202,7 @@ Keep this card on the ops wall:
 - host_paid_create_requires_phone_kyc / host_guarantee_requires_document_kyc (policy; mig 522 to 529)
 - Open paid cups (defaults): new host 1 / phone 3 / ID 25; too many open reports or cancel-heavy hosts blocked (edit on Sales → Host trust policy)
 - Host trust badges: Unverified host / Phone verified / Verified host (API-driven labels on cups, hoster, profiles, inspect, Watch)
+- Go Live Generate also requires phone or document verify (OBS Browser Source links; stream key never enters Dama). Full OBS path: Competition Formats Guide Part P. Trust gate: Host Trust Guide section Go Live.
 - global OTP separate
 
 Human host-trust / scammer-protection bible: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`.
