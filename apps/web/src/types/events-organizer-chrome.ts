@@ -433,9 +433,14 @@ export type EventsOrganizerChrome = {
   prize_place_percent_2_placeholder?: string;
   prize_place_percent_3_label?: string;
   prize_place_percent_3_placeholder?: string;
-  err_prize_place_percents_sum?: string;
-  err_payout_mode_invalid?: string;
+  err_prize_place_percents_sum: string;
+  err_payout_mode_invalid: string;
   err_payout_mode_score_share_knockout?: string;
+  err_title_required: string;
+  err_format_size_required: string;
+  err_entry_fee_required: string;
+  err_invalid_visibility: string;
+  err_invalid_json: string;
 };
 
 const EVENTS_ORGANIZER_CHROME_KEYS: (keyof EventsOrganizerChrome)[] = [
@@ -800,6 +805,11 @@ const EVENTS_ORGANIZER_CHROME_KEYS: (keyof EventsOrganizerChrome)[] = [
   "err_prize_place_percents_sum",
   "err_payout_mode_invalid",
   "err_payout_mode_score_share_knockout",
+  "err_title_required",
+  "err_format_size_required",
+  "err_entry_fee_required",
+  "err_invalid_visibility",
+  "err_invalid_json",
 ];
 
 function chromeFieldReady(key: string, v: unknown): boolean {

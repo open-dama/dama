@@ -808,6 +808,7 @@ function TournamentFormFields({
   idPrefix,
   titleError,
   entryFeeError,
+  currencyError,
   formatError,
   maxPlayersError,
   placesSumError,
@@ -825,10 +826,12 @@ function TournamentFormFields({
   setPrizePercent3,
   enums,
   percentsSumError,
+  showPaidFields,
 }: {
   chrome: Required<TournamentChrome>;
   isFree: boolean;
   setIsFree: (v: boolean) => void;
+  showPaidFields: boolean;
   title: string;
   setTitle: (v: string) => void;
   description: string;
@@ -862,6 +865,7 @@ function TournamentFormFields({
   idPrefix: string;
   titleError?: string;
   entryFeeError?: string;
+  currencyError?: string;
   formatError?: string;
   maxPlayersError?: string;
   placesSumError?: string;
@@ -948,27 +952,33 @@ function TournamentFormFields({
           disabled={disabled}
         />
       </Field>
-      <Field id={`${idPrefix}-is-free`} label={chrome.make_free_label} className="sm:col-span-2">
-        <div className="flex min-h-10 items-center gap-2 pt-1">
-          <Checkbox
-            id={`${idPrefix}-is-free`}
-            checked={isFree}
-            disabled={disabled}
-            onCheckedChange={(v) => {
-              const on = v === true;
-              setIsFree(on);
-              if (on) {
-                setEntryFee("0");
-                setPrizePool("");
-                setPrizePoolDisplay(false);
-              } else if (entryFee.trim() === "0") {
-                setEntryFee("");
-              }
-            }}
-          />
-        </div>
-      </Field>
-      <Field id={`${idPrefix}-entry-currency`} label={chrome.entry_currency_label}>
+      {showPaidFields ? (
+        <Field id={`${idPrefix}-is-free`} label={chrome.make_free_label} className="sm:col-span-2">
+          <div className="flex min-h-10 items-center gap-2 pt-1">
+            <Checkbox
+              id={`${idPrefix}-is-free`}
+              checked={isFree}
+              disabled={disabled}
+              onCheckedChange={(v) => {
+                const on = v === true;
+                setIsFree(on);
+                if (on) {
+                  setEntryFee("0");
+                  setPrizePool("");
+                  setPrizePoolDisplay(false);
+                } else if (entryFee.trim() === "0") {
+                  setEntryFee("");
+                }
+              }}
+            />
+          </div>
+        </Field>
+      ) : null}
+      <Field
+        id={`${idPrefix}-entry-currency`}
+        label={chrome.entry_currency_label}
+        error={currencyError}
+      >
         {currencySelectLoading ? (
           <ShimmerBlock className="h-10 w-full rounded-md" />
         ) : (
@@ -980,6 +990,7 @@ function TournamentFormFields({
             <SelectTrigger
               id={`${idPrefix}-entry-currency`}
               aria-label={chrome.entry_currency_label}
+              aria-invalid={currencyError ? true : undefined}
             >
               <SelectValue placeholder={chrome.entry_currency_label} />
             </SelectTrigger>
@@ -993,20 +1004,22 @@ function TournamentFormFields({
           </Select>
         )}
       </Field>
-      <Field
-        id={`${idPrefix}-entry-fee`}
-        label={chrome.entry_amount_label}
-        error={!isFree ? entryFeeError : undefined}
-      >
-        <AmountInput
+      {showPaidFields ? (
+        <Field
           id={`${idPrefix}-entry-fee`}
-          disabled={isFree || disabled}
-          value={entryFee}
-          onValueChange={setEntryFee}
-          placeholder={chrome.prize_placeholder}
-          aria-invalid={!isFree && entryFeeError ? true : undefined}
-        />
-      </Field>
+          label={chrome.entry_amount_label}
+          error={!isFree ? entryFeeError : undefined}
+        >
+          <AmountInput
+            id={`${idPrefix}-entry-fee`}
+            disabled={isFree || disabled}
+            value={entryFee}
+            onValueChange={setEntryFee}
+            placeholder={chrome.prize_placeholder}
+            aria-invalid={!isFree && entryFeeError ? true : undefined}
+          />
+        </Field>
+      ) : null}
       {!isFree ? (
         <>
           <Field id={`${idPrefix}-prize-pool`} label={chrome.prize_amount_label}>
@@ -1363,6 +1376,7 @@ export default function AdminTournamentsPage() {
   );
   const flagsQuery = useConsoleFeatureFlagsQuery(token);
   const prizePoolDisplayPlatform = flagsQuery.data?.prizePoolDisplayEnabled === true;
+  const paidGamesEnabled = flagsQuery.data?.paidGamesEnabled === true;
   const createMutation = useCreateTournamentMutation(token);
   const updateMutation = useUpdateTournamentMutation(token);
   const deleteMutation = useDeleteTournamentMutation(token);
@@ -1382,6 +1396,10 @@ export default function AdminTournamentsPage() {
   const supportedCurrencies = currencyQuery.data?.supported ?? [];
   const formMode = formDialog.value;
   const isEditing = formMode?.kind === "edit";
+  const editingPaidCup =
+    isEditing && formMode?.kind === "edit" && formMode.tournament.isFree === false;
+  const showPaidFields = paidGamesEnabled || editingPaidCup;
+  const formIsFree = showPaidFields ? isFree : true;
   const editCupStarted =
     isEditing && formMode?.kind === "edit" && Boolean((formMode.tournament.startedAt || "").trim());
   const editMediaTournament = useMemo(() => {
@@ -1405,13 +1423,15 @@ export default function AdminTournamentsPage() {
   }, [formDialog.open, focusMediaAfterOpen, isEditing, editMediaTournament, dropzoneChrome]);
   const formPending = createMutation.isPending || updateMutation.isPending;
   const currencySelectLoading = currencyQuery.isLoading;
-  const pageLoading = roleLoading || (isAdmin && (listQuery.isLoading || currencySelectLoading));
+  const pageLoading =
+    roleLoading ||
+    (isAdmin && (listQuery.isLoading || currencySelectLoading || flagsQuery.isLoading));
   const softFetching = listQuery.isFetching && !listQuery.isLoading;
 
   useEffect(() => {
     if (!formDialog.open || !formMode) return;
     if (formMode.kind === "create") {
-      setIsFree(false);
+      setIsFree(!paidGamesEnabled);
       setTitle("");
       setDescription("");
       setEntryFee("");
@@ -1471,7 +1491,24 @@ export default function AdminTournamentsPage() {
         : "",
     );
     setFormAttempted(false);
-  }, [formDialog.open, formMode, currencyQuery.data?.global, enumsQuery.data]);
+  }, [formDialog.open, formMode, currencyQuery.data?.global, enumsQuery.data, paidGamesEnabled]);
+
+  useEffect(() => {
+    if (!formDialog.open || !formMode) return;
+    if (formMode.kind === "create" && !paidGamesEnabled) {
+      setIsFree(true);
+      setEntryFee("0");
+      setPrizePool("");
+      setPrizePoolDisplay(false);
+      return;
+    }
+    if (formMode.kind === "edit" && formMode.tournament.isFree && !paidGamesEnabled) {
+      setIsFree(true);
+      setEntryFee("0");
+      setPrizePool("");
+      setPrizePoolDisplay(false);
+    }
+  }, [formDialog.open, formMode, paidGamesEnabled]);
 
   useEffect(() => {
     if (!prizePoolDisplay || !enumsQuery.data || payoutMode.trim()) return;
@@ -1640,8 +1677,8 @@ export default function AdminTournamentsPage() {
   }
 
   function buildPayload(paidFee: number) {
-    const prizeAmount = isFree || prizePool.trim() === "" ? 0 : Number(prizePool);
-    const prizeOk = !isFree && Number.isFinite(prizeAmount) && prizeAmount > 0;
+    const prizeAmount = formIsFree || prizePool.trim() === "" ? 0 : Number(prizePool);
+    const prizeOk = !formIsFree && Number.isFinite(prizeAmount) && prizeAmount > 0;
     // Empty → null Unlimited (Arena). Non-empty values pass through (incl. lt2)
     // so the API can reject with err_max_players_required; never coerce invalid to Unlimited.
     const mpRaw = maxPlayers.trim();
@@ -1658,23 +1695,23 @@ export default function AdminTournamentsPage() {
     return {
       title: title.trim(),
       description: description || null,
-      isFree,
-      entryFeeAmount: isFree ? 0 : paidFee,
+      isFree: formIsFree,
+      entryFeeAmount: formIsFree ? 0 : paidFee,
       entryFeeCurrency: entryCurrency,
       prizePoolAmount: prizeOk ? prizeAmount : 0,
       prizePoolCurrency: prizeOk ? prizeCurrency : null,
       prizePoolDisplayEnabled:
-        !isFree && prizePoolDisplayPlatform && prizePoolDisplay ? true : undefined,
+        !formIsFree && prizePoolDisplayPlatform && prizePoolDisplay ? true : undefined,
       prizePoolPlaces: places,
       maxPlayers: arenaFormatSelected ? (mp ?? null) : (mp ?? undefined),
       formatId: formatId.trim(),
       arenaDurationMinutes: arenaFormatSelected ? (arenaDur ?? null) : null,
       prizePayoutMode:
-        !isFree && prizePoolDisplayPlatform && prizePoolDisplay && payoutMode.trim()
+        !formIsFree && prizePoolDisplayPlatform && prizePoolDisplay && payoutMode.trim()
           ? payoutMode.trim()
           : undefined,
       prizePlacePercents:
-        !isFree &&
+        !formIsFree &&
         prizePoolDisplayPlatform &&
         prizePoolDisplay &&
         (payoutMode.trim() ===
@@ -1718,11 +1755,11 @@ export default function AdminTournamentsPage() {
       if (mpParsed == null || !Number.isFinite(mpParsed) || mpParsed < 2) return;
       if (classicSeatCeilingVal >= 2 && mpParsed > classicSeatCeilingVal) return;
     }
-    const paidFee = isFree ? 0 : parsePositiveDecimal(entryFee);
-    if (!isFree && paidFee == null) return;
-    const prizeAmount = isFree || prizePool.trim() === "" ? 0 : Number(prizePool);
+    const paidFee = formIsFree ? 0 : parsePositiveDecimal(entryFee);
+    if (!formIsFree && paidFee == null) return;
+    const prizeAmount = formIsFree || prizePool.trim() === "" ? 0 : Number(prizePool);
     if (
-      !isFree &&
+      !formIsFree &&
       Number.isFinite(prizeAmount) &&
       prizeAmount > 0 &&
       placesSumInvalid(prizeAmount)
@@ -1730,7 +1767,7 @@ export default function AdminTournamentsPage() {
       return;
     }
     if (
-      !isFree &&
+      !formIsFree &&
       prizePoolDisplay &&
       (payoutMode.trim() ===
         (enumsQuery.data?.competition_payout_mode_places_percent || "").trim() ||
@@ -1856,6 +1893,14 @@ export default function AdminTournamentsPage() {
         <p className="text-sm text-[var(--dama-muted)]">
           {(chromeQuery.data?.tournament_chrome_unavailable || "").trim()}
         </p>
+      </div>
+    );
+  }
+
+  if (isAdmin && (flagsQuery.isError || (!flagsQuery.isLoading && !flagsQuery.data))) {
+    return (
+      <div className="space-y-4 p-6">
+        <p className="text-sm text-[var(--dama-muted)]">{chrome.tournament_chrome_unavailable}</p>
       </div>
     );
   }
@@ -2140,8 +2185,9 @@ export default function AdminTournamentsPage() {
               const fields = (
                 <TournamentFormFields
                   chrome={chrome}
-                  isFree={isFree}
+                  isFree={formIsFree}
                   setIsFree={setIsFree}
+                  showPaidFields={showPaidFields}
                   title={title}
                   setTitle={setTitle}
                   description={description}
@@ -2174,19 +2220,20 @@ export default function AdminTournamentsPage() {
                   disabled={formPending}
                   idPrefix={isEditing ? "edit-tournament" : "create-tournament"}
                   titleError={
-                    formAttempted && !title.trim()
-                      ? (chrome.title_required || "").trim()
-                      : undefined
+                    formAttempted && !title.trim() ? chrome.title_required.trim() : undefined
                   }
                   entryFeeError={
-                    formAttempted && !isFree && parsePositiveDecimal(entryFee) == null
-                      ? (chrome.entry_fee_required || "").trim()
+                    formAttempted && !formIsFree && parsePositiveDecimal(entryFee) == null
+                      ? chrome.entry_fee_required.trim()
+                      : undefined
+                  }
+                  currencyError={
+                    formAttempted && !entryCurrency.trim()
+                      ? chrome.entry_currency_required.trim()
                       : undefined
                   }
                   formatError={
-                    formAttempted && !formatId.trim()
-                      ? (chrome.format_required || "").trim()
-                      : undefined
+                    formAttempted && !formatId.trim() ? chrome.format_required.trim() : undefined
                   }
                   maxPlayersError={
                     formAttempted
@@ -2199,15 +2246,15 @@ export default function AdminTournamentsPage() {
                               mpRaw !== "" &&
                               (mpParsed == null || !Number.isFinite(mpParsed) || mpParsed < 2)
                             ) {
-                              return (chrome.err_max_players_required || "").trim();
+                              return chrome.err_max_players_required.trim();
                             }
                             return undefined;
                           }
                           if (mpParsed == null || !Number.isFinite(mpParsed) || mpParsed < 2) {
-                            return (chrome.err_max_players_required || "").trim();
+                            return chrome.err_max_players_required.trim();
                           }
                           if (classicSeatCeilingVal >= 2 && mpParsed > classicSeatCeilingVal) {
-                            return (chrome.err_unlimited_arena_only || "").trim();
+                            return chrome.err_unlimited_arena_only.trim();
                           }
                           return undefined;
                         })()
@@ -2215,10 +2262,10 @@ export default function AdminTournamentsPage() {
                   }
                   placesSumError={
                     formAttempted &&
-                    !isFree &&
+                    !formIsFree &&
                     Number(prizePool) > 0 &&
                     placesSumInvalid(Number(prizePool))
-                      ? (chrome.err_prize_places_sum || "").trim()
+                      ? chrome.err_prize_places_sum.trim()
                       : undefined
                   }
                   showArenaDuration={arenaFormatSelected}
@@ -2231,7 +2278,7 @@ export default function AdminTournamentsPage() {
                       const d = Number.parseInt(arenaDurationMinutes.trim(), 10);
                       return !Number.isFinite(d) || d <= 0;
                     })()
-                      ? (chrome.arena_duration_required || "").trim()
+                      ? chrome.arena_duration_required.trim()
                       : undefined
                   }
                   enums={enumsQuery.data}
@@ -2251,7 +2298,7 @@ export default function AdminTournamentsPage() {
                       payoutMode.trim() ===
                         (enumsQuery.data?.competition_payout_mode_dual_purse || "").trim()) &&
                     placePercentsSumInvalid(prizePercent1, prizePercent2, prizePercent3)
-                      ? (chrome.err_prize_place_percents_sum || "").trim()
+                      ? chrome.err_prize_place_percents_sum.trim()
                       : undefined
                   }
                 />
@@ -2323,7 +2370,7 @@ export default function AdminTournamentsPage() {
                 variant="gold"
                 isLoading={formPending}
                 pendingLabel={isEditing ? chrome.save_pending : chrome.create_pending}
-                disabled={formPending || currencySelectLoading || !entryCurrency}
+                disabled={formPending || currencySelectLoading}
                 onClick={() => submitForm()}
               >
                 {isEditing ? chrome.save_action : chrome.create_action}

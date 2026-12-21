@@ -357,6 +357,10 @@ class EventsOrganizerChrome {
     this.errPayoutModeScoreShareKnockout = '',
     this.errTitleRequired = '',
     this.errFormatSizeRequired = '',
+    this.errEntryFeeRequired = '',
+    this.errInvalidVisibility = '',
+    this.errInvalidJson = '',
+    this.errPrizeGuaranteeAmountInvalid = '',
     this.arenaDurationLabel = '',
     this.arenaDurationRequired = '',
     this.arenaDurationLengthPlaceholder = '',
@@ -764,6 +768,10 @@ class EventsOrganizerChrome {
   final String errPayoutModeScoreShareKnockout;
   final String errTitleRequired;
   final String errFormatSizeRequired;
+  final String errEntryFeeRequired;
+  final String errInvalidVisibility;
+  final String errInvalidJson;
+  final String errPrizeGuaranteeAmountInvalid;
   final String arenaDurationLabel;
   final String arenaDurationRequired;
   final String arenaDurationLengthPlaceholder;
@@ -1110,6 +1118,8 @@ class EventsOrganizerChrome {
       payoutModePlacesPercentLabel.isNotEmpty &&
       payoutModeScoreShareLabel.isNotEmpty &&
       payoutModeDualPurseLabel.isNotEmpty &&
+      errPrizePlacePercentsSum.isNotEmpty &&
+      errPayoutModeInvalid.isNotEmpty &&
       errHostGuaranteeRequiresDocumentKyc.isNotEmpty &&
       errHostPaidRequiresPhoneKyc.isNotEmpty &&
       errHostConcurrentOpenPaidCap.isNotEmpty &&
@@ -1117,7 +1127,15 @@ class EventsOrganizerChrome {
       hostRepFinishedLabel.isNotEmpty &&
       hostRepCancelledLabel.isNotEmpty &&
       hostRepReportsLabel.isNotEmpty &&
-      hostRepMetaSeparator.isNotEmpty;
+      hostRepMetaSeparator.isNotEmpty &&
+      errTitleRequired.isNotEmpty &&
+      errFormatSizeRequired.isNotEmpty &&
+      errEntryFeeRequired.isNotEmpty &&
+      errInvalidVisibility.isNotEmpty &&
+      errInvalidJson.isNotEmpty &&
+      errPrizeGuaranteeAmountInvalid.isNotEmpty &&
+      formatUnavailable.isNotEmpty &&
+      sizeUnavailable.isNotEmpty;
 
   static EventsOrganizerChrome? fromJson(Map<String, dynamic>? map) {
     if (map == null) return null;
@@ -1486,6 +1504,10 @@ class EventsOrganizerChrome {
       ),
       errTitleRequired: s('err_title_required'),
       errFormatSizeRequired: s('err_format_size_required'),
+      errEntryFeeRequired: s('err_entry_fee_required'),
+      errInvalidVisibility: s('err_invalid_visibility'),
+      errInvalidJson: s('err_invalid_json'),
+      errPrizeGuaranteeAmountInvalid: s('err_prize_guarantee_amount_invalid'),
       arenaDurationLabel: s('arena_duration_label'),
       arenaDurationRequired: s('arena_duration_required'),
       arenaDurationLengthPlaceholder: s('arena_duration_length_placeholder'),

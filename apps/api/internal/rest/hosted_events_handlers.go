@@ -882,7 +882,11 @@ func (a *HostedEventsAPI) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body createHostedEventBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || strings.TrimSpace(body.Title) == "" {
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_invalid_json")
+		return
+	}
+	if strings.TrimSpace(body.Title) == "" {
 		writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_title_required")
 		return
 	}
@@ -961,12 +965,7 @@ func (a *HostedEventsAPI) Create(w http.ResponseWriter, r *http.Request) {
 	publicVis := strings.TrimSpace(enums.HostedEventPublicVisibility)
 	if publicVis != "" && visibility == publicVis {
 		if a.Flags == nil || !a.Flags.Get(r.Context()).PublicEventsEnabled {
-			msg := eventsOrganizerChromeString(a.Settings, r.Context(), "public_disabled")
-			if msg == "" {
-				writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusConflict, "public_disabled")
-				return
-			}
-			writeJSON(w, http.StatusConflict, map[string]string{"error": msg})
+			writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusConflict, "public_disabled")
 			return
 		}
 	}
@@ -1073,12 +1072,7 @@ func (a *HostedEventsAPI) Create(w http.ResponseWriter, r *http.Request) {
 		joinCode = ""
 	}
 	if createErr != nil || joinCode == "" {
-		msg := eventsOrganizerChromeString(a.Settings, r.Context(), "toast_create_failed")
-		if msg == "" {
-			writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "err_create_failed")
-			return
-		}
-		writeClientError(w, http.StatusInternalServerError, msg)
+		writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "toast_create_failed")
 		return
 	}
 

@@ -21,7 +21,7 @@ export function useCreateTournamentMutation(token: string | null | undefined) {
     },
     onSuccess: () => {
       const chrome = qc.getQueryData<TournamentChrome>(tournamentChromeQueryKey());
-      const msg = (chrome?.toast_created || "").trim();
+      const msg = chrome?.toast_created?.trim() ?? "";
       if (msg) toast.success(msg);
       void invalidateAdminTournaments(qc);
     },
@@ -30,8 +30,16 @@ export function useCreateTournamentMutation(token: string | null | undefined) {
       const msg = tournamentChromeApiToast(
         err,
         chrome as Record<string, unknown> | undefined,
-        chrome?.toast_create_failed || "",
-        ["err_unlimited_arena_only", "err_max_players_required"],
+        chrome?.toast_create_failed?.trim() ?? "",
+        [
+          "err_unlimited_arena_only",
+          "err_max_players_required",
+          "title_required",
+          "entry_fee_required",
+          "entry_currency_required",
+          "format_required",
+          "toast_create_failed",
+        ],
       );
       if (msg) toast.error(msg);
     },

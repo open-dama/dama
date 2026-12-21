@@ -13,6 +13,7 @@ export function useFeatureFlagsQuery() {
   const qc = useQueryClient();
   return useQuery({
     staleTime: QueryStale.platform,
+    refetchOnWindowFocus: true,
     queryKey: featureFlagsQueryKey,
     queryFn: async (): Promise<GraphqlFeatureFlags> => {
       const empty = (

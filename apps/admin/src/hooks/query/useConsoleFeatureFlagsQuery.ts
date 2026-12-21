@@ -16,6 +16,7 @@ export function useConsoleFeatureFlagsQuery(token: string | null | undefined) {
   const qc = useQueryClient();
   return useQuery({
     staleTime: QueryStale.platform,
+    refetchOnWindowFocus: true,
     queryKey: consoleFeatureFlagsQueryKey(token),
     enabled: hydrated && Boolean(token),
     queryFn: async (): Promise<ConsoleFeatureFlags> => {

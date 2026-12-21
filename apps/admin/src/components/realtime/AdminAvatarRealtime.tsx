@@ -1,7 +1,11 @@
 "use client";
 
 import { apiWsUrl } from "@/lib/env";
-import { invalidateAdminAvatars, invalidateAdminUsers } from "@/lib/invalidate";
+import {
+  invalidateAdminAvatars,
+  invalidateAdminUsers,
+  invalidateConsoleFeatureFlags,
+} from "@/lib/invalidate";
 import { useAuthHydrated, useAuthStore } from "@/store/auth";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -28,6 +32,9 @@ export function AdminAvatarRealtime() {
         if (msg.type === "avatar_updated") {
           void invalidateAdminAvatars(qc);
           void invalidateAdminUsers(qc);
+        }
+        if (msg.type === "feature_flags") {
+          void invalidateConsoleFeatureFlags(qc);
         }
       } catch {
         /* ignore */
