@@ -31,7 +31,8 @@ import {
   softTournamentsJoinAction,
   softTournamentsPlayersLabel,
 } from "@/lib/community-player-chrome-soft";
-import { cupLifecycleStatusLabel, resolveCupCardCta } from "@/lib/cupLifecycle";
+import { resolveCupCardCta } from "@/lib/cupLifecycle";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { softHostingPublicListEmpty } from "@/lib/hosting-organizer-chrome-soft";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { parseSearchDebounceMs } from "@/lib/play-rail-display";
@@ -222,6 +223,7 @@ export function PublicEventsBrowse({
                 const cta = resolveCupCardCta(e, {
                   enrolled: seated,
                   isFree: Boolean(e.is_free_entry),
+                  lateJoinAllowed: e.late_join_allowed === true,
                   labels: {
                     joinAction: softTournamentsJoinAction(chrome.join_open_action),
                     enrollAction: softTournamentsJoinAction(chrome.join_open_action),
@@ -252,12 +254,7 @@ export function PublicEventsBrowse({
                       hostRepMetaSeparator: chrome.host_rep_meta_separator,
                       detailDescriptionLabel: (chrome.detail_description_label || "").trim(),
                       ctaLabel,
-                      statusLabel:
-                        cupLifecycleStatusLabel(
-                          e,
-                          chrome,
-                          (e.status_label || e.status || "").trim(),
-                        ) || undefined,
+                      statusLabel: hostedCupDisplayStatus(e, chrome) || undefined,
                     }}
                     onOpen={() => (onOpen ?? onJoin)(e)}
                     onJoin={() => onJoin(e)}

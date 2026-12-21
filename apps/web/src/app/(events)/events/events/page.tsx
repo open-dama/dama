@@ -89,6 +89,7 @@ import {
 } from "@/lib/hosting-organizer-chrome-soft";
 import { resolvePublicMediaUrl } from "@/lib/resolve-public-media-url";
 import { parsePositiveDecimal, sanitizeDecimalInput } from "@/lib/sanitize-decimal-input";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { formatSeatCapDisplay } from "@/lib/seat-cap-display";
 import { withWalletFocusParam } from "@/lib/wallet-focus-href";
 import { useAuthHydrated, useAuthStore } from "@/store/auth";
@@ -509,7 +510,7 @@ export default function EventsListPage() {
         id: "status",
         header: (chrome.status_filter_label || "").trim(),
         cell: (e) => {
-          const status = (e.status_label || "").trim() || empty;
+          const status = hostedCupDisplayStatus(e, chrome) || empty;
           const closed =
             e.finished_at && (chrome.auto_closed_badge || "").trim()
               ? chrome.auto_closed_badge

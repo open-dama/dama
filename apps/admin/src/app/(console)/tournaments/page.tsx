@@ -8,6 +8,8 @@ import { ArenaDurationField } from "@/components/tournaments/ArenaDurationField"
 import { OfficialPauseDialog } from "@/components/tournaments/OfficialPauseDialog";
 import { OfficialPauseLiveBoards } from "@/components/tournaments/OfficialPauseLiveBoards";
 import { TournamentReportsPanel } from "@/components/tournaments/TournamentReportsPanel";
+import { officialTournamentDisplayStatus } from "@/lib/cupLifecycle";
+import { formatCupInstant } from "@/lib/format-cup-instant";
 import {
   ArenaSettingsCard,
   PayoutDefaultsCard,
@@ -1537,6 +1539,10 @@ export default function AdminTournamentsPage() {
       const labeled = (tournamentStatusLabels[code] || "").trim();
       return labeled || empty;
     };
+    const archivedStatus =
+      (enumsQuery.data?.tournament_statuses ?? []).find((s) => s === "archived") || "";
+    const displayStatus = (t: AdminTournament) =>
+      officialTournamentDisplayStatus(t, chrome, labelFor(t.status), archivedStatus) || empty;
     const thumbHeader = (chrome.thumbnail_label || "").trim();
     const cols: OpsColumn<AdminTournament>[] = [
       {
@@ -1577,7 +1583,7 @@ export default function AdminTournamentsPage() {
       {
         id: "status",
         header: chrome.col_status,
-        cell: (t) => <span className="text-xs">{labelFor(t.status)}</span>,
+        cell: (t) => <span className="text-xs">{displayStatus(t)}</span>,
       },
       {
         id: "prize",
@@ -1653,7 +1659,14 @@ export default function AdminTournamentsPage() {
       });
     }
     return cols.filter((c) => c.id === "actions" || Boolean(c.header));
-  }, [chrome, openEditTournament, openDetailTournament, swissRoundsByMax, tournamentStatusLabels]);
+  }, [
+    chrome,
+    enumsQuery.data?.tournament_statuses,
+    openEditTournament,
+    openDetailTournament,
+    swissRoundsByMax,
+    tournamentStatusLabels,
+  ]);
 
   function buildPrizePlaces(prizeAmount: number): Record<string, number> | null {
     const places: Record<string, number> = {};
@@ -1918,6 +1931,10 @@ export default function AdminTournamentsPage() {
     const labeled = (tournamentStatusLabels[code] || "").trim();
     return labeled || empty;
   };
+  const archivedStatus =
+    (enumsQuery.data?.tournament_statuses ?? []).find((s) => s === "archived") || "";
+  const displayStatus = (t: AdminTournament) =>
+    officialTournamentDisplayStatus(t, chrome, labelFor(t.status), archivedStatus) || empty;
 
   const tabListLabel = (chrome.tab_list_label || "").trim() || (chrome.page_title || "").trim();
   const tabLiveBoards = (chrome.tab_live_boards_label || "").trim();
@@ -2392,7 +2409,7 @@ export default function AdminTournamentsPage() {
                 <DetailRow label={chrome.title_label} value={detailTournament.title || empty} />
                 <DetailRow
                   label={chrome.status_field_label}
-                  value={labelFor(detailTournament.status)}
+                  value={displayStatus(detailTournament)}
                 />
                 <DetailRow
                   label={chrome.format_label}
@@ -2472,55 +2489,59 @@ export default function AdminTournamentsPage() {
                 {(chrome.created_at_label || "").trim() ? (
                   <DetailRow
                     label={(chrome.created_at_label || "").trim()}
-                    value={(detailTournament.createdAt || "").trim() || empty}
+                    value={formatCupInstant(detailTournament.createdAt, empty)}
                   />
                 ) : null}
                 {(chrome.cup_started_at_label || "").trim() ? (
                   <DetailRow
                     label={(chrome.cup_started_at_label || "").trim()}
-                    value={
+                    value={formatCupInstant(
                       (detailTournament.startedAt || "").trim() ||
-                      (chrome.cup_not_started_value || "").trim() ||
-                      empty
-                    }
+                        (chrome.cup_not_started_value || "").trim() ||
+                        empty,
+                      empty,
+                    )}
                   />
                 ) : null}
                 {(chrome.cup_finished_at_label || "").trim() ? (
                   <DetailRow
                     label={(chrome.cup_finished_at_label || "").trim()}
-                    value={
+                    value={formatCupInstant(
                       (detailTournament.finishedAt || "").trim() ||
-                      ((detailTournament.startedAt || "").trim()
-                        ? (chrome.cup_not_finished_value || "").trim() || empty
-                        : (chrome.cup_not_started_value || "").trim() || empty)
-                    }
+                        ((detailTournament.startedAt || "").trim()
+                          ? (chrome.cup_not_finished_value || "").trim() || empty
+                          : (chrome.cup_not_started_value || "").trim() || empty),
+                      empty,
+                    )}
                   />
                 ) : null}
                 {(chrome.dispute_window_ends_at_label || "").trim() ? (
                   <DetailRow
                     label={(chrome.dispute_window_ends_at_label || "").trim()}
-                    value={
+                    value={formatCupInstant(
                       (detailTournament.disputeWindowEndsAt || "").trim() ||
-                      (chrome.dispute_window_not_open_value || "").trim() ||
-                      empty
-                    }
+                        (chrome.dispute_window_not_open_value || "").trim() ||
+                        empty,
+                      empty,
+                    )}
                   />
                 ) : null}
                 {(chrome.prize_settled_at_label || "").trim() ? (
                   <DetailRow
                     label={(chrome.prize_settled_at_label || "").trim()}
-                    value={
+                    value={formatCupInstant(
                       (detailTournament.prizeSettledAt || "").trim() ||
-                      (chrome.prize_not_settled_value || "").trim() ||
-                      empty
-                    }
+                        (chrome.prize_not_settled_value || "").trim() ||
+                        empty,
+                      empty,
+                    )}
                   />
                 ) : null}
                 {(chrome.arena_duration_ends_at_label || "").trim() &&
                 (detailTournament.arenaEndsAt || "").trim() ? (
                   <DetailRow
                     label={(chrome.arena_duration_ends_at_label || "").trim()}
-                    value={(detailTournament.arenaEndsAt || "").trim()}
+                    value={formatCupInstant(detailTournament.arenaEndsAt, empty)}
                   />
                 ) : null}
               </div>

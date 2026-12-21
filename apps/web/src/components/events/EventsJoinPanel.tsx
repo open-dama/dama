@@ -69,6 +69,7 @@ import {
   softTournamentsPlayersLabel,
 } from "@/lib/community-player-chrome-soft";
 import { shouldOpenEventCupLobby } from "@/lib/event-cup-lobby";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { eventJoinErrorChrome, isAlreadyJoinedEventError } from "@/lib/event-join-error";
 import { bracketChromeFrom } from "@/lib/events-bracket-chrome";
 import { buildBracketSections } from "@/lib/events-bracket-sections";
@@ -189,6 +190,17 @@ export function EventsJoinPanel({ initialCode = "", initialEventId = "" }: Props
     focusEventQuery.data,
   ]);
 
+  const lobbySeated = useMemo(() => {
+    const id = (lobbyEventId || "").trim();
+    if (!id) return false;
+    const fromLookup = (event?.id || "").trim();
+    return (
+      joinedIds.has(id) ||
+      (id === focusId && seatedFromEntries) ||
+      Boolean(joinedStatus && id === fromLookup)
+    );
+  }, [lobbyEventId, joinedIds, focusId, seatedFromEntries, joinedStatus, event?.id]);
+
   const bracketQuery = useEventBracketQuery(
     event?.id,
     Boolean(event?.id) && Boolean(joinedStatus || event),
@@ -276,26 +288,31 @@ export function EventsJoinPanel({ initialCode = "", initialEventId = "" }: Props
   }
 
   const onJoin = () => {
+    const joinCode = (lookupCode || event?.join_code || focusEventQuery.data?.join_code || "")
+      .trim()
+      .toUpperCase();
     if (!token) {
       signInModal?.openSignIn({
-        nextPath: `/?view=tournaments&source=community&code=${encodeURIComponent(lookupCode)}`,
+        nextPath: `/?view=tournaments&source=community&code=${encodeURIComponent(joinCode)}`,
       });
       return;
     }
-    if (!lookupCode) return;
+    if (!joinCode) return;
+    const lookedUp = event ?? (focusEventQuery.data?.id ? focusEventQuery.data : undefined);
     // Paid looked-up event: confirm fee from wallet first (tournament enroll parity).
-    if (event && !event.is_free_entry) {
-      if (joinedIds.has(event.id)) {
-        markJoined(event.id);
-        router.replace(eventJoinPlayHref(event.id));
+    if (lookedUp && !lookedUp.is_free_entry) {
+      if (joinedIds.has(lookedUp.id)) {
+        markJoined(lookedUp.id);
+        setCupLobbyDismissed(false);
+        router.replace(eventJoinPlayHref(lookedUp.id));
         return;
       }
-      setPayJoinEvent(event);
+      setPayJoinEvent(lookedUp);
       return;
     }
     setNeedsTopUp(false);
     join.mutate(
-      { code: lookupCode, country_code: country || undefined },
+      { code: joinCode, country_code: country || undefined },
       {
         onSuccess: (data) => {
           setJoinedStatus(data.entry?.status || "");
@@ -308,8 +325,9 @@ export function EventsJoinPanel({ initialCode = "", initialEventId = "" }: Props
           );
           // Approved seat → event cup lobby (not bare Play home).
           if (!isPending) {
-            const lobbyId = (data.event?.id || event?.id || "").trim();
+            const lobbyId = (data.event?.id || lookedUp?.id || "").trim();
             if (lobbyId) markJoined(lobbyId);
+            setCupLobbyDismissed(false);
             router.replace(eventJoinPlayHref(lobbyId || undefined));
           }
         },
@@ -321,15 +339,16 @@ export function EventsJoinPanel({ initialCode = "", initialEventId = "" }: Props
             if (msg) toast.success(msg);
             const approved = (catalogQuery.data?.hosted_event_entry_approved || "").trim();
             if (approved) setJoinedStatus(approved);
-            if (event?.id) markJoined(event.id);
+            if (lookedUp?.id) markJoined(lookedUp.id);
+            setCupLobbyDismissed(false);
             void entriesQuery.refetch();
             void eventQuery.refetch();
-            router.replace(eventJoinPlayHref(event?.id));
+            router.replace(eventJoinPlayHref(lookedUp?.id));
             return;
           }
           // Age / phone: open payment modal form (never toast load_failed + JSON).
           if (isAgeRequiredError(err) || isPhoneKycRequiredError(err)) {
-            if (event) setPayJoinEvent(event);
+            if (lookedUp) setPayJoinEvent(lookedUp);
             return;
           }
           const payment = (err as JoinHostedEventError).paymentRequired;
@@ -461,7 +480,7 @@ export function EventsJoinPanel({ initialCode = "", initialEventId = "" }: Props
           })()}
           <p className="font-medium">{event.title}</p>
           <p className="mt-1 text-[var(--dama-muted)]">
-            {(event.status_label || "").trim() || (chrome.empty_value || "").trim()}
+            {hostedCupDisplayStatus(event, chrome) || (chrome.empty_value || "").trim()}
           </p>
           {(() => {
             const detailEv = focusEventQuery.data?.id === event.id ? focusEventQuery.data : event;
@@ -630,7 +649,10 @@ export function EventsJoinPanel({ initialCode = "", initialEventId = "" }: Props
         <Button
           type="button"
           variant="gold"
-          disabled={!lookupCode || join.isPending}
+          disabled={
+            !(lookupCode || event?.join_code || focusEventQuery.data?.join_code || "").trim() ||
+            join.isPending
+          }
           isLoading={join.isPending}
           onClick={onJoin}
         >
@@ -1051,6 +1073,7 @@ export function EventsJoinPanel({ initialCode = "", initialEventId = "" }: Props
           const approved = (catalogQuery.data?.hosted_event_entry_approved || "").trim();
           if (approved) setJoinedStatus(approved);
           if (id) markJoined(id);
+          setCupLobbyDismissed(false);
           void joinedQuery.refetch();
           void entriesQuery.refetch();
           void focusEntriesQuery.refetch();
@@ -1071,7 +1094,12 @@ export function EventsJoinPanel({ initialCode = "", initialEventId = "" }: Props
         open={Boolean(lobbyEventId) && !cupLobbyDismissed}
         eventId={lobbyEventId || null}
         chromeRaw={chrome}
-        viewerJoined={Boolean(lobbyEventId)}
+        viewerJoined={lobbySeated}
+        onJoin={() => {
+          // Sign-in dialog shares the lobby stacking level. Close the lobby first.
+          if (!token) setCupLobbyDismissed(true);
+          onJoin();
+        }}
         onOpenChange={(next) => {
           if (!next) setCupLobbyDismissed(true);
         }}

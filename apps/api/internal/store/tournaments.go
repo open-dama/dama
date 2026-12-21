@@ -259,6 +259,10 @@ type TournamentListFilter struct {
 	Lifecycle string
 	// MineUserID: when set, only cups this user has a tournament_entries row for.
 	MineUserID string
+	// IncludeLiveJoinableArena: kept for callers. Open lists use finished_at so every unfinished format stays discoverable.
+	IncludeLiveJoinableArena bool
+	// ArenaFormatID: catalog arena format id from client_enums. Required when IncludeLiveJoinableArena.
+	ArenaFormatID string
 }
 
 // List returns tournaments. When statuses is non-empty, only matching rows are returned.
@@ -306,7 +310,9 @@ func (s *TournamentStore) ListPaged(ctx context.Context, skip, limit int, filter
 		}
 		switch lifecycle {
 		case "open":
-			where = append(where, "t.started_at IS NULL AND t.finished_at IS NULL")
+			// Unfinished cups of every format stay on Open discovery and My cups.
+			// Late join remains Arena-only on the enroll path.
+			where = append(where, "t.finished_at IS NULL")
 		case "live":
 			where = append(where, "t.started_at IS NOT NULL AND t.finished_at IS NULL")
 		case "finished":
@@ -367,7 +373,7 @@ func (s *TournamentStore) ListPaged(ctx context.Context, skip, limit int, filter
 		}
 		switch lifecycle {
 		case "open":
-			if t.StartedAt != nil || t.FinishedAt != nil {
+			if t.FinishedAt != nil {
 				continue
 			}
 		case "live":

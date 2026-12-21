@@ -198,6 +198,10 @@ class EventsPlayerChrome {
     this.arenaLeaveQueueAction = '',
     this.arenaLeaveQueuePending = '',
     this.arenaClockLabel = '',
+    this.arenaDurationUnitDays = '',
+    this.arenaDurationUnitHours = '',
+    this.arenaDurationUnitMinutes = '',
+    this.arenaDurationUnitSeconds = '',
     this.arenaPointsLabel = '',
     this.arenaStreakLabel = '',
     this.arenaStandingsTitle = '',
@@ -415,6 +419,10 @@ class EventsPlayerChrome {
   final String arenaLeaveQueueAction;
   final String arenaLeaveQueuePending;
   final String arenaClockLabel;
+  final String arenaDurationUnitDays;
+  final String arenaDurationUnitHours;
+  final String arenaDurationUnitMinutes;
+  final String arenaDurationUnitSeconds;
   final String arenaPointsLabel;
   final String arenaStreakLabel;
   final String arenaStandingsTitle;
@@ -439,6 +447,10 @@ class EventsPlayerChrome {
       arenaLeaveQueueAction.isNotEmpty &&
       arenaLeaveQueuePending.isNotEmpty &&
       arenaClockLabel.isNotEmpty &&
+      arenaDurationUnitDays.isNotEmpty &&
+      arenaDurationUnitHours.isNotEmpty &&
+      arenaDurationUnitMinutes.isNotEmpty &&
+      arenaDurationUnitSeconds.isNotEmpty &&
       arenaPointsLabel.isNotEmpty &&
       arenaStreakLabel.isNotEmpty &&
       arenaStandingsTitle.isNotEmpty &&
@@ -884,6 +896,10 @@ class EventsPlayerChrome {
       arenaLeaveQueueAction: s('arena_leave_queue_action'),
       arenaLeaveQueuePending: s('arena_leave_queue_pending'),
       arenaClockLabel: s('arena_clock_label'),
+      arenaDurationUnitDays: s('arena_duration_unit_days'),
+      arenaDurationUnitHours: s('arena_duration_unit_hours'),
+      arenaDurationUnitMinutes: s('arena_duration_unit_minutes'),
+      arenaDurationUnitSeconds: s('arena_duration_unit_seconds'),
       arenaPointsLabel: s('arena_points_label'),
       arenaStreakLabel: s('arena_streak_label'),
       arenaStandingsTitle: s('arena_standings_title'),

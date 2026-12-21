@@ -12,6 +12,7 @@ import { useEventsAnalyticsQuery } from "@/hooks/query/useEventsAnalyticsQuery";
 import { useEventsCatalogQuery } from "@/hooks/query/useEventsCatalogQuery";
 import { useEventsOrganizerChromeQuery } from "@/hooks/query/useEventsOrganizerChromeQuery";
 import { chromeSeparator, chromeSeparatorPresent } from "@/lib/chrome-separator";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import {
   softHostingAnalyticsBlurb,
   softHostingAnalyticsEmpty,
@@ -43,7 +44,7 @@ export default function EventsAnalyticsPage() {
           <div className="min-w-0">
             <p className="truncate font-medium">{row.title}</p>
             <p className="mt-0.5 truncate text-xs text-[var(--dama-muted)]">
-              {(row.status_label || "").trim() || (chrome.empty_value || "").trim()}
+              {hostedCupDisplayStatus(row, chrome) || (chrome.empty_value || "").trim()}
               {chrome.meta_separator}
               {row.join_code}
             </p>

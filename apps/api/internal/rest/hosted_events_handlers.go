@@ -344,6 +344,7 @@ func (a *HostedEventsAPI) publicEvent(ctx context.Context, e *store.HostedEvent,
 	if e.ArenaDurationMinutes != nil {
 		out["arena_duration_minutes"] = *e.ArenaDurationMinutes
 	}
+	out["late_join_allowed"] = hostedEventArenaLiveJoinAllowed(e, enums, time.Now())
 	if e.FinishedAt != nil {
 		out["finished_at"] = *e.FinishedAt
 	}
@@ -1427,6 +1428,15 @@ func (a *HostedEventsAPI) Analytics(w http.ResponseWriter, r *http.Request) {
 		if label := store.StatusLabel(enums.HostedEventStatusLabels, row.Status); label != "" {
 			item["status_label"] = label
 		}
+		if row.StartedAt != nil {
+			item["started_at"] = *row.StartedAt
+		}
+		if row.FinishedAt != nil {
+			item["finished_at"] = *row.FinishedAt
+		}
+		if row.CancelledAt != nil {
+			item["cancelled_at"] = *row.CancelledAt
+		}
 		if share, err := a.shareURL(r.Context(), row.JoinCode); err == nil {
 			item["share_url"] = share
 		}
@@ -1677,6 +1687,22 @@ func (a *HostedEventsAPI) ListPublic(w http.ResponseWriter, r *http.Request) {
 		entryFilter.MineUserID = mineUID
 	}
 	statuses := enums.HostedEventJoinableStatuses
+	if lifecycle == "open" && !mine {
+		// Started hosted cups move to live status. Keep every unfinished format on Open discovery.
+		liveSt := strings.TrimSpace(enums.HostedEventLiveStatus)
+		if liveSt != "" {
+			seenLive := false
+			for _, st := range statuses {
+				if strings.EqualFold(strings.TrimSpace(st), liveSt) {
+					seenLive = true
+					break
+				}
+			}
+			if !seenLive {
+				statuses = append(append([]string{}, statuses...), liveSt)
+			}
+		}
+	}
 	if lifecycle != "open" || mine {
 		// Live/finished/mine: include non-joinable statuses that still appear on public browse.
 		seen := map[string]struct{}{}

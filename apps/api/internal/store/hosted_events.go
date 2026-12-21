@@ -236,6 +236,9 @@ type HostedEventAnalyticsRow struct {
 	PlayersJoined      int
 	Started            bool
 	Finished           bool
+	StartedAt          *time.Time
+	FinishedAt         *time.Time
+	CancelledAt        *time.Time
 	HostFee            float64
 	HostFeeCurrency    string
 	EntryFeesSum       float64 // gross
@@ -1058,6 +1061,10 @@ type HostedEventListFilter struct {
 	Lifecycle string
 	// MineUserID: when set, only cups this user has a hosted_event_entries row for.
 	MineUserID string
+	// IncludeLiveJoinableArena: kept for callers. Open lists use finished_at so every unfinished format stays discoverable.
+	IncludeLiveJoinableArena bool
+	// ArenaFormatID: catalog arena format id from client_enums. Required when IncludeLiveJoinableArena.
+	ArenaFormatID string
 }
 
 func (s *HostedEventStore) ListPublic(ctx context.Context, skip, limit int, statuses []string, publicVisibility string, filter HostedEventListFilter) ([]HostedEvent, int, error) {
@@ -1086,7 +1093,9 @@ func (s *HostedEventStore) ListPublic(ctx context.Context, skip, limit int, stat
 	}
 	switch strings.ToLower(strings.TrimSpace(filter.Lifecycle)) {
 	case "open":
-		where = append(where, "e.started_at IS NULL AND e.finished_at IS NULL")
+		// Unfinished cups of every format stay on Open discovery and My cups.
+		// Late join remains Arena-only on the join path.
+		where = append(where, "e.finished_at IS NULL")
 	case "live":
 		where = append(where, "e.started_at IS NOT NULL AND e.finished_at IS NULL")
 	case "finished":
@@ -1425,6 +1434,7 @@ func (s *HostedEventStore) OrganizerAnalytics(
 			COALESCE((SELECT COUNT(*)::int FROM hosted_event_entries en WHERE en.event_id = e.id), 0),
 			(e.started_at IS NOT NULL OR e.status = $2 OR e.status = $3) AS started,
 			(e.status = $3) AS finished,
+			e.started_at, e.finished_at, e.cancelled_at,
 			e.host_fee_amount::float8, e.host_fee_currency,
 			COALESCE((SELECT SUM(en.fee_paid)::float8 FROM hosted_event_entries en WHERE en.event_id = e.id AND en.fee_paid > 0), 0),
 			COALESCE((SELECT SUM(en.platform_commission)::float8 FROM hosted_event_entries en WHERE en.event_id = e.id AND en.fee_paid > 0), 0),
@@ -1445,6 +1455,7 @@ func (s *HostedEventStore) OrganizerAnalytics(
 		if err := rows.Scan(
 			&row.EventID, &row.Title, &row.Status, &row.JoinCode,
 			&row.PlayersJoined, &row.Started, &row.Finished,
+			&row.StartedAt, &row.FinishedAt, &row.CancelledAt,
 			&row.HostFee, &row.HostFeeCurrency, &row.EntryFeesSum,
 			&row.EntryCommissionSum, &row.EntryNetSum, &row.EntryFeeCurrency,
 		); err != nil {

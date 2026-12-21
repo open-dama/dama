@@ -131,6 +131,10 @@ export type TournamentChrome = {
   clear_selection_action?: string;
   start_cup_action?: string;
   start_cup_pending?: string;
+  toast_started?: string;
+  filter_lifecycle_open_label?: string;
+  filter_lifecycle_live_label?: string;
+  filter_lifecycle_finished_label?: string;
   cup_started_at_label?: string;
   cup_finished_at_label?: string;
   cup_not_started_value?: string;
@@ -402,6 +406,10 @@ const TOURNAMENT_CHROME_KEYS: (keyof TournamentChrome)[] = [
   "empty_list",
   "start_cup_action",
   "start_cup_pending",
+  "toast_started",
+  "filter_lifecycle_open_label",
+  "filter_lifecycle_live_label",
+  "filter_lifecycle_finished_label",
   "err_start_failed",
   "err_cup_already_started",
   "status_after_start_blurb",

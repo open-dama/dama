@@ -55,11 +55,8 @@ import {
   softTournamentsJoinAction,
   softTournamentsPlayersLabel,
 } from "@/lib/community-player-chrome-soft";
-import {
-  type CupLifecyclePhase,
-  cupLifecycleStatusLabel,
-  resolveCupCardCta,
-} from "@/lib/cupLifecycle";
+import { type CupLifecyclePhase, resolveCupCardCta } from "@/lib/cupLifecycle";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { shouldOpenEventCupLobby } from "@/lib/event-cup-lobby";
 import { eventJoinErrorChrome, isAlreadyJoinedEventError } from "@/lib/event-join-error";
 import { catalogHostedFeatureOff } from "@/lib/events-catalog-gate";
@@ -382,6 +379,7 @@ export function EventsPlayerHub({
       enrolled: seated,
       isFree: Boolean(e.is_free_entry),
       liveGameId,
+      lateJoinAllowed: e.late_join_allowed === true,
       labels: {
         joinAction: softTournamentsJoinAction(ready.join_action),
         enrollAction: softTournamentsJoinAction(ready.join_action),
@@ -549,6 +547,7 @@ export function EventsPlayerHub({
                       enrolled: seated,
                       isFree: Boolean(e.is_free_entry),
                       liveGameId,
+                      lateJoinAllowed: e.late_join_allowed === true,
                       labels: {
                         joinAction: softTournamentsJoinAction(ready.join_action),
                         enrollAction: softTournamentsJoinAction(ready.join_action),
@@ -579,12 +578,7 @@ export function EventsPlayerHub({
                           hostRepMetaSeparator: ready.host_rep_meta_separator,
                           detailDescriptionLabel: (ready.detail_description_label || "").trim(),
                           ctaLabel: cta.label,
-                          statusLabel:
-                            cupLifecycleStatusLabel(
-                              e,
-                              ready,
-                              (e.status_label || e.status || "").trim(),
-                            ) || undefined,
+                          statusLabel: hostedCupDisplayStatus(e, ready) || undefined,
                         }}
                         onOpen={() => openDetail(e)}
                         onJoin={() => onCardCta(e)}
@@ -613,6 +607,10 @@ export function EventsPlayerHub({
         eventId={(eventId || "").trim() || null}
         chromeRaw={ready}
         viewerJoined={seatedForLobby}
+        onJoin={() => {
+          const ev = focusEventQuery.data;
+          if (ev) onCardCta(ev);
+        }}
         onOpenChange={(next) => {
           if (!next) {
             setCupLobbyDismissed(true);

@@ -31,6 +31,7 @@ import {
   softTournamentsPlayersLabel,
 } from "@/lib/community-player-chrome-soft";
 import { resolveCupCardCta } from "@/lib/cupLifecycle";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { resolveEventInviteShareUrl } from "@/lib/event-invite-share-url";
 import { eventJoinErrorChrome, isAlreadyJoinedEventError } from "@/lib/event-join-error";
 import { hostReputationLine } from "@/lib/host-reputation-line";
@@ -173,6 +174,7 @@ export function EventDetailModal({ open, eventId, chrome, onOpenChange, onJoined
   const cardCta = resolveCupCardCta(e, {
     enrolled: myApproved,
     isFree: Boolean(e?.is_free_entry),
+    lateJoinAllowed: e?.late_join_allowed === true,
     labels: {
       joinAction: softTournamentsJoinAction(
         chrome.detail_join_action || chrome.join_action || "",
@@ -332,11 +334,15 @@ export function EventDetailModal({ open, eventId, chrome, onOpenChange, onJoined
                       ariaLabel={softCommunityCarouselAria(chrome.carousel_aria)}
                       className="absolute inset-0 h-full w-full"
                     />
-                    {(e.status_label || e.status || "").trim() ? (
-                      <span className="pointer-events-none absolute left-3 top-3 z-10 max-w-[75%] truncate rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-900 shadow-sm">
-                        {(e.status_label || e.status || "").trim()}
-                      </span>
-                    ) : null}
+                    {(() => {
+                      const shown = hostedCupDisplayStatus(e, chrome);
+                      if (!shown) return null;
+                      return (
+                        <span className="pointer-events-none absolute left-3 top-3 z-10 max-w-[75%] truncate rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-900 shadow-sm">
+                          {shown}
+                        </span>
+                      );
+                    })()}
                   </div>
 
                   {hostName ? (

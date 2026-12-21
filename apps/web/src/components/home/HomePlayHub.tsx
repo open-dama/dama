@@ -1577,7 +1577,9 @@ export function HomePlayHub({
   const cupLobbyOpenId = (cupLobby.selectedId || "").trim();
   const cupLobbyEnrolled =
     localEnrolledIds.has(cupLobbyOpenId) ||
-    tournaments.find((t) => t.id === cupLobbyOpenId)?.viewer_enrolled === true;
+    tournaments.find((t) => t.id === cupLobbyOpenId)?.viewer_enrolled === true ||
+    ((tournamentFocusDetail.data?.id || "").trim() === cupLobbyOpenId &&
+      tournamentFocusDetail.data?.viewer_enrolled === true);
 
   if (embedAiActive && aiLive) {
     return (
@@ -1620,6 +1622,21 @@ export function HomePlayHub({
         tournamentId={cupLobbyOpenId || null}
         chromeRaw={tournamentsChromeQuery.data}
         viewerEnrolled={cupLobbyEnrolled}
+        onJoin={() => {
+          const match =
+            tournaments.find((t) => t.id === cupLobbyOpenId) ?? tournamentFocusDetail.data;
+          if (!match) return;
+          // Lobby sits above the enroll and sign-in dialogs. Close it first so late join is usable.
+          closeCupLobby();
+          if (!token) {
+            if (!hydrated) return;
+            signInModal?.openSignIn({
+              nextPath: `/?view=tournaments&source=official&id=${encodeURIComponent(match.id)}`,
+            });
+            return;
+          }
+          onEnrollTournament?.(match);
+        }}
         onOpenChange={(next) => {
           if (next) {
             cupLobby.onOpenChange(true);

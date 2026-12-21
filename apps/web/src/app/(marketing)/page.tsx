@@ -67,9 +67,10 @@ function LandingBody() {
   const blurb = (nav?.marketing_hero_blurb || "").trim();
 
   async function onTournamentCta(t: Tournament) {
-    // Belt-and-suspenders: finished/live / already seated → lobby (hub already gates enroll).
+    // Seated, finished, or live without late join → lobby. Open cups and live Arena late join still enroll.
     const phase = cupLifecyclePhase(t);
-    if (phase !== "open" || t.viewer_enrolled) {
+    const lateJoinOpen = phase === "live" && t.late_join_allowed === true && !t.viewer_enrolled;
+    if ((phase !== "open" && !lateJoinOpen) || t.viewer_enrolled) {
       onTournamentEnrolled(t.id);
       router.replace(freeJoinPlayHref(t.id));
       return;

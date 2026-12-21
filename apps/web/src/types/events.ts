@@ -113,6 +113,8 @@ export type HostedEvent = {
   dispute_window_ends_at?: string | null;
   arena_ends_at?: string | null;
   arena_duration_minutes?: number | null;
+  /** API: Arena late join is open while the clock runs. */
+  late_join_allowed?: boolean;
   started_at?: string;
   finished_at?: string;
   /** Unfinished live bracket board - Watch deep-link (omit when none). */
@@ -248,6 +250,9 @@ export type EventsAnalyticsRow = {
   players_joined: number;
   started: boolean;
   finished: boolean;
+  started_at?: string;
+  finished_at?: string;
+  cancelled_at?: string;
   host_fee: number;
   host_fee_currency: string;
   entry_fees_sum: number;

@@ -96,44 +96,52 @@ ResolvedCupCardCta resolveCupCardCta(
   required bool isFree,
   required CupCardCtaLabels labels,
   String? liveGameId,
+  bool lateJoinAllowed = false,
 }) {
   final phase = cupLifecyclePhase(cup);
   final boardId = (liveGameId ?? '').trim();
 
   if (phase == CupLifecyclePhase.finished) {
-    final label =
-        labels.resultsAction.trim().isNotEmpty
-            ? labels.resultsAction.trim()
-            : labels.lobbyAction.trim();
+    final label = labels.resultsAction.trim().isNotEmpty
+        ? labels.resultsAction.trim()
+        : labels.lobbyAction.trim();
     return ResolvedCupCardCta(kind: CupCardCtaKind.results, label: label);
   }
   if (phase == CupLifecyclePhase.live) {
     if (enrolled) {
-      final label =
-          labels.lobbyAction.trim().isNotEmpty
-              ? labels.lobbyAction.trim()
-              : labels.joinAction.trim();
+      final label = labels.lobbyAction.trim().isNotEmpty
+          ? labels.lobbyAction.trim()
+          : labels.joinAction.trim();
       return ResolvedCupCardCta(kind: CupCardCtaKind.joinLobby, label: label);
     }
+    if (lateJoinAllowed) {
+      if (isFree) {
+        return ResolvedCupCardCta(
+          kind: CupCardCtaKind.enroll,
+          label: labels.joinAction.trim(),
+        );
+      }
+      final label = labels.enrollAction.trim().isNotEmpty
+          ? labels.enrollAction.trim()
+          : labels.joinAction.trim();
+      return ResolvedCupCardCta(kind: CupCardCtaKind.enroll, label: label);
+    }
     if (boardId.isNotEmpty) {
-      final label =
-          labels.watchAction.trim().isNotEmpty
-              ? labels.watchAction.trim()
-              : labels.lobbyAction.trim();
+      final label = labels.watchAction.trim().isNotEmpty
+          ? labels.watchAction.trim()
+          : labels.lobbyAction.trim();
       return ResolvedCupCardCta(kind: CupCardCtaKind.watch, label: label);
     }
-    final label =
-        labels.lobbyAction.trim().isNotEmpty
-            ? labels.lobbyAction.trim()
-            : labels.watchAction.trim();
+    final label = labels.lobbyAction.trim().isNotEmpty
+        ? labels.lobbyAction.trim()
+        : labels.watchAction.trim();
     return ResolvedCupCardCta(kind: CupCardCtaKind.joinLobby, label: label);
   }
   // open
   if (enrolled) {
-    final label =
-        labels.lobbyAction.trim().isNotEmpty
-            ? labels.lobbyAction.trim()
-            : labels.joinAction.trim();
+    final label = labels.lobbyAction.trim().isNotEmpty
+        ? labels.lobbyAction.trim()
+        : labels.joinAction.trim();
     return ResolvedCupCardCta(kind: CupCardCtaKind.joinLobby, label: label);
   }
   if (isFree) {
@@ -142,11 +150,31 @@ ResolvedCupCardCta resolveCupCardCta(
       label: labels.joinAction.trim(),
     );
   }
-  final label =
-      labels.enrollAction.trim().isNotEmpty
-          ? labels.enrollAction.trim()
-          : labels.joinAction.trim();
+  final label = labels.enrollAction.trim().isNotEmpty
+      ? labels.enrollAction.trim()
+      : labels.joinAction.trim();
   return ResolvedCupCardCta(kind: CupCardCtaKind.enroll, label: label);
+}
+
+/// Organizer list/manage status: Live/Finished from timestamps, else API label.
+String hostedOrganizerDisplayStatus({
+  required String statusLabel,
+  String? startedAt,
+  String? finishedAt,
+  String? cancelledAt,
+  required String liveLabel,
+  required String finishedLabel,
+}) {
+  if ((cancelledAt ?? '').trim().isNotEmpty) return statusLabel.trim();
+  if ((finishedAt ?? '').trim().isNotEmpty) {
+    final finished = finishedLabel.trim();
+    return finished.isNotEmpty ? finished : statusLabel.trim();
+  }
+  if ((startedAt ?? '').trim().isNotEmpty) {
+    final live = liveLabel.trim();
+    return live.isNotEmpty ? live : statusLabel.trim();
+  }
+  return statusLabel.trim();
 }
 
 bool shouldOpenTournamentCupLobby({

@@ -23,6 +23,9 @@ export function useStartTournamentCupMutation(token: string | null | undefined) 
     },
     onSuccess: () => {
       void invalidateAdminTournaments(qc);
+      const chrome = qc.getQueryData<TournamentChrome>(tournamentChromeQueryKey());
+      const msg = (chrome?.toast_started || "").trim();
+      if (msg) toast.success(msg);
     },
     onError: (err) => {
       const chrome = qc.getQueryData<TournamentChrome>(tournamentChromeQueryKey());

@@ -65,6 +65,8 @@ export function resolveCupCardCta(
     labels: CupCardCtaLabels;
     /** Unfinished bracket board from API `live_game_id` (Watch deep-link). */
     liveGameId?: string | null;
+    /** API `late_join_allowed`: Arena clock still open and DB late-join flag is on. */
+    lateJoinAllowed?: boolean;
   },
 ): { kind: CupCardCtaKind; label: string } {
   const phase = cupLifecyclePhase(cup);
@@ -72,6 +74,7 @@ export function resolveCupCardCta(
     enrolled,
     isFree,
     liveGameId,
+    lateJoinAllowed,
     labels: { joinAction, enrollAction, lobbyAction, watchAction, resultsAction },
   } = opts;
   const boardId = (liveGameId || "").trim();
@@ -84,6 +87,15 @@ export function resolveCupCardCta(
     if (enrolled) {
       const label = (lobbyAction || "").trim() || (joinAction || "").trim();
       return { kind: "join_lobby", label };
+    }
+    if (lateJoinAllowed) {
+      if (isFree) {
+        return { kind: "enroll", label: (joinAction || "").trim() };
+      }
+      return {
+        kind: "enroll",
+        label: (enrollAction || "").trim() || (joinAction || "").trim(),
+      };
     }
     if (boardId) {
       const label = (watchAction || "").trim() || (lobbyAction || "").trim();

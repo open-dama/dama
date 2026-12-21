@@ -50,7 +50,7 @@ import {
 } from "@/lib/community-player-chrome-soft";
 import { arenaClockActive } from "@/lib/competition-arena";
 import { cupLobbyPlayerErrMsg } from "@/lib/cup-lobby-player-err";
-import { cupLifecycleStatusLabel } from "@/lib/cupLifecycle";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { computeEstPrizeShare, formatEstPrizeShareAmount } from "@/lib/est-prize-share";
 import {
   eventCheckInWindowState,
@@ -91,6 +91,8 @@ type Props = {
   viewerJoined?: boolean;
   onOpenChange: (open: boolean) => void;
   closeLabel?: string;
+  /** Late Arena join from an unseated lobby. Parent owns payment/join. */
+  onJoin?: () => void;
 };
 
 function pickNextMatch(
@@ -119,6 +121,7 @@ export function EventCupLobby({
   viewerJoined = false,
   onOpenChange,
   closeLabel = "",
+  onJoin,
 }: Props) {
   const id = (eventId || "").trim();
   const token = useAuthStore((s) => s.token);
@@ -574,12 +577,16 @@ export function EventCupLobby({
                     : null}
                   <p className="font-medium">{ev?.title?.trim() || empty}</p>
                   <p className="text-sm text-[var(--dama-muted)]">
-                    {cupLifecycleStatusLabel(
-                      ev,
-                      chromeRaw,
-                      (ev?.status_label || ev?.status || "").trim(),
-                    ) || empty}
+                    {hostedCupDisplayStatus(ev, chromeRaw) || empty}
                   </p>
+                  {!joined &&
+                  ev?.late_join_allowed === true &&
+                  onJoin &&
+                  (chromeRaw?.join_action || "").trim() ? (
+                    <Button type="button" variant="gold" size="sm" onClick={onJoin}>
+                      {(chromeRaw?.join_action || "").trim()}
+                    </Button>
+                  ) : null}
                   {(() => {
                     const desc = (ev?.description || "").trim();
                     const descLabel = (chromeRaw?.detail_description_label || "").trim();
@@ -683,6 +690,12 @@ export function EventCupLobby({
                           <ArenaClock
                             arenaEndsAt={ev?.arena_ends_at}
                             clockLabel={(lobbyChrome.arena_clock_label || "").trim()}
+                            units={{
+                              days: lobbyChrome.arena_duration_unit_days,
+                              hours: lobbyChrome.arena_duration_unit_hours,
+                              minutes: lobbyChrome.arena_duration_unit_minutes,
+                              seconds: lobbyChrome.arena_duration_unit_seconds,
+                            }}
                           />
                         ) : null}
                         {gameId ? (

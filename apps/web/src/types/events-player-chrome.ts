@@ -216,6 +216,10 @@ export type EventsPlayerChrome = {
   arena_leave_queue_action?: string;
   arena_leave_queue_pending?: string;
   arena_clock_label?: string;
+  arena_duration_unit_days?: string;
+  arena_duration_unit_hours?: string;
+  arena_duration_unit_minutes?: string;
+  arena_duration_unit_seconds?: string;
   arena_points_label?: string;
   arena_streak_label?: string;
   arena_standings_title?: string;
@@ -442,6 +446,10 @@ const EVENTS_ARENA_LOBBY_CHROME_KEYS: (keyof EventsPlayerChrome)[] = [
   "arena_leave_queue_action",
   "arena_leave_queue_pending",
   "arena_clock_label",
+  "arena_duration_unit_days",
+  "arena_duration_unit_hours",
+  "arena_duration_unit_minutes",
+  "arena_duration_unit_seconds",
   "arena_points_label",
   "arena_streak_label",
   "arena_standings_title",

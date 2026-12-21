@@ -65,3 +65,31 @@ export function arenaClockActive(
 ): boolean {
   return arenaRemainingMs(arenaEndsAt, nowMs) > 0;
 }
+
+export type ArenaClockUnitLabels = {
+  days?: string;
+  hours?: string;
+  minutes?: string;
+  seconds?: string;
+};
+
+/** Remaining arena time with DB unit labels. Empty when any unit label is missing. */
+export function formatArenaRemaining(ms: number, units: ArenaClockUnitLabels): string {
+  const daysLabel = (units.days || "").trim();
+  const hoursLabel = (units.hours || "").trim();
+  const minutesLabel = (units.minutes || "").trim();
+  const secondsLabel = (units.seconds || "").trim();
+  if (!daysLabel || !hoursLabel || !minutesLabel || !secondsLabel) return "";
+  if (!Number.isFinite(ms) || ms <= 0) return "";
+  const totalSec = Math.ceil(ms / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const minutes = Math.floor((totalSec % 3600) / 60);
+  const seconds = totalSec % 60;
+  const parts: string[] = [];
+  if (days > 0) parts.push(`${days} ${daysLabel}`);
+  if (days > 0 || hours > 0) parts.push(`${hours} ${hoursLabel}`);
+  parts.push(`${minutes} ${minutesLabel}`);
+  parts.push(`${String(seconds).padStart(2, "0")} ${secondsLabel}`);
+  return parts.join(" ");
+}

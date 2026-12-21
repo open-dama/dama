@@ -309,6 +309,10 @@ class _PlayerEventsHubState extends State<PlayerEventsHub>
           eventId: id,
           accessToken: token,
           chrome: chrome,
+          onLateJoin: (cup) {
+            if (!mounted) return;
+            unawaited(_openDetail(cup.id));
+          },
         );
         return;
       }
@@ -546,22 +550,12 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
   @override
   void initState() {
     super.initState();
-    final w =
-        WidgetsBinding.instance.platformDispatcher.views.isEmpty
-            ? 400.0
-            : WidgetsBinding
-                    .instance
-                    .platformDispatcher
-                    .views
-                    .first
-                    .physicalSize
-                    .width /
-                WidgetsBinding
-                    .instance
-                    .platformDispatcher
-                    .views
-                    .first
-                    .devicePixelRatio;
+    final w = WidgetsBinding.instance.platformDispatcher.views.isEmpty
+        ? 400.0
+        : WidgetsBinding
+                .instance.platformDispatcher.views.first.physicalSize.width /
+            WidgetsBinding
+                .instance.platformDispatcher.views.first.devicePixelRatio;
     _filtersOpen = w >= 720;
     final code = (widget.initialJoinCode ?? '').trim().toUpperCase();
     if (code.isNotEmpty) {
@@ -794,12 +788,11 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
         return;
       }
       final body = jsonDecode(res.body) as Map<String, dynamic>;
-      final rows =
-          (body['events'] as List<dynamic>? ?? const [])
-              .whereType<Map<String, dynamic>>()
-              .map(HostedEvent.fromJson)
-              .where((e) => e.id.isNotEmpty)
-              .toList();
+      final rows = (body['events'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(HostedEvent.fromJson)
+          .where((e) => e.id.isNotEmpty)
+          .toList();
       final metaRaw = body['meta'];
       final meta =
           metaRaw is Map<String, dynamic> ? SkipMeta.fromJson(metaRaw) : null;
@@ -885,36 +878,34 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
           context,
           message:
               msg.isNotEmpty ? msg : softCommunityLoadFailed(chrome.loadFailed),
-          action:
-              topUp.isNotEmpty
-                  ? SnackBarAction(
-                    label: topUp,
-                    textColor: Colors.white,
-                    onPressed: () {
-                      if (href.isNotEmpty) {
-                        unawaited(
-                          navigateNotificationHref(
-                            context,
-                            href: href,
-                            accessToken: token,
-                          ),
-                        );
-                      } else {
-                        unawaited(
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder:
-                                  (_) => WalletPage(
-                                    token: token,
-                                    focusTopUp: true,
-                                  ),
+          action: topUp.isNotEmpty
+              ? SnackBarAction(
+                  label: topUp,
+                  textColor: Colors.white,
+                  onPressed: () {
+                    if (href.isNotEmpty) {
+                      unawaited(
+                        navigateNotificationHref(
+                          context,
+                          href: href,
+                          accessToken: token,
+                        ),
+                      );
+                    } else {
+                      unawaited(
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => WalletPage(
+                              token: token,
+                              focusTopUp: true,
                             ),
                           ),
-                        );
-                      }
-                    },
-                  )
-                  : null,
+                        ),
+                      );
+                    }
+                  },
+                )
+              : null,
         );
         return;
       }
@@ -1020,6 +1011,10 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
           eventId: id,
           accessToken: token,
           chrome: chrome,
+          onLateJoin: (cup) {
+            if (!mounted) return;
+            unawaited(_onCardJoin(cup));
+          },
         ),
       );
       return;
@@ -1050,6 +1045,7 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
       enrolled: seated,
       isFree: e.isFreeEntry,
       liveGameId: liveGameId,
+      lateJoinAllowed: e.lateJoinAllowed,
       labels: _cardCtaLabels,
     );
     if (cta.kind == CupCardCtaKind.watch && liveGameId.isNotEmpty) {
@@ -1057,11 +1053,10 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder:
-              (_) => SpectatePage(
-                accessToken: token?.trim(),
-                initialGameId: liveGameId,
-              ),
+          builder: (_) => SpectatePage(
+            accessToken: token?.trim(),
+            initialGameId: liveGameId,
+          ),
         ),
       );
       return;
@@ -1145,8 +1140,8 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
                         _joinCodeAttempted && _codeCtrl.text.trim().isEmpty
                             ? (chrome.errCodeRequired.isNotEmpty
                                 ? softCommunityErrCodeRequired(
-                                  chrome.errCodeRequired,
-                                )
+                                    chrome.errCodeRequired,
+                                  )
                                 : null)
                             : null,
                   ),
@@ -1213,10 +1208,9 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
               ChoiceChip(
                 label: Text(_lifecycleChipLabel(phase)),
                 selected: lifecycle == phase,
-                onSelected:
-                    _loading || widget.hideOuterFilters
-                        ? null
-                        : (_) => unawaited(_setLifecycle(phase)),
+                onSelected: _loading || widget.hideOuterFilters
+                    ? null
+                    : (_) => unawaited(_setLifecycle(phase)),
               ),
             if (_signedIn && !widget.hideOuterFilters)
               FilterChip(
@@ -1244,14 +1238,14 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
               ChoiceChip(
                 label: Text(switch (f) {
                   EventEntryFilter.all => softTournamentsFilterEntryAll(
-                    chrome.filterAllLabel,
-                  ),
+                      chrome.filterAllLabel,
+                    ),
                   EventEntryFilter.free => softTournamentsFilterEntryFree(
-                    chrome.filterFreeLabel,
-                  ),
+                      chrome.filterFreeLabel,
+                    ),
                   EventEntryFilter.paid => softTournamentsFilterEntryPaid(
-                    chrome.filterPaidLabel,
-                  ),
+                      chrome.filterPaidLabel,
+                    ),
                 }),
                 selected: _entryFilter == f,
                 onSelected: _loading ? null : (_) => _setEntryFilter(f),
@@ -1301,13 +1295,12 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
             ),
             textInputAction: TextInputAction.search,
             onChanged: _loading ? null : _onSearchChanged,
-            onSubmitted:
-                _loading
-                    ? null
-                    : (v) {
-                      _searchDebounce?.cancel();
-                      unawaited(_applySearch(v));
-                    },
+            onSubmitted: _loading
+                ? null
+                : (v) {
+                    _searchDebounce?.cancel();
+                    unawaited(_applySearch(v));
+                  },
           ),
         ),
       ],
@@ -1331,14 +1324,13 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
               Semantics(
                 button: true,
                 expanded: _filtersOpen,
-                label:
-                    _filtersOpen
-                        ? softTournamentsFiltersToggleHideAria(
-                          chrome.filtersToggleHideAria,
-                        )
-                        : softTournamentsFiltersToggleShowAria(
-                          chrome.filtersToggleShowAria,
-                        ),
+                label: _filtersOpen
+                    ? softTournamentsFiltersToggleHideAria(
+                        chrome.filtersToggleHideAria,
+                      )
+                    : softTournamentsFiltersToggleShowAria(
+                        chrome.filtersToggleShowAria,
+                      ),
                 child: OutlinedButton(
                   onPressed: () {
                     setState(() {
@@ -1452,10 +1444,9 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
           // Reserved 2px slot - never insert/remove progress (pagination layout jump).
           SizedBox(
             height: 2,
-            child:
-                _softFetching
-                    ? const LinearProgressIndicator(minHeight: 2)
-                    : const SizedBox.expand(),
+            child: _softFetching
+                ? const LinearProgressIndicator(minHeight: 2)
+                : const SizedBox.expand(),
           ),
           Expanded(
             child: NotificationListener<ScrollNotification>(
@@ -1511,17 +1502,17 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
                                 freeLabel: softTournamentsFreeLabel(
                                   chrome.freeLabel,
                                 ),
-                                ctaLabel:
-                                    resolveCupCardCta(
-                                      CupLifecycleFields(
-                                        startedAt: e.startedAt,
-                                        finishedAt: e.finishedAt,
-                                      ),
-                                      enrolled: _joinedIds.contains(e.id),
-                                      isFree: e.isFreeEntry,
-                                      liveGameId: (e.liveGameId ?? '').trim(),
-                                      labels: _cardCtaLabels,
-                                    ).label,
+                                ctaLabel: resolveCupCardCta(
+                                  CupLifecycleFields(
+                                    startedAt: e.startedAt,
+                                    finishedAt: e.finishedAt,
+                                  ),
+                                  enrolled: _joinedIds.contains(e.id),
+                                  isFree: e.isFreeEntry,
+                                  liveGameId: (e.liveGameId ?? '').trim(),
+                                  lateJoinAllowed: e.lateJoinAllowed,
+                                  labels: _cardCtaLabels,
+                                ).label,
                                 hostedByLabel: softTournamentsHostedByLabel(
                                   chrome.hostedByLabel,
                                 ),
@@ -1536,26 +1527,21 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
                                 hostRepReportsLabel: chrome.hostRepReportsLabel,
                                 hostRepMetaSeparator:
                                     chrome.hostRepMetaSeparator,
-                                statusLabel: cupLifecycleStatusLabel(
-                                  CupLifecycleFields(
-                                    startedAt: e.startedAt,
-                                    finishedAt: e.finishedAt,
-                                  ),
-                                  CupLifecycleLabelChrome(
-                                    openLabel: chrome.filterLifecycleOpenLabel,
-                                    liveLabel: chrome.filterLifecycleLiveLabel,
-                                    finishedLabel:
-                                        chrome.filterLifecycleFinishedLabel,
-                                  ),
-                                  fallback:
-                                      e.statusLabel.isNotEmpty
-                                          ? e.statusLabel
-                                          : e.status,
+                                statusLabel: hostedOrganizerDisplayStatus(
+                                  statusLabel: e.statusLabel.isNotEmpty
+                                      ? e.statusLabel
+                                      : e.status,
+                                  startedAt: e.startedAt,
+                                  finishedAt: e.finishedAt,
+                                  cancelledAt: e.cancelledAt,
+                                  liveLabel: chrome.filterLifecycleLiveLabel,
+                                  finishedLabel:
+                                      chrome.filterLifecycleFinishedLabel,
                                 ),
                                 sourceBadge: widget.sourceBadge,
                                 prizePoolLabels: prizeLabels,
-                                onOpen:
-                                    () => unawaited(_openDetailAndMark(e.id)),
+                                onOpen: () =>
+                                    unawaited(_openDetailAndMark(e.id)),
                                 onJoin: _joining ? null : () => _onCardJoin(e),
                               );
                             },
@@ -1566,9 +1552,8 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
                         SkipPaginationBar(
                           meta: _meta!,
                           busy: _softFetching,
-                          onSkip:
-                              (skip) =>
-                                  unawaited(_load(skip: skip, soft: true)),
+                          onSkip: (skip) =>
+                              unawaited(_load(skip: skip, soft: true)),
                         )
                       else
                         const SizedBox(height: 24),
@@ -1664,10 +1649,9 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
         return;
       }
       final map = jsonDecode(res.body) as Map<String, dynamic>;
-      final raw =
-          map['event'] is Map<String, dynamic>
-              ? map['event'] as Map<String, dynamic>
-              : map;
+      final raw = map['event'] is Map<String, dynamic>
+          ? map['event'] as Map<String, dynamic>
+          : map;
       final ev = HostedEvent.fromJson(raw);
       List<HostedEventEntry> roster = const [];
       var alreadyIn = false;
@@ -1692,11 +1676,10 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
                 (widget.catalog?.hostedEventEntryApproved ?? '').trim();
             final pending =
                 (widget.catalog?.hostedEventEntryPending ?? '').trim();
-            final all =
-                (body['entries'] as List<dynamic>? ?? const [])
-                    .whereType<Map<String, dynamic>>()
-                    .map(HostedEventEntry.fromJson)
-                    .toList();
+            final all = (body['entries'] as List<dynamic>? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(HostedEventEntry.fromJson)
+                .toList();
             final myId = (context.read<AuthCubit>().state.userId ?? '').trim();
             if (myId.isNotEmpty) {
               HostedEventEntry? mine;
@@ -1708,23 +1691,21 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
               }
               if (mine != null) {
                 myPending = pending.isNotEmpty && mine.status == pending;
-                final myApproved =
-                    approved.isNotEmpty
-                        ? mine.status == approved
-                        : mine.username.trim().isNotEmpty;
+                final myApproved = approved.isNotEmpty
+                    ? mine.status == approved
+                    : mine.username.trim().isNotEmpty;
                 alreadyIn = myPending || myApproved;
               }
             }
-            roster =
-                all
-                    .where((row) {
-                      if (approved.isEmpty) {
-                        return row.username.trim().isNotEmpty;
-                      }
-                      return row.status == approved;
-                    })
-                    .take(8)
-                    .toList();
+            roster = all
+                .where((row) {
+                  if (approved.isEmpty) {
+                    return row.username.trim().isNotEmpty;
+                  }
+                  return row.status == approved;
+                })
+                .take(8)
+                .toList();
           }
         } catch (_) {}
       }
@@ -1777,6 +1758,40 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
       return;
     }
     if (_myPending) return;
+    final cta = resolveCupCardCta(
+      CupLifecycleFields(startedAt: ev.startedAt, finishedAt: ev.finishedAt),
+      enrolled: false,
+      isFree: ev.isFreeEntry,
+      liveGameId: ev.liveGameId,
+      lateJoinAllowed: ev.lateJoinAllowed,
+      labels: CupCardCtaLabels(
+        joinAction: softTournamentsJoinAction(
+          chrome.detailJoinAction.trim().isNotEmpty
+              ? chrome.detailJoinAction
+              : chrome.joinAction,
+        ),
+        enrollAction: softTournamentsJoinAction(
+          chrome.detailJoinAction.trim().isNotEmpty
+              ? chrome.detailJoinAction
+              : chrome.joinAction,
+        ),
+        lobbyAction: chrome.lobbyAction,
+        watchAction: chrome.watchAction,
+        resultsAction: chrome.resultsAction,
+      ),
+    );
+    // Web EventDetailModal parity: live/finished non-enroll opens the cup lobby.
+    if (cta.kind != CupCardCtaKind.enroll) {
+      final seatedId = widget.eventId.trim().isNotEmpty
+          ? widget.eventId.trim()
+          : ev.id.trim();
+      if (seatedId.isNotEmpty) {
+        widget.onJoined?.call(seatedId);
+      } else {
+        widget.onBack();
+      }
+      return;
+    }
     final code = ev.joinCode.trim();
     if (code.isEmpty) return;
     if (!ev.isFreeEntry && !_alreadyIn) {
@@ -1795,10 +1810,9 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
           _alreadyIn = true;
           _myPending = false;
         });
-        final seatedId =
-            widget.eventId.trim().isNotEmpty
-                ? widget.eventId.trim()
-                : ev.id.trim();
+        final seatedId = widget.eventId.trim().isNotEmpty
+            ? widget.eventId.trim()
+            : ev.id.trim();
         if (seatedId.isNotEmpty) {
           widget.onJoined?.call(seatedId);
         } else {
@@ -1829,36 +1843,34 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
           context,
           message:
               msg.isNotEmpty ? msg : softCommunityLoadFailed(chrome.loadFailed),
-          action:
-              topUp.isNotEmpty
-                  ? SnackBarAction(
-                    label: topUp,
-                    textColor: Colors.white,
-                    onPressed: () {
-                      if (href.isNotEmpty) {
-                        unawaited(
-                          navigateNotificationHref(
-                            context,
-                            href: href,
-                            accessToken: token,
-                          ),
-                        );
-                      } else {
-                        unawaited(
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder:
-                                  (_) => WalletPage(
-                                    token: token,
-                                    focusTopUp: true,
-                                  ),
+          action: topUp.isNotEmpty
+              ? SnackBarAction(
+                  label: topUp,
+                  textColor: Colors.white,
+                  onPressed: () {
+                    if (href.isNotEmpty) {
+                      unawaited(
+                        navigateNotificationHref(
+                          context,
+                          href: href,
+                          accessToken: token,
+                        ),
+                      );
+                    } else {
+                      unawaited(
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => WalletPage(
+                              token: token,
+                              focusTopUp: true,
                             ),
                           ),
-                        );
-                      }
-                    },
-                  )
-                  : null,
+                        ),
+                      );
+                    }
+                  },
+                )
+              : null,
         );
         return;
       }
@@ -1899,10 +1911,9 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
               _alreadyIn = true;
               _myPending = false;
             });
-            final seatedId =
-                widget.eventId.trim().isNotEmpty
-                    ? widget.eventId.trim()
-                    : ev.id.trim();
+            final seatedId = widget.eventId.trim().isNotEmpty
+                ? widget.eventId.trim()
+                : ev.id.trim();
             if (seatedId.isNotEmpty) {
               widget.onJoined?.call(seatedId);
             } else {
@@ -1993,24 +2004,22 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          tooltip:
-              chrome.dialogCloseLabel.trim().isNotEmpty
-                  ? chrome.dialogCloseLabel
-                  : null,
+          tooltip: chrome.dialogCloseLabel.trim().isNotEmpty
+              ? chrome.dialogCloseLabel
+              : null,
           onPressed: widget.onBack,
         ),
         actions: const [NotificationAppBarActions()],
       ),
-      body:
-          _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _event == null
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _event == null
               ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(_error, style: TextStyle(color: tokens.danger)),
-                ),
-              )
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(_error, style: TextStyle(color: tokens.danger)),
+                  ),
+                )
               : _buildBody(tokens, chrome, _event!),
     );
   }
@@ -2044,18 +2053,15 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
     final amountSep = chrome.amountCurrencySeparator;
     final feeCur = e.entryFeeCurrency.trim();
     final feeAmt = e.entryFeeAmount;
-    final entry =
-        e.isFreeEntry
-            ? softTournamentsFreeLabel(chrome.freeLabel)
-            : (feeAmt != null && feeCur.isNotEmpty && amountSep.isNotEmpty)
+    final entry = e.isFreeEntry
+        ? softTournamentsFreeLabel(chrome.freeLabel)
+        : (feeAmt != null && feeCur.isNotEmpty && amountSep.isNotEmpty)
             ? '$feeAmt$amountSep$feeCur'
             : empty;
-    final fillLeft =
-        e.approvedCount != null
-            ? '${e.approvedCount}'
-            : (empty.isNotEmpty ? empty : '');
-    final fillRight =
-        seatCapFillRight(
+    final fillLeft = e.approvedCount != null
+        ? '${e.approvedCount}'
+        : (empty.isNotEmpty ? empty : '');
+    final fillRight = seatCapFillRight(
           e.maxPlayers,
           e.seatCapUnlimited,
           chrome.unlimitedPlayersLabel,
@@ -2071,25 +2077,46 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
     final publicVis =
         (widget.catalog?.hostedEventPublicVisibility ?? '').trim();
     final isPublic = publicVis.isNotEmpty && e.visibility == publicVis;
-    final ratedBlurb =
-        isPublic
-            ? softCommunityJoinStatusMessage(
-              widget.catalog?.publicEventMatchesRated == true
-                  ? chrome.publicRatedOnBlurb
-                  : chrome.publicRatedOffBlurb,
-            )
-            : '';
-    final status = (e.statusLabel.isNotEmpty ? e.statusLabel : e.status).trim();
-    // Approved seat → Join (play). Pending stays locked with pending copy.
+    final ratedBlurb = isPublic
+        ? softCommunityJoinStatusMessage(
+            widget.catalog?.publicEventMatchesRated == true
+                ? chrome.publicRatedOnBlurb
+                : chrome.publicRatedOffBlurb,
+          )
+        : '';
+    final status = hostedOrganizerDisplayStatus(
+      statusLabel: e.statusLabel,
+      startedAt: e.startedAt,
+      finishedAt: e.finishedAt,
+      cancelledAt: e.cancelledAt,
+      liveLabel: chrome.filterLifecycleLiveLabel,
+      finishedLabel: chrome.filterLifecycleFinishedLabel,
+    );
+    // Approved seat → lobby. Pending stays locked. Live Arena late join stays Join.
     final joinCta = softTournamentsJoinAction(
       chrome.detailJoinAction.trim().isNotEmpty
           ? chrome.detailJoinAction
           : chrome.joinAction,
     );
-    final joinLabel =
-        _myPending
-            ? softCommunityJoinStatusMessage(chrome.pendingApproval)
-            : joinCta;
+    final detailCta = resolveCupCardCta(
+      CupLifecycleFields(startedAt: e.startedAt, finishedAt: e.finishedAt),
+      enrolled: _alreadyIn && !_myPending,
+      isFree: e.isFreeEntry,
+      liveGameId: e.liveGameId,
+      lateJoinAllowed: e.lateJoinAllowed,
+      labels: CupCardCtaLabels(
+        joinAction: joinCta,
+        enrollAction: joinCta,
+        lobbyAction: chrome.lobbyAction,
+        watchAction: chrome.watchAction,
+        resultsAction: chrome.resultsAction,
+      ),
+    );
+    final joinLabel = _myPending
+        ? softCommunityJoinStatusMessage(chrome.pendingApproval)
+        : (detailCta.label.trim().isNotEmpty
+            ? detailCta.label.trim()
+            : joinCta);
     // Organizer parity: Share copies invite link (never opens a browser tab).
     // Fail closed: bare origin is not a valid invite (must include join code).
     // Prefer API share_url; template+origin only when origin is http(s) (web).
@@ -2098,15 +2125,14 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
         baseOrigin.startsWith('http://') || baseOrigin.startsWith('https://')
             ? baseOrigin
             : '';
-    final shareUrl =
-        isPublic
-            ? resolveEventInviteShareUrl(
-              shareUrl: e.shareUrl,
-              joinCode: e.joinCode,
-              sharePathTemplate: widget.catalog?.sharePathTemplate,
-              origin: originForFallback,
-            )
-            : '';
+    final shareUrl = isPublic
+        ? resolveEventInviteShareUrl(
+            shareUrl: e.shareUrl,
+            joinCode: e.joinCode,
+            sharePathTemplate: widget.catalog?.sharePathTemplate,
+            origin: originForFallback,
+          )
+        : '';
     final emptyLabel = empty;
     final images = e.carouselImages;
     Color galleryFallback = tokens.surfaceMuted;
@@ -2129,19 +2155,18 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child:
-                  images.isEmpty
-                      ? AspectRatio(
-                        aspectRatio: 16 / 10,
-                        child: ColoredBox(color: galleryFallback),
-                      )
-                      : GalleryCarousel(
-                        images: images,
-                        semanticsLabel: softCommunityCarouselAria(
-                          chrome.carouselAria,
-                        ),
-                        aspectRatio: 16 / 10,
+              child: images.isEmpty
+                  ? AspectRatio(
+                      aspectRatio: 16 / 10,
+                      child: ColoredBox(color: galleryFallback),
+                    )
+                  : GalleryCarousel(
+                      images: images,
+                      semanticsLabel: softCommunityCarouselAria(
+                        chrome.carouselAria,
                       ),
+                      aspectRatio: 16 / 10,
+                    ),
             ),
             if (status.isNotEmpty)
               Positioned(
@@ -2182,10 +2207,9 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
         if (hostName.isNotEmpty) ...[
           const SizedBox(height: 16),
           InkWell(
-            onTap:
-                e.organizerId.trim().isEmpty
-                    ? null
-                    : () => unawaited(
+            onTap: e.organizerId.trim().isEmpty
+                ? null
+                : () => unawaited(
                       showPlayerInspectSheet(context, e.organizerId.trim()),
                     ),
             borderRadius: BorderRadius.circular(8),
@@ -2216,10 +2240,9 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13,
-                                decoration:
-                                    e.organizerId.trim().isNotEmpty
-                                        ? TextDecoration.underline
-                                        : TextDecoration.none,
+                                decoration: e.organizerId.trim().isNotEmpty
+                                    ? TextDecoration.underline
+                                    : TextDecoration.none,
                                 decorationColor: tokens.onSurfaceMuted,
                               ),
                             ),
@@ -2387,12 +2410,13 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
           children: [
             Expanded(
               child: FilledButton(
-                onPressed:
-                    _joining ||
-                            _myPending ||
-                            (!_alreadyIn && e.joinCode.trim().isEmpty)
-                        ? null
-                        : _join,
+                onPressed: _joining ||
+                        _myPending ||
+                        (detailCta.kind == CupCardCtaKind.enroll &&
+                            !_alreadyIn &&
+                            e.joinCode.trim().isEmpty)
+                    ? null
+                    : _join,
                 style: FilledButton.styleFrom(
                   backgroundColor: tokens.gold,
                   foregroundColor: tokens.onGold,
