@@ -1621,6 +1621,16 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
     }
   }
 
+  /// Close this detail sheet first, then open the next surface on the host route.
+  void _leaveDetailThen(void Function(BuildContext hostContext) next) {
+    final hostContext = Navigator.of(context, rootNavigator: true).context;
+    widget.onBack();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!hostContext.mounted) return;
+      next(hostContext);
+    });
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -1803,6 +1813,7 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
         event: ev,
         prizePoolLabels: PrizePoolCardLabels.fromPlayer(chrome),
         joinChrome: chrome,
+        onLeaveParent: widget.onBack,
       );
       if (!mounted) return;
       if (ok) {
@@ -1848,26 +1859,28 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
                   label: topUp,
                   textColor: Colors.white,
                   onPressed: () {
-                    if (href.isNotEmpty) {
-                      unawaited(
-                        navigateNotificationHref(
-                          context,
-                          href: href,
-                          accessToken: token,
-                        ),
-                      );
-                    } else {
-                      unawaited(
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => WalletPage(
-                              token: token,
-                              focusTopUp: true,
+                    _leaveDetailThen((hostContext) {
+                      if (href.isNotEmpty) {
+                        unawaited(
+                          navigateNotificationHref(
+                            hostContext,
+                            href: href,
+                            accessToken: token,
+                          ),
+                        );
+                      } else {
+                        unawaited(
+                          Navigator.of(hostContext).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => WalletPage(
+                                token: token,
+                                focusTopUp: true,
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    }
+                        );
+                      }
+                    });
                   },
                 )
               : null,
@@ -1904,6 +1917,7 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
             event: ev,
             prizePoolLabels: PrizePoolCardLabels.fromPlayer(chrome),
             joinChrome: chrome,
+            onLeaveParent: widget.onBack,
           );
           if (!mounted) return;
           if (ok) {
@@ -2209,9 +2223,12 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
           InkWell(
             onTap: e.organizerId.trim().isEmpty
                 ? null
-                : () => unawaited(
-                      showPlayerInspectSheet(context, e.organizerId.trim()),
-                    ),
+                : () {
+                    final hostId = e.organizerId.trim();
+                    _leaveDetailThen((hostContext) {
+                      unawaited(showPlayerInspectSheet(hostContext, hostId));
+                    });
+                  },
             borderRadius: BorderRadius.circular(8),
             child: Row(
               children: [

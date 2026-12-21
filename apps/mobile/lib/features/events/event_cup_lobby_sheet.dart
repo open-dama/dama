@@ -512,8 +512,12 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
         catalog.reportReasonCodes.isEmpty) {
       return;
     }
+    final dialogContext = Navigator.of(context, rootNavigator: true).context;
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
     await showEventReportDialog(
-      context,
+      dialogContext,
       accessToken: widget.accessToken,
       eventId: widget.eventId,
       reasonCodes: catalog.reportReasonCodes,
@@ -612,15 +616,8 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
       await _load();
       if (!mounted) return;
       if (gameId != null && gameId.isNotEmpty) {
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => MatchBoardPage(
-              accessToken: widget.accessToken,
-              gameId: gameId,
-              mode: 'pvp',
-            ),
-          ),
-        );
+        _autoOpenedGameId = gameId;
+        _openBoard(gameId);
       }
     } finally {
       if (mounted) setState(() => _readyBusy = false);
@@ -840,18 +837,26 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
     return '$line - ${softCommunityEstPrizeShareBlurb(chrome.estPrizeShareBlurb)}';
   }
 
+  void _leaveLobbyThen(void Function(NavigatorState nav) next) {
+    final nav = Navigator.of(context);
+    if (nav.canPop()) nav.pop();
+    next(nav);
+  }
+
   void _openBoard(String gameId) {
     final gid = gameId.trim();
     if (gid.isEmpty) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => MatchBoardPage(
-          accessToken: widget.accessToken,
-          gameId: gid,
-          mode: 'pvp',
+    _leaveLobbyThen((nav) {
+      nav.push(
+        MaterialPageRoute<void>(
+          builder: (_) => MatchBoardPage(
+            accessToken: widget.accessToken,
+            gameId: gid,
+            mode: 'pvp',
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   @override
@@ -1464,15 +1469,17 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
                                       ? null
                                       : TextButton(
                                           onPressed: () {
-                                            Navigator.of(context).push(
-                                              MaterialPageRoute<void>(
-                                                builder: (_) => SpectatePage(
-                                                  accessToken:
-                                                      widget.accessToken,
-                                                  initialGameId: gid,
+                                            _leaveLobbyThen((nav) {
+                                              nav.push(
+                                                MaterialPageRoute<void>(
+                                                  builder: (_) => SpectatePage(
+                                                    accessToken:
+                                                        widget.accessToken,
+                                                    initialGameId: gid,
+                                                  ),
                                                 ),
-                                              ),
-                                            );
+                                              );
+                                            });
                                           },
                                           child: Text(
                                             softCommunitySpectateAction(

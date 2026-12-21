@@ -4,9 +4,9 @@ import MatchmakingPage from "@/app/(player)/matchmaking/page";
 import { GeoAdSlot } from "@/components/ads/GeoAdSlot";
 import { LobbySoftInterstitial } from "@/components/ads/LobbySoftInterstitial";
 import { useOptionalSignInModal } from "@/components/auth/SignInModal";
-import { useOptionalMatchmakingRealtime } from "@/components/matchmaking/MatchmakingRealtimeProvider";
 import { HomePreviewBoard } from "@/components/home/HomePreviewBoard";
 import { PlatformStatsPage } from "@/components/home/PlatformStatsPage";
+import { useOptionalMatchmakingRealtime } from "@/components/matchmaking/MatchmakingRealtimeProvider";
 import { BoardColorsPopover } from "@/components/play-rail/BoardColorsPopover";
 import type { ChallengeOpponent } from "@/components/play-rail/CreateChallengeForm";
 import { GamesPanel } from "@/components/play-rail/GamesPanel";
@@ -895,6 +895,12 @@ export function HomePlayHub({
       scroll: false,
     });
   }, [cupLobby.close, cupLobby.selectedId, router, searchParams]);
+  const leaveCupLobby = useCallback(() => {
+    // Board, spectate, and report keep the destination URL. Do not replace back to the list.
+    const openId = (cupLobby.selectedId || "").trim();
+    if (openId) focusedTournamentIdRef.current = openId;
+    cupLobby.close();
+  }, [cupLobby.close, cupLobby.selectedId]);
   // Cache-first: soft refetch (isFetching) must not remount PlayHubSkeleton (lists/tables parity).
   const loading =
     (playQuery.isLoading && !playQuery.data) ||
@@ -1637,6 +1643,7 @@ export function HomePlayHub({
           }
           onEnrollTournament?.(match);
         }}
+        onLeave={leaveCupLobby}
         onOpenChange={(next) => {
           if (next) {
             cupLobby.onOpenChange(true);

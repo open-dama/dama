@@ -31,10 +31,10 @@ import {
   softTournamentsPlayersLabel,
 } from "@/lib/community-player-chrome-soft";
 import { resolveCupCardCta } from "@/lib/cupLifecycle";
-import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { resolveEventInviteShareUrl } from "@/lib/event-invite-share-url";
 import { eventJoinErrorChrome, isAlreadyJoinedEventError } from "@/lib/event-join-error";
 import { hostReputationLine } from "@/lib/host-reputation-line";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { playerProfileHref } from "@/lib/player-profile-href";
 import { hostedEventPrizePoolLines, prizePoolCardLabelsFromPlayer } from "@/lib/prize-pool-lines";
 import { seatCapFillRight } from "@/lib/seat-cap-display";
@@ -53,6 +53,8 @@ type Props = {
   eventId: string | null;
   chrome: Required<EventsPlayerChrome>;
   onOpenChange: (open: boolean) => void;
+  /** Close without rewriting the URL. Used when leaving for a profile or wallet page. */
+  onLeave?: () => void;
   /** Fired after a successful seat so list cards can flip Join → already joined. */
   onJoined?: (eventId: string) => void;
 };
@@ -60,7 +62,14 @@ type Props = {
 /**
  * Player event detail modal (list stays mounted). No organizer manage tools.
  */
-export function EventDetailModal({ open, eventId, chrome, onOpenChange, onJoined }: Props) {
+export function EventDetailModal({
+  open,
+  eventId,
+  chrome,
+  onOpenChange,
+  onLeave,
+  onJoined,
+}: Props) {
   const id = (eventId || "").trim();
   const token = useAuthStore((s) => s.token);
   const myUserId = useAuthStore((s) => s.user?.id);
@@ -72,6 +81,13 @@ export function EventDetailModal({ open, eventId, chrome, onOpenChange, onJoined
   const join = useJoinHostedEventMutation(token);
   const e = eventQuery.data;
   const [payJoinOpen, setPayJoinOpen] = useState(false);
+  function leaveModal() {
+    if (onLeave) {
+      onLeave();
+      return;
+    }
+    onOpenChange(false);
+  }
 
   if (!open) return null;
 
@@ -259,7 +275,15 @@ export function EventDetailModal({ open, eventId, chrome, onOpenChange, onJoined
             toast.error(
               payMsg || undefined,
               href && actionLabel
-                ? { action: { label: actionLabel, onClick: () => router.push(href) } }
+                ? {
+                    action: {
+                      label: actionLabel,
+                      onClick: () => {
+                        leaveModal();
+                        router.push(href);
+                      },
+                    },
+                  }
                 : undefined,
             );
             return;
@@ -352,6 +376,7 @@ export function EventDetailModal({ open, eventId, chrome, onOpenChange, onJoined
                           href={hostProfileHref}
                           className="shrink-0 cursor-pointer rounded-full outline-none ring-offset-2 transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--dama-ring)]"
                           aria-label={hostName}
+                          onClick={() => leaveModal()}
                         >
                           <DamaUserAvatar
                             src={hostAvatar || null}
@@ -368,6 +393,7 @@ export function EventDetailModal({ open, eventId, chrome, onOpenChange, onJoined
                             <Link
                               href={hostProfileHref}
                               className="cursor-pointer font-medium text-[var(--dama-text)] underline-offset-2 hover:underline"
+                              onClick={() => leaveModal()}
                             >
                               {hostName}
                             </Link>

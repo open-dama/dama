@@ -48,7 +48,6 @@ import { useUploadHostedEventGalleryMutation } from "@/hooks/mutation/useUploadH
 import { useUploadHostedEventLogoMutation } from "@/hooks/mutation/useUploadHostedEventLogoMutation";
 import { useUploadHostedEventPrizeImageMutation } from "@/hooks/mutation/useUploadHostedEventPrizeImageMutation";
 import { useClientEnumsQuery } from "@/hooks/query/useClientEnumsQuery";
-import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { useEventBracketQuery } from "@/hooks/query/useEventBracketQuery";
 import { useEventEntriesPagedQuery } from "@/hooks/query/useEventEntriesPagedQuery";
 import { useEventEntriesQuery } from "@/hooks/query/useEventEntriesQuery";
@@ -93,8 +92,9 @@ import {
   shareOrDownloadResultCard,
 } from "@/lib/events-result-card";
 import { filenameFromContentDisposition } from "@/lib/filename-from-content-disposition";
-import { hostReputationLine } from "@/lib/host-reputation-line";
 import { softGoLiveTab } from "@/lib/go-live-chrome-soft";
+import { hostReputationLine } from "@/lib/host-reputation-line";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import {
   softHostingCloseAction,
   softHostingPatchTitleLocked,
@@ -129,6 +129,7 @@ import type { GamePayload } from "@/types/game";
 import { isMediaUploadChromeReady } from "@/types/media-upload-chrome";
 import { isOfficialPauseChromeReady } from "@/types/official-pause-chrome";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -168,6 +169,7 @@ export function ManageEventDialog({
   focusPrizeMedia = false,
   onMediaHandoffConsumed,
 }: Props) {
+  const router = useRouter();
   const [tab, setTab] = useState<TabId>("overview");
   const [editTitle, setEditTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -2026,12 +2028,20 @@ export function ManageEventDialog({
                                         </Button>
                                       ) : null}
                                       {m.game_id ? (
-                                        <Button asChild size="sm" variant="outline">
-                                          <Link
-                                            href={`/?view=spectate&gameId=${encodeURIComponent(m.game_id)}`}
-                                          >
-                                            {chrome.open_match_action}
-                                          </Link>
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="outline"
+                                          onClick={() => {
+                                            const gid = (m.game_id || "").trim();
+                                            if (!gid) return;
+                                            onOpenChange(false);
+                                            router.push(
+                                              `/?view=spectate&gameId=${encodeURIComponent(gid)}`,
+                                            );
+                                          }}
+                                        >
+                                          {chrome.open_match_action}
                                         </Button>
                                       ) : null}
                                       {m.game_id &&

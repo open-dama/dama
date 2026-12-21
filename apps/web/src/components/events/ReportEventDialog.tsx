@@ -123,6 +123,7 @@ export function ReportEventDialog({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={3}
+              placeholder={softCommunityReportNoteLabel(chrome.report_note_label) || undefined}
               className={cn(
                 "flex w-full rounded-md border border-[var(--dama-border)] bg-[var(--dama-input)] px-3 py-2 text-sm text-[var(--dama-text)] transition-colors",
                 "placeholder:text-[var(--dama-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dama-brand)]",
