@@ -48,6 +48,7 @@ import { useUploadHostedEventGalleryMutation } from "@/hooks/mutation/useUploadH
 import { useUploadHostedEventLogoMutation } from "@/hooks/mutation/useUploadHostedEventLogoMutation";
 import { useUploadHostedEventPrizeImageMutation } from "@/hooks/mutation/useUploadHostedEventPrizeImageMutation";
 import { useClientEnumsQuery } from "@/hooks/query/useClientEnumsQuery";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { useEventBracketQuery } from "@/hooks/query/useEventBracketQuery";
 import { useEventEntriesPagedQuery } from "@/hooks/query/useEventEntriesPagedQuery";
 import { useEventEntriesQuery } from "@/hooks/query/useEventEntriesQuery";
@@ -555,7 +556,7 @@ export function ManageEventDialog({
             </DialogTitle>
             <DialogDescription>
               {event
-                ? `${(event.status_label || "").trim() || (chrome.empty_value || "").trim()}${chrome.meta_separator}${event.join_code}`
+                ? `${hostedCupDisplayStatus(event, chrome) || (chrome.empty_value || "").trim()}${chrome.meta_separator}${event.join_code}`
                 : (chrome.empty_value || "").trim()}
             </DialogDescription>
             {(() => {

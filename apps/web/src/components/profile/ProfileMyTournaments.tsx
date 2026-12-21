@@ -75,6 +75,7 @@ export function ProfileMyTournaments() {
               const cta = resolveCupCardCta(t, {
                 enrolled: true,
                 isFree: Boolean(t.is_free),
+                lateJoinAllowed: t.late_join_allowed === true,
                 labels: {
                   joinAction: (chrome.join_action || "").trim(),
                   enrollAction: (chrome.enroll_action || "").trim(),

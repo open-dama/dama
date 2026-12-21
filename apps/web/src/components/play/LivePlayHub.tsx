@@ -660,7 +660,7 @@ export function LivePlayHub({
             data.outcome == null &&
             !data.draw &&
             !data.paused;
-          setAiThinking(thinking);
+          setAiThinking((prev) => (prev === thinking ? prev : thinking));
         } else {
           setAiThinking(false);
           // Do not clear pending on plain reconnect - that drops optimistic protection
@@ -1154,19 +1154,25 @@ export function LivePlayHub({
           ? mergeBoardStateAfterPlayerMove(prev, next)
           : mergeRemoteBoardState(prev, next);
         gameRef.current = merged;
-        // Refetch stores raw board_after in RQ - write freeze-merged back so
-        // leave→back mid pick→put cannot seed a snap from cache.
-        if (merged.id) qc.setQueryData(gameStateQueryKey(merged.id), merged);
+        // Do not write the merged board back into React Query here. setQueryData
+        // notifies useSyncExternalStore immediately, this effect re-enters before
+        // setGame commits, merge returns a new object, and the board hits
+        // "Maximum update depth exceeded" (production client-side Application error).
+        // useGameStateQuery already freeze-merges refetch payloads into the cache.
         return merged;
       });
-      setSelected(null);
+      // Clock-only resume ticks must not clear a square the player already picked.
+      const plyChanged =
+        (gameRef.current?.move_count ?? 0) !== (next.move_count ?? 0) ||
+        gameRef.current?.turn !== next.turn;
+      if (plyChanged) setSelected(null);
       setPhase(next.outcome != null || next.draw ? "finished" : "playing");
       setBusy(false);
       return;
     }
     // Cache-seeded board already painted - do not flip busy/skeleton while RQ hydrates.
     if (resumeQuery.isLoading) {
-      if (!game) setBusy(true);
+      if (!gameRef.current) setBusy(true);
       return;
     }
     if (resumeQuery.error) {
@@ -1175,7 +1181,7 @@ export function LivePlayHub({
         resumeQuery.error instanceof Error ? resumeQuery.error.message : chrome.toast_load_failed,
       );
     }
-  }, [chrome, game, gameIdParam, qc, resumeQuery.data, resumeQuery.isLoading, resumeQuery.error]);
+  }, [chrome, gameIdParam, resumeQuery.data, resumeQuery.isLoading, resumeQuery.error]);
 
   useEffect(() => {
     if (!chrome) return;

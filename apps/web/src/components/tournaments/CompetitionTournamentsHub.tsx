@@ -390,6 +390,7 @@ export function CompetitionTournamentsHub({
                     enrolled: seated,
                     isFree: Boolean(t.is_free),
                     liveGameId,
+                    lateJoinAllowed: t.late_join_allowed === true,
                     labels: {
                       joinAction:
                         softTournamentsJoinAction(tournamentsChrome?.join_action || "").trim() ||

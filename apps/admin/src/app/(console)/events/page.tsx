@@ -61,6 +61,8 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useDeferredDialogValue } from "@/hooks/use-deferred-dialog-selection";
 import { useIsConsoleRole } from "@/hooks/useIsConsoleRole";
 import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
+import { hostedEventDisplayStatus } from "@/lib/cupLifecycle";
+import { formatCupInstant } from "@/lib/format-cup-instant";
 import { useUrlSkip } from "@/hooks/useUrlSkip";
 import { restClient } from "@/lib/api";
 import {
@@ -370,7 +372,9 @@ export default function ConsoleEventsCatalogPage() {
       {
         id: "status",
         header: chrome.hosted_col_status,
-        cell: (row) => <span className="text-xs">{(row.status_label || "").trim() || empty}</span>,
+        cell: (row) => (
+          <span className="text-xs">{hostedEventDisplayStatus(row, chrome) || empty}</span>
+        ),
       },
       {
         id: "organizer",
@@ -1147,7 +1151,7 @@ export default function ConsoleEventsCatalogPage() {
                 ) : null}
                 <DetailRow
                   label={chrome.hosted_col_status}
-                  value={(detailEvent.status_label || "").trim() || chrome.empty_value}
+                  value={hostedEventDisplayStatus(detailEvent, chrome) || chrome.empty_value}
                 />
                 <DetailRow
                   label={chrome.hosted_col_entry}
@@ -1278,23 +1282,23 @@ export default function ConsoleEventsCatalogPage() {
                 />
                 <DetailRow
                   label={chrome.hosted_col_created}
-                  value={formatDay(detailEvent.created_at, chrome.empty_value)}
+                  value={formatCupInstant(detailEvent.created_at, chrome.empty_value)}
                 />
                 <DetailRow
                   label={chrome.detail_updated_label}
-                  value={formatDay(detailEvent.updated_at, chrome.empty_value)}
+                  value={formatCupInstant(detailEvent.updated_at, chrome.empty_value)}
                 />
                 <DetailRow
                   label={chrome.detail_started_label}
-                  value={formatDay(detailEvent.started_at, chrome.empty_value)}
+                  value={formatCupInstant(detailEvent.started_at, chrome.empty_value)}
                 />
                 <DetailRow
                   label={chrome.detail_finished_label}
-                  value={formatDay(detailEvent.finished_at, chrome.empty_value)}
+                  value={formatCupInstant(detailEvent.finished_at, chrome.empty_value)}
                 />
                 <DetailRow
                   label={chrome.detail_cancelled_label}
-                  value={formatDay(detailEvent.cancelled_at, chrome.empty_value)}
+                  value={formatCupInstant(detailEvent.cancelled_at, chrome.empty_value)}
                 />
                 {detailEvent.prize_pool_display_enabled ? (
                   <>

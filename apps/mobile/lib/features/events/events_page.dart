@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dama_mobile/core/ads/resolve_viewport_creative.dart';
+import 'package:dama_mobile/core/cup_lifecycle.dart';
 import 'package:dama_mobile/core/cache/skip_store.dart';
 import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/lib/competition_arena.dart';
@@ -1137,8 +1138,15 @@ class _EventsPageState extends State<EventsPage> {
                                   empty,
                                 )
                               : empty;
-                      final status =
-                          ev.statusLabel.isNotEmpty ? ev.statusLabel : empty;
+                      final status = hostedOrganizerDisplayStatus(
+                        statusLabel: ev.statusLabel,
+                        startedAt: ev.startedAt,
+                        finishedAt: ev.finishedAt,
+                        cancelledAt: ev.cancelledAt,
+                        liveLabel: chrome.filterLifecycleLiveLabel,
+                        finishedLabel: chrome.filterLifecycleFinishedLabel,
+                      );
+                      final statusText = status.isNotEmpty ? status : empty;
                       final closed = (ev.finishedAt ?? '').isNotEmpty &&
                               chrome.autoClosedBadge.isNotEmpty
                           ? chrome.autoClosedBadge
@@ -1166,7 +1174,7 @@ class _EventsPageState extends State<EventsPage> {
                         if (chrome.prizePoolNowLabel.trim().isNotEmpty)
                           '${chrome.prizePoolNowLabel}${chrome.metaSeparator}$prizeNow',
                         if (chrome.statusFilterLabel.trim().isNotEmpty)
-                          '${chrome.statusFilterLabel}${chrome.metaSeparator}${closed.isNotEmpty ? '$status${chrome.metaSeparator}$closed' : status}',
+                          '${chrome.statusFilterLabel}${chrome.metaSeparator}${closed.isNotEmpty ? '$statusText${chrome.metaSeparator}$closed' : statusText}',
                         if (chrome.joinCodeLabel.trim().isNotEmpty)
                           '${chrome.joinCodeLabel}${chrome.metaSeparator}${ev.joinCode}',
                         if (chrome.listColPlayers.trim().isNotEmpty)
@@ -4974,7 +4982,17 @@ class _ManageEventPageState extends State<_ManageEventPage>
               size != chrome.unlimitedPlayersLabel.trim() &&
               size != (fillRight ?? '').trim();
           return [
-            ev.statusLabel.isNotEmpty ? ev.statusLabel : chrome.emptyValue,
+            () {
+              final shown = hostedOrganizerDisplayStatus(
+                statusLabel: ev.statusLabel,
+                startedAt: ev.startedAt,
+                finishedAt: ev.finishedAt,
+                cancelledAt: ev.cancelledAt,
+                liveLabel: chrome.filterLifecycleLiveLabel,
+                finishedLabel: chrome.filterLifecycleFinishedLabel,
+              );
+              return shown.isNotEmpty ? shown : chrome.emptyValue;
+            }(),
             playersLine,
             if (ev.formatLabel.isNotEmpty) ev.formatLabel,
             if (showSize) size,

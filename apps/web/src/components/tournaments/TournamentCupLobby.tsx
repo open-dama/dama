@@ -91,6 +91,8 @@ type Props = {
   viewerEnrolled?: boolean;
   onOpenChange: (open: boolean) => void;
   closeLabel?: string;
+  /** Late Arena enroll from an unseated lobby. Parent owns payment/enroll. */
+  onJoin?: () => void;
 };
 
 function pickNextMatch(
@@ -119,6 +121,7 @@ export function TournamentCupLobby({
   viewerEnrolled = false,
   onOpenChange,
   closeLabel = "",
+  onJoin,
 }: Props) {
   const id = (tournamentId || "").trim();
   const token = useAuthStore((s) => s.token);
@@ -557,6 +560,21 @@ export function TournamentCupLobby({
                       (t?.status_label || t?.status || "").trim(),
                     ) || empty}
                   </p>
+                  {!enrolled && t?.late_join_allowed === true && onJoin
+                    ? (() => {
+                        const joinLabel = (
+                          t.is_free
+                            ? chromeRaw?.join_action || ""
+                            : chromeRaw?.enroll_action || chromeRaw?.join_action || ""
+                        ).trim();
+                        if (!joinLabel) return null;
+                        return (
+                          <Button type="button" variant="gold" size="sm" onClick={onJoin}>
+                            {joinLabel}
+                          </Button>
+                        );
+                      })()
+                    : null}
                   {formatLabel ? (
                     <p className="text-xs text-[var(--dama-muted)]">{formatLabel}</p>
                   ) : null}
@@ -645,6 +663,12 @@ export function TournamentCupLobby({
                           <ArenaClock
                             arenaEndsAt={t?.arena_ends_at}
                             clockLabel={(lobbyChrome.arena_clock_label || "").trim()}
+                            units={{
+                              days: lobbyChrome.arena_duration_unit_days,
+                              hours: lobbyChrome.arena_duration_unit_hours,
+                              minutes: lobbyChrome.arena_duration_unit_minutes,
+                              seconds: lobbyChrome.arena_duration_unit_seconds,
+                            }}
                           />
                         ) : null}
                         {gameId ? (

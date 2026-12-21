@@ -44,6 +44,7 @@ class RestTournament {
     this.disputeWindowEndsAt,
     this.finishedAt,
     this.arenaEndsAt,
+    this.lateJoinAllowed = false,
   });
 
   final String id;
@@ -105,6 +106,7 @@ class RestTournament {
   final String? disputeWindowEndsAt;
   final String? finishedAt;
   final String? arenaEndsAt;
+  final bool lateJoinAllowed;
 
   /// prize_image_url first, then gallery (deduped).
   List<String> get carouselImages {
@@ -122,8 +124,7 @@ class RestTournament {
     double? poolTotal;
     // Live pot currency is top-level prize_pool_currency (entry-fee currency).
     // Nested prize_pool.currency is declared-prize only; never override live.
-    String? poolCurrency =
-        json['prize_pool_currency']?.toString() ??
+    String? poolCurrency = json['prize_pool_currency']?.toString() ??
         json['prizePoolCurrency']?.toString();
     final pool = json['prize_pool'] ?? json['prizePool'];
     if (pool is Map<String, dynamic>) {
@@ -137,13 +138,12 @@ class RestTournament {
       if (amount is num) poolTotal = amount.toDouble();
     }
     final galleryRaw = json['gallery'];
-    final gallery =
-        galleryRaw is List
-            ? galleryRaw
-                .map((e) => e.toString())
-                .where((s) => s.trim().isNotEmpty)
-                .toList()
-            : const <String>[];
+    final gallery = galleryRaw is List
+        ? galleryRaw
+            .map((e) => e.toString())
+            .where((s) => s.trim().isNotEmpty)
+            .toList()
+        : const <String>[];
     final players = json['players_count'] ?? json['playersCount'];
     final maxRaw = json['max_players'] ?? json['maxPlayers'];
     double? asDouble(dynamic v) {
@@ -172,20 +172,17 @@ class RestTournament {
 
     final displayEnabled = json['prize_pool_display_enabled'] == true;
     final percentsRaw = json['prize_place_percents'];
-    final percents =
-        percentsRaw is Map<String, dynamic>
-            ? Map<String, dynamic>.from(percentsRaw)
-            : const <String, dynamic>{};
+    final percents = percentsRaw is Map<String, dynamic>
+        ? Map<String, dynamic>.from(percentsRaw)
+        : const <String, dynamic>{};
     return RestTournament(
       id: json['id']?.toString() ?? '',
       title: json['title']?.toString() ?? '',
       description: json['description']?.toString(),
       isFree: json['is_free'] == true || json['isFree'] == true,
-      entryFeeAmount:
-          asDouble(json['entry_fee_amount']) ??
+      entryFeeAmount: asDouble(json['entry_fee_amount']) ??
           asDouble(json['entryFeeAmount']),
-      entryFeeCurrency:
-          json['entry_fee_currency']?.toString() ??
+      entryFeeCurrency: json['entry_fee_currency']?.toString() ??
           json['entryFeeCurrency']?.toString() ??
           '',
       prizePoolTotal: poolTotal,
@@ -197,20 +194,18 @@ class RestTournament {
       prizePoolFrozen: json['prize_pool_frozen'] == true,
       prizePayoutMode: (json['prize_payout_mode'] as String?)?.trim() ?? '',
       prizePlacePercents: percents,
-      prizeImageUrl:
-          json['prize_image_url']?.toString() ??
+      prizeImageUrl: json['prize_image_url']?.toString() ??
           json['prizeImageUrl']?.toString(),
       gallery: gallery,
       playersCount: asInt(players),
       maxPlayers: asInt(maxRaw),
-      seatCapUnlimited:
-          json['seat_cap_unlimited'] == true ||
+      seatCapUnlimited: json['seat_cap_unlimited'] == true ||
           json['seatCapUnlimited'] == true,
       formatId:
           (json['format_id'] ?? json['formatId'])?.toString().trim() ?? '',
       formatLabel:
           (json['format_label'] ?? json['formatLabel'])?.toString().trim() ??
-          '',
+              '',
       viewerEnrolled:
           json['viewer_enrolled'] == true || json['viewerEnrolled'] == true,
       viewerCheckedIn:
@@ -237,7 +232,7 @@ class RestTournament {
       status: json['status']?.toString() ?? '',
       statusLabel:
           (json['status_label'] ?? json['statusLabel'])?.toString().trim() ??
-          '',
+              '',
       startedAt: json['started_at']?.toString(),
       liveGameId: (json['live_game_id'] ?? json['liveGameId'])?.toString(),
       checkInOpensAt: json['check_in_opens_at']?.toString(),
@@ -246,6 +241,7 @@ class RestTournament {
       disputeWindowEndsAt: json['dispute_window_ends_at']?.toString(),
       finishedAt: json['finished_at']?.toString(),
       arenaEndsAt: json['arena_ends_at']?.toString(),
+      lateJoinAllowed: json['late_join_allowed'] == true,
     );
   }
 }
@@ -351,8 +347,7 @@ class TournamentEnrollResult {
     return TournamentEnrollResult(
       isFree: json['is_free'] == true || json['isFree'] == true,
       charged: chargedRaw is num ? chargedRaw.toDouble() : null,
-      chargedCurrency:
-          json['charged_currency']?.toString() ??
+      chargedCurrency: json['charged_currency']?.toString() ??
           json['chargedCurrency']?.toString() ??
           '',
     );

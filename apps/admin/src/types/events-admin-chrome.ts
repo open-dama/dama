@@ -76,6 +76,9 @@ export type EventsAdminChrome = {
   hosted_events_empty?: string;
   hosted_col_title?: string;
   hosted_col_status?: string;
+  filter_lifecycle_open_label?: string;
+  filter_lifecycle_live_label?: string;
+  filter_lifecycle_finished_label?: string;
   hosted_col_organizer?: string;
   hosted_col_code?: string;
   hosted_col_players?: string;
@@ -279,6 +282,9 @@ const EVENTS_ADMIN_CHROME_KEYS: (keyof EventsAdminChrome)[] = [
   "hosted_events_empty",
   "hosted_col_title",
   "hosted_col_status",
+  "filter_lifecycle_open_label",
+  "filter_lifecycle_live_label",
+  "filter_lifecycle_finished_label",
   "hosted_col_organizer",
   "hosted_col_code",
   "hosted_col_players",

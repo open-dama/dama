@@ -56,6 +56,8 @@ export type Tournament = {
   dispute_window_ends_at?: string | null;
   arena_ends_at?: string | null;
   arena_duration_minutes?: number | null;
+  /** API: Arena late enroll is open while the clock runs. */
+  late_join_allowed?: boolean;
 };
 
 export type ArenaStandingRow = {

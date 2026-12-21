@@ -5,7 +5,8 @@ import { type EventsPlayerChrome, isEventsPlayerChromeReady } from "@/types/even
 import { useQuery } from "@tanstack/react-query";
 
 export function eventsPlayerChromeQueryKey() {
-  return ["events-player-chrome"] as const;
+  // v2: arena countdown unit labels (migration 583).
+  return ["events-player-chrome", "v2"] as const;
 }
 
 export function useEventsPlayerChromeQuery(enabled = true) {

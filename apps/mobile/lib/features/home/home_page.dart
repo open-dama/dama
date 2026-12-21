@@ -205,10 +205,9 @@ class _HomePageState extends State<HomePage> {
     final source = (uri.queryParameters['source'] ?? '').trim().toLowerCase();
     if (!mounted) return;
     PlayerShellController.instance.openTournaments(
-      source:
-          (source == 'official' || source == 'community' || source == 'all')
-              ? source
-              : (code.isNotEmpty ? 'community' : 'all'),
+      source: (source == 'official' || source == 'community' || source == 'all')
+          ? source
+          : (code.isNotEmpty ? 'community' : 'all'),
       focusId: id.isNotEmpty ? id : null,
       joinCode: code.isNotEmpty ? code : null,
     );
@@ -273,10 +272,9 @@ class _HomePageState extends State<HomePage> {
     final ratingRaw = uri.queryParameters['opponentRating']?.trim();
     final rating = ratingRaw != null ? int.tryParse(ratingRaw) : null;
     final countryRaw = uri.queryParameters['opponentCountry']?.trim();
-    final countryCode =
-        (countryRaw != null && countryRaw.length == 2)
-            ? countryRaw.toUpperCase()
-            : null;
+    final countryCode = (countryRaw != null && countryRaw.length == 2)
+        ? countryRaw.toUpperCase()
+        : null;
     final hostTrustBadge =
         uri.queryParameters['opponentHostTrustBadge']?.trim();
     final hostTrustTier = uri.queryParameters['opponentHostTrustTier']?.trim();
@@ -287,14 +285,12 @@ class _HomePageState extends State<HomePage> {
         username: opponent,
         rating: rating,
         countryCode: countryCode,
-        hostTrustTier:
-            (hostTrustTier != null && hostTrustTier.isNotEmpty)
-                ? hostTrustTier
-                : null,
-        hostTrustBadge:
-            (hostTrustBadge != null && hostTrustBadge.isNotEmpty)
-                ? hostTrustBadge
-                : null,
+        hostTrustTier: (hostTrustTier != null && hostTrustTier.isNotEmpty)
+            ? hostTrustTier
+            : null,
+        hostTrustBadge: (hostTrustBadge != null && hostTrustBadge.isNotEmpty)
+            ? hostTrustBadge
+            : null,
       );
     }
 
@@ -623,12 +619,11 @@ class _HomePageState extends State<HomePage> {
       mm?.latchEnteringMatch();
       await Navigator.of(context).push(
         MaterialPageRoute(
-          builder:
-              (_) => MatchBoardPage(
-                accessToken: auth.token!,
-                gameId: gameId,
-                mode: 'pvp',
-              ),
+          builder: (_) => MatchBoardPage(
+            accessToken: auth.token!,
+            gameId: gameId,
+            mode: 'pvp',
+          ),
         ),
       );
       mm?.clearEnteringMatch();
@@ -704,22 +699,20 @@ class _HomePageState extends State<HomePage> {
         }
       }
       // Footer: marketing surface - remap Event-sport titles (web marketing layout parity).
-      final marketing =
-          payload.marketing
-              .where((l) => l.routeKey.isNotEmpty && l.title.trim().isNotEmpty)
-              .map((l) {
-                final softTitle = softTournamentsPageTitle(l.title);
-                if (softTitle == l.title) return l;
-                return ClientNavLink(
-                  title: softTitle,
-                  routeKey: l.routeKey,
-                  href: l.href,
-                  body: l.body,
-                  bodyWhenVsAi: l.bodyWhenVsAi,
-                  cta: l.cta,
-                );
-              })
-              .toList();
+      final marketing = payload.marketing
+          .where((l) => l.routeKey.isNotEmpty && l.title.trim().isNotEmpty)
+          .map((l) {
+        final softTitle = softTournamentsPageTitle(l.title);
+        if (softTitle == l.title) return l;
+        return ClientNavLink(
+          title: softTitle,
+          routeKey: l.routeKey,
+          href: l.href,
+          body: l.body,
+          bodyWhenVsAi: l.bodyWhenVsAi,
+          cta: l.cta,
+        );
+      }).toList();
       if (!mounted) return;
       setState(() {
         _marketingFooterLinks = marketing;
@@ -937,10 +930,9 @@ class _HomePageState extends State<HomePage> {
           if (tChrome != null && tChrome.isReady) {
             tChromeReady = tChrome;
           }
-          officialBadge =
-              softTournamentsBadgeOfficial(
-                tChrome?.badgeOfficialLabel ?? '',
-              ).trim();
+          officialBadge = softTournamentsBadgeOfficial(
+            tChrome?.badgeOfficialLabel ?? '',
+          ).trim();
         }
         if (tourLimit < 1) {
           if (!mounted) return;
@@ -968,12 +960,11 @@ class _HomePageState extends State<HomePage> {
         );
         if (tourRes.statusCode < 300) {
           final body = jsonDecode(tourRes.body) as Map<String, dynamic>;
-          rows =
-              (body['tournaments'] as List<dynamic>? ?? const [])
-                  .whereType<Map<String, dynamic>>()
-                  .map(RestTournament.fromJson)
-                  .where((t) => t.id.isNotEmpty)
-                  .toList();
+          rows = (body['tournaments'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(RestTournament.fromJson)
+              .where((t) => t.id.isNotEmpty)
+              .toList();
         }
         if (!mounted) return;
         setState(() {
@@ -1045,6 +1036,7 @@ class _HomePageState extends State<HomePage> {
       CupLifecycleFields(startedAt: t.startedAt, finishedAt: t.finishedAt),
       enrolled: t.viewerEnrolled,
       isFree: t.isFree,
+      lateJoinAllowed: t.lateJoinAllowed,
       labels: CupCardCtaLabels(
         joinAction: softTournamentsJoinAction(chrome?.joinAction ?? ''),
         enrollAction: softTournamentsEnrollAction(chrome?.enrollAction ?? ''),
@@ -1086,10 +1078,10 @@ class _HomePageState extends State<HomePage> {
           final msg = chromeOnlyUserMessage(
             isCashGateErrorKey(key)
                 ? cashGateChromeFromBody(
-                  responseBody: res.body,
-                  cashChrome: null,
-                  fallback: '',
-                )
+                    responseBody: res.body,
+                    cashChrome: null,
+                    fallback: '',
+                  )
                 : softCommunityJoinStatusMessage(pay?.enrollFailed ?? ''),
           );
           if (msg != null) {
@@ -1142,11 +1134,9 @@ class _HomePageState extends State<HomePage> {
     // Web HomePlayHub softInterstitialBlocked parity: any outgoing invite blocks
     // soft (dismissed wait UI still means match-start in flight).
     // Prefill / selected invite chip is compose-adjacent; no soft interrupt.
-    final challengeOpponentPending =
-        _challengeOpponentPresent ||
+    final challengeOpponentPending = _challengeOpponentPresent ||
         ((_railChallengeOpponent?.username ?? '').trim().isNotEmpty);
-    final softBlocked =
-        !_homeShellActive ||
+    final softBlocked = !_homeShellActive ||
         _railComposeOpen ||
         _softAdBlocked ||
         PlayerShellController.instance.criticalFlowOverlay ||
@@ -1166,396 +1156,371 @@ class _HomePageState extends State<HomePage> {
     return LobbySoftIdleHost(
       blocked: softBlocked,
       child: Scaffold(
-        appBar:
-            _railComposeOpen
-                ? null
-                : AppBar(
-                  leading: PlayerRailMenuLeading.maybe(context),
-                  title: DamaBrandTitle(title: _brandName),
-                  actions: [
-                    BlocBuilder<AuthCubit, AuthState>(
-                      builder: (context, state) {
-                        if (!state.isAuthenticated) {
-                          if (signInLabel.isEmpty)
-                            return const SizedBox.shrink();
-                          return TextButton(
-                            onPressed: () {
-                              unawaited(
-                                _withSoftAdBlocked(
-                                  () => showSignInDialog(context),
-                                ),
-                              );
-                            },
-                            child: Text(signInLabel),
-                          );
-                        }
-                        final token = (state.token ?? '').trim();
-                        // Google OAuth chrome only - never fall back to account username.
-                        final displayName = (state.displayName ?? '').trim();
-                        final avatarUrl = (state.avatarUrl ?? '').trim();
-                        final mark = displayName;
-                        return Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (token.isNotEmpty)
-                              NotificationBellButton(
-                                accessToken: token,
-                                onInboxOpenChanged: (open) {
-                                  if (!mounted) return;
-                                  setState(() => _notificationInboxOpen = open);
-                                },
-                                onNavigateHref: (href) {
-                                  unawaited(
-                                    _withSoftAdBlocked(
-                                      () => navigateNotificationHref(
-                                        context,
-                                        href: href,
-                                        accessToken: token,
-                                      ),
-                                    ),
-                                  );
-                                },
+        appBar: _railComposeOpen
+            ? null
+            : AppBar(
+                leading: PlayerRailMenuLeading.maybe(context),
+                title: DamaBrandTitle(title: _brandName),
+                actions: [
+                  BlocBuilder<AuthCubit, AuthState>(
+                    builder: (context, state) {
+                      if (!state.isAuthenticated) {
+                        if (signInLabel.isEmpty) return const SizedBox.shrink();
+                        return TextButton(
+                          onPressed: () {
+                            unawaited(
+                              _withSoftAdBlocked(
+                                () => showSignInDialog(context),
                               ),
-                            PopupMenuButton<String>(
-                              tooltip: mark.isNotEmpty ? mark : null,
-                              onSelected: (value) async {
-                                final nav = Navigator.of(context);
-                                final auth = context.read<AuthCubit>();
-                                if (value == 'profile') {
-                                  final tok = await _ensureToken();
-                                  if (!mounted || tok == null) return;
-                                  await _withSoftAdBlocked(
-                                    () => nav.push(
-                                      MaterialPageRoute(
-                                        builder:
-                                            (_) =>
-                                                ProfilePage(accessToken: tok),
-                                      ),
-                                    ),
-                                  );
-                                  return;
-                                }
-                                if (value == 'wallet') {
-                                  final tok = await _ensureToken();
-                                  if (!mounted || tok == null) return;
-                                  await _withSoftAdBlocked(
-                                    () => nav.push(
-                                      MaterialPageRoute(
-                                        builder: (_) => WalletPage(token: tok),
-                                      ),
-                                    ),
-                                  );
-                                  return;
-                                }
-                                if (value == 'logout') {
-                                  await auth.logout();
-                                }
-                              },
-                              itemBuilder:
-                                  (context) => [
-                                    if (_profileNavTitle.isNotEmpty)
-                                      PopupMenuItem(
-                                        value: 'profile',
-                                        child: Text(_profileNavTitle),
-                                      ),
-                                    if (_dashboardNavTitle.isNotEmpty)
-                                      PopupMenuItem(
-                                        value: 'wallet',
-                                        child: Text(_dashboardNavTitle),
-                                      ),
-                                    if (signOutLabel.isNotEmpty)
-                                      PopupMenuItem(
-                                        value: 'logout',
-                                        child: Text(signOutLabel),
-                                      ),
-                                  ],
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    DamaUserAvatar(
-                                      imageUrl:
-                                          avatarUrl.isNotEmpty
-                                              ? avatarUrl
-                                              : null,
-                                      radius: 14,
-                                    ),
-                                    if (displayName.isNotEmpty) ...[
-                                      const SizedBox(width: 6),
-                                      ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 96,
-                                        ),
-                                        child: Text(
-                                          displayName,
-                                          overflow: TextOverflow.ellipsis,
-                                          style:
-                                              Theme.of(
-                                                context,
-                                              ).textTheme.labelLarge,
-                                        ),
-                                      ),
-                                    ],
-                                    const Icon(Icons.arrow_drop_down, size: 20),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
+                            );
+                          },
+                          child: Text(signInLabel),
                         );
-                      },
-                    ),
-                    const ThemeToggleButton(),
-                  ],
-                ),
-        body:
-            _liveAiToken != null &&
-                    _liveAiDepth != null &&
-                    _liveAiTimeControlSeconds != null
-                ? MatchBoardPage(
-                  accessToken: _liveAiToken!,
-                  aiDepth: _liveAiDepth,
-                  timeControlSeconds: _liveAiTimeControlSeconds,
-                  onClose:
-                      () => setState(() {
-                        _liveAiToken = null;
-                        _liveAiDepth = null;
-                        _liveAiTimeControlSeconds = null;
-                      }),
-                )
-                : SafeArea(
-                  top: !_railComposeOpen,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      Widget hubBody() {
-                        if (_playChromeLoading || _playRailChromeLoading) {
-                          return const PlayHubSkeleton();
-                        }
-                        if (_playChrome != null && _playRailChrome != null) {
-                          return BlocListener<AuthCubit, AuthState>(
-                            listenWhen:
-                                (prev, next) =>
-                                    prev.isAuthenticated !=
-                                        next.isAuthenticated ||
-                                    prev.token != next.token,
-                            listener: (context, state) {
-                              if (state.isAuthenticated) {
-                                unawaited(_tryAcceptPendingChallenge());
-                                unawaited(_persistProfileCountryFromGeo());
-                              }
-                            },
-                            child: _HomePlayHub(
-                              chrome: _playChrome!,
-                              railChrome: _playRailChrome!,
-                              clockLabel: _clockLabel,
-                              clockSeconds: _clockSeconds,
-                              timeControlPresets: _timeControlPresets,
-                              timeControlsLoading: _timeControlsLoading,
-                              previewBoardSize: _previewBoardSize,
-                              previewSetupRows: _previewSetupRows,
-                              boardView: _boardView,
-                              onBoardView: _setBoardView,
-                              boardPaletteId: _boardPaletteId,
-                              onBoardPalette: _setBoardPalette,
-                              piecePaletteId: _piecePaletteId,
-                              onPiecePalette: _setPiecePalette,
-                              tab: _playTab,
-                              initialPlayersSub: _playersSub,
-                              initialDmRequestId: _dmDeepLinkRequestId,
-                              initialDmThreadId: _dmDeepLinkThreadId,
-                              aiDepth: _aiDepth,
-                              onComposeChromeChanged: (open) {
-                                if (_railComposeOpen == open) return;
-                                setState(() => _railComposeOpen = open);
+                      }
+                      final token = (state.token ?? '').trim();
+                      // Google OAuth chrome only - never fall back to account username.
+                      final displayName = (state.displayName ?? '').trim();
+                      final avatarUrl = (state.avatarUrl ?? '').trim();
+                      final mark = displayName;
+                      return Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (token.isNotEmpty)
+                            NotificationBellButton(
+                              accessToken: token,
+                              onInboxOpenChanged: (open) {
+                                if (!mounted) return;
+                                setState(() => _notificationInboxOpen = open);
                               },
-                              onTab: (i) => setState(() => _playTab = i),
-                              onDepth: (d) => setState(() => _aiDepth = d),
-                              onPlayAi: (timeControlSeconds) async {
-                                // Ensure Play home tab is active (web leave-tournaments parity).
-                                PlayerShellController.instance.openHome();
-                                var token =
-                                    context.read<AuthCubit>().state.token;
-                                token ??= await ensurePracticeToken();
-                                if (!mounted || token == null || token.isEmpty)
-                                  return;
-                                final depth = _aiDepth;
-                                if (depth == null) return;
-                                if (timeControlSeconds <= 0) return;
-                                setState(() {
-                                  _liveAiToken = token;
-                                  _liveAiDepth = depth;
-                                  _liveAiTimeControlSeconds =
-                                      timeControlSeconds;
-                                });
+                              onNavigateHref: (href) {
+                                unawaited(
+                                  _withSoftAdBlocked(
+                                    () => navigateNotificationHref(
+                                      context,
+                                      href: href,
+                                      accessToken: token,
+                                    ),
+                                  ),
+                                );
                               },
-                              onPlayMatch: () async {
-                                final nav = Navigator.of(context);
-                                final token = await _ensureToken();
-                                if (!mounted || token == null) return;
+                            ),
+                          PopupMenuButton<String>(
+                            tooltip: mark.isNotEmpty ? mark : null,
+                            onSelected: (value) async {
+                              final nav = Navigator.of(context);
+                              final auth = context.read<AuthCubit>();
+                              if (value == 'profile') {
+                                final tok = await _ensureToken();
+                                if (!mounted || tok == null) return;
                                 await _withSoftAdBlocked(
                                   () => nav.push(
                                     MaterialPageRoute(
-                                      builder:
-                                          (_) => MatchmakingPage(token: token),
+                                      builder: (_) =>
+                                          ProfilePage(accessToken: tok),
                                     ),
                                   ),
                                 );
-                              },
-                              initialChallengeOpponent: _railChallengeOpponent,
-                              onChallengeOpponentConsumed: () {
-                                if (_railChallengeOpponent != null) {
-                                  setState(() => _railChallengeOpponent = null);
-                                }
-                              },
-                              onChallengeOpponentPresentChanged: (present) {
-                                if (_challengeOpponentPresent == present)
-                                  return;
-                                setState(
-                                  () => _challengeOpponentPresent = present,
-                                );
-                              },
-                              onRequireSignIn:
-                                  () => _withSoftAdBlocked(
-                                    () => showSignInDialog(context),
+                                return;
+                              }
+                              if (value == 'wallet') {
+                                final tok = await _ensureToken();
+                                if (!mounted || tok == null) return;
+                                await _withSoftAdBlocked(
+                                  () => nav.push(
+                                    MaterialPageRoute(
+                                      builder: (_) => WalletPage(token: tok),
+                                    ),
                                   ),
-                              tournaments: _tournaments,
-                              homeChrome: _homeChrome,
-                              tournamentsLoading: _homeLoading,
-                              tournamentsUnavailable: _homeUnavailable,
-                              tournamentsPlayerChrome: _tournamentsPlayerChrome,
-                              tournamentsOfficialBadge:
-                                  _tournamentsOfficialBadge,
-                              onEnroll: _onEnroll,
-                            ),
-                          );
-                        }
-                        final unavailable =
-                            (_playRailUnavailable.isNotEmpty
-                                    ? _playRailUnavailable
-                                    : (_playChrome?.playChromeUnavailable ??
-                                        ''))
-                                .trim();
-                        if (unavailable.isEmpty) return const SizedBox.shrink();
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: Text(
-                            unavailable,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: damaColorsOf(context).danger,
-                            ),
-                          ),
-                        );
-                      }
-
-                      Widget footer() {
-                        final privacyLabel =
-                            (_legalChrome?.privacyNavLabel ?? '').trim();
-                        final termsLabel =
-                            (_legalChrome?.termsNavLabel ?? '').trim();
-                        final refundsLabel =
-                            (_legalChrome?.refundsNavLabel ?? '').trim();
-                        final hasMarketing = _marketingFooterLinks.isNotEmpty;
-                        final hasLegal =
-                            privacyLabel.isNotEmpty ||
-                            termsLabel.isNotEmpty ||
-                            refundsLabel.isNotEmpty;
-                        if (!hasMarketing && !hasLegal) {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Divider(color: tokens.borderSubtle),
-                              const SizedBox(height: 12),
-                              Wrap(
-                                alignment: WrapAlignment.center,
-                                spacing: 12,
-                                runSpacing: 8,
-                                children: [
-                                  for (final link in _marketingFooterLinks)
-                                    TextButton(
-                                      onPressed: () => _openSecondary(link),
-                                      child: Text(link.title),
-                                    ),
-                                  if (privacyLabel.isNotEmpty)
-                                    TextButton(
-                                      onPressed:
-                                          () => openLegalPage(
-                                            context,
-                                            LegalDocKind.privacy,
-                                          ),
-                                      child: Text(privacyLabel),
-                                    ),
-                                  if (termsLabel.isNotEmpty)
-                                    TextButton(
-                                      onPressed:
-                                          () => openLegalPage(
-                                            context,
-                                            LegalDocKind.terms,
-                                          ),
-                                      child: Text(termsLabel),
-                                    ),
-                                  if (refundsLabel.isNotEmpty)
-                                    TextButton(
-                                      onPressed:
-                                          () => openLegalPage(
-                                            context,
-                                            LegalDocKind.refunds,
-                                          ),
-                                      child: Text(refundsLabel),
-                                    ),
-                                ],
-                              ),
+                                );
+                                return;
+                              }
+                              if (value == 'logout') {
+                                await auth.logout();
+                              }
+                            },
+                            itemBuilder: (context) => [
+                              if (_profileNavTitle.isNotEmpty)
+                                PopupMenuItem(
+                                  value: 'profile',
+                                  child: Text(_profileNavTitle),
+                                ),
+                              if (_dashboardNavTitle.isNotEmpty)
+                                PopupMenuItem(
+                                  value: 'wallet',
+                                  child: Text(_dashboardNavTitle),
+                                ),
+                              if (signOutLabel.isNotEmpty)
+                                PopupMenuItem(
+                                  value: 'logout',
+                                  child: Text(signOutLabel),
+                                ),
                             ],
-                          ),
-                        );
-                      }
-
-                      // Bound to viewport so the play-rail list scrolls inside the hub,
-                      // not the whole page (web aside overflow-hidden parity).
-                      // Play board surface: never scroll the shell (keeps AppBar fixed;
-                      // board pans must not rubber-band the header - web parity).
-                      final playSurfaceLocked =
-                          _playChromeLoading ||
-                          _playRailChromeLoading ||
-                          (_playChrome != null && _playRailChrome != null);
-                      return RefreshIndicator(
-                        onRefresh: _loadHome,
-                        notificationPredicate:
-                            playSurfaceLocked
-                                ? (_) => false
-                                : defaultScrollNotificationPredicate,
-                        child: SingleChildScrollView(
-                          physics:
-                              playSurfaceLocked
-                                  ? const NeverScrollableScrollPhysics()
-                                  : const AlwaysScrollableScrollPhysics(),
-                          child: SizedBox(
-                            height: constraints.maxHeight,
                             child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const GeoAdSlot(),
-                                  const SizedBox(height: 12),
-                                  Expanded(child: hubBody()),
-                                  footer(),
+                                  DamaUserAvatar(
+                                    imageUrl:
+                                        avatarUrl.isNotEmpty ? avatarUrl : null,
+                                    radius: 14,
+                                  ),
+                                  if (displayName.isNotEmpty) ...[
+                                    const SizedBox(width: 6),
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 96,
+                                      ),
+                                      child: Text(
+                                        displayName,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.labelLarge,
+                                      ),
+                                    ),
+                                  ],
+                                  const Icon(Icons.arrow_drop_down, size: 20),
                                 ],
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       );
                     },
                   ),
+                  const ThemeToggleButton(),
+                ],
+              ),
+        body: _liveAiToken != null &&
+                _liveAiDepth != null &&
+                _liveAiTimeControlSeconds != null
+            ? MatchBoardPage(
+                accessToken: _liveAiToken!,
+                aiDepth: _liveAiDepth,
+                timeControlSeconds: _liveAiTimeControlSeconds,
+                onClose: () => setState(() {
+                  _liveAiToken = null;
+                  _liveAiDepth = null;
+                  _liveAiTimeControlSeconds = null;
+                }),
+              )
+            : SafeArea(
+                top: !_railComposeOpen,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    Widget hubBody() {
+                      if (_playChromeLoading || _playRailChromeLoading) {
+                        return const PlayHubSkeleton();
+                      }
+                      if (_playChrome != null && _playRailChrome != null) {
+                        return BlocListener<AuthCubit, AuthState>(
+                          listenWhen: (prev, next) =>
+                              prev.isAuthenticated != next.isAuthenticated ||
+                              prev.token != next.token,
+                          listener: (context, state) {
+                            if (state.isAuthenticated) {
+                              unawaited(_tryAcceptPendingChallenge());
+                              unawaited(_persistProfileCountryFromGeo());
+                            }
+                          },
+                          child: _HomePlayHub(
+                            chrome: _playChrome!,
+                            railChrome: _playRailChrome!,
+                            clockLabel: _clockLabel,
+                            clockSeconds: _clockSeconds,
+                            timeControlPresets: _timeControlPresets,
+                            timeControlsLoading: _timeControlsLoading,
+                            previewBoardSize: _previewBoardSize,
+                            previewSetupRows: _previewSetupRows,
+                            boardView: _boardView,
+                            onBoardView: _setBoardView,
+                            boardPaletteId: _boardPaletteId,
+                            onBoardPalette: _setBoardPalette,
+                            piecePaletteId: _piecePaletteId,
+                            onPiecePalette: _setPiecePalette,
+                            tab: _playTab,
+                            initialPlayersSub: _playersSub,
+                            initialDmRequestId: _dmDeepLinkRequestId,
+                            initialDmThreadId: _dmDeepLinkThreadId,
+                            aiDepth: _aiDepth,
+                            onComposeChromeChanged: (open) {
+                              if (_railComposeOpen == open) return;
+                              setState(() => _railComposeOpen = open);
+                            },
+                            onTab: (i) => setState(() => _playTab = i),
+                            onDepth: (d) => setState(() => _aiDepth = d),
+                            onPlayAi: (timeControlSeconds) async {
+                              // Ensure Play home tab is active (web leave-tournaments parity).
+                              PlayerShellController.instance.openHome();
+                              var token = context.read<AuthCubit>().state.token;
+                              token ??= await ensurePracticeToken();
+                              if (!mounted || token == null || token.isEmpty)
+                                return;
+                              final depth = _aiDepth;
+                              if (depth == null) return;
+                              if (timeControlSeconds <= 0) return;
+                              setState(() {
+                                _liveAiToken = token;
+                                _liveAiDepth = depth;
+                                _liveAiTimeControlSeconds = timeControlSeconds;
+                              });
+                            },
+                            onPlayMatch: () async {
+                              final nav = Navigator.of(context);
+                              final token = await _ensureToken();
+                              if (!mounted || token == null) return;
+                              await _withSoftAdBlocked(
+                                () => nav.push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        MatchmakingPage(token: token),
+                                  ),
+                                ),
+                              );
+                            },
+                            initialChallengeOpponent: _railChallengeOpponent,
+                            onChallengeOpponentConsumed: () {
+                              if (_railChallengeOpponent != null) {
+                                setState(() => _railChallengeOpponent = null);
+                              }
+                            },
+                            onChallengeOpponentPresentChanged: (present) {
+                              if (_challengeOpponentPresent == present) return;
+                              setState(
+                                () => _challengeOpponentPresent = present,
+                              );
+                            },
+                            onRequireSignIn: () => _withSoftAdBlocked(
+                              () => showSignInDialog(context),
+                            ),
+                            tournaments: _tournaments,
+                            homeChrome: _homeChrome,
+                            tournamentsLoading: _homeLoading,
+                            tournamentsUnavailable: _homeUnavailable,
+                            tournamentsPlayerChrome: _tournamentsPlayerChrome,
+                            tournamentsOfficialBadge: _tournamentsOfficialBadge,
+                            onEnroll: _onEnroll,
+                          ),
+                        );
+                      }
+                      final unavailable = (_playRailUnavailable.isNotEmpty
+                              ? _playRailUnavailable
+                              : (_playChrome?.playChromeUnavailable ?? ''))
+                          .trim();
+                      if (unavailable.isEmpty) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Text(
+                          unavailable,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: damaColorsOf(context).danger,
+                          ),
+                        ),
+                      );
+                    }
+
+                    Widget footer() {
+                      final privacyLabel =
+                          (_legalChrome?.privacyNavLabel ?? '').trim();
+                      final termsLabel =
+                          (_legalChrome?.termsNavLabel ?? '').trim();
+                      final refundsLabel =
+                          (_legalChrome?.refundsNavLabel ?? '').trim();
+                      final hasMarketing = _marketingFooterLinks.isNotEmpty;
+                      final hasLegal = privacyLabel.isNotEmpty ||
+                          termsLabel.isNotEmpty ||
+                          refundsLabel.isNotEmpty;
+                      if (!hasMarketing && !hasLegal) {
+                        return const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Divider(color: tokens.borderSubtle),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 12,
+                              runSpacing: 8,
+                              children: [
+                                for (final link in _marketingFooterLinks)
+                                  TextButton(
+                                    onPressed: () => _openSecondary(link),
+                                    child: Text(link.title),
+                                  ),
+                                if (privacyLabel.isNotEmpty)
+                                  TextButton(
+                                    onPressed: () => openLegalPage(
+                                      context,
+                                      LegalDocKind.privacy,
+                                    ),
+                                    child: Text(privacyLabel),
+                                  ),
+                                if (termsLabel.isNotEmpty)
+                                  TextButton(
+                                    onPressed: () => openLegalPage(
+                                      context,
+                                      LegalDocKind.terms,
+                                    ),
+                                    child: Text(termsLabel),
+                                  ),
+                                if (refundsLabel.isNotEmpty)
+                                  TextButton(
+                                    onPressed: () => openLegalPage(
+                                      context,
+                                      LegalDocKind.refunds,
+                                    ),
+                                    child: Text(refundsLabel),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    // Bound to viewport so the play-rail list scrolls inside the hub,
+                    // not the whole page (web aside overflow-hidden parity).
+                    // Play board surface: never scroll the shell (keeps AppBar fixed;
+                    // board pans must not rubber-band the header - web parity).
+                    final playSurfaceLocked = _playChromeLoading ||
+                        _playRailChromeLoading ||
+                        (_playChrome != null && _playRailChrome != null);
+                    return RefreshIndicator(
+                      onRefresh: _loadHome,
+                      notificationPredicate: playSurfaceLocked
+                          ? (_) => false
+                          : defaultScrollNotificationPredicate,
+                      child: SingleChildScrollView(
+                        physics: playSurfaceLocked
+                            ? const NeverScrollableScrollPhysics()
+                            : const AlwaysScrollableScrollPhysics(),
+                        child: SizedBox(
+                          height: constraints.maxHeight,
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const GeoAdSlot(),
+                                const SizedBox(height: 12),
+                                Expanded(child: hubBody()),
+                                footer(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
+              ),
       ),
     );
   }
@@ -1866,10 +1831,9 @@ class _HomePlayHubState extends State<_HomePlayHub> {
                                 ),
                               ),
                               IconButton(
-                                tooltip:
-                                    MaterialLocalizations.of(
-                                      context,
-                                    ).closeButtonTooltip,
+                                tooltip: MaterialLocalizations.of(
+                                  context,
+                                ).closeButtonTooltip,
                                 onPressed: () => _setComposeSheet(false),
                                 icon: const Icon(Icons.close, size: 20),
                               ),
@@ -1939,8 +1903,8 @@ class _HomePlayHubState extends State<_HomePlayHub> {
                 Text(
                   home.liveSectionTitle,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                        fontWeight: FontWeight.w700,
+                      ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -1982,6 +1946,7 @@ class _HomePlayHubState extends State<_HomePlayHub> {
                           enrolled: t.viewerEnrolled,
                           isFree: t.isFree,
                           liveGameId: (t.liveGameId ?? '').trim(),
+                          lateJoinAllowed: t.lateJoinAllowed,
                           labels: CupCardCtaLabels(
                             joinAction: softTournamentsJoinAction(
                               (tChrome?.joinAction ?? '').trim().isNotEmpty
@@ -2033,10 +1998,9 @@ class _HomePlayHubState extends State<_HomePlayHub> {
                                 finishedLabel:
                                     tChrome?.filterLifecycleFinishedLabel ?? '',
                               ),
-                              fallback:
-                                  t.statusLabel.isNotEmpty
-                                      ? t.statusLabel
-                                      : t.status,
+                              fallback: t.statusLabel.isNotEmpty
+                                  ? t.statusLabel
+                                  : t.status,
                             ),
                             prizePoolLabels: poolLabels,
                             sourceBadge:
@@ -2122,26 +2086,24 @@ class _HomePreviewBoard3DState extends State<_HomePreviewBoard3D> {
     final board = _previewStartingBoard(size: size, setupRows: setup);
     final frame = PlayBoardFrame(
       vsLabel: widget.vsLabel,
-      topSeat:
-          widget.opponentLabel.trim().isNotEmpty
-              ? _SideSeatChip(
-                label: widget.opponentLabel,
-                clock: widget.clockLabel,
-                muted: true,
-                pieceSideLight: false,
-                trailing: widget.boardViewToggle,
-              )
-              : widget.boardViewToggle,
-      bottomSeat:
-          widget.playerLabel.trim().isNotEmpty
-              ? _SideSeatChip(
-                label: widget.playerLabel,
-                clock: widget.clockLabel,
-                muted: false,
-                pieceSideLight: true,
-                clockActive: true,
-              )
-              : const SizedBox.shrink(),
+      topSeat: widget.opponentLabel.trim().isNotEmpty
+          ? _SideSeatChip(
+              label: widget.opponentLabel,
+              clock: widget.clockLabel,
+              muted: true,
+              pieceSideLight: false,
+              trailing: widget.boardViewToggle,
+            )
+          : widget.boardViewToggle,
+      bottomSeat: widget.playerLabel.trim().isNotEmpty
+          ? _SideSeatChip(
+              label: widget.playerLabel,
+              clock: widget.clockLabel,
+              muted: false,
+              pieceSideLight: true,
+              clockActive: true,
+            )
+          : const SizedBox.shrink(),
       board: DraughtsBoard3D(
         board: board,
         boardSize: widget.boardSize,
@@ -2217,26 +2179,24 @@ class _HomePreviewBoard extends StatelessWidget {
   Widget build(BuildContext context) {
     final frame = PlayBoardFrame(
       vsLabel: vsLabel,
-      topSeat:
-          opponentLabel.trim().isNotEmpty
-              ? _SideSeatChip(
-                label: opponentLabel,
-                clock: clockLabel,
-                muted: true,
-                pieceSideLight: false,
-                trailing: boardViewToggle,
-              )
-              : boardViewToggle,
-      bottomSeat:
-          playerLabel.trim().isNotEmpty
-              ? _SideSeatChip(
-                label: playerLabel,
-                clock: clockLabel,
-                muted: false,
-                pieceSideLight: true,
-                clockActive: true,
-              )
-              : const SizedBox.shrink(),
+      topSeat: opponentLabel.trim().isNotEmpty
+          ? _SideSeatChip(
+              label: opponentLabel,
+              clock: clockLabel,
+              muted: true,
+              pieceSideLight: false,
+              trailing: boardViewToggle,
+            )
+          : boardViewToggle,
+      bottomSeat: playerLabel.trim().isNotEmpty
+          ? _SideSeatChip(
+              label: playerLabel,
+              clock: clockLabel,
+              muted: false,
+              pieceSideLight: true,
+              clockActive: true,
+            )
+          : const SizedBox.shrink(),
       // Live DraughtsBoard2D surface (quietShade + Neo pieces) - not flat circles.
       board: DraughtsBoard2D(
         board: _initialBoard(size: boardSize, setupRows: setupRows),

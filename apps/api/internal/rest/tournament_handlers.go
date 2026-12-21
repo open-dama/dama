@@ -125,6 +125,16 @@ func (a *TournamentAPI) List(w http.ResponseWriter, r *http.Request) {
 		Lifecycle:  lifecycle,
 		MineUserID: mineUID,
 	}
+	if lifecycle == "open" && a.Settings != nil {
+		enums := a.Settings.ClientEnums()
+		if enums.Source == "database" && competitionArenaAllowJoinWhileLive(enums) {
+			arenaFormat := strings.TrimSpace(enums.HostedEventArenaFormat)
+			if arenaFormat != "" {
+				filter.IncludeLiveJoinableArena = true
+				filter.ArenaFormatID = arenaFormat
+			}
+		}
+	}
 	// Open discovery only: hide paid cash cups outside allowlisted GeoIP region.
 	if !mine && lifecycle == "open" {
 		cashOK := viewerCashRegionOK(r, a.Cash, a.Locate, a.Settings, a.Flags)
@@ -332,6 +342,12 @@ func (a *TournamentAPI) publicTournament(ctx context.Context, t *store.Tournamen
 	}
 	if t.ArenaDurationMinutes != nil {
 		out["arena_duration_minutes"] = *t.ArenaDurationMinutes
+	}
+	if a.Settings != nil {
+		enums := a.Settings.ClientEnums()
+		if enums.Source == "database" {
+			out["late_join_allowed"] = tournamentArenaLiveJoinAllowed(t, enums, time.Now().UTC())
+		}
 	}
 	if viewerEnrolled {
 		out["viewer_enrolled"] = true

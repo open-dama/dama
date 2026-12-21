@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dama_mobile/core/cup_lifecycle.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:dama_mobile/core/types/types.dart';
@@ -47,7 +48,7 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
         chrome = EventsOrganizerChrome.fromJson(map);
         unavailable =
             (map['events_organizer_chrome_unavailable'] as String?)?.trim() ??
-            '';
+                '';
       }
       if (chrome == null) {
         if (!mounted) return;
@@ -251,9 +252,17 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
                     title: Text(row.title),
                     subtitle: Text(
                       [
-                        row.statusLabel.isNotEmpty
-                            ? row.statusLabel
-                            : chrome.emptyValue,
+                        () {
+                          final shown = hostedOrganizerDisplayStatus(
+                            statusLabel: row.statusLabel,
+                            startedAt: row.startedAt,
+                            finishedAt: row.finishedAt,
+                            cancelledAt: row.cancelledAt,
+                            liveLabel: chrome.filterLifecycleLiveLabel,
+                            finishedLabel: chrome.filterLifecycleFinishedLabel,
+                          );
+                          return shown.isNotEmpty ? shown : chrome.emptyValue;
+                        }(),
                         '${chrome.analyticsPlayersLabel}${chrome.metaSeparator}${_numCell(chrome.emptyValue, row.playersJoined)}',
                         '${chrome.analyticsHostFeeLabel}${chrome.metaSeparator}${_money(chrome, row.hostFee, row.hostFeeCurrency)}',
                         '${chrome.analyticsEntryFeesLabel}${chrome.metaSeparator}${_money(chrome, row.entryFeesSum, row.entryFeeCurrency)}',

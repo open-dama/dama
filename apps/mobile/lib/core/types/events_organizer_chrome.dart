@@ -11,6 +11,9 @@ class EventsOrganizerChrome {
     this.listColTitle = '',
     this.listColPlayers = '',
     this.listColCreated = '',
+    this.filterLifecycleOpenLabel = '',
+    this.filterLifecycleLiveLabel = '',
+    this.filterLifecycleFinishedLabel = '',
     required this.createAction,
     required this.createPending,
     required this.createTitle,
@@ -417,6 +420,9 @@ class EventsOrganizerChrome {
   final String listColTitle;
   final String listColPlayers;
   final String listColCreated;
+  final String filterLifecycleOpenLabel;
+  final String filterLifecycleLiveLabel;
+  final String filterLifecycleFinishedLabel;
   final String createAction;
   final String createPending;
   final String createTitle;
@@ -893,6 +899,9 @@ class EventsOrganizerChrome {
       unlimitedPlayersLabel.isNotEmpty &&
       searchLabel.isNotEmpty &&
       statusFilterLabel.isNotEmpty &&
+      filterLifecycleOpenLabel.isNotEmpty &&
+      filterLifecycleLiveLabel.isNotEmpty &&
+      filterLifecycleFinishedLabel.isNotEmpty &&
       filterStatusAll.isNotEmpty &&
       filterAllLabel.isNotEmpty &&
       filterFreeLabel.isNotEmpty &&
@@ -1157,6 +1166,9 @@ class EventsOrganizerChrome {
       listColTitle: s('list_col_title'),
       listColPlayers: s('list_col_players'),
       listColCreated: s('list_col_created'),
+      filterLifecycleOpenLabel: s('filter_lifecycle_open_label'),
+      filterLifecycleLiveLabel: s('filter_lifecycle_live_label'),
+      filterLifecycleFinishedLabel: s('filter_lifecycle_finished_label'),
       listBlurb: s('list_blurb'),
       createAction: s('create_action'),
       createPending: s('create_pending'),

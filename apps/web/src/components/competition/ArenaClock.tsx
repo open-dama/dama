@@ -1,21 +1,19 @@
 "use client";
 
-import { arenaRemainingMs } from "@/lib/competition-arena";
+import {
+  type ArenaClockUnitLabels,
+  arenaRemainingMs,
+  formatArenaRemaining,
+} from "@/lib/competition-arena";
 import { useEffect, useState } from "react";
 
 type Props = {
   arenaEndsAt: string | null | undefined;
   clockLabel: string;
+  units: ArenaClockUnitLabels;
 };
 
-function formatRemaining(ms: number): string {
-  const totalSec = Math.ceil(ms / 1000);
-  const m = Math.floor(totalSec / 60);
-  const s = totalSec % 60;
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
-
-export function ArenaClock({ arenaEndsAt, clockLabel }: Props) {
+export function ArenaClock({ arenaEndsAt, clockLabel, units }: Props) {
   const label = clockLabel.trim();
   const [remaining, setRemaining] = useState(() => arenaRemainingMs(arenaEndsAt));
 
@@ -29,10 +27,12 @@ export function ArenaClock({ arenaEndsAt, clockLabel }: Props) {
 
   if (!label) return null;
   if (remaining <= 0) return null;
+  const formatted = formatArenaRemaining(remaining, units);
+  if (!formatted) return null;
 
   return (
     <p className="text-sm font-medium text-[var(--dama-gold)]">
-      {label} <span className="tabular-nums">{formatRemaining(remaining)}</span>
+      {label} <span className="tabular-nums">{formatted}</span>
     </p>
   );
 }

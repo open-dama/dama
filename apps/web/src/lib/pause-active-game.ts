@@ -47,6 +47,25 @@ export function bindPauseQueryClient(qc: QueryClient | null): void {
 
 const pauseInflight = new Set<string>();
 
+/** Refresh and tab close unload the document. That is not an in-app leave from the board. */
+let documentUnloading = false;
+let documentUnloadBound = false;
+
+function bindDocumentUnloadPauseGuard(): void {
+  if (typeof window === "undefined" || documentUnloadBound) return;
+  documentUnloadBound = true;
+  const markUnloading = () => {
+    documentUnloading = true;
+  };
+  const clearUnloading = () => {
+    documentUnloading = false;
+  };
+  window.addEventListener("pagehide", markUnloading);
+  window.addEventListener("pageshow", clearUnloading);
+}
+
+bindDocumentUnloadPauseGuard();
+
 let activeBoardGameId: string | null = null;
 const activeBoardListeners = new Set<() => void>();
 
@@ -183,6 +202,10 @@ export async function pauseGameOnLeave(
 ): Promise<GamePayload | null> {
   const id = gameId.trim();
   if (!token || !id || pauseInflight.has(id)) return null;
+  bindDocumentUnloadPauseGuard();
+  // Refresh hides the document and remounts the same board URL. Keep the match running.
+  if (documentUnloading) return null;
+  if (typeof document !== "undefined" && document.visibilityState === "hidden") return null;
   const session = readStoredPlaySession();
   if (session && session.gameId !== id) return null;
   if (session && (session.phase !== "playing" || session.paused)) return null;

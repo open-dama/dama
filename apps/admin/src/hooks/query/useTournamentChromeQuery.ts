@@ -4,8 +4,8 @@ import { type TournamentChrome, isTournamentChromeReady } from "@/types/tourname
 import { useQuery } from "@tanstack/react-query";
 
 export function tournamentChromeQueryKey() {
-  // v6: official pause/resume control-room keys (migration 496).
-  return ["tournament-chrome", "v6"] as const;
+  // v7: start toast + Open/Live/Finished lifecycle labels (migration 582).
+  return ["tournament-chrome", "v7"] as const;
 }
 
 export function useTournamentChromeQuery(enabled = true) {

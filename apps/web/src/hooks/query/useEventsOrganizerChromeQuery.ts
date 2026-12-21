@@ -8,8 +8,8 @@ import {
 import { useQuery } from "@tanstack/react-query";
 
 export function eventsOrganizerChromeQueryKey() {
-  // v3: official pause/resume actions (migration 496).
-  return ["events-organizer-chrome", "v3"] as const;
+  // v4: Open/Live/Finished lifecycle labels (migration 582).
+  return ["events-organizer-chrome", "v4"] as const;
 }
 
 export function useEventsOrganizerChromeQuery(enabled = true) {

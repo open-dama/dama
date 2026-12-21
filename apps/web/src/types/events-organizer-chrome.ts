@@ -9,6 +9,9 @@ export type EventsOrganizerChrome = {
   list_col_title?: string;
   list_col_players?: string;
   list_col_created?: string;
+  filter_lifecycle_open_label?: string;
+  filter_lifecycle_live_label?: string;
+  filter_lifecycle_finished_label?: string;
   create_action?: string;
   create_pending?: string;
   create_title?: string;
@@ -507,6 +510,9 @@ const EVENTS_ORGANIZER_CHROME_KEYS: (keyof EventsOrganizerChrome)[] = [
   "search_placeholder",
   "status_filter_label",
   "filter_status_all",
+  "filter_lifecycle_open_label",
+  "filter_lifecycle_live_label",
+  "filter_lifecycle_finished_label",
   "filter_all_label",
   "filter_free_label",
   "filter_paid_label",
