@@ -56,10 +56,10 @@ import {
   softTournamentsPlayersLabel,
 } from "@/lib/community-player-chrome-soft";
 import { type CupLifecyclePhase, resolveCupCardCta } from "@/lib/cupLifecycle";
-import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { shouldOpenEventCupLobby } from "@/lib/event-cup-lobby";
 import { eventJoinErrorChrome, isAlreadyJoinedEventError } from "@/lib/event-join-error";
 import { catalogHostedFeatureOff } from "@/lib/events-catalog-gate";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { parseSearchDebounceMs } from "@/lib/play-rail-display";
 import { tournamentMiniCardGridClass } from "@/lib/player-shell-ui";
@@ -296,6 +296,7 @@ export function EventsPlayerHub({
 
   function openDetail(e: HostedEvent) {
     // Keep skip/query; Community cups live under unified Tournaments discovery.
+    setCupLobbyDismissed(false);
     router.replace(communityBrowsePatch({ id: e.id }), { scroll: false });
   }
 
@@ -413,6 +414,7 @@ export function EventsPlayerHub({
     }
     // Lobby / results → cup lobby shell (finished never enrolls).
     if (seated) markJoined(e.id);
+    setCupLobbyDismissed(false);
     router.replace(eventJoinPlayHref(e.id));
   }
 
@@ -611,6 +613,9 @@ export function EventsPlayerHub({
           const ev = focusEventQuery.data;
           if (ev) onCardCta(ev);
         }}
+        onLeave={() => {
+          setCupLobbyDismissed(true);
+        }}
         onOpenChange={(next) => {
           if (!next) {
             setCupLobbyDismissed(true);
@@ -627,6 +632,9 @@ export function EventsPlayerHub({
         onJoined={(id) => {
           markJoined(id);
           void joinedQuery.refetch();
+        }}
+        onLeave={() => {
+          setCupLobbyDismissed(true);
         }}
         onOpenChange={(next) => {
           if (!next) closeDetail();

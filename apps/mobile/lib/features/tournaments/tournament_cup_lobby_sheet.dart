@@ -589,15 +589,8 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
       await _load();
       if (!mounted) return;
       if (gameId != null && gameId.isNotEmpty) {
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => MatchBoardPage(
-              accessToken: widget.accessToken,
-              gameId: gameId,
-              mode: 'pvp',
-            ),
-          ),
-        );
+        _autoOpenedGameId = gameId;
+        _openBoard(gameId);
       }
     } finally {
       if (mounted) setState(() => _readyBusy = false);
@@ -620,8 +613,12 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
     final shellMap = jsonDecode(shellRes.body) as Map<String, dynamic>? ?? {};
     final eventsChrome = EventsPlayerChrome.fromJson(shellMap);
     if (eventsChrome == null) return;
+    final dialogContext = Navigator.of(context, rootNavigator: true).context;
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
     await showTournamentReportDialog(
-      context,
+      dialogContext,
       accessToken: widget.accessToken,
       tournamentId: widget.tournamentId,
       reasonCodes: catalog.reportReasonCodes,
@@ -855,18 +852,26 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
     return '$line - ${softCommunityEstPrizeShareBlurb(chrome.estPrizeShareBlurb)}';
   }
 
+  void _leaveLobbyThen(void Function(NavigatorState nav) next) {
+    final nav = Navigator.of(context);
+    if (nav.canPop()) nav.pop();
+    next(nav);
+  }
+
   void _openBoard(String gameId) {
     final gid = gameId.trim();
     if (gid.isEmpty) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => MatchBoardPage(
-          accessToken: widget.accessToken,
-          gameId: gid,
-          mode: 'pvp',
+    _leaveLobbyThen((nav) {
+      nav.push(
+        MaterialPageRoute<void>(
+          builder: (_) => MatchBoardPage(
+            accessToken: widget.accessToken,
+            gameId: gid,
+            mode: 'pvp',
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   @override
@@ -1414,15 +1419,17 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
                                       ? null
                                       : TextButton(
                                           onPressed: () {
-                                            Navigator.of(context).push(
-                                              MaterialPageRoute<void>(
-                                                builder: (_) => SpectatePage(
-                                                  accessToken:
-                                                      widget.accessToken,
-                                                  initialGameId: gid,
+                                            _leaveLobbyThen((nav) {
+                                              nav.push(
+                                                MaterialPageRoute<void>(
+                                                  builder: (_) => SpectatePage(
+                                                    accessToken:
+                                                        widget.accessToken,
+                                                    initialGameId: gid,
+                                                  ),
                                                 ),
-                                              ),
-                                            );
+                                              );
+                                            });
                                           },
                                           child: Text(
                                             softCommunitySpectateAction(

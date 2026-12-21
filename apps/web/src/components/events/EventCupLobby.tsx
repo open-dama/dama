@@ -50,7 +50,6 @@ import {
 } from "@/lib/community-player-chrome-soft";
 import { arenaClockActive } from "@/lib/competition-arena";
 import { cupLobbyPlayerErrMsg } from "@/lib/cup-lobby-player-err";
-import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { computeEstPrizeShare, formatEstPrizeShareAmount } from "@/lib/est-prize-share";
 import {
   eventCheckInWindowState,
@@ -58,6 +57,7 @@ import {
   eventFormatUsesStandingsTable,
   tournamentFormatIsArena,
 } from "@/lib/event-cup-lobby";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { softHostingReportAction } from "@/lib/hosting-organizer-chrome-soft";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { hostedEventPrizePoolLines, prizePoolCardLabelsFromPlayer } from "@/lib/prize-pool-lines";
@@ -73,9 +73,8 @@ import {
 } from "@/types/events-player-chrome";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 function parseLobbyPollMs(raw: string | undefined): number {
@@ -91,6 +90,8 @@ type Props = {
   viewerJoined?: boolean;
   onOpenChange: (open: boolean) => void;
   closeLabel?: string;
+  /** Close without rewriting the URL. Used when leaving for board, spectate, or report. */
+  onLeave?: () => void;
   /** Late Arena join from an unseated lobby. Parent owns payment/join. */
   onJoin?: () => void;
 };
@@ -121,6 +122,7 @@ export function EventCupLobby({
   viewerJoined = false,
   onOpenChange,
   closeLabel = "",
+  onLeave,
   onJoin,
 }: Props) {
   const id = (eventId || "").trim();
@@ -158,6 +160,7 @@ export function EventCupLobby({
   const bracketQuery = useEventBracketQuery(id, Boolean(id), lobbyPollMs);
 
   const [reportOpen, setReportOpen] = useState(false);
+  const [reportCupId, setReportCupId] = useState("");
   const reportChromeReady = isEventsReportChromeReady(chromeRaw);
   const reasonCodes = catalogQuery.data?.report_reason_codes ?? [];
   const reasonLabels = catalogQuery.data?.report_reason_labels ?? {};
@@ -221,14 +224,23 @@ export function EventCupLobby({
     [bracketQuery.data, myUserId],
   );
 
+  const leaveLobby = useCallback(() => {
+    if (onLeave) {
+      onLeave();
+      return;
+    }
+    onOpenChange(false);
+  }, [onLeave, onOpenChange]);
+
   useEffect(() => {
     if (!open || !joined || !started) return;
     const gid = (nextMatch?.game_id || "").trim();
     if (!gid || gid === autoOpenedGameRef.current) return;
     autoOpenedGameRef.current = gid;
     setArenaQueued(false);
+    leaveLobby();
     router.push(`/?gameId=${encodeURIComponent(gid)}&mode=pvp`);
-  }, [open, joined, started, nextMatch?.game_id, router]);
+  }, [open, joined, started, nextMatch?.game_id, router, leaveLobby]);
 
   const formatLabel = useMemo(() => {
     const label = (ev?.format_label || "").trim();
@@ -347,18 +359,61 @@ export function EventCupLobby({
   // Must stay above the !open return. Lobby stays mounted while closed; a hook
   // after that return changes hook order when join opens it and crashes the page.
   useEffect(() => {
-    if (open) return;
+    if (open || reportOpen) return;
     releaseBodyPointerEvents();
-  }, [open]);
+  }, [open, reportOpen]);
 
-  if (!open) return null;
+  const reportDialog =
+    token && chromeRaw && reportChromeReady ? (
+      <ReportEventDialog
+        open={reportOpen}
+        onOpenChange={(next) => {
+          setReportOpen(next);
+          if (!next) setReportCupId("");
+        }}
+        eventId={reportCupId || id || null}
+        reportTarget="event"
+        reasonCodes={reasonCodes}
+        reasonLabels={reasonLabels}
+        emptyValue={chromeRaw.empty_value ?? ""}
+        chrome={{
+          report_title: softCommunityReportTitle(chromeRaw.report_title ?? ""),
+          report_reason_label: chromeRaw.report_reason_label ?? "",
+          report_note_label: chromeRaw.report_note_label ?? "",
+          report_submit_action: softCommunityReportSubmitAction(
+            chromeRaw.report_submit_action ?? "",
+          ),
+          cancel_action: chromeRaw.cancel_action ?? "",
+        }}
+        token={token}
+        closeLabel={closeLabel}
+      />
+    ) : null;
+
+  if (!open) return reportDialog;
 
   const loading = Boolean(id) && detailQuery.isLoading && !ev;
 
   function openBoard(gameId: string) {
     const gid = gameId.trim();
     if (!gid) return;
+    leaveLobby();
     router.push(`/?gameId=${encodeURIComponent(gid)}&mode=pvp`);
+  }
+
+  function openSpectate(gameId: string) {
+    const gid = gameId.trim();
+    if (!gid) return;
+    leaveLobby();
+    router.push(`/?view=spectate&gameId=${encodeURIComponent(gid)}`);
+  }
+
+  function openReport() {
+    const cupId = id.trim();
+    if (!cupId) return;
+    setReportCupId(cupId);
+    setReportOpen(true);
+    leaveLobby();
   }
 
   function onCheckIn() {
@@ -632,12 +687,7 @@ export function EventCupLobby({
                 ) : null}
 
                 {canReport && chromeRaw ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setReportOpen(true)}
-                  >
+                  <Button type="button" size="sm" variant="outline" onClick={openReport}>
                     {softHostingReportAction(chromeRaw.report_action)}
                   </Button>
                 ) : null}
@@ -945,12 +995,13 @@ export function EventCupLobby({
                               <span className="text-[var(--dama-gold)]">{winner}</span>
                             ) : null}
                             {gid ? (
-                              <Link
-                                href={`/?view=spectate&gameId=${encodeURIComponent(gid)}`}
+                              <button
+                                type="button"
                                 className="text-[var(--dama-gold)] underline-offset-4 hover:underline"
+                                onClick={() => openSpectate(gid)}
                               >
                                 {softCommunitySpectateAction(lobbyChrome.spectate_action)}
-                              </Link>
+                              </button>
                             ) : null}
                           </li>
                         );
@@ -970,28 +1021,7 @@ export function EventCupLobby({
           </div>
         </Dialog.Content>
       </Dialog.Portal>
-      {token && chromeRaw && reportChromeReady ? (
-        <ReportEventDialog
-          open={reportOpen}
-          onOpenChange={setReportOpen}
-          eventId={id || null}
-          reportTarget="event"
-          reasonCodes={reasonCodes}
-          reasonLabels={reasonLabels}
-          emptyValue={lobbyChrome?.empty_value ?? chromeRaw.empty_value ?? ""}
-          chrome={{
-            report_title: softCommunityReportTitle(chromeRaw.report_title ?? ""),
-            report_reason_label: chromeRaw.report_reason_label ?? "",
-            report_note_label: chromeRaw.report_note_label ?? "",
-            report_submit_action: softCommunityReportSubmitAction(
-              chromeRaw.report_submit_action ?? "",
-            ),
-            cancel_action: chromeRaw.cancel_action ?? "",
-          }}
-          token={token}
-          closeLabel=""
-        />
-      ) : null}
+      {reportDialog}
     </Dialog.Root>
   );
 }

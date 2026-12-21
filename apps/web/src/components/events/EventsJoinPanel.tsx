@@ -69,7 +69,6 @@ import {
   softTournamentsPlayersLabel,
 } from "@/lib/community-player-chrome-soft";
 import { shouldOpenEventCupLobby } from "@/lib/event-cup-lobby";
-import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { eventJoinErrorChrome, isAlreadyJoinedEventError } from "@/lib/event-join-error";
 import { bracketChromeFrom } from "@/lib/events-bracket-chrome";
 import { buildBracketSections } from "@/lib/events-bracket-sections";
@@ -80,6 +79,7 @@ import {
   buildResultCardText,
   shareOrDownloadResultCard,
 } from "@/lib/events-result-card";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { hostedEventPrizePoolLines, prizePoolCardLabelsFromPlayer } from "@/lib/prize-pool-lines";
 import { parsePositiveDecimal, sanitizeDecimalInput } from "@/lib/sanitize-decimal-input";
@@ -1005,12 +1005,18 @@ export function EventsJoinPanel({ initialCode = "", initialEventId = "" }: Props
                         ) : null}
                         {winner ? <span className="text-[var(--dama-gold)]">{winner}</span> : null}
                         {m.game_id ? (
-                          <Link
-                            href={`/?view=spectate&gameId=${encodeURIComponent(m.game_id)}`}
+                          <button
+                            type="button"
                             className="text-[var(--dama-gold)] underline-offset-4 hover:underline"
+                            onClick={() => {
+                              const gid = (m.game_id || "").trim();
+                              if (!gid) return;
+                              setCupLobbyDismissed(true);
+                              router.push(`/?view=spectate&gameId=${encodeURIComponent(gid)}`);
+                            }}
                           >
                             {softCommunitySpectateAction(chrome.spectate_action)}
-                          </Link>
+                          </button>
                         ) : null}
                       </li>
                     );
@@ -1100,6 +1106,7 @@ export function EventsJoinPanel({ initialCode = "", initialEventId = "" }: Props
           if (!token) setCupLobbyDismissed(true);
           onJoin();
         }}
+        onLeave={() => setCupLobbyDismissed(true)}
         onOpenChange={(next) => {
           if (!next) setCupLobbyDismissed(true);
         }}
