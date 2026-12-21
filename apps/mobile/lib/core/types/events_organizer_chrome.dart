@@ -8,6 +8,9 @@ class EventsOrganizerChrome {
     required this.dashboardBlurb,
     required this.listTitle,
     required this.listBlurb,
+    this.listColTitle = '',
+    this.listColPlayers = '',
+    this.listColCreated = '',
     required this.createAction,
     required this.createPending,
     required this.createTitle,
@@ -411,6 +414,9 @@ class EventsOrganizerChrome {
   final String dashboardBlurb;
   final String listTitle;
   final String listBlurb;
+  final String listColTitle;
+  final String listColPlayers;
+  final String listColCreated;
   final String createAction;
   final String createPending;
   final String createTitle;
@@ -1148,6 +1154,9 @@ class EventsOrganizerChrome {
       dashboardTitle: s('dashboard_title'),
       dashboardBlurb: s('dashboard_blurb'),
       listTitle: s('list_title'),
+      listColTitle: s('list_col_title'),
+      listColPlayers: s('list_col_players'),
+      listColCreated: s('list_col_created'),
       listBlurb: s('list_blurb'),
       createAction: s('create_action'),
       createPending: s('create_pending'),

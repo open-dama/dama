@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dama_mobile/core/ads/resolve_viewport_creative.dart';
 import 'package:dama_mobile/core/cache/skip_store.dart';
 import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/lib/competition_arena.dart';
@@ -106,6 +107,7 @@ class _EventsPageState extends State<EventsPage> {
   bool _focusOpened = false;
   bool _createOpened = false;
   String _sharePathTemplate = '';
+  Map<String, int> _swissRoundsByMaxPlayers = const {};
   EventsDashboardStats? _hostStats;
 
   @override
@@ -119,6 +121,100 @@ class _EventsPageState extends State<EventsPage> {
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();
+  }
+
+  String _hostedListThumb(HostedEvent ev) {
+    final prize = (ev.prizeImageUrl ?? '').trim();
+    if (prize.isNotEmpty) return prize;
+    for (final raw in ev.gallery) {
+      final url = raw.trim();
+      if (url.isNotEmpty) return url;
+    }
+    return '';
+  }
+
+  String _hostedListDay(String? raw, String empty) {
+    final day = (raw ?? '').trim();
+    if (day.length >= 10) return day.substring(0, 10);
+    return day.isNotEmpty ? day : empty;
+  }
+
+  String _hostedListMoney(
+    double? amount,
+    String currency,
+    String sep,
+    String empty,
+  ) {
+    if (amount == null) return empty;
+    final cur = currency.trim();
+    if (cur.isEmpty || sep.trim().isEmpty) return empty;
+    return '$amount$sep$cur';
+  }
+
+  Widget? _hostedListLeading(EventsOrganizerChrome chrome, HostedEvent ev) {
+    final showSelect =
+        chrome.selectAllLabel.isNotEmpty && chrome.selectRowLabel.isNotEmpty;
+    final thumbHeader = chrome.thumbnailLabel.trim();
+    final thumbRaw = _hostedListThumb(ev);
+    final thumbSrc = resolvePublicMediaUrl(thumbRaw);
+    Widget? thumb;
+    if (thumbHeader.isNotEmpty) {
+      thumb = thumbSrc.isNotEmpty
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: Image.network(
+                thumbSrc,
+                width: 40,
+                height: 40,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Center(
+                    child: Text(
+                      chrome.emptyValue,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : SizedBox(
+              width: 40,
+              height: 40,
+              child: Center(
+                child: Text(
+                  chrome.emptyValue,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            );
+    }
+    if (!showSelect && thumb == null) return null;
+    if (!showSelect) return thumb;
+    final box = Checkbox(
+      value: _selectedIds.contains(ev.id),
+      onChanged: _bulkPending
+          ? null
+          : (v) {
+              setState(() {
+                if (v == true) {
+                  _selectedIds.add(ev.id);
+                } else {
+                  _selectedIds.remove(ev.id);
+                }
+              });
+            },
+    );
+    if (thumb == null) return box;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        box,
+        const SizedBox(width: 4),
+        thumb,
+      ],
+    );
   }
 
   Future<void> _load({int? skip}) async {
@@ -171,6 +267,7 @@ class _EventsPageState extends State<EventsPage> {
             jsonDecode(catRes.body) as Map<String, dynamic>,
           );
           _sharePathTemplate = cat.sharePathTemplate.trim();
+          _swissRoundsByMaxPlayers = cat.swissRoundsByMaxPlayers;
           if (cat.hostedEventsEnabled == false) {
             if (!mounted) return;
             final ready = chrome;
@@ -1016,66 +1113,82 @@ class _EventsPageState extends State<EventsPage> {
               Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
-                  leading: chrome.selectAllLabel.isNotEmpty &&
-                          chrome.selectRowLabel.isNotEmpty
-                      ? Checkbox(
-                          value: _selectedIds.contains(ev.id),
-                          onChanged: _bulkPending
-                              ? null
-                              : (v) {
-                                  setState(() {
-                                    if (v == true) {
-                                      _selectedIds.add(ev.id);
-                                    } else {
-                                      _selectedIds.remove(ev.id);
-                                    }
-                                  });
-                                },
-                        )
-                      : null,
+                  leading: _hostedListLeading(chrome, ev),
                   title: Text(ev.title),
                   subtitle: Builder(
                     builder: (context) {
-                      final poolLines = hostedEventPrizePoolLines(
-                        ev,
-                        PrizePoolCardLabels.fromOrganizer(chrome),
+                      final empty = chrome.emptyValue;
+                      final sep = chrome.amountCurrencySeparator;
+                      final maxVal = formatSeatCapDisplay(
+                        ev.maxPlayers,
+                        _swissRoundsByMaxPlayers,
+                        chrome.unlimitedPlayersLabel,
+                        empty,
                       );
+                      final entryLabel = ev.isFreeEntry
+                          ? chrome.filterFreeLabel
+                          : chrome.filterPaidLabel;
+                      final prizeNow =
+                          ev.prizePoolDisplayEnabled && ev.prizePoolNow != null
+                              ? _hostedListMoney(
+                                  ev.prizePoolNow,
+                                  ev.prizePoolCurrency,
+                                  sep,
+                                  empty,
+                                )
+                              : empty;
+                      final status =
+                          ev.statusLabel.isNotEmpty ? ev.statusLabel : empty;
+                      final closed = (ev.finishedAt ?? '').isNotEmpty &&
+                              chrome.autoClosedBadge.isNotEmpty
+                          ? chrome.autoClosedBadge
+                          : '';
+                      final players =
+                          '${ev.approvedCount ?? empty}/${formatSeatCapDisplay(ev.maxPlayers, _swissRoundsByMaxPlayers, chrome.unlimitedPlayersLabel, empty)}';
+                      final hostCur = ev.hostFeeCurrency.trim();
+                      final hostFee = ev.hostFeeAmount != null &&
+                              hostCur.isNotEmpty &&
+                              sep.trim().isNotEmpty
+                          ? '${ev.hostFeeAmount}$sep$hostCur'
+                          : empty;
+                      final lines = <String>[
+                        if (chrome.filterEntryLabel.trim().isNotEmpty)
+                          '${chrome.filterEntryLabel}${chrome.metaSeparator}$entryLabel',
+                        if (!ev.isFreeEntry)
+                          _hostedListMoney(
+                            ev.entryFeeAmount,
+                            ev.entryFeeCurrency,
+                            sep,
+                            empty,
+                          ),
+                        if (chrome.maxPlayersLabel.trim().isNotEmpty)
+                          '${chrome.maxPlayersLabel} $maxVal',
+                        if (chrome.prizePoolNowLabel.trim().isNotEmpty)
+                          '${chrome.prizePoolNowLabel}${chrome.metaSeparator}$prizeNow',
+                        if (chrome.statusFilterLabel.trim().isNotEmpty)
+                          '${chrome.statusFilterLabel}${chrome.metaSeparator}${closed.isNotEmpty ? '$status${chrome.metaSeparator}$closed' : status}',
+                        if (chrome.joinCodeLabel.trim().isNotEmpty)
+                          '${chrome.joinCodeLabel}${chrome.metaSeparator}${ev.joinCode}',
+                        if (chrome.listColPlayers.trim().isNotEmpty)
+                          '${chrome.listColPlayers}${chrome.metaSeparator}$players',
+                        if (chrome.visibilityLabel.trim().isNotEmpty)
+                          '${chrome.visibilityLabel}${chrome.metaSeparator}${(ev.visibilityLabel.trim().isNotEmpty ? ev.visibilityLabel : empty)}',
+                        if (chrome.listColCreated.trim().isNotEmpty)
+                          '${chrome.listColCreated}${chrome.metaSeparator}${_hostedListDay(ev.createdAt, empty)}',
+                        if (chrome.hostFeeLabel.trim().isNotEmpty)
+                          '${chrome.hostFeeLabel}${chrome.metaSeparator}$hostFee',
+                      ];
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            [
-                              ev.statusLabel.isNotEmpty
-                                  ? ev.statusLabel
-                                  : chrome.emptyValue,
-                              if ((ev.finishedAt ?? '').isNotEmpty &&
-                                  chrome.autoClosedBadge.isNotEmpty)
-                                chrome.autoClosedBadge,
-                              () {
-                                final left = ev.approvedCount != null
-                                    ? '${ev.approvedCount}'
-                                    : chrome.emptyValue;
-                                final fillRight = seatCapFillRight(
-                                  ev.maxPlayers,
-                                  ev.seatCapUnlimited,
-                                  chrome.unlimitedPlayersLabel,
-                                );
-                                // Space before players suffix (web/player parity; not metaSeparator).
-                                if (fillRight != null) {
-                                  return '$left/$fillRight ${chrome.playersCountSuffix}'
-                                      .trim();
-                                }
-                                return '$left ${chrome.playersCountSuffix}'
-                                    .trim();
-                              }(),
-                              ev.joinCode,
-                              ...poolLines,
-                            ].join(chrome.metaSeparator),
-                            style: TextStyle(
-                              color: tokens.onSurfaceMuted,
-                              fontSize: 12,
+                          for (final line in lines)
+                            Text(
+                              line,
+                              style: TextStyle(
+                                color: tokens.onSurfaceMuted,
+                                fontSize: 12,
+                              ),
                             ),
-                          ),
                         ],
                       );
                     },
