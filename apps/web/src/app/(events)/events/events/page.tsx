@@ -59,8 +59,8 @@ import { useDeferredDialogValue } from "@/hooks/use-deferred-dialog-selection";
 import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
 import { useUrlSkip } from "@/hooks/useUrlSkip";
 import { restClient } from "@/lib/api";
+import { chromeOnlyToastError } from "@/lib/api-toast-message";
 import { chromeSeparator, chromeSeparatorPresent } from "@/lib/chrome-separator";
-import { softCommunityJoinStatusMessage } from "@/lib/community-player-chrome-soft";
 import { parseDefaultArenaDurationMinutes, tournamentFormatIsArena } from "@/lib/competition-arena";
 import {
   buildPlacePercentsPayload,
@@ -78,23 +78,14 @@ import {
 } from "@/lib/host-create-visibility";
 import { hostReputationLine } from "@/lib/host-reputation-line";
 import {
-  softHostingCancelAction,
-  softHostingChromeUnavailable,
   softHostingCloseAction,
-  softHostingCreateAction,
-  softHostingCreateBlurb,
-  softHostingCreateTitle,
   softHostingEmptyList,
   softHostingFeatureDisabled,
   softHostingListBlurb,
   softHostingListTitle,
-  softHostingPublicDisabled,
   softHostingReopenAction,
   softHostingSearchLabel,
   softHostingSearchPlaceholder,
-  softHostingTitleLabel,
-  softHostingVisibilityPrivateBlurb,
-  softHostingVisibilityPublicBlurb,
 } from "@/lib/hosting-organizer-chrome-soft";
 import {
   hostedEventPrizePoolLines,
@@ -181,6 +172,7 @@ export default function EventsListPage() {
   const [prizePercent1, setPrizePercent1] = useState("");
   const [prizePercent2, setPrizePercent2] = useState("");
   const [prizePercent3, setPrizePercent3] = useState("");
+  const [createAttempted, setCreateAttempted] = useState(false);
   const [rowSelection, setRowSelection] = useState<OpsRowSelectionState>({});
   const [bulkPending, setBulkPending] = useState(false);
   const createTopUpSectionRef = useRef<HTMLDivElement | null>(null);
@@ -241,7 +233,7 @@ export default function EventsListPage() {
   );
   const routeQuery = usePaymentRouteQuery(createDialog.open && Boolean(country));
   const isManual = routeQuery.data?.provider === "manual_transfer";
-  const payChromeQuery = usePaymentModalChromeQuery(createDialog.open && needsTopUp);
+  const payChromeQuery = usePaymentModalChromeQuery(createDialog.open);
   const payChrome = isPaymentModalChromeReady(payChromeQuery.data)
     ? payChromeQuery.data
     : undefined;
@@ -258,6 +250,7 @@ export default function EventsListPage() {
     if (!createDialog.open) {
       setNeedsTopUp(false);
       setTopUpAmount("");
+      setCreateAttempted(false);
       // Only clear after a real dismiss (not the render where openWith is scheduled).
       if (createDialogWasOpen.current) {
         hostCreatePreferPublic.current = false;
@@ -350,7 +343,9 @@ export default function EventsListPage() {
 
   const prizePoolDisplayCatalog = catalogQuery.data?.prize_pool_display_enabled === true;
   const prizePoolGuaranteeCatalog = catalogQuery.data?.prize_pool_guarantee_enabled === true;
+  const paidGamesEnabledForCreate = featureFlagsQuery.data?.paidGamesEnabled === true;
   const prizeGuaranteeActive =
+    paidGamesEnabledForCreate &&
     !freeEntry &&
     prizePoolDisplayCatalog &&
     prizePoolDisplay &&
@@ -648,6 +643,7 @@ export default function EventsListPage() {
     setPrizePercent1("");
     setPrizePercent2("");
     setPrizePercent3("");
+    setCreateAttempted(false);
   }
 
   useEffect(() => {
@@ -685,14 +681,25 @@ export default function EventsListPage() {
     );
   }
 
-  if (chromeQuery.isLoading || catalogQuery.isLoading) {
+  if (chromeQuery.isLoading || catalogQuery.isLoading || featureFlagsQuery.isLoading) {
     return <EventsListSkeleton />;
   }
 
   if (chromeQuery.isError || !chrome) {
-    const unavailable = softHostingChromeUnavailable(
-      (chromeQuery.data?.events_organizer_chrome_unavailable || "").trim(),
+    const unavailable = (chromeQuery.data?.events_organizer_chrome_unavailable || "").trim();
+    return (
+      <div className="w-full space-y-4">
+        {unavailable ? (
+          <p className="text-sm text-[var(--dama-danger)]" role="alert">
+            {unavailable}
+          </p>
+        ) : null}
+      </div>
     );
+  }
+
+  if (featureFlagsQuery.isError || !featureFlagsQuery.data) {
+    const unavailable = chrome.events_organizer_chrome_unavailable.trim();
     return (
       <div className="w-full space-y-4">
         {unavailable ? (
@@ -723,17 +730,16 @@ export default function EventsListPage() {
   );
   const visibilityBlurb =
     publicVisCode && visibility === publicVisCode
-      ? softHostingVisibilityPublicBlurb(chrome.visibility_public_blurb)
+      ? chrome.visibility_public_blurb.trim()
       : privateVisCode && visibility === privateVisCode
-        ? softHostingVisibilityPrivateBlurb(chrome.visibility_private_blurb)
+        ? chrome.visibility_private_blurb.trim()
         : "";
   const publicRatedBlurb =
     publicVisCode && visibility === publicVisCode
-      ? softCommunityJoinStatusMessage(
-          catalogQuery.data?.public_event_matches_rated === true
-            ? chrome.public_rated_on_blurb
-            : chrome.public_rated_off_blurb,
-        )
+      ? (catalogQuery.data?.public_event_matches_rated === true
+          ? chrome.public_rated_on_blurb
+          : chrome.public_rated_off_blurb
+        ).trim()
       : "";
   const isArenaFormat = tournamentFormatIsArena(formatId, enumsQuery.data, catalogQuery.data);
   const arenaDurationParsed = Number.parseInt(arenaDurationMinutes.trim(), 10);
@@ -747,7 +753,7 @@ export default function EventsListPage() {
     !(publicVisCode && visibility === publicVisCode && !publicEventsEnabled) &&
     hostFee != null &&
     hostFee > 0 &&
-    (freeEntry || parsePositiveDecimal(entryFee) != null) &&
+    (!paidGamesEnabled || freeEntry || parsePositiveDecimal(entryFee) != null) &&
     (!prizeGuaranteeActive || parsePositiveDecimal(guaranteeAmount) != null) &&
     arenaDurationOk;
 
@@ -801,7 +807,7 @@ export default function EventsListPage() {
           onClick={() => createDialog.openWith(true)}
         >
           <Plus className="h-4 w-4" aria-hidden />
-          {softHostingCreateAction(chrome.create_action)}
+          {chrome.create_action.trim()}
         </Button>
       </div>
 
@@ -1021,17 +1027,20 @@ export default function EventsListPage() {
         <DialogContent
           className="w-full max-h-none"
           style={createShellStyle}
-          closeLabel={(chrome.dialog_close_label || "").trim() || undefined}
+          closeLabel={chrome.dialog_close_label.trim()}
         >
           <DialogHeader>
-            <DialogTitle>{softHostingCreateTitle(chrome.create_title)}</DialogTitle>
-            <DialogDescription>{softHostingCreateBlurb(chrome.create_blurb)}</DialogDescription>
+            <DialogTitle>{chrome.create_title.trim()}</DialogTitle>
+            <DialogDescription>{chrome.create_blurb.trim()}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
               id="create-event-title"
-              label={softHostingTitleLabel(chrome.title_label)}
+              label={chrome.title_label.trim()}
               className="sm:col-span-2"
+              error={
+                createAttempted && !title.trim() ? chrome.err_title_required.trim() : undefined
+              }
             >
               <Input
                 id="create-event-title"
@@ -1039,6 +1048,7 @@ export default function EventsListPage() {
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={chrome.title_placeholder}
                 autoComplete="off"
+                aria-invalid={createAttempted && !title.trim() ? true : undefined}
               />
             </Field>
             <Field
@@ -1055,7 +1065,13 @@ export default function EventsListPage() {
                 className="flex w-full rounded-md border border-[var(--dama-border)] bg-[var(--dama-input)] px-3 py-2 text-sm text-[var(--dama-text)] transition-colors placeholder:text-[var(--dama-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dama-brand)] disabled:cursor-not-allowed disabled:opacity-50"
               />
             </Field>
-            <Field id="create-format" label={chrome.format_label}>
+            <Field
+              id="create-format"
+              label={chrome.format_label}
+              error={
+                createAttempted && !formatId ? chrome.err_format_size_required.trim() : undefined
+              }
+            >
               <Select
                 value={formatId || undefined}
                 onValueChange={(v) => {
@@ -1087,9 +1103,20 @@ export default function EventsListPage() {
                 chrome={chrome}
                 minutesValue={arenaDurationMinutes}
                 onMinutesChange={setArenaDurationMinutes}
+                error={
+                  createAttempted && !arenaDurationOk
+                    ? chrome.arena_duration_required.trim()
+                    : undefined
+                }
               />
             ) : null}
-            <Field id="create-size" label={chrome.size_label}>
+            <Field
+              id="create-size"
+              label={chrome.size_label}
+              error={
+                createAttempted && !sizeId ? chrome.err_format_size_required.trim() : undefined
+              }
+            >
               <Select value={sizeId || undefined} onValueChange={setSizeId}>
                 <SelectTrigger id="create-size">
                   <SelectValue placeholder={chrome.size_label} />
@@ -1156,26 +1183,37 @@ export default function EventsListPage() {
                 )}
               </p>
             ) : null}
-            <div className="flex items-center gap-2 sm:col-span-2">
-              <Checkbox
-                id="create-free-entry"
-                checked={freeEntry}
-                onCheckedChange={(v) => {
-                  const on = v === true;
-                  setFreeEntry(on);
-                  if (on) {
-                    setPrizePoolDisplay(false);
-                    setPrizePoolGuarantee(false);
-                    setGuaranteeAmount("");
-                  }
-                }}
-              />
-              <label htmlFor="create-free-entry" className="text-sm">
-                {chrome.entry_free_label}
-              </label>
-            </div>
-            {!freeEntry ? (
-              <Field id="create-entry-fee" label={chrome.entry_fee_label} className="sm:col-span-2">
+            {paidGamesEnabled ? (
+              <div className="flex items-center gap-2 sm:col-span-2">
+                <Checkbox
+                  id="create-free-entry"
+                  checked={freeEntry}
+                  onCheckedChange={(v) => {
+                    const on = v === true;
+                    setFreeEntry(on);
+                    if (on) {
+                      setPrizePoolDisplay(false);
+                      setPrizePoolGuarantee(false);
+                      setGuaranteeAmount("");
+                    }
+                  }}
+                />
+                <label htmlFor="create-free-entry" className="text-sm">
+                  {chrome.entry_free_label}
+                </label>
+              </div>
+            ) : null}
+            {paidGamesEnabled && !freeEntry ? (
+              <Field
+                id="create-entry-fee"
+                label={chrome.entry_fee_label}
+                className="sm:col-span-2"
+                error={
+                  createAttempted && parsePositiveDecimal(entryFee) == null
+                    ? chrome.err_entry_fee_required.trim()
+                    : undefined
+                }
+              >
                 <AmountInput
                   id="create-entry-fee"
                   value={entryFee}
@@ -1208,7 +1246,7 @@ export default function EventsListPage() {
                 })()}
               </Field>
             ) : null}
-            {!freeEntry && prizePoolDisplayCatalog ? (
+            {paidGamesEnabled && !freeEntry && prizePoolDisplayCatalog ? (
               <>
                 <div className="sm:col-span-2 space-y-2 rounded-lg border border-[var(--dama-border)] p-3">
                   <div className="flex items-start gap-2">
@@ -1265,6 +1303,11 @@ export default function EventsListPage() {
                         id="create-guarantee-amount"
                         label={chrome.prize_pool_guarantee_amount_label}
                         className="sm:col-span-2"
+                        error={
+                          createAttempted && parsePositiveDecimal(guaranteeAmount) == null
+                            ? chrome.err_prize_guarantee_amount_invalid.trim()
+                            : undefined
+                        }
                       >
                         <AmountInput
                           id="create-guarantee-amount"
@@ -1347,6 +1390,12 @@ export default function EventsListPage() {
                             />
                           </Field>
                         </div>
+                        {createAttempted &&
+                        placePercentsSumInvalid(prizePercent1, prizePercent2, prizePercent3) ? (
+                          <p className="text-xs text-[var(--dama-danger)]" role="alert">
+                            {chrome.err_prize_place_percents_sum.trim()}
+                          </p>
+                        ) : null}
                       </>
                     ) : null}
                   </div>
@@ -1366,7 +1415,14 @@ export default function EventsListPage() {
                 autoComplete="off"
               />
             </Field>
-            <Field id="create-visibility" label={chrome.visibility_label} className="sm:col-span-2">
+            <Field
+              id="create-visibility"
+              label={chrome.visibility_label}
+              className="sm:col-span-2"
+              error={
+                createAttempted && !visibility ? chrome.err_invalid_visibility.trim() : undefined
+              }
+            >
               <Select
                 value={visibility || undefined}
                 onValueChange={(v) => {
@@ -1395,13 +1451,20 @@ export default function EventsListPage() {
               ) : null}
               {!publicEventsEnabled ? (
                 <p className="mt-1 text-xs text-[var(--dama-muted)]">
-                  {softHostingPublicDisabled(chrome.public_disabled)}
+                  {chrome.public_disabled.trim()}
                 </p>
               ) : null}
               <p className="mt-1 text-xs text-[var(--dama-muted)]">
-                {softCommunityJoinStatusMessage(chrome.force_auto_approve_note)}
+                {chrome.force_auto_approve_note.trim()}
               </p>
             </Field>
+            {createAttempted && !country ? (
+              <p className="sm:col-span-2 text-sm text-[var(--dama-danger)]" role="alert">
+                {payChrome
+                  ? payChrome.country_required_hint.trim()
+                  : (payChromeQuery.data?.payment_modal_unavailable || "").trim()}
+              </p>
+            ) : null}
             {needsTopUp ? (
               <div
                 ref={createTopUpSectionRef}
@@ -1471,16 +1534,27 @@ export default function EventsListPage() {
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => createDialog.close()}>
-              {(chrome.dialog_close_label || "").trim() ||
-                softHostingCancelAction(chrome.cancel_action)}
+              {chrome.dialog_close_label.trim()}
             </Button>
             <Button
               type="button"
               variant="gold"
-              disabled={!canCreate}
+              disabled={create.isPending}
               isLoading={create.isPending}
               pendingLabel={chrome.create_pending}
               onClick={() => {
+                setCreateAttempted(true);
+                if (!country) {
+                  return;
+                }
+                if (!canCreate) {
+                  if ((hostFee == null || hostFee <= 0) && chrome.toast_create_failed.trim()) {
+                    chromeOnlyToastError(chrome.toast_create_failed.trim(), {
+                      id: "host-create-error",
+                    });
+                  }
+                  return;
+                }
                 const forceFree = !paidGamesEnabled;
                 const feeNum = parsePositiveDecimal(entryFee);
                 const body: Parameters<typeof create.mutate>[0] = {
@@ -1492,7 +1566,11 @@ export default function EventsListPage() {
                   is_free_entry: forceFree ? true : freeEntry,
                   entry_fee_amount: forceFree || freeEntry ? undefined : (feeNum ?? undefined),
                   entry_fee_currency:
-                    forceFree || freeEntry ? undefined : hostCurrency || undefined,
+                    forceFree || freeEntry
+                      ? undefined
+                      : hostCurrency.trim()
+                        ? hostCurrency.trim()
+                        : undefined,
                   brand_color: brandColor.trim() || undefined,
                   country_code: country || undefined,
                 };
@@ -1564,10 +1642,7 @@ export default function EventsListPage() {
           event={detailLive}
           chrome={chrome}
           token={token}
-          closeLabel={
-            (chrome.dialog_close_label || "").trim() ||
-            softHostingCancelAction(chrome.cancel_action)
-          }
+          closeLabel={chrome.dialog_close_label.trim()}
           initialTab={manageMediaHandoff ? "branding" : undefined}
           focusPrizeMedia={manageMediaHandoff}
           onMediaHandoffConsumed={() => setManageMediaHandoff(false)}

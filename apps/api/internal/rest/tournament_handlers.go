@@ -41,6 +41,15 @@ type TournamentAPI struct {
 	CompetitionPrizes *store.CompetitionPrizeStore
 }
 
+// currencyFromRequest resolves entry currency from the DB currency matrix and request geo.
+func (a *TournamentAPI) currencyFromRequest(r *http.Request) string {
+	if a == nil || a.Settings == nil {
+		return ""
+	}
+	cc := resolvePayerCountryFromRequest(r, a.Locate, a.Settings, a.Flags, 0, 0)
+	return strings.ToUpper(strings.TrimSpace(a.Settings.CurrencyForCountry(cc)))
+}
+
 func parseTournamentEntryFilter(r *http.Request) *bool {
 	raw := strings.TrimSpace(strings.ToLower(r.URL.Query().Get("is_free")))
 	switch raw {
@@ -442,24 +451,41 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	title := strings.TrimSpace(body.Title)
 	if title == "" {
-		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_update_failed")
+		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "title_required")
 		return
 	}
 	desc := ""
 	if body.Description != nil {
 		desc = strings.TrimSpace(*body.Description)
 	}
+	cur, err := a.Tournaments.Get(r.Context(), id)
+	if err != nil {
+		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusNotFound, "err_tournament_not_found")
+		return
+	}
+	paidGamesOn := a.Flags != nil && a.Flags.Get(r.Context()).PaidGamesEnabled
+	isFree := store.PaidGamesUpdateIsFree(paidGamesOn, cur.IsFree, body.IsFree)
+	amount := body.EntryFeeAmount
+	if isFree {
+		amount = 0
+	}
+	if !isFree && amount <= 0 {
+		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "entry_fee_required")
+		return
+	}
 	currency := strings.TrimSpace(body.EntryFeeCurrency)
 	if currency == "" {
-		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_update_failed")
+		currency = strings.TrimSpace(cur.EntryFeeCurrency)
+	}
+	if currency == "" {
+		currency = a.currencyFromRequest(r)
+	}
+	if currency == "" {
+		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "entry_currency_required")
 		return
 	}
 	prizePool := map[string]any{}
-	if body.PrizePoolAmount != nil && *body.PrizePoolAmount > 0 {
-		if body.IsFree {
-			writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_update_failed")
-			return
-		}
+	if !isFree && body.PrizePoolAmount != nil && *body.PrizePoolAmount > 0 {
 		prizeCur := ""
 		if body.PrizePoolCurrency != nil {
 			prizeCur = strings.TrimSpace(*body.PrizePoolCurrency)
@@ -481,7 +507,7 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 		prizeDisplay = *body.PrizePoolDisplayEnabled
 	}
 	platformDisplay := a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolDisplayEnabled
-	if body.IsFree || !platformDisplay {
+	if isFree || !platformDisplay {
 		prizeDisplay = false
 	}
 	// Omit/null → Unlimited (Arena only). Present but < 2 must reject
@@ -491,9 +517,13 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusServiceUnavailable, "err_update_failed")
 		return
 	}
+	if strings.TrimSpace(body.FormatID) == "" {
+		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "format_required")
+		return
+	}
 	formatID, err := a.Settings.ResolveTournamentFormatID(body.FormatID)
 	if err != nil {
-		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_update_failed")
+		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "format_required")
 		return
 	}
 	if errKey := store.ValidateOfficialMaxPlayers(
@@ -503,11 +533,6 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 		a.Settings.EventsCatalog().SwissRoundsByMaxPlayers,
 	); errKey != "" {
 		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, errKey)
-		return
-	}
-	cur, err := a.Tournaments.Get(r.Context(), id)
-	if err != nil {
-		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusNotFound, "err_tournament_not_found")
 		return
 	}
 	if cur.StartedAt != nil && strings.TrimSpace(cur.FormatID) != formatID {
@@ -526,7 +551,7 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusConflict, "err_cup_already_started")
 		return
 	}
-	needsDefault := prizeDisplay && !body.IsFree && body.EntryFeeAmount > 0 &&
+	needsDefault := prizeDisplay && !isFree && amount > 0 &&
 		cur != nil && strings.TrimSpace(cur.PrizePayoutMode) == ""
 	if needsDefault && cur != nil && (cur.StartedAt != nil || cur.PrizePoolFrozenAmount != nil) {
 		needsDefault = false
@@ -540,7 +565,7 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	payout, payoutErrKey := resolveCompetitionPayout(
-		enums, formatID, prizeDisplay, body.IsFree, body.EntryFeeAmount,
+		enums, formatID, prizeDisplay, isFree, amount,
 		competitionPayoutRequest{
 			Mode:     body.PrizePayoutMode,
 			Percents: body.PrizePlacePercents,
@@ -555,8 +580,8 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 	t, err := a.Tournaments.Update(r.Context(), id, store.UpdateTournamentInput{
 		Title:                   title,
 		Description:             desc,
-		IsFree:                  body.IsFree,
-		EntryFeeAmount:          body.EntryFeeAmount,
+		IsFree:                  isFree,
+		EntryFeeAmount:          amount,
 		EntryFeeCurrency:        currency,
 		PrizePool:               prizePool,
 		PrizePoolDisplayEnabled: prizeDisplay,

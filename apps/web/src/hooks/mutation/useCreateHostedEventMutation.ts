@@ -5,11 +5,6 @@ import { ApiClientError } from "@/lib/api-client-error";
 import { apiToastMessage, chromeOnlyToastError } from "@/lib/api-toast-message";
 import { cashGateChromeMessage, isPhoneKycRequiredError } from "@/lib/cash-gate-error";
 import { apiRestUrl } from "@/lib/env";
-import {
-  softHostingPortalPublicListLabel,
-  softHostingToastCreateFailed,
-  softHostingToastCreated,
-} from "@/lib/hosting-organizer-chrome-soft";
 import { invalidateEvents, invalidateWallet } from "@/lib/invalidate";
 import { withWalletFocusParam } from "@/lib/wallet-focus-href";
 import type { CashRmgPayload } from "@/types/cash-rmg";
@@ -59,16 +54,14 @@ export function useCreateHostedEventMutation(token: string | null | undefined) {
       const catalog = qc.getQueryData<EventsCatalog>(eventsCatalogQueryKey());
       void invalidateEvents(qc);
       void invalidateWallet(qc);
-      const msg = softHostingToastCreated(chrome?.toast_created || "").trim();
+      const msg = (chrome?.toast_created || "").trim();
       if (!msg) return;
       // Public cups list under Tournaments → Community (chrome href/label only).
       const vis = (input.visibility || created.visibility || "").trim();
-      const pubCode = (catalog?.hosted_event_public_visibility || "public").trim();
+      const pubCode = (catalog?.hosted_event_public_visibility || "").trim();
       const isPublic = Boolean(pubCode) && vis === pubCode;
       const communityHref = (chrome?.portal_public_list_href || "").trim();
-      const communityLabel = softHostingPortalPublicListLabel(
-        chrome?.portal_public_list_label || "",
-      ).trim();
+      const communityLabel = (chrome?.portal_public_list_label || "").trim();
       if (isPublic && communityHref.startsWith("/") && communityLabel) {
         toast.success(msg, {
           action: {
@@ -111,10 +104,7 @@ export function useCreateHostedEventMutation(token: string | null | undefined) {
         return;
       }
       const cashPayload = qc.getQueryData<CashRmgPayload>(cashRmgChromeQueryKey());
-      const fallback = apiToastMessage(
-        err,
-        softHostingToastCreateFailed(chrome?.toast_create_failed || "").trim(),
-      );
+      const fallback = apiToastMessage(err, (chrome?.toast_create_failed || "").trim());
       const hostKey = ((err as CreateHostedEventError).errorKey || "").trim();
       // Host-trust create gates: organizer chrome only (never invent English).
       const hostTrustMsg =
@@ -137,8 +127,16 @@ export function useCreateHostedEventMutation(token: string | null | undefined) {
             (cashPayload?.chrome?.phone_kyc_title || "").trim()
           ).trim()
         : "";
+      const chromeRec = chrome as Record<string, unknown> | undefined;
+      const keyed =
+        hostKey && chromeRec && typeof chromeRec[hostKey] === "string"
+          ? String(chromeRec[hostKey]).trim()
+          : "";
       const msg =
-        phoneMsg || hostTrustMsg || cashGateChromeMessage(err, cashPayload?.chrome, fallback);
+        phoneMsg ||
+        hostTrustMsg ||
+        keyed ||
+        cashGateChromeMessage(err, cashPayload?.chrome, fallback);
       if (!msg) return;
       if (phoneGate || hostKey === "err_host_guarantee_requires_document_kyc") {
         const walletHref = (chrome?.portal_wallet_href || "").trim();

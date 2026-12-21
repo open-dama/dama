@@ -716,30 +716,48 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 						return nil, err
 					}
 					title, _ := p.Args["title"].(string)
+					title = strings.TrimSpace(title)
 					desc, _ := p.Args["description"].(string)
 					isFree, _ := p.Args["isFree"].(bool)
 					amount, _ := p.Args["entryFeeAmount"].(float64)
 					currency, _ := p.Args["entryFeeCurrency"].(string)
-					if deps.Flags == nil || !deps.Flags.Get(p.Context).PaidGamesEnabled {
-						isFree = true
+					currency = strings.TrimSpace(currency)
+					paidGamesOn := deps.Flags != nil && deps.Flags.Get(p.Context).PaidGamesEnabled
+					isFree = store.PaidGamesCreateIsFree(paidGamesOn, isFree)
+					if isFree {
 						amount = 0
-						currency = ""
+					}
+					if title == "" {
+						return nil, gqlTournamentChromeErr(p.Context, deps, "title_required")
+					}
+					if !isFree && amount <= 0 {
+						return nil, gqlTournamentChromeErr(p.Context, deps, "entry_fee_required")
+					}
+					// Hosted-event create keeps DB currency on free cups. Do the same here.
+					if currency == "" {
+						currency = displayCurrencyForRequest(p.Context, deps)
+					}
+					if currency == "" {
+						return nil, gqlTournamentChromeErr(p.Context, deps, "entry_currency_required")
 					}
 					status := ""
+					if deps.Settings == nil {
+						return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
+					}
 					enums := deps.Settings.ClientEnums()
 					if enums.Source == "database" {
 						status = enums.DefaultTournamentStatus
 					}
 					if status == "" {
-						return nil, simpleErr("default tournament status unavailable")
-					}
-					if deps.Settings == nil {
-						return nil, simpleErr("unable to create tournament")
+						return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
 					}
 					formatArg, _ := p.Args["formatId"].(string)
+					if strings.TrimSpace(formatArg) == "" {
+						return nil, gqlTournamentChromeErr(p.Context, deps, "format_required")
+					}
 					formatID, err := deps.Settings.ResolveTournamentFormatID(formatArg)
 					if err != nil {
-						return nil, simpleErr("unable to create tournament")
+						return nil, gqlTournamentChromeErr(p.Context, deps, "format_required")
 					}
 					var arenaDur *int
 					if ad, ok := p.Args["arenaDurationMinutes"].(int); ok && ad > 0 {
@@ -752,16 +770,20 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 					prizePool := map[string]any{}
 					if prizeAmt, ok := p.Args["prizePoolAmount"].(float64); ok && prizeAmt > 0 {
 						if isFree {
-							return nil, simpleErr("prize pool not allowed on free tournament")
+							// Paid-games-off create is forced free. Drop leftover prize fields.
+							if paidGamesOn {
+								return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
+							}
+						} else {
+							prizeCur, _ := p.Args["prizePoolCurrency"].(string)
+							prizeCur = strings.TrimSpace(prizeCur)
+							if prizeCur == "" {
+								// Fail closed: never invent prize currency from entry currency.
+								return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
+							}
+							prizePool["total"] = prizeAmt
+							prizePool["currency"] = prizeCur
 						}
-						prizeCur, _ := p.Args["prizePoolCurrency"].(string)
-						prizeCur = strings.TrimSpace(prizeCur)
-						if prizeCur == "" {
-							// Fail closed: never invent prize currency from entry currency.
-							return nil, simpleErr("prize pool currency required")
-						}
-						prizePool["total"] = prizeAmt
-						prizePool["currency"] = prizeCur
 					}
 					prizeDisplay := false
 					if v, ok := p.Args["prizePoolDisplayEnabled"].(bool); ok {
@@ -805,7 +827,7 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 							mode = store.DefaultPayoutModeForFormat(enums, formatID)
 						}
 						if err := store.ValidatePayoutModeForFormat(enums, formatID, mode); err != nil {
-							return nil, simpleErr("unable to create tournament")
+							return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
 						}
 						payoutMode = mode
 						placesMode := strings.TrimSpace(enums.CompetitionPayoutModePlacesPercent)
@@ -821,7 +843,7 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 								parsed, perr = store.PlacePercentsFromEnums(enums)
 							}
 							if perr != nil {
-								return nil, simpleErr("unable to create tournament")
+								return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
 							}
 							for place, pct := range parsed {
 								if pct > 0 {
@@ -831,7 +853,7 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 						}
 						if mode == dualMode {
 							if _, err := store.DualPursePlacePercent(enums); err != nil {
-								return nil, simpleErr("unable to create tournament")
+								return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
 							}
 						}
 					}
@@ -853,7 +875,19 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 						PrizePlacePercents:      placePercents,
 					})
 					if err != nil {
-						return nil, simpleErr("unable to create tournament")
+						if strings.Contains(err.Error(), "title required") {
+							return nil, gqlTournamentChromeErr(p.Context, deps, "title_required")
+						}
+						if strings.Contains(err.Error(), "entry_fee_amount") {
+							return nil, gqlTournamentChromeErr(p.Context, deps, "entry_fee_required")
+						}
+						if strings.Contains(err.Error(), "entry_fee_currency") {
+							return nil, gqlTournamentChromeErr(p.Context, deps, "entry_currency_required")
+						}
+						if strings.Contains(err.Error(), "format_id required") {
+							return nil, gqlTournamentChromeErr(p.Context, deps, "format_required")
+						}
+						return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
 					}
 					// Broadcast when created already enrollable (default is usually draft).
 					emitTournamentLifecycle(p.Context, deps, t, "")

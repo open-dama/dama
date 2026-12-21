@@ -404,6 +404,8 @@ func (a *PaymentsAPI) EventsOrganizerChrome(w http.ResponseWriter, r *http.Reque
 			"prize_place_percent_1_label", "prize_place_percent_2_label", "prize_place_percent_3_label",
 			"prize_place_percent_1_placeholder", "prize_place_percent_2_placeholder", "prize_place_percent_3_placeholder",
 			"err_prize_place_percents_sum", "err_payout_mode_invalid", "err_payout_mode_score_share_knockout",
+			"err_title_required", "err_format_size_required", "err_entry_fee_required", "err_invalid_visibility",
+			"err_invalid_json",
 		},
 	)
 }
@@ -782,7 +784,7 @@ func (a *PaymentsAPI) TournamentChrome(w http.ResponseWriter, r *http.Request) {
 			"detail_players_open_user",
 			"description_label", "description_placeholder",
 			"make_free_label", "entry_currency_label", "entry_amount_label",
-			"entry_fee_required", "title_required",
+			"entry_fee_required", "title_required", "entry_currency_required",
 			"prize_amount_label", "prize_currency_label", "prize_placeholder", "create_action",
 			"existing_title", "is_free_prefix", "prize_prefix",
 			"is_free_true", "is_free_false", "meta_separator",

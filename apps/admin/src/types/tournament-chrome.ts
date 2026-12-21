@@ -30,9 +30,11 @@ export type TournamentChrome = {
   entry_currency_label?: string;
   entry_amount_label?: string;
   /** Paid create/edit: shown when entry fee is missing or not positive. */
-  entry_fee_required?: string;
+  entry_fee_required: string;
   /** Create/edit: shown when title is blank on submit. */
-  title_required?: string;
+  title_required: string;
+  /** Create/edit: shown when entry fee currency is missing on submit. */
+  entry_currency_required: string;
   prize_amount_label?: string;
   prize_currency_label?: string;
   prize_placeholder?: string;
@@ -139,7 +141,7 @@ export type TournamentChrome = {
   err_cup_already_started?: string;
   status_after_start_blurb?: string;
   format_label?: string;
-  format_required?: string;
+  format_required: string;
   force_start_match_action?: string;
   force_start_match_pending?: string;
   forfeit_action?: string;
@@ -304,6 +306,7 @@ const TOURNAMENT_CHROME_KEYS: (keyof TournamentChrome)[] = [
   "entry_amount_label",
   "entry_fee_required",
   "title_required",
+  "entry_currency_required",
   "prize_amount_label",
   "prize_currency_label",
   "prize_placeholder",
