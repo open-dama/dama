@@ -6,6 +6,9 @@ export type EventsOrganizerChrome = {
   dashboard_blurb?: string;
   list_title?: string;
   list_blurb?: string;
+  list_col_title?: string;
+  list_col_players?: string;
+  list_col_created?: string;
   create_action?: string;
   create_pending?: string;
   create_title?: string;

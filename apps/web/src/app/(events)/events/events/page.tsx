@@ -44,12 +44,12 @@ import { useClientEnumsQuery } from "@/hooks/query/useClientEnumsQuery";
 import { useDetectBrowserCountryQuery } from "@/hooks/query/useDetectBrowserCountryQuery";
 import { useEntryFeeQuoteQuery } from "@/hooks/query/useEntryFeeQuoteQuery";
 import { useEventsCatalogQuery } from "@/hooks/query/useEventsCatalogQuery";
-import { useFeatureFlagsQuery } from "@/hooks/query/useFeatureFlagsQuery";
 import {
   type OrganizerEventEntryFilter,
   useEventsListQuery,
 } from "@/hooks/query/useEventsListQuery";
 import { useEventsOrganizerChromeQuery } from "@/hooks/query/useEventsOrganizerChromeQuery";
+import { useFeatureFlagsQuery } from "@/hooks/query/useFeatureFlagsQuery";
 import { useMeQuery } from "@/hooks/query/useMeQuery";
 import { usePaymentModalChromeQuery } from "@/hooks/query/usePaymentModalChromeQuery";
 import { usePaymentRouteQuery } from "@/hooks/query/usePaymentRouteQuery";
@@ -87,12 +87,9 @@ import {
   softHostingSearchLabel,
   softHostingSearchPlaceholder,
 } from "@/lib/hosting-organizer-chrome-soft";
-import {
-  hostedEventPrizePoolLines,
-  prizePoolCardLabelsFromOrganizer,
-} from "@/lib/prize-pool-lines";
+import { resolvePublicMediaUrl } from "@/lib/resolve-public-media-url";
 import { parsePositiveDecimal, sanitizeDecimalInput } from "@/lib/sanitize-decimal-input";
-import { formatSeatCapDisplay, seatCapFillRight } from "@/lib/seat-cap-display";
+import { formatSeatCapDisplay } from "@/lib/seat-cap-display";
 import { withWalletFocusParam } from "@/lib/wallet-focus-href";
 import { useAuthHydrated, useAuthStore } from "@/store/auth";
 import type { HostedEvent } from "@/types/events";
@@ -109,6 +106,29 @@ const STATUS_ALL = "__all__";
 function parseListPageSize(raw: string | undefined): number {
   const n = Number.parseInt(String(raw || "").trim(), 10);
   return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function formatDay(raw: string | undefined, empty: string): string {
+  const day = (raw || "").trim().slice(0, 10);
+  return day || empty;
+}
+
+function formatMoney(
+  amount: number | undefined,
+  currency: string | undefined,
+  sep: string,
+  empty: string,
+): string {
+  if (typeof amount !== "number" || !Number.isFinite(amount)) return empty;
+  const cur = (currency || "").trim();
+  if (!cur || sep.length === 0) return empty;
+  return `${amount}${sep}${cur}`;
+}
+
+function hostedListThumb(e: HostedEvent): string {
+  const prize = (e.prize_image_url || "").trim();
+  if (prize) return prize;
+  return (e.gallery ?? []).map((u) => (u || "").trim()).find(Boolean) || "";
 }
 
 export default function EventsListPage() {
@@ -409,70 +429,129 @@ export default function EventsListPage() {
 
   const columns = useMemo((): OpsColumn<HostedEvent>[] => {
     if (!chrome) return [];
+    const empty = (chrome.empty_value || "").trim();
+    const sep = chromeSeparator(chrome.amount_currency_separator);
+    const swissRoundsByMax = catalogQuery.data?.swiss_rounds_by_max_players;
+    const thumbHeader = (chrome.thumbnail_label || "").trim();
     const cols: OpsColumn<HostedEvent>[] = [
+      ...(thumbHeader
+        ? [
+            {
+              id: "thumbnail",
+              header: thumbHeader,
+              className: "w-16",
+              cell: (e: HostedEvent) => {
+                const src = resolvePublicMediaUrl(hostedListThumb(e));
+                return src ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={src} alt="" className="h-10 w-10 rounded object-cover" />
+                ) : (
+                  <span className="text-xs text-[var(--dama-muted)]">{empty}</span>
+                );
+              },
+            } satisfies OpsColumn<HostedEvent>,
+          ]
+        : []),
       {
         id: "title",
-        header: softHostingListTitle(chrome.list_title),
+        header: (chrome.list_col_title || "").trim(),
+        cell: (e) => <span className="font-medium">{e.title}</span>,
+      },
+      {
+        id: "entry",
+        header: (chrome.filter_entry_label || "").trim(),
         cell: (e) => {
-          const poolLines = hostedEventPrizePoolLines(e, prizePoolCardLabelsFromOrganizer(chrome));
-          const empty = (chrome.empty_value || "").trim();
-          const approved =
-            typeof e.approved_count === "number" && Number.isFinite(e.approved_count)
-              ? String(e.approved_count)
-              : empty;
-          const fillRight = seatCapFillRight(
+          const maxLabel = (chrome.max_players_label || "").trim();
+          const maxVal = formatSeatCapDisplay(
             e.max_players,
-            e.seat_cap_unlimited,
+            swissRoundsByMax,
             chrome.unlimited_players_label || "",
+            empty,
           );
-          const suffix = (chrome.players_count_suffix || "").trim();
-          const playersLine = fillRight
-            ? `${approved}/${fillRight} ${suffix}`.trim()
-            : `${approved} ${suffix}`.trim();
           return (
-            <div className="min-w-0">
-              <p className="truncate font-medium">{e.title}</p>
-              <p className="mt-0.5 truncate text-xs text-[var(--dama-muted)]">
-                {[
-                  (e.status_label || "").trim() || empty,
-                  e.finished_at && (chrome.auto_closed_badge || "").trim()
-                    ? chrome.auto_closed_badge
-                    : "",
-                  e.join_code,
-                ]
-                  .filter((part) => (part || "").trim().length > 0)
-                  .join(chrome.meta_separator)}
+            <div className="text-xs">
+              <p>
+                {e.is_free_entry === true
+                  ? chrome.filter_free_label
+                  : e.is_free_entry === false
+                    ? chrome.filter_paid_label
+                    : empty}
               </p>
-              {poolLines.map((line) => (
-                <p
-                  key={line}
-                  className="mt-0.5 truncate text-xs font-medium text-[var(--dama-text)]"
-                >
-                  {line}
+              {e.is_free_entry !== true ? (
+                <p className="mt-0.5 font-mono text-[var(--dama-gold)]">
+                  {formatMoney(e.entry_fee_amount, e.entry_fee_currency, sep, empty)}
                 </p>
-              ))}
-              <p className="mt-0.5 truncate text-xs text-[var(--dama-muted)]">{playersLine}</p>
+              ) : null}
+              {maxLabel ? (
+                <p className="mt-0.5 text-[var(--dama-muted)]">
+                  {maxLabel} {maxVal}
+                </p>
+              ) : null}
             </div>
           );
         },
       },
       {
-        id: "players",
-        header: chrome.max_players_label,
+        id: "prize",
+        header: (chrome.prize_pool_now_label || "").trim(),
         cell: (e) => {
-          const empty = (chrome.empty_value || "").trim();
-          const left = typeof e.approved_count === "number" ? String(e.approved_count) : empty;
-          const fillRight = seatCapFillRight(
-            e.max_players,
-            e.seat_cap_unlimited,
-            chrome.unlimited_players_label || "",
-          );
-          const suffix = (chrome.players_count_suffix || "").trim();
-          const line = fillRight
-            ? `${left}/${fillRight} ${suffix}`.trim()
-            : `${left} ${suffix}`.trim();
-          return <span className="tabular-nums text-sm text-[var(--dama-muted)]">{line}</span>;
+          if (e.prize_pool_display_enabled && e.prize_pool_now != null) {
+            return (
+              <span className="font-mono text-xs">
+                {formatMoney(e.prize_pool_now, e.prize_pool_currency, sep, empty)}
+              </span>
+            );
+          }
+          return <span className="font-mono text-xs">{empty}</span>;
         },
+      },
+      {
+        id: "status",
+        header: (chrome.status_filter_label || "").trim(),
+        cell: (e) => {
+          const status = (e.status_label || "").trim() || empty;
+          const closed =
+            e.finished_at && (chrome.auto_closed_badge || "").trim()
+              ? chrome.auto_closed_badge
+              : "";
+          return (
+            <span className="text-xs">
+              {closed ? `${status}${chrome.meta_separator || ""}${closed}` : status}
+            </span>
+          );
+        },
+      },
+      {
+        id: "code",
+        header: (chrome.join_code_label || "").trim(),
+        cell: (e) => <span className="font-mono text-xs">{e.join_code}</span>,
+      },
+      {
+        id: "players",
+        header: (chrome.list_col_players || "").trim(),
+        cell: (e) => (
+          <span className="font-mono text-xs">
+            {typeof e.approved_count === "number" ? e.approved_count : empty}/
+            {formatSeatCapDisplay(
+              e.max_players,
+              swissRoundsByMax,
+              chrome.unlimited_players_label || "",
+              empty,
+            )}
+          </span>
+        ),
+      },
+      {
+        id: "visibility",
+        header: (chrome.visibility_label || "").trim(),
+        cell: (e) => <span className="text-xs">{(e.visibility_label || "").trim() || empty}</span>,
+      },
+      {
+        id: "created",
+        header: (chrome.list_col_created || "").trim(),
+        cell: (e) => (
+          <span className="text-xs text-[var(--dama-muted)]">{formatDay(e.created_at, empty)}</span>
+        ),
       },
       {
         id: "fee",
@@ -622,6 +701,7 @@ export default function EventsListPage() {
     rowSelection,
     token,
     catalogQuery.data?.share_path_template,
+    catalogQuery.data?.swiss_rounds_by_max_players,
   ]);
 
   function resetCreateForm() {
@@ -891,7 +971,7 @@ export default function EventsListPage() {
         </div>
         {listQuery.isLoading ? (
           <div className="p-2">
-            <OpsDataTableSkeleton columns={5} rows={6} embedded />
+            <OpsDataTableSkeleton columns={11} rows={6} embedded />
           </div>
         ) : (
           <OpsDataTable
