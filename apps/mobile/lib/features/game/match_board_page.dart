@@ -22,6 +22,7 @@ import 'package:dama_mobile/features/chat/game_chat_sheet.dart';
 import 'package:dama_mobile/features/chat/match_intro_overlay.dart';
 import 'package:dama_mobile/features/chat/match_result_overlay.dart';
 import 'package:dama_mobile/features/notifications/notification_app_bar_actions.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/features/auth/otp_session.dart';
 import 'package:dama_mobile/features/game/apply_optimistic_draughts_move.dart';
 import 'package:dama_mobile/features/game/board_ply_flight.dart';
@@ -2435,6 +2436,10 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     }
     if (msg['type'] == 'ai_thinking') {
       setState(() => _aiThinking = msg['thinking'] == true);
+      return;
+    }
+    if (msg['type'] == 'notifications_refresh') {
+      NotificationInboxLive.notify();
       return;
     }
     if (msg['type'] == 'error') {

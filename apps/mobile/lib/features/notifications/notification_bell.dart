@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -169,6 +170,7 @@ class _NotificationBellButtonState extends State<NotificationBellButton> {
   String _badge = '';
   int _unreadCount = 0;
   Timer? _poll;
+  StreamSubscription<void>? _inboxSub;
   bool _loadingUnread = true;
   final Set<String> _toastedPointsIds = <String>{};
 
@@ -182,6 +184,9 @@ class _NotificationBellButtonState extends State<NotificationBellButton> {
   @override
   void initState() {
     super.initState();
+    _inboxSub = NotificationInboxLive.changes.listen((_) {
+      if (mounted) unawaited(_loadUnread());
+    });
     unawaited(_loadUnread());
   }
 
@@ -196,6 +201,7 @@ class _NotificationBellButtonState extends State<NotificationBellButton> {
   @override
   void dispose() {
     _poll?.cancel();
+    unawaited(_inboxSub?.cancel());
     super.dispose();
   }
 

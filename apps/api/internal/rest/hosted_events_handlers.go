@@ -3585,7 +3585,7 @@ func (a *HostedEventsAPI) ForfeitMatch(w http.ResponseWriter, r *http.Request) {
 			gid = "match:" + strings.TrimSpace(updated.ID)
 		}
 		preferArena := strings.TrimSpace(ev.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat)
-		emitCompetitionPointsAwarded(r.Context(), a.DB, gid, ev.Title, ev.ID, awards, preferArena)
+		emitCompetitionPointsAwarded(r.Context(), a.DB, a.Hub, gid, ev.Title, ev.ID, awards, preferArena)
 		if liveGID != "" {
 			winnerID := ""
 			if updated.WinnerID != nil {
@@ -4527,7 +4527,7 @@ func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID strin
 					title = tour.Title
 					preferArena = strings.TrimSpace(tour.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat)
 				}
-				emitCompetitionPointsAwarded(ctx, a.DB, gameID, title, tm.TournamentID, awards, preferArena)
+				emitCompetitionPointsAwarded(ctx, a.DB, a.Hub, gameID, title, tm.TournamentID, awards, preferArena)
 			}
 			if !finishedBefore && a.DB != nil && a.DB.Ready() {
 				if tour, err := a.Tournaments.Get(ctx, tm.TournamentID); err == nil && tour != nil && tour.FinishedAt != nil {
@@ -4589,7 +4589,7 @@ func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID strin
 				title = ev.Title
 				preferArena = strings.TrimSpace(ev.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat)
 			}
-			emitCompetitionPointsAwarded(ctx, a.DB, gameID, title, bm.EventID, awards, preferArena)
+			emitCompetitionPointsAwarded(ctx, a.DB, a.Hub, gameID, title, bm.EventID, awards, preferArena)
 		}
 	}
 	if finishedBefore || a.DB == nil || !a.DB.Ready() {

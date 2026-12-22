@@ -756,7 +756,7 @@ func (a *TournamentAPI) ConsoleForfeitMatch(w http.ResponseWriter, r *http.Reque
 			gid = "match:" + strings.TrimSpace(updated.ID)
 		}
 		preferArena := strings.TrimSpace(t.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat)
-		emitCompetitionPointsAwarded(r.Context(), a.DB, gid, t.Title, tournamentID, awards, preferArena)
+		emitCompetitionPointsAwarded(r.Context(), a.DB, a.Hub, gid, t.Title, tournamentID, awards, preferArena)
 		// Bracket owns the result; still clear Redis official/player pause so seats leave the board.
 		if liveGID != "" {
 			winnerID := ""
