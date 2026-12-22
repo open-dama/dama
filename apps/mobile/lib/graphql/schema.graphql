@@ -102,6 +102,7 @@ type Tournament {
   arenaDurationMinutes: Int
   prizePayoutMode: String
   prizePlacePercents: String
+  boardSize: Int
 }
 
 type AdCampaign {
@@ -161,6 +162,7 @@ type Mutation {
     arenaDurationMinutes: Int
     prizePayoutMode: String
     prizePlacePercents: String
+    boardSize: Int
   ): Tournament!
   setTournamentStatus(id: ID!, status: String!): Tournament!
   setFeatureFlag(
