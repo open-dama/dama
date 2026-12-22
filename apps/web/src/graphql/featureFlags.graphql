@@ -13,6 +13,7 @@ query FeatureFlags {
     publicEventMatchesRated
     prizePoolDisplayEnabled
     prizePoolGuaranteeEnabled
+    freeCupFundedPrizeEnabled
     kycAutoApprove
     geoPreferDeviceGps
     aiDepths

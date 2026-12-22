@@ -38,13 +38,13 @@ func resolveCompetitionPayout(
 	enums store.ClientEnumsConfig,
 	formatID string,
 	prizeDisplay bool,
-	isFree bool,
+	_ bool,
 	paidEntryAmount float64,
 	req competitionPayoutRequest,
 	preserve *competitionPayoutResolved,
 ) (competitionPayoutResolved, string) {
 	empty := competitionPayoutResolved{Mode: "", Percents: map[string]any{}}
-	if !prizeDisplay || isFree || paidEntryAmount <= 0 {
+	if !prizeDisplay || paidEntryAmount <= 0 {
 		return empty, ""
 	}
 	if !req.Engage {

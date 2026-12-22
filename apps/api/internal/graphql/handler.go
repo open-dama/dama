@@ -310,6 +310,7 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 			"publicEventMatchesRated":   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"prizePoolDisplayEnabled":   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"prizePoolGuaranteeEnabled": &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"freeCupFundedPrizeEnabled": &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"kycAutoApprove":            &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"geoPreferDeviceGps":        &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"aiDepths":                  &gql.Field{Type: gql.NewNonNull(gql.NewList(gql.NewNonNull(gql.Int)))},
@@ -331,6 +332,7 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 			"publicEventMatchesRated":   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"prizePoolDisplayEnabled":   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"prizePoolGuaranteeEnabled": &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"freeCupFundedPrizeEnabled": &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"kycAutoApprove":            &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"geoPreferDeviceGps":        &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
 			"ethiopiaPaymentMode":       &gql.Field{Type: gql.NewNonNull(gql.String)},
@@ -768,8 +770,10 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 						}
 					}
 					prizePool := map[string]any{}
+					platformDisplay := deps.Flags != nil && deps.Flags.Get(p.Context).PrizePoolDisplayEnabled
+					freeFundedOn := deps.Flags != nil && deps.Flags.Get(p.Context).FreeCupFundedPrizeEnabled && platformDisplay
 					if prizeAmt, ok := p.Args["prizePoolAmount"].(float64); ok && prizeAmt > 0 {
-						if isFree {
+						if isFree && !freeFundedOn {
 							// Paid-games-off create is forced free. Drop leftover prize fields.
 							if paidGamesOn {
 								return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
@@ -789,9 +793,11 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 					if v, ok := p.Args["prizePoolDisplayEnabled"].(bool); ok {
 						prizeDisplay = v
 					}
-					platformDisplay := deps.Flags != nil && deps.Flags.Get(p.Context).PrizePoolDisplayEnabled
-					if isFree || !platformDisplay {
+					if !platformDisplay || (isFree && !freeFundedOn) {
 						prizeDisplay = false
+					}
+					if isFree && freeFundedOn && prizeDisplay && store.PrizePoolDeclaredTotal(prizePool) <= 0 {
+						return nil, gqlTournamentChromeErr(p.Context, deps, "err_free_funded_prize_amount_required")
 					}
 					// Omit/null → Unlimited (Arena only). Present but < 2 must reject
 					// (never coerce invalid lows into open enroll).
@@ -820,7 +826,11 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 						_ = json.Unmarshal([]byte(raw), &rawPercents)
 					}
 					// Paid + prize display: always apply DB format default when mode omitted.
-					payoutEngage := prizeDisplay && !isFree && amount > 0
+					payoutBasis := amount
+					if isFree {
+						payoutBasis = store.PrizePoolDeclaredTotal(prizePool)
+					}
+					payoutEngage := prizeDisplay && payoutBasis > 0
 					if payoutEngage {
 						mode := strings.TrimSpace(bodyMode)
 						if mode == "" {
@@ -1045,22 +1055,23 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 						deps.Hub.BroadcastFeatureFlags(map[string]any{
 							"type": "feature_flags",
 							"flags": map[string]any{
-								"vs_ai_enabled":                f.VSAIEnabled,
-								"otp_required":                 f.OTPRequired,
-								"paid_games_enabled":           f.PaidGamesEnabled,
-								"go_live_enabled":              f.GoLiveEnabled,
-								"cash_rmg_enabled":             f.CashRmgEnabled,
-								"cash_phone_kyc_required":      f.CashPhoneKycRequired,
-								"cash_phone_otp_required":      f.CashPhoneOtpRequired,
-								"cash_rmg_disabled_countries":  f.CashRmgDisabledCountries,
-								"hosted_events_enabled":        f.HostedEventsEnabled,
-								"public_events_enabled":        f.PublicEventsEnabled,
-								"public_event_matches_rated":   f.PublicEventMatchesRated,
-								"prize_pool_display_enabled":   f.PrizePoolDisplayEnabled,
-								"prize_pool_guarantee_enabled": f.PrizePoolGuaranteeEnabled,
-								"kyc_auto_approve":             f.KycAutoApprove,
-								"geo_prefer_device_gps":        f.GeoPreferDeviceGps,
-								"ai_depths":                    f.AIDepths,
+								"vs_ai_enabled":                 f.VSAIEnabled,
+								"otp_required":                  f.OTPRequired,
+								"paid_games_enabled":            f.PaidGamesEnabled,
+								"go_live_enabled":               f.GoLiveEnabled,
+								"cash_rmg_enabled":              f.CashRmgEnabled,
+								"cash_phone_kyc_required":       f.CashPhoneKycRequired,
+								"cash_phone_otp_required":       f.CashPhoneOtpRequired,
+								"cash_rmg_disabled_countries":   f.CashRmgDisabledCountries,
+								"hosted_events_enabled":         f.HostedEventsEnabled,
+								"public_events_enabled":         f.PublicEventsEnabled,
+								"public_event_matches_rated":    f.PublicEventMatchesRated,
+								"prize_pool_display_enabled":    f.PrizePoolDisplayEnabled,
+								"prize_pool_guarantee_enabled":  f.PrizePoolGuaranteeEnabled,
+								"free_cup_funded_prize_enabled": f.FreeCupFundedPrizeEnabled,
+								"kyc_auto_approve":              f.KycAutoApprove,
+								"geo_prefer_device_gps":         f.GeoPreferDeviceGps,
+								"ai_depths":                     f.AIDepths,
 							},
 						})
 					}
@@ -1158,6 +1169,7 @@ func flagsMap(f store.FeatureFlags) map[string]any {
 		"publicEventMatchesRated":   f.PublicEventMatchesRated,
 		"prizePoolDisplayEnabled":   f.PrizePoolDisplayEnabled,
 		"prizePoolGuaranteeEnabled": f.PrizePoolGuaranteeEnabled,
+		"freeCupFundedPrizeEnabled": f.FreeCupFundedPrizeEnabled,
 		"kycAutoApprove":            f.KycAutoApprove,
 		"geoPreferDeviceGps":        f.GeoPreferDeviceGps,
 		"ethiopiaPaymentMode":       payments.PublicChannel(f.EthiopiaPaymentMode),
@@ -1184,6 +1196,7 @@ func flagsMapPublic(f store.FeatureFlags) map[string]any {
 		"publicEventMatchesRated":   f.PublicEventMatchesRated,
 		"prizePoolDisplayEnabled":   f.PrizePoolDisplayEnabled,
 		"prizePoolGuaranteeEnabled": f.PrizePoolGuaranteeEnabled,
+		"freeCupFundedPrizeEnabled": f.FreeCupFundedPrizeEnabled,
 		"kycAutoApprove":            f.KycAutoApprove,
 		"geoPreferDeviceGps":        f.GeoPreferDeviceGps,
 		"aiDepths":                  f.AIDepths,
@@ -1221,7 +1234,7 @@ func tournamentMap(deps Deps, ctx context.Context, t *store.Tournament) map[stri
 	platformOn := deps.Flags != nil && deps.Flags.Get(ctx).PrizePoolDisplayEnabled
 	currency := strings.TrimSpace(t.EntryFeeCurrency)
 	// Omit live pot when enroll count is unknown (never invent a zero-player pot).
-	showPool := countOK && platformOn && t.PrizePoolDisplayEnabled && !t.IsFree && t.EntryFeeAmount > 0 && currency != ""
+	showPool := countOK && platformOn && store.TournamentHasCashPrize(t) && currency != ""
 	out := map[string]any{
 		"id":                      t.ID,
 		"title":                   t.Title,
@@ -1324,7 +1337,7 @@ func freezeTournamentPrizePoolOnLeaveEnrollable(
 	prev *store.Tournament,
 	prevStatus, nextStatus string,
 ) error {
-	if prev == nil || !prev.PrizePoolDisplayEnabled || prev.IsFree || prev.PrizePoolFrozenAmount != nil {
+	if prev == nil || !store.TournamentHasCashPrize(prev) || prev.PrizePoolFrozenAmount != nil {
 		return nil
 	}
 	if deps.Settings == nil {

@@ -224,7 +224,7 @@ func (s *CompetitionPrizeStore) EscrowTournamentFinish(ctx context.Context, tour
 	if tour == nil || tour.FinishedAt == nil {
 		return nil
 	}
-	if tour.IsFree {
+	if tour.IsFree && !TournamentHasCashPrize(tour) {
 		return nil
 	}
 	if !tourHasPrizePool(tour) {
@@ -395,7 +395,7 @@ func (s *CompetitionPrizeStore) listTournamentPlacements(ctx context.Context, to
 
 // EscrowEventFinish builds payout rows from frozen pot + placements.
 func (s *CompetitionPrizeStore) EscrowEventFinish(ctx context.Context, ev *HostedEvent, entryApproved string) error {
-	if ev == nil || ev.FinishedAt == nil || ev.IsFreeEntry {
+	if ev == nil || ev.FinishedAt == nil || (ev.IsFreeEntry && !EventHasCashPrize(ev)) {
 		return nil
 	}
 	if !ev.PrizePoolDisplayEnabled {
@@ -668,7 +668,7 @@ func (s *CompetitionPrizeStore) ListFinishedMissingEscrow(ctx context.Context, a
 		SELECT 'tournament'::text AS entity_kind, t.id::text AS entity_id
 		FROM tournaments t
 		WHERE t.finished_at IS NOT NULL
-		  AND t.is_free = false
+		  AND (t.is_free = false OR t.prize_pool_display_enabled = true)
 		  AND t.prize_settled_at IS NULL
 		  AND t.dispute_window_ends_at IS NULL
 		  AND NOT EXISTS (
@@ -683,7 +683,7 @@ func (s *CompetitionPrizeStore) ListFinishedMissingEscrow(ctx context.Context, a
 		SELECT 'event'::text, he.id::text
 		FROM hosted_events he
 		WHERE he.finished_at IS NOT NULL
-		  AND he.is_free_entry = false
+		  AND (he.is_free_entry = false OR he.prize_pool_display_enabled = true)
 		  AND he.prize_settled_at IS NULL
 		  AND he.dispute_window_ends_at IS NULL
 		  AND NOT EXISTS (

@@ -15,6 +15,7 @@ export type FeatureFlags = {
   public_event_matches_rated?: boolean;
   prize_pool_display_enabled?: boolean;
   prize_pool_guarantee_enabled?: boolean;
+  free_cup_funded_prize_enabled?: boolean;
   /** Admin document-KYC auto-approve (server-enforced; exposed for console/WS parity). */
   kyc_auto_approve?: boolean;
   /** Default true: HTML5 GPS may enrich /geo/locate. When false, clients skip GPS (IP-only). */

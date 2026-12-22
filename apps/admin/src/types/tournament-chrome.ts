@@ -91,6 +91,8 @@ export type TournamentChrome = {
   prize_place_3_label?: string;
   prize_places_blurb?: string;
   err_prize_places_sum?: string;
+  err_free_funded_prize_amount_required?: string;
+  free_funded_prize_blurb?: string;
   filter_all_label?: string;
   filter_free_label?: string;
   filter_paid_label?: string;
@@ -366,6 +368,8 @@ const TOURNAMENT_CHROME_KEYS: (keyof TournamentChrome)[] = [
   "prize_place_3_label",
   "prize_places_blurb",
   "err_prize_places_sum",
+  "err_free_funded_prize_amount_required",
+  "free_funded_prize_blurb",
   "filter_all_label",
   "filter_free_label",
   "filter_paid_label",

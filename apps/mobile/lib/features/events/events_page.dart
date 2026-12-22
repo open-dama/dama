@@ -1323,6 +1323,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
   bool _attempted = false;
   bool _flagsReady = false;
   bool _paidGamesOn = false;
+  bool _freeCupFundedPrizeOn = false;
   String _error = '';
   final _titleCtrl = TextEditingController();
   final _descriptionCtrl = TextEditingController();
@@ -1524,14 +1525,29 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
 
   bool get _paidEntryActive => _paidGamesEnabled && !_freeEntry;
 
+  bool get _freeCupFundedPrizeEnabled =>
+      _flagsReady &&
+      (_freeCupFundedPrizeOn || _catalog?.freeCupFundedPrizeEnabled == true);
+
+  bool get _freeFundedPrizeFields {
+    final catalog = _catalog;
+    return _freeEntry &&
+        _freeCupFundedPrizeEnabled &&
+        catalog != null &&
+        catalog.prizePoolDisplayEnabled &&
+        catalog.prizePoolGuaranteeEnabled;
+  }
+
+  bool get _prizeFieldsVisible => _paidEntryActive || _freeFundedPrizeFields;
+
   bool get _prizeGuaranteeActive {
     final catalog = _catalog;
-    return _paidEntryActive &&
+    return _prizeFieldsVisible &&
         catalog != null &&
         catalog.prizePoolDisplayEnabled &&
         _prizePoolDisplay &&
         catalog.prizePoolGuaranteeEnabled &&
-        _prizePoolGuarantee;
+        (_freeFundedPrizeFields || _prizePoolGuarantee);
   }
 
   Future<void> _refreshEntryFeeQuote() async {
@@ -1592,10 +1608,13 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
       setState(() {
         _flagsReady = true;
         _paidGamesOn = wire.paidGamesEnabled;
+        _freeCupFundedPrizeOn = wire.freeCupFundedPrizeEnabled;
         if (!_paidGamesOn) {
           _freeEntry = true;
-          _prizePoolDisplay = false;
-          _prizePoolGuarantee = false;
+          if (!_freeCupFundedPrizeOn) {
+            _prizePoolDisplay = false;
+            _prizePoolGuarantee = false;
+          }
         }
       });
     } catch (_) {}
@@ -1644,6 +1663,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         _clientEnums = enums;
         _flagsReady = flags != null;
         _paidGamesOn = flags?.paidGamesEnabled == true;
+        _freeCupFundedPrizeOn = flags?.freeCupFundedPrizeEnabled == true;
         if (!_paidGamesOn) {
           _freeEntry = true;
         }
@@ -1817,24 +1837,37 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
           _arenaDurationCtrl.text.trim(),
         );
       }
-      if (paidGamesEnabled &&
-          !_freeEntry &&
-          catalog != null &&
-          catalog.prizePoolDisplayEnabled) {
+      final sendPrizeFields = catalog != null &&
+          catalog.prizePoolDisplayEnabled &&
+          ((paidGamesEnabled && !_freeEntry) ||
+              (_freeEntry &&
+                  _freeCupFundedPrizeEnabled &&
+                  catalog.prizePoolGuaranteeEnabled));
+      if (sendPrizeFields) {
         body['prize_pool_display_enabled'] = _prizePoolDisplay;
+        final requireGuarantee = _freeEntry && _prizePoolDisplay;
         if (_prizePoolDisplay && catalog.prizePoolGuaranteeEnabled) {
-          body['prize_pool_guarantee_enabled'] = _prizePoolGuarantee;
-          if (_prizePoolGuarantee) {
+          body['prize_pool_guarantee_enabled'] =
+              requireGuarantee ? true : _prizePoolGuarantee;
+          if (requireGuarantee || _prizePoolGuarantee) {
             final guarantee = parsePositiveDecimal(_guaranteeAmountCtrl.text);
             if (guarantee == null) {
               setState(() {
                 _submitting = false;
-                _error = '';
+                _error = requireGuarantee
+                    ? chrome.errFreeFundedPrizeGuaranteeRequired
+                    : chrome.errPrizeGuaranteeAmountInvalid;
               });
               return;
             }
             body['prize_pool_guarantee_amount'] = guarantee;
           }
+        } else if (requireGuarantee) {
+          setState(() {
+            _submitting = false;
+            _error = chrome.errFreeFundedPrizeGuaranteeRequired;
+          });
+          return;
         }
         if (_prizePoolDisplay) {
           final mode = _payoutMode.trim();
@@ -1995,6 +2028,8 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
           'err_invalid_json' => chrome.errInvalidJson,
           'err_prize_guarantee_amount_invalid' =>
             chrome.errPrizeGuaranteeAmountInvalid,
+          'err_free_funded_prize_guarantee_required' =>
+            chrome.errFreeFundedPrizeGuaranteeRequired,
           'public_disabled' => chrome.publicDisabled,
           'format_unavailable' => chrome.formatUnavailable,
           'size_unavailable' => chrome.sizeUnavailable,
@@ -2496,7 +2531,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                           onChanged: (v) {
                             setState(() {
                               _freeEntry = v;
-                              if (v) {
+                              if (v && !_freeFundedPrizeFields) {
                                 _prizePoolDisplay = false;
                                 _prizePoolGuarantee = false;
                                 _payoutMode = '';
@@ -2586,13 +2621,18 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                             ),
                           ),
                       ],
-                      if (_paidEntryActive &&
+                      if (_prizeFieldsVisible &&
                           (catalog.prizePoolDisplayEnabled)) ...[
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(chrome.prizePoolDisplayLabel),
                           subtitle: Text(
-                            chrome.prizePoolDisplayBlurb,
+                            _freeFundedPrizeFields &&
+                                    chrome.freeFundedPrizeBlurb
+                                        .trim()
+                                        .isNotEmpty
+                                ? chrome.freeFundedPrizeBlurb
+                                : chrome.prizePoolDisplayBlurb,
                             style: TextStyle(
                               color: tokens.onSurfaceMuted,
                               fontSize: 12,
@@ -2609,6 +2649,9 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                 _prizePercent2Ctrl.clear();
                                 _prizePercent3Ctrl.clear();
                               } else {
+                                if (_freeFundedPrizeFields) {
+                                  _prizePoolGuarantee = true;
+                                }
                                 _applyPayoutDefaults();
                               }
                             });
@@ -2801,11 +2844,18 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                 fontSize: 12,
                               ),
                             ),
-                            value: _prizePoolGuarantee,
-                            onChanged: (v) =>
-                                setState(() => _prizePoolGuarantee = v),
+                            value: _freeFundedPrizeFields && _prizePoolDisplay
+                                ? true
+                                : _prizePoolGuarantee,
+                            onChanged:
+                                _freeFundedPrizeFields && _prizePoolDisplay
+                                    ? null
+                                    : (v) =>
+                                        setState(() => _prizePoolGuarantee = v),
                           ),
-                          if (_prizePoolGuarantee) ...[
+                          if (_prizePoolGuarantee ||
+                              (_freeFundedPrizeFields &&
+                                  _prizePoolDisplay)) ...[
                             const SizedBox(height: 4),
                             TextField(
                               controller: _guaranteeAmountCtrl,
@@ -2828,7 +2878,10 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                               _guaranteeAmountCtrl.text,
                                             ) ==
                                             null
-                                    ? chrome.errPrizeGuaranteeAmountInvalid
+                                    ? (_freeFundedPrizeFields
+                                        ? chrome
+                                            .errFreeFundedPrizeGuaranteeRequired
+                                        : chrome.errPrizeGuaranteeAmountInvalid)
                                     : null,
                               ),
                               onChanged: (_) => setState(() {}),
@@ -6041,7 +6094,6 @@ class _ManageEventPageState extends State<_ManageEventPage>
           ],
         ],
         if (ev.prizePoolDisplayEnabled &&
-            !ev.isFreeEntry &&
             (ev.startedAt == null || (ev.startedAt ?? '').trim().isEmpty) &&
             !ev.prizePoolFrozen &&
             _clientEnums != null &&

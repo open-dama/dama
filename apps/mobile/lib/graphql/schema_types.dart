@@ -21,13 +21,13 @@ class GMatchSummary {
   final String finishedAt;
 
   factory GMatchSummary.fromJson(Map<String, dynamic> json) => GMatchSummary(
-    id: json['id'] as String,
-    mode: json['mode'] as String,
-    isDraw: json['isDraw'] == true,
-    moveCount: (json['moveCount'] as num?)?.toInt() ?? 0,
-    isFree: json['isFree'] == true,
-    finishedAt: json['finishedAt'] as String? ?? '',
-  );
+        id: json['id'] as String,
+        mode: json['mode'] as String,
+        isDraw: json['isDraw'] == true,
+        moveCount: (json['moveCount'] as num?)?.toInt() ?? 0,
+        isFree: json['isFree'] == true,
+        finishedAt: json['finishedAt'] as String? ?? '',
+      );
 }
 
 class GPlayer {
@@ -80,33 +80,32 @@ class GPlayer {
   final List<GMatchSummary> recentMatches;
 
   factory GPlayer.fromJson(Map<String, dynamic> json) => GPlayer(
-    id: json['id'] as String,
-    username: json['username'] as String,
-    role: json['role'] as String? ?? '',
-    rating: (json['rating'] as num?)?.toInt() ?? 0,
-    xp: (json['xp'] as num?)?.toInt() ?? 0,
-    wins: (json['wins'] as num?)?.toInt() ?? 0,
-    losses: (json['losses'] as num?)?.toInt() ?? 0,
-    draws: (json['draws'] as num?)?.toInt() ?? 0,
-    avatarThumbUrl: json['avatarThumbUrl'] as String?,
-    avatarFullUrl: json['avatarFullUrl'] as String?,
-    region: json['region'] as String?,
-    countryCode: json['countryCode'] as String?,
-    online: json['online'] == true,
-    regionalRank: (json['regionalRank'] as num?)?.toInt(),
-    regionLabel: json['regionLabel'] as String?,
-    levelLabel: json['levelLabel'] as String?,
-    hostTrustTier: (json['hostTrustTier'] as String?)?.trim(),
-    hostTrustBadge: (json['hostTrustBadge'] as String?)?.trim(),
-    hostFinishedPaidCups: (json['hostFinishedPaidCups'] as num?)?.toInt(),
-    hostCancelledPaidCups: (json['hostCancelledPaidCups'] as num?)?.toInt(),
-    hostOpenReports: (json['hostOpenReports'] as num?)?.toInt(),
-    recentMatches:
-        (json['recentMatches'] as List<dynamic>? ?? [])
+        id: json['id'] as String,
+        username: json['username'] as String,
+        role: json['role'] as String? ?? '',
+        rating: (json['rating'] as num?)?.toInt() ?? 0,
+        xp: (json['xp'] as num?)?.toInt() ?? 0,
+        wins: (json['wins'] as num?)?.toInt() ?? 0,
+        losses: (json['losses'] as num?)?.toInt() ?? 0,
+        draws: (json['draws'] as num?)?.toInt() ?? 0,
+        avatarThumbUrl: json['avatarThumbUrl'] as String?,
+        avatarFullUrl: json['avatarFullUrl'] as String?,
+        region: json['region'] as String?,
+        countryCode: json['countryCode'] as String?,
+        online: json['online'] == true,
+        regionalRank: (json['regionalRank'] as num?)?.toInt(),
+        regionLabel: json['regionLabel'] as String?,
+        levelLabel: json['levelLabel'] as String?,
+        hostTrustTier: (json['hostTrustTier'] as String?)?.trim(),
+        hostTrustBadge: (json['hostTrustBadge'] as String?)?.trim(),
+        hostFinishedPaidCups: (json['hostFinishedPaidCups'] as num?)?.toInt(),
+        hostCancelledPaidCups: (json['hostCancelledPaidCups'] as num?)?.toInt(),
+        hostOpenReports: (json['hostOpenReports'] as num?)?.toInt(),
+        recentMatches: (json['recentMatches'] as List<dynamic>? ?? [])
             .whereType<Map<String, dynamic>>()
             .map(GMatchSummary.fromJson)
             .toList(),
-  );
+      );
 }
 
 class GFeatureFlags {
@@ -124,6 +123,7 @@ class GFeatureFlags {
     required this.publicEventMatchesRated,
     required this.prizePoolDisplayEnabled,
     required this.prizePoolGuaranteeEnabled,
+    required this.freeCupFundedPrizeEnabled,
     required this.kycAutoApprove,
     required this.geoPreferDeviceGps,
     required this.aiDepths,
@@ -146,34 +146,35 @@ class GFeatureFlags {
   final bool publicEventMatchesRated;
   final bool prizePoolDisplayEnabled;
   final bool prizePoolGuaranteeEnabled;
+  final bool freeCupFundedPrizeEnabled;
   final bool kycAutoApprove;
   final bool geoPreferDeviceGps;
   final List<int> aiDepths;
 
   factory GFeatureFlags.fromJson(Map<String, dynamic> json) => GFeatureFlags(
-    vsAiEnabled: json['vsAiEnabled'] == true,
-    otpRequired: json['otpRequired'] == true,
-    paidGamesEnabled: json['paidGamesEnabled'] == true,
-    goLiveEnabled: json['goLiveEnabled'] == true,
-    cashRmgEnabled: json['cashRmgEnabled'] == true,
-    cashPhoneKycRequired: json['cashPhoneKycRequired'] == true,
-    cashPhoneOtpRequired: json['cashPhoneOtpRequired'] == true,
-    cashRmgDisabledCountries:
-        (json['cashRmgDisabledCountries'] as List<dynamic>? ?? [])
-            .map((e) => e.toString())
-            .toList(),
-    hostedEventsEnabled: json['hostedEventsEnabled'] == true,
-    publicEventsEnabled: json['publicEventsEnabled'] == true,
-    publicEventMatchesRated: json['publicEventMatchesRated'] == true,
-    prizePoolDisplayEnabled: json['prizePoolDisplayEnabled'] == true,
-    prizePoolGuaranteeEnabled: json['prizePoolGuaranteeEnabled'] == true,
-    kycAutoApprove: json['kycAutoApprove'] == true,
-    geoPreferDeviceGps: json['geoPreferDeviceGps'] != false,
-    aiDepths:
-        (json['aiDepths'] as List<dynamic>? ?? [])
+        vsAiEnabled: json['vsAiEnabled'] == true,
+        otpRequired: json['otpRequired'] == true,
+        paidGamesEnabled: json['paidGamesEnabled'] == true,
+        goLiveEnabled: json['goLiveEnabled'] == true,
+        cashRmgEnabled: json['cashRmgEnabled'] == true,
+        cashPhoneKycRequired: json['cashPhoneKycRequired'] == true,
+        cashPhoneOtpRequired: json['cashPhoneOtpRequired'] == true,
+        cashRmgDisabledCountries:
+            (json['cashRmgDisabledCountries'] as List<dynamic>? ?? [])
+                .map((e) => e.toString())
+                .toList(),
+        hostedEventsEnabled: json['hostedEventsEnabled'] == true,
+        publicEventsEnabled: json['publicEventsEnabled'] == true,
+        publicEventMatchesRated: json['publicEventMatchesRated'] == true,
+        prizePoolDisplayEnabled: json['prizePoolDisplayEnabled'] == true,
+        prizePoolGuaranteeEnabled: json['prizePoolGuaranteeEnabled'] == true,
+        freeCupFundedPrizeEnabled: json['freeCupFundedPrizeEnabled'] == true,
+        kycAutoApprove: json['kycAutoApprove'] == true,
+        geoPreferDeviceGps: json['geoPreferDeviceGps'] != false,
+        aiDepths: (json['aiDepths'] as List<dynamic>? ?? [])
             .map((e) => (e as num).toInt())
             .toList(),
-  );
+      );
 }
 
 class GTournament {
@@ -222,31 +223,30 @@ class GTournament {
   final bool seatCapUnlimited;
 
   factory GTournament.fromJson(Map<String, dynamic> json) => GTournament(
-    id: json['id'] as String,
-    title: json['title'] as String,
-    description: json['description'] as String?,
-    isFree: json['isFree'] == true,
-    entryFeeAmount: (json['entryFeeAmount'] as num?)?.toDouble(),
-    entryFeeCurrency: json['entryFeeCurrency'] as String? ?? '',
-    prizePoolAmount: (json['prizePoolAmount'] as num?)?.toDouble(),
-    prizePoolCurrency: json['prizePoolCurrency'] as String?,
-    prizeImageUrl: json['prizeImageUrl'] as String?,
-    gallery:
-        (json['gallery'] as List<dynamic>? ?? const [])
+        id: json['id'] as String,
+        title: json['title'] as String,
+        description: json['description'] as String?,
+        isFree: json['isFree'] == true,
+        entryFeeAmount: (json['entryFeeAmount'] as num?)?.toDouble(),
+        entryFeeCurrency: json['entryFeeCurrency'] as String? ?? '',
+        prizePoolAmount: (json['prizePoolAmount'] as num?)?.toDouble(),
+        prizePoolCurrency: json['prizePoolCurrency'] as String?,
+        prizeImageUrl: json['prizeImageUrl'] as String?,
+        gallery: (json['gallery'] as List<dynamic>? ?? const [])
             .map((e) => e.toString())
             .where((s) => s.trim().isNotEmpty)
             .toList(),
-    playersCount: (json['playersCount'] as num?)?.toInt(),
-    status: json['status'] as String? ?? '',
-    prizePoolDisplayEnabled: json['prizePoolDisplayEnabled'] == true,
-    prizePoolNow: (json['prizePoolNow'] as num?)?.toDouble(),
-    prizePoolIfFull: (json['prizePoolIfFull'] as num?)?.toDouble(),
-    prizePoolGuaranteeAmount:
-        (json['prizePoolGuaranteeAmount'] as num?)?.toDouble(),
-    prizePoolFrozen: json['prizePoolFrozen'] == true,
-    maxPlayers: (json['maxPlayers'] as num?)?.toInt(),
-    seatCapUnlimited: json['seatCapUnlimited'] == true,
-  );
+        playersCount: (json['playersCount'] as num?)?.toInt(),
+        status: json['status'] as String? ?? '',
+        prizePoolDisplayEnabled: json['prizePoolDisplayEnabled'] == true,
+        prizePoolNow: (json['prizePoolNow'] as num?)?.toDouble(),
+        prizePoolIfFull: (json['prizePoolIfFull'] as num?)?.toDouble(),
+        prizePoolGuaranteeAmount:
+            (json['prizePoolGuaranteeAmount'] as num?)?.toDouble(),
+        prizePoolFrozen: json['prizePoolFrozen'] == true,
+        maxPlayers: (json['maxPlayers'] as num?)?.toInt(),
+        seatCapUnlimited: json['seatCapUnlimited'] == true,
+      );
 
   List<String> get carouselImages {
     final out = <String>[];
@@ -290,30 +290,26 @@ class GAdCampaign {
   final List<String> gallery;
 
   factory GAdCampaign.fromJson(Map<String, dynamic> json) => GAdCampaign(
-    id: json['id'] as String,
-    title: json['title'] as String,
-    status: json['status'] as String? ?? '',
-    statusLabel:
-        (json['statusLabel'] as String?)?.trim() ??
-        (json['status_label'] as String?)?.trim(),
-    impressions: (json['impressions'] as num?)?.toInt(),
-    clicks: (json['clicks'] as num?)?.toInt(),
-    uniqueReach:
-        (json['uniqueReach'] as num?)?.toInt() ??
-        (json['unique_reach'] as num?)?.toInt(),
-    videoCompletions:
-        (json['videoCompletions'] as num?)?.toInt() ??
-        (json['video_completions'] as num?)?.toInt(),
-    creativeUrl:
-        json['creativeUrl'] as String? ?? json['creative_url'] as String?,
-    thumbnailUrl:
-        json['thumbnailUrl'] as String? ?? json['thumbnail_url'] as String?,
-    gallery:
-        (json['gallery'] as List<dynamic>? ?? const [])
+        id: json['id'] as String,
+        title: json['title'] as String,
+        status: json['status'] as String? ?? '',
+        statusLabel: (json['statusLabel'] as String?)?.trim() ??
+            (json['status_label'] as String?)?.trim(),
+        impressions: (json['impressions'] as num?)?.toInt(),
+        clicks: (json['clicks'] as num?)?.toInt(),
+        uniqueReach: (json['uniqueReach'] as num?)?.toInt() ??
+            (json['unique_reach'] as num?)?.toInt(),
+        videoCompletions: (json['videoCompletions'] as num?)?.toInt() ??
+            (json['video_completions'] as num?)?.toInt(),
+        creativeUrl:
+            json['creativeUrl'] as String? ?? json['creative_url'] as String?,
+        thumbnailUrl:
+            json['thumbnailUrl'] as String? ?? json['thumbnail_url'] as String?,
+        gallery: (json['gallery'] as List<dynamic>? ?? const [])
             .map((e) => e.toString())
             .where((s) => s.trim().isNotEmpty)
             .toList(),
-  );
+      );
 }
 
 class GPublisherDashboard {
@@ -352,11 +348,10 @@ class GPublisherDashboard {
     int? asInt(dynamic v) => v is num ? v.toInt() : null;
     double? asDouble(dynamic v) => v is num ? v.toDouble() : null;
     return GPublisherDashboard(
-      campaigns:
-          (json['campaigns'] as List<dynamic>? ?? [])
-              .whereType<Map<String, dynamic>>()
-              .map(GAdCampaign.fromJson)
-              .toList(),
+      campaigns: (json['campaigns'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(GAdCampaign.fromJson)
+          .toList(),
       totalImpressions: asInt(json['totalImpressions']),
       totalClicks: asInt(json['totalClicks']),
       totalUniqueReach: asInt(json['totalUniqueReach']),

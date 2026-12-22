@@ -367,6 +367,8 @@ class EventsOrganizerChrome {
     this.errInvalidVisibility = '',
     this.errInvalidJson = '',
     this.errPrizeGuaranteeAmountInvalid = '',
+    this.errFreeFundedPrizeGuaranteeRequired = '',
+    this.freeFundedPrizeBlurb = '',
     this.arenaDurationLabel = '',
     this.arenaDurationRequired = '',
     this.arenaDurationLengthPlaceholder = '',
@@ -784,6 +786,8 @@ class EventsOrganizerChrome {
   final String errInvalidVisibility;
   final String errInvalidJson;
   final String errPrizeGuaranteeAmountInvalid;
+  final String errFreeFundedPrizeGuaranteeRequired;
+  final String freeFundedPrizeBlurb;
   final String arenaDurationLabel;
   final String arenaDurationRequired;
   final String arenaDurationLengthPlaceholder;
@@ -1149,6 +1153,8 @@ class EventsOrganizerChrome {
       errInvalidVisibility.isNotEmpty &&
       errInvalidJson.isNotEmpty &&
       errPrizeGuaranteeAmountInvalid.isNotEmpty &&
+      errFreeFundedPrizeGuaranteeRequired.isNotEmpty &&
+      freeFundedPrizeBlurb.isNotEmpty &&
       formatUnavailable.isNotEmpty &&
       sizeUnavailable.isNotEmpty;
 
@@ -1529,6 +1535,10 @@ class EventsOrganizerChrome {
       errInvalidVisibility: s('err_invalid_visibility'),
       errInvalidJson: s('err_invalid_json'),
       errPrizeGuaranteeAmountInvalid: s('err_prize_guarantee_amount_invalid'),
+      errFreeFundedPrizeGuaranteeRequired: s(
+        'err_free_funded_prize_guarantee_required',
+      ),
+      freeFundedPrizeBlurb: s('free_funded_prize_blurb'),
       arenaDurationLabel: s('arena_duration_label'),
       arenaDurationRequired: s('arena_duration_required'),
       arenaDurationLengthPlaceholder: s('arena_duration_length_placeholder'),

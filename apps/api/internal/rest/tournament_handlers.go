@@ -385,7 +385,7 @@ func (a *TournamentAPI) publicTournament(ctx context.Context, t *store.Tournamen
 // attachTournamentPrizePool: paid + display on + platform flag → now = enrolls x fee (+ declared guarantee);
 // if_full when max_players set. Host create fee N/A. Free never shows.
 func (a *TournamentAPI) attachTournamentPrizePool(ctx context.Context, out map[string]any, t *store.Tournament, playersCount int) {
-	if out == nil || t == nil || t.IsFree || !t.PrizePoolDisplayEnabled || t.EntryFeeAmount <= 0 {
+	if out == nil || t == nil || !store.TournamentHasCashPrize(t) {
 		return
 	}
 	if a.Flags == nil || !a.Flags.Get(ctx).PrizePoolDisplayEnabled {
@@ -501,7 +501,11 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	prizePool := map[string]any{}
-	if !isFree && body.PrizePoolAmount != nil && *body.PrizePoolAmount > 0 {
+	platformDisplay := a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolDisplayEnabled
+	freeFundedOn := a.Flags != nil && a.Flags.Get(r.Context()).FreeCupFundedPrizeEnabled && platformDisplay
+	alreadyFundedFree := store.TournamentHasCashPrize(cur)
+	allowPrize := !isFree || freeFundedOn || (isFree && alreadyFundedFree)
+	if allowPrize && body.PrizePoolAmount != nil && *body.PrizePoolAmount > 0 {
 		prizeCur := ""
 		if body.PrizePoolCurrency != nil {
 			prizeCur = strings.TrimSpace(*body.PrizePoolCurrency)
@@ -522,9 +526,20 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 	if body.PrizePoolDisplayEnabled != nil {
 		prizeDisplay = *body.PrizePoolDisplayEnabled
 	}
-	platformDisplay := a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolDisplayEnabled
-	if isFree || !platformDisplay {
+	if !allowPrize || !platformDisplay {
 		prizeDisplay = false
+	}
+	// Kill switch blocks new funded free cups. Cups that already locked a prize keep that prize.
+	if isFree && alreadyFundedFree && !freeFundedOn {
+		prizePool = map[string]any{}
+		for k, v := range cur.PrizePool {
+			prizePool[k] = v
+		}
+		prizeDisplay = cur.PrizePoolDisplayEnabled
+	}
+	if isFree && freeFundedOn && prizeDisplay && store.PrizePoolDeclaredTotal(prizePool) <= 0 {
+		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_free_funded_prize_amount_required")
+		return
 	}
 	// Omit/null → Unlimited (Arena only). Present but < 2 must reject
 	// (never coerce invalid lows into open enroll).
@@ -567,12 +582,19 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusConflict, "err_cup_already_started")
 		return
 	}
-	needsDefault := prizeDisplay && !isFree && amount > 0 &&
+	payoutBasis := amount
+	if isFree {
+		payoutBasis = store.PrizePoolDeclaredTotal(prizePool)
+	}
+	needsDefault := prizeDisplay && payoutBasis > 0 &&
 		cur != nil && strings.TrimSpace(cur.PrizePayoutMode) == ""
 	if needsDefault && cur != nil && (cur.StartedAt != nil || cur.PrizePoolFrozenAmount != nil) {
 		needsDefault = false
 	}
 	payoutEngage := hasPayoutBody || needsDefault
+	if isFree && alreadyFundedFree && !freeFundedOn {
+		payoutEngage = false
+	}
 	var preserve *competitionPayoutResolved
 	if cur != nil {
 		preserve = &competitionPayoutResolved{
@@ -581,7 +603,7 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	payout, payoutErrKey := resolveCompetitionPayout(
-		enums, formatID, prizeDisplay, isFree, amount,
+		enums, formatID, prizeDisplay, isFree, payoutBasis,
 		competitionPayoutRequest{
 			Mode:     body.PrizePayoutMode,
 			Percents: body.PrizePlacePercents,
@@ -707,7 +729,7 @@ func (a *TournamentAPI) SetStatus(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// Freeze live pot when leaving enrollable status (first transition only; fail closed).
-	if prev != nil && prev.PrizePoolDisplayEnabled && !prev.IsFree && prev.PrizePoolFrozenAmount == nil {
+	if prev != nil && store.TournamentHasCashPrize(prev) && prev.PrizePoolFrozenAmount == nil {
 		enrollable := ""
 		if a.Settings != nil {
 			enums := a.Settings.ClientEnums()

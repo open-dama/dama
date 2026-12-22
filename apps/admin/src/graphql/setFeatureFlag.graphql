@@ -27,6 +27,7 @@ mutation SetFeatureFlag(
     publicEventMatchesRated
     prizePoolDisplayEnabled
     prizePoolGuaranteeEnabled
+    freeCupFundedPrizeEnabled
     kycAutoApprove
     geoPreferDeviceGps
   }

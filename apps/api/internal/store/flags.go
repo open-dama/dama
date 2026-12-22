@@ -24,6 +24,7 @@ type FeatureFlags struct {
 	PublicEventMatchesRated   bool     `json:"public_event_matches_rated"`
 	PrizePoolDisplayEnabled   bool     `json:"prize_pool_display_enabled"`
 	PrizePoolGuaranteeEnabled bool     `json:"prize_pool_guarantee_enabled"`
+	FreeCupFundedPrizeEnabled bool     `json:"free_cup_funded_prize_enabled"`
 	KycAutoApprove            bool     `json:"kyc_auto_approve"`
 	// GeoPreferDeviceGps default ON: HTML5/device GPS may enrich /geo/locate.
 	// When false: locate is IP-only (clients should skip sending lat/lng).
@@ -87,6 +88,7 @@ func (s *FlagStore) Get(ctx context.Context) FeatureFlags {
 		PublicEventMatchesRated:   false,
 		PrizePoolDisplayEnabled:   false,
 		PrizePoolGuaranteeEnabled: false,
+		FreeCupFundedPrizeEnabled: false,
 		KycAutoApprove:            false,
 		GeoPreferDeviceGps:        true,
 		EthiopiaPaymentMode:       "",
@@ -155,6 +157,7 @@ func (s *FlagStore) fromMemLocked(source string) FeatureFlags {
 		PublicEventMatchesRated:   false,
 		PrizePoolDisplayEnabled:   false,
 		PrizePoolGuaranteeEnabled: false,
+		FreeCupFundedPrizeEnabled: false,
 		KycAutoApprove:            false,
 		GeoPreferDeviceGps:        true, // default ON until catalog row explicitly disables
 		EthiopiaPaymentMode:       "",
@@ -162,7 +165,7 @@ func (s *FlagStore) fromMemLocked(source string) FeatureFlags {
 		Source:                    source,
 		Raw:                       map[string]any{},
 	}
-	vsKey, otpKey, paidGamesKey, goLiveKey, payKey, cashKey, phoneKycKey, phoneOtpKey, eventsKey, publicEventsKey, publicRatedKey, prizePoolKey, prizeGuaranteeKey, kycAutoKey, geoGpsKey := "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""
+	vsKey, otpKey, paidGamesKey, goLiveKey, payKey, cashKey, phoneKycKey, phoneOtpKey, eventsKey, publicEventsKey, publicRatedKey, prizePoolKey, prizeGuaranteeKey, freeCupFundedKey, kycAutoKey, geoGpsKey := "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""
 	if s.settings != nil {
 		cat := s.settings.FeatureFlagCatalog()
 		if cat.Source == "database" {
@@ -197,6 +200,8 @@ func (s *FlagStore) fromMemLocked(source string) FeatureFlags {
 					prizePoolKey = t.Key
 				case "prizePoolGuaranteeEnabled":
 					prizeGuaranteeKey = t.Key
+				case "freeCupFundedPrizeEnabled":
+					freeCupFundedKey = t.Key
 				case "kycAutoApprove":
 					kycAutoKey = t.Key
 				case "geoPreferDeviceGps":
@@ -284,6 +289,11 @@ func (s *FlagStore) fromMemLocked(source string) FeatureFlags {
 	if prizeGuaranteeKey != "" {
 		if row, ok := s.mem[prizeGuaranteeKey]; ok {
 			flags.PrizePoolGuaranteeEnabled = row.Enabled
+		}
+	}
+	if freeCupFundedKey != "" {
+		if row, ok := s.mem[freeCupFundedKey]; ok {
+			flags.FreeCupFundedPrizeEnabled = row.Enabled
 		}
 	}
 	if kycAutoKey != "" {

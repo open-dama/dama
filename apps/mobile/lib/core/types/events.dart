@@ -94,6 +94,7 @@ class EventsCatalog {
     this.publicEventMatchesRated = false,
     this.prizePoolDisplayEnabled = false,
     this.prizePoolGuaranteeEnabled = false,
+    this.freeCupFundedPrizeEnabled = false,
     this.hostedEventArenaFormat = '',
     this.swissRoundsByMaxPlayers = const {},
   });
@@ -134,6 +135,7 @@ class EventsCatalog {
   final String sharePathTemplate;
   final bool prizePoolDisplayEnabled;
   final bool prizePoolGuaranteeEnabled;
+  final bool freeCupFundedPrizeEnabled;
   final String hostedEventArenaFormat;
 
   /// DB classic seat table; used to label Unlimited / high safety ceilings.
@@ -231,6 +233,7 @@ class EventsCatalog {
       publicEventMatchesRated: json['public_event_matches_rated'] == true,
       prizePoolDisplayEnabled: json['prize_pool_display_enabled'] == true,
       prizePoolGuaranteeEnabled: json['prize_pool_guarantee_enabled'] == true,
+      freeCupFundedPrizeEnabled: json['free_cup_funded_prize_enabled'] == true,
       hostedEventArenaFormat:
           (json['hosted_event_arena_format'] as String?)?.trim() ?? '',
       swissRoundsByMaxPlayers: swissMap,

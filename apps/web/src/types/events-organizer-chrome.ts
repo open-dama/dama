@@ -411,6 +411,8 @@ export type EventsOrganizerChrome = {
   prize_pool_entry_fees_note?: string;
   insufficient_prize_guarantee?: string;
   err_prize_guarantee_amount_invalid?: string;
+  err_free_funded_prize_guarantee_required?: string;
+  free_funded_prize_blurb?: string;
   err_prize_guarantee_settle_failed?: string;
   err_host_guarantee_requires_document_kyc?: string;
   err_host_paid_requires_phone_kyc?: string;
@@ -783,6 +785,8 @@ const EVENTS_ORGANIZER_CHROME_KEYS: (keyof EventsOrganizerChrome)[] = [
   "prize_pool_entry_fees_note",
   "insufficient_prize_guarantee",
   "err_prize_guarantee_amount_invalid",
+  "err_free_funded_prize_guarantee_required",
+  "free_funded_prize_blurb",
   "err_prize_guarantee_settle_failed",
   "err_host_guarantee_requires_document_kyc",
   "err_host_paid_requires_phone_kyc",

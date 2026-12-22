@@ -1083,7 +1083,6 @@ export function ManageEventDialog({
                   {(() => {
                     const canEditPayout =
                       event.prize_pool_display_enabled === true &&
-                      !event.is_free_entry &&
                       !event.started_at &&
                       !event.prize_pool_frozen &&
                       enumsQuery.data &&
