@@ -1686,7 +1686,7 @@ export default function AdminTournamentsPage() {
               <p>{t.isFree ? chrome.filter_free_label : chrome.filter_paid_label}</p>
               <p className="mt-0.5 font-mono text-[var(--dama-gold)]">
                 {t.isFree
-                  ? `${chrome.free_entry_amount}${sep}${t.entryFeeCurrency || empty}`.trim()
+                  ? `${chrome.free_entry_amount}${sep}${t.prizePoolCurrency || t.entryFeeCurrency || empty}`.trim()
                   : formatMoney(t.entryFeeAmount, t.entryFeeCurrency, sep, empty)}
               </p>
               {maxLabel ? (
@@ -2598,7 +2598,7 @@ export default function AdminTournamentsPage() {
                   label={chrome.entry_amount_label}
                   value={
                     detailTournament.isFree
-                      ? `${chrome.free_entry_amount}${sep}${detailTournament.entryFeeCurrency || empty}`.trim()
+                      ? `${chrome.free_entry_amount}${sep}${detailTournament.prizePoolCurrency || detailTournament.entryFeeCurrency || empty}`.trim()
                       : formatMoney(
                           detailTournament.entryFeeAmount,
                           detailTournament.entryFeeCurrency,

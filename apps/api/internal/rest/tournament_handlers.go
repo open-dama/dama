@@ -392,7 +392,7 @@ func (a *TournamentAPI) attachTournamentPrizePool(ctx context.Context, out map[s
 	if a.Flags == nil || !a.Flags.Get(ctx).PrizePoolDisplayEnabled {
 		return
 	}
-	currency := strings.TrimSpace(t.EntryFeeCurrency)
+	currency := store.TournamentCashCurrency(t)
 	if currency == "" {
 		return
 	}
