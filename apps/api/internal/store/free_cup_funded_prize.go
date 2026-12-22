@@ -1,6 +1,9 @@
 package store
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"strings"
+)
 
 // PrizePoolDeclaredTotal reads prize_pool.total. Missing or invalid is 0.
 func PrizePoolDeclaredTotal(pool map[string]any) float64 {
@@ -27,6 +30,33 @@ func PrizePoolDeclaredTotal(pool map[string]any) float64 {
 		}
 	}
 	return 0
+}
+
+// PrizePoolDeclaredCurrency reads prize_pool.currency. Missing or blank is empty.
+func PrizePoolDeclaredCurrency(pool map[string]any) string {
+	if pool == nil {
+		return ""
+	}
+	c, _ := pool["currency"].(string)
+	return strings.ToUpper(strings.TrimSpace(c))
+}
+
+// TournamentCashCurrency is the currency of the cash pot.
+// Free cups use the declared prize currency. Paid cups keep the entry-fee currency,
+// because the live pot is built from entry fees.
+func TournamentCashCurrency(t *Tournament) string {
+	if t == nil {
+		return ""
+	}
+	if t.IsFree {
+		if c := PrizePoolDeclaredCurrency(t.PrizePool); c != "" {
+			return c
+		}
+	}
+	if c := strings.ToUpper(strings.TrimSpace(t.EntryFeeCurrency)); c != "" {
+		return c
+	}
+	return PrizePoolDeclaredCurrency(t.PrizePool)
 }
 
 // TournamentHasCashPrize is true for paid pots and for free cups that locked a prize.

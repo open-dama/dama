@@ -1272,7 +1272,7 @@ func tournamentMap(deps Deps, ctx context.Context, t *store.Tournament) map[stri
 		}
 	}
 	platformOn := deps.Flags != nil && deps.Flags.Get(ctx).PrizePoolDisplayEnabled
-	currency := strings.TrimSpace(t.EntryFeeCurrency)
+	currency := store.TournamentCashCurrency(t)
 	// Omit live pot when enroll count is unknown (never invent a zero-player pot).
 	showPool := countOK && platformOn && store.TournamentHasCashPrize(t) && currency != ""
 	out := map[string]any{
@@ -1319,7 +1319,7 @@ func tournamentMap(deps Deps, ctx context.Context, t *store.Tournament) map[stri
 	}
 	out["prizePoolFrozen"] = showPool && t.PrizePoolFrozenAmount != nil
 	if showPool {
-		// Live pot currency is always the entry-fee currency (same as REST prize_pool_currency).
+		// Live pot currency matches REST prize_pool_currency (free cups: declared prize currency).
 		out["prizePoolCurrency"] = currency
 		guarantee := payments.RoundMoney2(prizeAmt)
 		if guarantee > 0 {

@@ -17,6 +17,28 @@ func TestTournamentHasCashPrize(t *testing.T) {
 	}
 }
 
+func TestTournamentCashCurrency(t *testing.T) {
+	free := &Tournament{
+		IsFree:           true,
+		EntryFeeCurrency: "USD",
+		PrizePool:        map[string]any{"total": 77000.0, "currency": "ETB"},
+	}
+	if got := TournamentCashCurrency(free); got != "ETB" {
+		t.Fatalf("free funded cup currency = %q, want ETB", got)
+	}
+	paid := &Tournament{
+		EntryFeeCurrency: "ETB",
+		PrizePool:        map[string]any{"total": 100.0, "currency": "USD"},
+	}
+	if got := TournamentCashCurrency(paid); got != "ETB" {
+		t.Fatalf("paid cup currency = %q, want entry currency ETB", got)
+	}
+	blank := &Tournament{IsFree: true, EntryFeeCurrency: "usd"}
+	if got := TournamentCashCurrency(blank); got != "USD" {
+		t.Fatalf("free cup without prize currency = %q, want USD", got)
+	}
+}
+
 func TestEventHasCashPrize(t *testing.T) {
 	paid := &HostedEvent{PrizePoolDisplayEnabled: true, EntryFeeAmount: 10}
 	if !EventHasCashPrize(paid) {

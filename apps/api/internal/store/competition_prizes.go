@@ -249,12 +249,7 @@ func (s *CompetitionPrizeStore) EscrowTournamentFinish(ctx context.Context, tour
 		}
 		return nil
 	}
-	cur := strings.ToUpper(strings.TrimSpace(tour.EntryFeeCurrency))
-	if cur == "" && tour.PrizePool != nil {
-		if c, ok := tour.PrizePool["currency"].(string); ok {
-			cur = strings.ToUpper(strings.TrimSpace(c))
-		}
-	}
+	cur := TournamentCashCurrency(tour)
 	return s.CreatePendingPayouts(ctx, CompetitionEntityTournament, tour.ID, cur, rows)
 }
 

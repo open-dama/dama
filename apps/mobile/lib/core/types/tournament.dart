@@ -126,8 +126,8 @@ class RestTournament {
 
   factory RestTournament.fromJson(Map<String, dynamic> json) {
     double? poolTotal;
-    // Live pot currency is top-level prize_pool_currency (entry-fee currency).
-    // Nested prize_pool.currency is declared-prize only; never override live.
+    // Live pot currency is top-level prize_pool_currency.
+    // Free cups use the declared prize currency; paid cups use the entry-fee currency.
     String? poolCurrency = json['prize_pool_currency']?.toString() ??
         json['prizePoolCurrency']?.toString();
     final pool = json['prize_pool'] ?? json['prizePool'];
