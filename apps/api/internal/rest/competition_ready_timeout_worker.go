@@ -108,7 +108,7 @@ func (a *CompetitionReadyTimeoutAPI) RunReadyTimeoutPass(ctx context.Context) (a
 							gid = "match:" + strings.TrimSpace(updated.ID)
 						}
 						preferArena := strings.TrimSpace(t.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat)
-						emitCompetitionPointsAwarded(ctx, a.TourAPI.DB, gid, t.Title, c.EntityID, awards, preferArena)
+						emitCompetitionPointsAwarded(ctx, a.TourAPI.DB, a.TourAPI.Hub, gid, t.Title, c.EntityID, awards, preferArena)
 					}
 					a.TourAPI.tournamentFinishAfterBracket(ctx, c.EntityID, finishedBefore, enums)
 					applied++
@@ -178,7 +178,7 @@ func (a *CompetitionReadyTimeoutAPI) RunReadyTimeoutPass(ctx context.Context) (a
 							gid = "match:" + strings.TrimSpace(updated.ID)
 						}
 						preferArena := strings.TrimSpace(ev.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat)
-						emitCompetitionPointsAwarded(ctx, a.EventsAPI.DB, gid, ev.Title, c.EntityID, awards, preferArena)
+						emitCompetitionPointsAwarded(ctx, a.EventsAPI.DB, a.EventsAPI.Hub, gid, ev.Title, c.EntityID, awards, preferArena)
 					}
 					a.EventsAPI.eventFinishAfterBracket(ctx, c.EntityID, finishedBefore, enums)
 					applied++

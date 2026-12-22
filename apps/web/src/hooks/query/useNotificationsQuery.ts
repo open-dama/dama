@@ -1,7 +1,7 @@
 import { restClient } from "@/lib/api";
 import { nextSkipFromMeta } from "@/lib/infinite-page-param";
 import type { NotificationsListResponse, NotificationsUnreadResponse } from "@/types/notifications";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { type QueryClient, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 export function notificationsUnreadQueryKey(token: string | null | undefined) {
   return ["notifications-unread", token] as const;
@@ -9,6 +9,20 @@ export function notificationsUnreadQueryKey(token: string | null | undefined) {
 
 export function notificationsInfiniteQueryKey(token: string | null | undefined, limit: number) {
   return ["notifications", "infinite", token, limit] as const;
+}
+
+/** Refetch inbox and cup scores now so a just-written points award is not held by poll. */
+export function refreshPlayerNotifications(qc: QueryClient) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: ["notifications-unread"] }),
+    qc.invalidateQueries({ queryKey: ["notifications"] }),
+    qc.invalidateQueries({ queryKey: ["tournament-standings"] }),
+    qc.invalidateQueries({ queryKey: ["tournament-bracket"] }),
+    qc.invalidateQueries({ queryKey: ["tournament-arena-standings"] }),
+    qc.invalidateQueries({ queryKey: ["event-standings"] }),
+    qc.invalidateQueries({ queryKey: ["event-bracket"] }),
+    qc.invalidateQueries({ queryKey: ["event-arena-standings"] }),
+  ]);
 }
 
 export function useNotificationsUnread(token: string | null | undefined) {

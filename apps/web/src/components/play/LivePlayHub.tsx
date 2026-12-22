@@ -47,6 +47,7 @@ import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
 import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { useGameChatQuery } from "@/hooks/query/useGameChatQuery";
 import { gameStateQueryKey, useGameStateQuery } from "@/hooks/query/useGameStateQuery";
+import { refreshPlayerNotifications } from "@/hooks/query/useNotificationsQuery";
 import { useOfficialPauseChromeQuery } from "@/hooks/query/useOfficialPauseChromeQuery";
 import { usePlayChromeQuery } from "@/hooks/query/usePlayChromeQuery";
 import { usePlayRailChromeQuery } from "@/hooks/query/usePlayRailChromeQuery";
@@ -852,6 +853,14 @@ export function LivePlayHub({
     };
   }, [game, qc]);
 
+  // Cup lobby cache stays warm for 60s. Mark scores stale as soon as the board ends
+  // so reopening the lobby does not wait for the 8s lobby poll.
+  useEffect(() => {
+    if (phase !== "finished" || !game?.id) return;
+    if (game.outcome == null && !game.draw) return;
+    void refreshPlayerNotifications(qc);
+  }, [phase, game?.id, game?.outcome, game?.draw, qc]);
+
   const clockFlagToastGameRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -1245,6 +1254,10 @@ export function LivePlayHub({
         try {
           const msg = JSON.parse(ev.data as string) as GameWsMessage;
           if (msg.type === "pong") return;
+          if (msg.type === "notifications_refresh") {
+            void refreshPlayerNotifications(qc);
+            return;
+          }
           if (msg.type === "feature_flags") {
             void invalidateFeatureFlags(qc);
             if (msg.flags?.vs_ai_enabled === false) {

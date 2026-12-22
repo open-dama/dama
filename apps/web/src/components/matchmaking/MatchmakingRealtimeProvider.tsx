@@ -3,6 +3,7 @@
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useMatchmakingChromeQuery } from "@/hooks/query/useMatchmakingChromeQuery";
 import { meQueryKey } from "@/hooks/query/useMeQuery";
+import { refreshPlayerNotifications } from "@/hooks/query/useNotificationsQuery";
 import { usePlayRailChromeQuery } from "@/hooks/query/usePlayRailChromeQuery";
 import { useProgressionQuery } from "@/hooks/query/useProgressionQuery";
 import { patchAvatarEverywhere } from "@/lib/avatar-cache-patch";
@@ -400,6 +401,10 @@ export function MatchmakingRealtimeProvider({ children }: { children: ReactNode 
         const msg = JSON.parse(ev.data as string) as MatchmakingWsMessage;
         if (msg.type === "feature_flags") {
           void invalidateFeatureFlags(qc);
+          return;
+        }
+        if (msg.type === "notifications_refresh") {
+          void refreshPlayerNotifications(qc);
           return;
         }
         if (msg.type === "avatar_updated") {

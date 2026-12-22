@@ -10,6 +10,7 @@ import 'package:dama_mobile/features/auth/auth_cubit.dart';
 import 'package:dama_mobile/features/chat/chat_message_notify.dart';
 import 'package:dama_mobile/features/chat/dm_thread_live.dart';
 import 'package:dama_mobile/features/game/match_board_page.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:http/http.dart' as http;
@@ -337,6 +338,8 @@ class MatchmakingRealtimeController extends ChangeNotifier {
       final msg = jsonDecode(event) as Map<String, dynamic>;
       final type = msg['type']?.toString() ?? '';
       switch (type) {
+        case 'notifications_refresh':
+          NotificationInboxLive.notify();
         case 'invite_received':
           final inv = msg['invite'];
           if (inv is Map<String, dynamic> && inv['id'] != null) {

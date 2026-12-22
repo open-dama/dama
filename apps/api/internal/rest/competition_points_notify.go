@@ -9,6 +9,7 @@ import (
 	"dama/apps/api/internal/db"
 	"dama/apps/api/internal/notifications"
 	"dama/apps/api/internal/store"
+	"dama/apps/api/internal/ws"
 )
 
 func competitionPointsLabelFromChrome(raw []byte, preferArena bool) string {
@@ -56,6 +57,7 @@ func competitionPointsLabel(ctx context.Context, dbh *db.Handle, preferArena boo
 func emitCompetitionPointsAwarded(
 	ctx context.Context,
 	dbh *db.Handle,
+	hub *ws.Hub,
 	gameID, entityTitle, hrefEntityID string,
 	awards []store.CompetitionPointsAward,
 	preferArenaLabel bool,
@@ -73,6 +75,7 @@ func emitCompetitionPointsAwarded(
 	if pointsLabel == "" {
 		return
 	}
+	notified := make([]string, 0, len(awards))
 	for _, a := range awards {
 		uid := strings.TrimSpace(a.UserID)
 		if uid == "" || a.Points <= 0 {
@@ -82,5 +85,22 @@ func emitCompetitionPointsAwarded(
 		dedupe := "competition_points:" + gameID + ":" + uid
 		notifications.EmitPlayer(ctx, dbh.Pool, uid, notifications.KindPlayerCompetitionPointsAwarded,
 			dedupe, hrefEntityID, pts, pointsLabel, entityTitle)
+		notified = append(notified, uid)
 	}
+	pushCompetitionPointsInbox(hub, gameID, notified)
+}
+
+// pushCompetitionPointsInbox tells seated clients to refresh the inbox now.
+// The +Points toast is notification-driven; waiting for poll_interval_ms delays it.
+func pushCompetitionPointsInbox(hub *ws.Hub, gameID string, userIDs []string) {
+	if hub == nil || len(userIDs) == 0 {
+		return
+	}
+	payload := map[string]any{"type": "notifications_refresh"}
+	hub.BroadcastToUsers(userIDs, payload)
+	gameID = strings.TrimSpace(gameID)
+	if gameID == "" || strings.HasPrefix(gameID, "match:") {
+		return
+	}
+	hub.BroadcastGame(gameID, payload)
 }
