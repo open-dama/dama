@@ -1025,36 +1025,38 @@ function TournamentFormFields({
           </div>
         </Field>
       ) : null}
-      <Field
-        id={`${idPrefix}-entry-currency`}
-        label={chrome.entry_currency_label}
-        error={currencyError}
-      >
-        {currencySelectLoading ? (
-          <ShimmerBlock className="h-10 w-full rounded-md" />
-        ) : (
-          <Select
-            value={entryCurrency}
-            onValueChange={setEntryCurrency}
-            disabled={isFree || disabled}
-          >
-            <SelectTrigger
-              id={`${idPrefix}-entry-currency`}
-              aria-label={chrome.entry_currency_label}
-              aria-invalid={currencyError ? true : undefined}
+      {showPaidFields ? (
+        <Field
+          id={`${idPrefix}-entry-currency`}
+          label={chrome.entry_currency_label}
+          error={currencyError}
+        >
+          {currencySelectLoading ? (
+            <ShimmerBlock className="h-10 w-full rounded-md" />
+          ) : (
+            <Select
+              value={entryCurrency}
+              onValueChange={setEntryCurrency}
+              disabled={isFree || disabled}
             >
-              <SelectValue placeholder={chrome.entry_currency_label} />
-            </SelectTrigger>
-            <SelectContent>
-              {supportedCurrencies.map((code) => (
-                <SelectItem key={code} value={code}>
-                  {code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </Field>
+              <SelectTrigger
+                id={`${idPrefix}-entry-currency`}
+                aria-label={chrome.entry_currency_label}
+                aria-invalid={currencyError ? true : undefined}
+              >
+                <SelectValue placeholder={chrome.entry_currency_label} />
+              </SelectTrigger>
+              <SelectContent>
+                {supportedCurrencies.map((code) => (
+                  <SelectItem key={code} value={code}>
+                    {code}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </Field>
+      ) : null}
       {showPaidFields ? (
         <Field
           id={`${idPrefix}-entry-fee`}
@@ -1871,7 +1873,8 @@ export default function AdminTournamentsPage() {
 
   function submitForm() {
     setFormAttempted(true);
-    if (!title.trim() || !entryCurrency || !formatId.trim()) return;
+    if (!title.trim() || !formatId.trim()) return;
+    if (showPaidFields && !entryCurrency.trim()) return;
     if (!isEditing) {
       const sizes = allowedBoardSizes(boardRulesQuery.data);
       if (
@@ -2411,7 +2414,7 @@ export default function AdminTournamentsPage() {
                       : undefined
                   }
                   currencyError={
-                    formAttempted && !entryCurrency.trim()
+                    formAttempted && showPaidFields && !entryCurrency.trim()
                       ? chrome.entry_currency_required.trim()
                       : undefined
                   }

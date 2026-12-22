@@ -65,6 +65,7 @@ Dual-actuator: first successful review wins; second gets conflict
 
 ## 8. Cup and ads money
 - Entry fees debit wallet on paid enroll/join
+- When Feature flags **Paid game creation** is off, newly created cups are forced to free entry, so a new create does not open a paid entry debit
 - Free join does not debit the player wallet, even when the cup locked a cash prize
 - Host fee on Community create (Ethiopia amount + payment_currency.ethiopia, or global amount + payment_currency.global by organizer country; admin Host sizes DataTable). Host fee is a create cost. It is not the player prize.
 - Official free funded cups declare a prize amount. They do not lock a host wallet.
@@ -203,7 +204,7 @@ Q: Does approving a receipt twice credit twice?
 A: No. Atomic pending-only update; second review conflicts.
 
 Q: Free cup asked me for payment.
-A: Free uses Join silent enroll. Paid uses Enroll + modal. Confirm the cup fee fields. A funded free cup still joins free. The cash prize was locked by admin or the host, not paid by the joining player.
+A: Free uses Join silent enroll. Paid uses Enroll + modal. Confirm the cup fee fields. A funded free cup still joins free. The cash prize was locked by admin or the host, not paid by the joining player. If Paid game creation is off, a newly created cup should be free.
 
 Q: Host created a free cup and wallet money disappeared.
 A: If that free cup locked a guaranteed prize, the guarantee hold is reserved from the host wallet at create. Cancel before start should release it. After start the hold is captured into the pot.
@@ -219,6 +220,7 @@ Keep this card on the ops wall:
 - kyc_auto_approve (default ON; OFF means Payments → KYC manual government-ID review; platform-wide)
 - require_document_kyc_for_payout (policy)
 - host_paid_create_requires_phone_kyc / host_guarantee_requires_document_kyc (policy; mig 522 to 529)
+- paid_games_enabled (Feature flags title: Paid game creation; mig 573). Default off. Off = newly created tournaments and hosted events are forced to free entry. On = paid create can be used again.
 - free_cup_funded_prize_enabled (Feature flags title: Free cup cash prizes; mig 584 / 585). On = free cups may lock a cash prize. Off = new free cups stay join free with no wallet prize.
 - prize_pool_display_enabled and prize_pool_guarantee_enabled stay separate flags. Community funded free cups need both.
 - Open paid cups (defaults): new host 1 / phone 3 / ID 25; too many open reports or cancel-heavy hosts blocked (edit on Sales → Host trust policy)

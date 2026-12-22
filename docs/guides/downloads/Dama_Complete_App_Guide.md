@@ -111,6 +111,8 @@ Where: Telegram DMs; bridge configured in Admin -> Payments -> Telegram ops.
 | OTP | One-time password / verification code. When enabled, required before some play and money actions |
 | Feature flag | Admin on/off switch for a feature (example: VS-AI on/off) |
 | Free cup cash prizes | Admin Feature flags switch. When on, a free Official or Community cup may lock a real cash prize. Join stays free. When off, new free cups keep today's no-wallet-prize path. |
+| Paid game creation | Admin Feature flags switch. Default off. When off, every newly created Official tournament and Community hosted event is forced to free entry. When on, paid entry can be created again. |
+| Board size | The board for that game or cup. Only 8x8 or 10x10, from FMJD board rules. The choice applies to that created game or cup only. Admin global FMJD defaults stay the app-wide default. |
 | Showcase free cup | A free cup with no cash prize. Players join free. Prize photos may still show. Finish does not credit winner wallets from that cup. |
 | Funded free cup | A free cup that locked a real cash prize while the admin flag was on. Players join free. After finish and the dispute window, winners can receive wallet money like a paid cup. |
 | Chrome (product word) | Database text labels and messages shown in the UI. Apps fail closed if required text is missing |
@@ -210,19 +212,20 @@ How:
 1. Open New Game -> AI / computer section.
 2. If you are on Tournaments browse (`/?view=tournaments`), pressing Play against computer must take you back to Play home so the board is visible.
 3. Choose depth (allowed depths come from feature flags).
-4. Start. Clocks arm from platform default when match clocks are enabled.
-5. Stop game resigns / ends the session and should return you to practice setup on Play home.
+4. Choose board size. Only 8x8 or 10x10 are offered, and the labels come from database chrome. This choice is for this practice game only.
+5. Start. Clocks arm from platform default when match clocks are enabled.
+6. Stop game resigns / ends the session and should return you to practice setup on Play home.
 
 ### 5.2 Global queue (Find match)
 Who: Signed-in only
 What: Automatic rated pairing among everyone in the queue
 How: Join -> wait -> server pairs on second player -> match_found -> board
-Notes: Always rated. Uses platform default time control. No accept dialog. Not friends-only.
+Notes: Always rated. Uses platform default time control. No accept dialog. Not friends-only. Before you join, choose board size 8x8 or 10x10. Pairing only matches players who chose the same board size.
 
 ### 5.3 Invite / challenge
 Who: Signed-in
 What: Accept-gated match with rated / color / time preset
-How: Pick opponent or open link -> choose preset -> send -> accept -> game created
+How: Pick opponent or open link -> choose preset and board size (8x8 or 10x10) -> send -> accept -> game created. The board size is stored on that challenge only.
 
 ### 5.4 Spectate
 Who: Anyone for public games
@@ -259,6 +262,7 @@ How it works:
 Example: Both start 10:00. You think 30 seconds and move -> you about 9:30, opponent still 10:00. If you hit 0:00 on your turn, opponent wins on time.
 
 Stop game: Resigns/abandons through the server. Error messages should talk about stop/load failure - not Play chrome unavailable.
+Cup Stop fairness: Stop ends that live game, but it is not a scored cup win. A cup Stop does not award standings points or arena points, and it does not show the +Points toast. If nobody has moved yet, Stop is an abort: history does not keep a winner, and a classic cup seat can return to Ready. A rated Stop after real play can still change career rating. Clock flag, and organizer, admin, or ready-timeout forfeit, still award cup points the usual way.
 
 ### 6.1 Pause / Resume
 Who: Any seated player (and unbound VS-AI human), when admin enables pause on Progression
@@ -310,6 +314,7 @@ Deep detail lives in the Competition Formats Guide. This section uses everyday w
 | Community (Hosting) | A player organizer | Tournaments hub -> Community, or a private invite code / QR code |
 
 Both kinds can use the same five formats. Once a match exists, Ready, the live board, and clocks work the same way.
+At create, Official admin and Community host pick that cup's board size: 8x8 or 10x10 only. Every match in that cup uses the stored cup size. Changing global FMJD board rules later does not rewrite an already created cup.
 
 ### 8.2 Words you must know before formats
 - Lobby: the cup home page (the tournament hall), where you check in, Ready, and see bracket or standings. Not the same as the chess board.
@@ -364,8 +369,10 @@ Arena loop: Start opens a timed window -> join the arena waiting line -> get pai
 | Pause on/off + max pause length | Admin Progression |
 | Rated match XP + rating deltas + min rating floor + new-player starting rating | Admin Progression (`match_rewards`) |
 | Free cup cash prizes on/off | Admin Feature flags |
+| Paid game creation on/off | Admin Feature flags |
 | Prize pool display on/off | Admin Feature flags |
 | Prize pool guarantee on/off | Admin Feature flags |
+| Cup board size 8x8 or 10x10 | Chosen at Official or Community create for that cup only |
 
 ### 8.6 Critical groups fact
 Organizers do not pick groups by hand. At Start the server shuffles players into groups. When every group game is finished, knockout starts automatically. Nobody presses a second Start for knockout.
@@ -444,6 +451,24 @@ Related flags:
 - Community funded free cups need **Free cup cash prizes**, **Prize pool display**, and **Prize pool guarantee**.
 - If a needed related flag is off, prize fields stay hidden and the free cup stays on the showcase path.
 
+### 8.11 Paid game creation (admin toggle)
+Who: Admin turns the switch. Official cups are created by admin. Community cups are created by hosts.
+What: When **Paid game creation** is off, newly created Official tournaments and Community hosted events are forced to free entry. When it is on, paid entry can be set again.
+When: At Official tournament create and Community cup create (web + Flutter).
+Why: The platform can run free-only creation without leaving paid fee fields on the create form.
+Where: Admin Console -> Feature flags. Official create on Admin Tournaments. Community create on Hosting.
+How:
+1. Open Admin Console -> Feature flags.
+2. Find **Paid game creation**. The catalog title and description come from the database. The seeded description says that when off, all newly created tournaments and hosted events are forced to free entry.
+3. Leave it off to force free create. Official create then hides Make free, Entry fee amount, and Entry fee currency. Community create hides the free-entry switch and the entry fee field.
+4. Community create may still show the host fee with its currency. That is the organizer create cost, not a player entry fee currency picker.
+5. If a funded free prize is being set, prize amount and prize currency can still show. Those are prize fields, not entry-fee fields.
+6. Turn the flag on to show paid create fields again, including Entry fee currency on Official create.
+7. An Official cup that was already paid stays paid if you edit it while the flag is off. A free cup cannot become paid until the flag is on again.
+8. The server also forces new creates to free while the flag is off, even if a client sends a paid amount.
+
+Create copy: when Free cup cash prizes is on, funded free create forms use the database funded-free prize labels. Those labels are separate from paid-cup prize labels.
+
 ## 9. Ads overview (day-one plain)
 
 Think of an ad campaign like hiring a poster in a busy game hall.
@@ -503,7 +528,7 @@ Sections typically include:
 - Sales and revenue (Currency, Geo, KYC, Payouts, Receipts, Transactions, Banks, Telegram ops)
 - Competition (Tournaments, Events catalog, Progression / match clock + pause + rated match rewards)
 - Product and growth (Ads, Media pool)
-- Access and security (Feature flags, including Free cup cash prizes, Prize pool display, and Prize pool guarantee; RBAC; Telemetry)
+- Access and security (Feature flags, including Paid game creation, Free cup cash prizes, Prize pool display, and Prize pool guarantee; RBAC; Telemetry)
 
 Permissions gate every sensitive page. Superadmin usually has all; admin usually has all except RBAC manage unless granted.
 
@@ -514,7 +539,7 @@ Permissions gate every sensitive page. Superadmin usually has all; admin usually
 Player: Google sign-in; VS-AI; queue pair; invite 60s preset; friend+DM; spectate; KYC paths; wallet top-up; join free cup (still free even when the cup locked a cash prize); Ready; portal pages.
 Organizer: Fund wallet; create public and private cups; test each enabled format including Arena Unlimited catalog size (null or high max); Ready and arena; prize path. For a funded free Community cup, lock the guaranteed prize from the wallet.
 Publisher: Fund wallet; create campaign (Standard, or Auction/Reservation when marketplace on); schedule; analytics; invoice/receipt.
-Admin: Role+permissions; currency/geo; banks; match_clock (incl. pause); Official cup + catalog; flags (including Free cup cash prizes); receipt/payout review; Telegram Ready if used.
+Admin: Role+permissions; currency/geo; banks; match_clock (incl. pause); Official cup + catalog; flags (including Paid game creation and Free cup cash prizes); receipt/payout review; Telegram Ready if used.
 
 ---
 
@@ -537,6 +562,12 @@ Group games still open. Knockout builds automatically when all group matches fin
 
 Why did a free cup show prize fields?
 Admin turned **Free cup cash prizes** on, and prize display is on. Join is still free. If display stays off, the free cup stays showcase with no cash prize.
+
+Why did Official create still show Entry fee currency while Paid game creation is off?
+It should not. When Paid game creation is off, Official create hides Make free, Entry fee amount, and Entry fee currency. Community create hides free-entry and entry fee. Host fee with currency can still show because that is the create cost.
+
+Why did I get +Points after Stop in a cup?
+Cup Stop must not award standings or arena points. Clock flag and no-show forfeit still can. Career rating after a played rated Stop is separate from cup points.
 
 Why did a free Community create fail on guarantee?
 A funded free Community cup needs a locked guarantee amount. Check host wallet balance, government ID if policy requires it, and that **Prize pool guarantee** is on.
