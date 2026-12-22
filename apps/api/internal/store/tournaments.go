@@ -177,7 +177,10 @@ func (s *TournamentStore) Create(ctx context.Context, in CreateTournamentInput) 
 		gallery = []string{}
 	}
 	now := time.Now().UTC()
-	display := in.PrizePoolDisplayEnabled && !in.IsFree && amount > 0
+	prizeTotal := PrizePoolDeclaredTotal(prizePool)
+	paidDisplay := in.PrizePoolDisplayEnabled && !in.IsFree && amount > 0
+	freeDisplay := in.IsFree && in.PrizePoolDisplayEnabled && prizeTotal > 0
+	display := paidDisplay || freeDisplay
 	formatID := strings.TrimSpace(in.FormatID)
 	if formatID == "" {
 		return nil, fmt.Errorf("format_id required")
@@ -206,10 +209,11 @@ func (s *TournamentStore) Create(ctx context.Context, in CreateTournamentInput) 
 	if t.PrizePlacePercents == nil {
 		t.PrizePlacePercents = map[string]any{}
 	}
-	if t.IsFree {
+	if t.IsFree && !freeDisplay {
 		t.PrizePoolDisplayEnabled = false
 		t.PrizePayoutMode = ""
 		t.PrizePlacePercents = map[string]any{}
+		t.PrizePool = map[string]any{}
 	}
 
 	if s.db != nil && s.db.Ready() {
@@ -758,17 +762,21 @@ func (s *TournamentStore) Update(ctx context.Context, id string, in UpdateTourna
 	if prizePool == nil {
 		prizePool = map[string]any{}
 	}
-	display := in.PrizePoolDisplayEnabled && !in.IsFree && amount > 0
+	prizeTotal := PrizePoolDeclaredTotal(prizePool)
+	paidDisplay := in.PrizePoolDisplayEnabled && !in.IsFree && amount > 0
+	freeDisplay := in.IsFree && in.PrizePoolDisplayEnabled && prizeTotal > 0
+	display := paidDisplay || freeDisplay
 	maxPlayers := in.MaxPlayers
 	payoutMode := strings.TrimSpace(in.PrizePayoutMode)
 	placePercents := in.PrizePlacePercents
 	if placePercents == nil {
 		placePercents = map[string]any{}
 	}
-	if in.IsFree {
+	if in.IsFree && !freeDisplay {
 		display = false
 		payoutMode = ""
 		placePercents = map[string]any{}
+		prizePool = map[string]any{}
 	}
 	formatID := strings.TrimSpace(in.FormatID)
 	if formatID == "" {

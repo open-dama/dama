@@ -48,6 +48,7 @@ type FeatureFlags {
   publicEventMatchesRated: Boolean!
   prizePoolDisplayEnabled: Boolean!
   prizePoolGuaranteeEnabled: Boolean!
+  freeCupFundedPrizeEnabled: Boolean!
   kycAutoApprove: Boolean!
   geoPreferDeviceGps: Boolean!
   aiDepths: [Int!]!
@@ -68,6 +69,7 @@ type ConsoleFeatureFlags {
   publicEventMatchesRated: Boolean!
   prizePoolDisplayEnabled: Boolean!
   prizePoolGuaranteeEnabled: Boolean!
+  freeCupFundedPrizeEnabled: Boolean!
   kycAutoApprove: Boolean!
   geoPreferDeviceGps: Boolean!
   aiDepths: [Int!]!

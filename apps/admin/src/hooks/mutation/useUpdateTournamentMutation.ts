@@ -76,6 +76,7 @@ export function useUpdateTournamentMutation(token: string | null | undefined) {
           "entry_fee_required",
           "entry_currency_required",
           "format_required",
+          "err_free_funded_prize_amount_required",
           "err_update_failed",
           "toast_update_failed",
         ],

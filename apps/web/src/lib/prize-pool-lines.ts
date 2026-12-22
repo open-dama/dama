@@ -89,7 +89,6 @@ export function buildPrizePoolLines(input: {
   labels: PrizePoolCardLabels;
 }): string[] {
   const {
-    isFree,
     displayEnabled,
     now,
     ifFull,
@@ -101,7 +100,7 @@ export function buildPrizePoolLines(input: {
     labels,
   } = input;
   const cur = currency.trim();
-  if (isFree || !displayEnabled || now == null || !Number.isFinite(now) || !cur) return [];
+  if (!displayEnabled || now == null || !Number.isFinite(now) || !cur) return [];
   const out: string[] = [];
   if (labels.nowLabel.trim()) {
     out.push(moneyLine(labels.nowLabel, now, cur, labels));

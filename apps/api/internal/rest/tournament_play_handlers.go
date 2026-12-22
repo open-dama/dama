@@ -436,7 +436,7 @@ func (a *TournamentAPI) ConsoleStart(w http.ResponseWriter, r *http.Request) {
 		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "err_start_failed")
 		return
 	}
-	if !arenaStarted && t.PrizePoolDisplayEnabled && !t.IsFree && a.Entries != nil {
+	if !arenaStarted && store.TournamentHasCashPrize(t) && a.Entries != nil {
 		playersCount, countErr := a.Entries.CountByTournament(r.Context(), id)
 		if countErr != nil {
 			writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "err_start_failed")
@@ -617,7 +617,7 @@ func (a *TournamentAPI) tournamentFormatAdvanceParams(
 // Fail-closed: returns an error when freeze is required but cannot be applied
 // (never silently escrow against an unfrozen pot).
 func (a *TournamentAPI) freezeTournamentPrizePoolAtFinishIfNeeded(ctx context.Context, tour *store.Tournament) (*store.Tournament, error) {
-	if tour == nil || tour.IsFree || !tour.PrizePoolDisplayEnabled || tour.PrizePoolFrozenAmount != nil {
+	if tour == nil || !store.TournamentHasCashPrize(tour) || tour.PrizePoolFrozenAmount != nil {
 		return tour, nil
 	}
 	if a.Entries == nil || a.Tournaments == nil {

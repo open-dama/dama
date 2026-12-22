@@ -806,9 +806,11 @@ function TournamentFormFields({
   supportedCurrencies,
   currencySelectLoading,
   prizePoolDisplayPlatform,
+  freeFundedPrizeFields,
   disabled,
   idPrefix,
   titleError,
+  prizeAmountError,
   entryFeeError,
   currencyError,
   formatError,
@@ -863,9 +865,11 @@ function TournamentFormFields({
   supportedCurrencies: string[];
   currencySelectLoading: boolean;
   prizePoolDisplayPlatform: boolean;
+  freeFundedPrizeFields: boolean;
   disabled: boolean;
   idPrefix: string;
   titleError?: string;
+  prizeAmountError?: string;
   entryFeeError?: string;
   currencyError?: string;
   formatError?: string;
@@ -966,8 +970,10 @@ function TournamentFormFields({
                 setIsFree(on);
                 if (on) {
                   setEntryFee("0");
-                  setPrizePool("");
-                  setPrizePoolDisplay(false);
+                  if (!freeFundedPrizeFields) {
+                    setPrizePool("");
+                    setPrizePoolDisplay(false);
+                  }
                 } else if (entryFee.trim() === "0") {
                   setEntryFee("");
                 }
@@ -1022,15 +1028,20 @@ function TournamentFormFields({
           />
         </Field>
       ) : null}
-      {!isFree ? (
+      {!isFree || freeFundedPrizeFields ? (
         <>
-          <Field id={`${idPrefix}-prize-pool`} label={chrome.prize_amount_label}>
+          <Field
+            id={`${idPrefix}-prize-pool`}
+            label={chrome.prize_amount_label}
+            error={isFree && freeFundedPrizeFields ? prizeAmountError : undefined}
+          >
             <AmountInput
               id={`${idPrefix}-prize-pool`}
               value={prizePool}
               onValueChange={setPrizePool}
               placeholder={chrome.prize_placeholder}
               disabled={disabled}
+              aria-invalid={isFree && freeFundedPrizeFields && prizeAmountError ? true : undefined}
             />
           </Field>
           <Field id={`${idPrefix}-prize-currency`} label={chrome.prize_currency_label}>
@@ -1094,7 +1105,7 @@ function TournamentFormFields({
           </div>
         </>
       ) : null}
-      {!isFree && prizePoolDisplayPlatform ? (
+      {(!isFree || freeFundedPrizeFields) && prizePoolDisplayPlatform ? (
         <>
           <Field
             id={`${idPrefix}-prize-pool-display`}
@@ -1116,6 +1127,9 @@ function TournamentFormFields({
                 </label>
               </div>
               <p className="text-xs text-[var(--dama-muted)]">{chrome.prize_pool_display_blurb}</p>
+              {isFree && freeFundedPrizeFields && chrome.free_funded_prize_blurb.trim() ? (
+                <p className="text-xs text-[var(--dama-muted)]">{chrome.free_funded_prize_blurb}</p>
+              ) : null}
             </div>
           </Field>
           {prizePoolDisplay && payoutMode != null && setPayoutMode && enums ? (
@@ -1379,6 +1393,14 @@ export default function AdminTournamentsPage() {
   const flagsQuery = useConsoleFeatureFlagsQuery(token);
   const prizePoolDisplayPlatform = flagsQuery.data?.prizePoolDisplayEnabled === true;
   const paidGamesEnabled = flagsQuery.data?.paidGamesEnabled === true;
+  const freeCupFundedPrizeEnabled = flagsQuery.data?.freeCupFundedPrizeEnabled === true;
+  const editingFundedFree =
+    formDialog.value?.kind === "edit" &&
+    formDialog.value.tournament.isFree &&
+    formDialog.value.tournament.prizePoolDisplayEnabled === true &&
+    (formDialog.value.tournament.prizePoolAmount ?? 0) > 0;
+  const freeFundedPrizeFields =
+    (freeCupFundedPrizeEnabled && prizePoolDisplayPlatform) || editingFundedFree;
   const createMutation = useCreateTournamentMutation(token);
   const updateMutation = useUpdateTournamentMutation(token);
   const deleteMutation = useDeleteTournamentMutation(token);
@@ -1497,20 +1519,36 @@ export default function AdminTournamentsPage() {
 
   useEffect(() => {
     if (!formDialog.open || !formMode) return;
+    const keepFundedFreePrize =
+      (freeCupFundedPrizeEnabled && prizePoolDisplayPlatform) ||
+      (formMode.kind === "edit" &&
+        formMode.tournament.isFree &&
+        formMode.tournament.prizePoolDisplayEnabled === true &&
+        (formMode.tournament.prizePoolAmount ?? 0) > 0);
     if (formMode.kind === "create" && !paidGamesEnabled) {
       setIsFree(true);
       setEntryFee("0");
-      setPrizePool("");
-      setPrizePoolDisplay(false);
+      if (!keepFundedFreePrize) {
+        setPrizePool("");
+        setPrizePoolDisplay(false);
+      }
       return;
     }
     if (formMode.kind === "edit" && formMode.tournament.isFree && !paidGamesEnabled) {
       setIsFree(true);
       setEntryFee("0");
-      setPrizePool("");
-      setPrizePoolDisplay(false);
+      if (!keepFundedFreePrize) {
+        setPrizePool("");
+        setPrizePoolDisplay(false);
+      }
     }
-  }, [formDialog.open, formMode, paidGamesEnabled]);
+  }, [
+    formDialog.open,
+    formMode,
+    paidGamesEnabled,
+    freeCupFundedPrizeEnabled,
+    prizePoolDisplayPlatform,
+  ]);
 
   useEffect(() => {
     if (!prizePoolDisplay || !enumsQuery.data || payoutMode.trim()) return;
@@ -1690,8 +1728,9 @@ export default function AdminTournamentsPage() {
   }
 
   function buildPayload(paidFee: number) {
-    const prizeAmount = formIsFree || prizePool.trim() === "" ? 0 : Number(prizePool);
-    const prizeOk = !formIsFree && Number.isFinite(prizeAmount) && prizeAmount > 0;
+    const allowPrizeFields = !formIsFree || (formIsFree && freeFundedPrizeFields);
+    const prizeAmount = !allowPrizeFields || prizePool.trim() === "" ? 0 : Number(prizePool);
+    const prizeOk = allowPrizeFields && Number.isFinite(prizeAmount) && prizeAmount > 0;
     // Empty → null Unlimited (Arena). Non-empty values pass through (incl. lt2)
     // so the API can reject with err_max_players_required; never coerce invalid to Unlimited.
     const mpRaw = maxPlayers.trim();
@@ -1714,17 +1753,17 @@ export default function AdminTournamentsPage() {
       prizePoolAmount: prizeOk ? prizeAmount : 0,
       prizePoolCurrency: prizeOk ? prizeCurrency : null,
       prizePoolDisplayEnabled:
-        !formIsFree && prizePoolDisplayPlatform && prizePoolDisplay ? true : undefined,
+        allowPrizeFields && prizePoolDisplayPlatform && prizePoolDisplay ? true : undefined,
       prizePoolPlaces: places,
       maxPlayers: arenaFormatSelected ? (mp ?? null) : (mp ?? undefined),
       formatId: formatId.trim(),
       arenaDurationMinutes: arenaFormatSelected ? (arenaDur ?? null) : null,
       prizePayoutMode:
-        !formIsFree && prizePoolDisplayPlatform && prizePoolDisplay && payoutMode.trim()
+        allowPrizeFields && prizePoolDisplayPlatform && prizePoolDisplay && payoutMode.trim()
           ? payoutMode.trim()
           : undefined,
       prizePlacePercents:
-        !formIsFree &&
+        allowPrizeFields &&
         prizePoolDisplayPlatform &&
         prizePoolDisplay &&
         (payoutMode.trim() ===
@@ -1770,9 +1809,20 @@ export default function AdminTournamentsPage() {
     }
     const paidFee = formIsFree ? 0 : parsePositiveDecimal(entryFee);
     if (!formIsFree && paidFee == null) return;
-    const prizeAmount = formIsFree || prizePool.trim() === "" ? 0 : Number(prizePool);
+    const allowPrizeFields = !formIsFree || (formIsFree && freeFundedPrizeFields);
+    const prizeAmount = !allowPrizeFields || prizePool.trim() === "" ? 0 : Number(prizePool);
     if (
-      !formIsFree &&
+      formIsFree &&
+      allowPrizeFields &&
+      prizePoolDisplay &&
+      (!Number.isFinite(prizeAmount) || prizeAmount <= 0)
+    ) {
+      const msg = (chrome?.err_free_funded_prize_amount_required || "").trim();
+      if (msg) toast.error(msg);
+      return;
+    }
+    if (
+      allowPrizeFields &&
       Number.isFinite(prizeAmount) &&
       prizeAmount > 0 &&
       placesSumInvalid(prizeAmount)
@@ -1780,7 +1830,7 @@ export default function AdminTournamentsPage() {
       return;
     }
     if (
-      !formIsFree &&
+      allowPrizeFields &&
       prizePoolDisplay &&
       (payoutMode.trim() ===
         (enumsQuery.data?.competition_payout_mode_places_percent || "").trim() ||
@@ -2234,10 +2284,20 @@ export default function AdminTournamentsPage() {
                   supportedCurrencies={supportedCurrencies}
                   currencySelectLoading={currencySelectLoading}
                   prizePoolDisplayPlatform={prizePoolDisplayPlatform}
+                  freeFundedPrizeFields={freeFundedPrizeFields}
                   disabled={formPending}
                   idPrefix={isEditing ? "edit-tournament" : "create-tournament"}
                   titleError={
                     formAttempted && !title.trim() ? chrome.title_required.trim() : undefined
+                  }
+                  prizeAmountError={
+                    formAttempted &&
+                    formIsFree &&
+                    freeFundedPrizeFields &&
+                    prizePoolDisplay &&
+                    parsePositiveDecimal(prizePool) == null
+                      ? chrome.err_free_funded_prize_amount_required.trim()
+                      : undefined
                   }
                   entryFeeError={
                     formAttempted && !formIsFree && parsePositiveDecimal(entryFee) == null

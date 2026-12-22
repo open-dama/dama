@@ -62,6 +62,7 @@ export type EventsCatalog = {
   public_event_matches_rated?: boolean;
   prize_pool_display_enabled?: boolean;
   prize_pool_guarantee_enabled?: boolean;
+  free_cup_funded_prize_enabled?: boolean;
   hosted_event_default_status?: string;
   min_players_to_start: Record<string, number>;
   share_path_template: string;

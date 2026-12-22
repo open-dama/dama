@@ -365,13 +365,18 @@ export default function EventsListPage() {
   const prizePoolDisplayCatalog = catalogQuery.data?.prize_pool_display_enabled === true;
   const prizePoolGuaranteeCatalog = catalogQuery.data?.prize_pool_guarantee_enabled === true;
   const paidGamesEnabledForCreate = featureFlagsQuery.data?.paidGamesEnabled === true;
+  const freeCupFundedPrizeCatalog =
+    catalogQuery.data?.free_cup_funded_prize_enabled === true ||
+    featureFlagsQuery.data?.freeCupFundedPrizeEnabled === true;
+  const freeFundedPrizeFields =
+    freeEntry && freeCupFundedPrizeCatalog && prizePoolDisplayCatalog && prizePoolGuaranteeCatalog;
+  const prizeFieldsVisible =
+    prizePoolDisplayCatalog && ((paidGamesEnabledForCreate && !freeEntry) || freeFundedPrizeFields);
   const prizeGuaranteeActive =
-    paidGamesEnabledForCreate &&
-    !freeEntry &&
-    prizePoolDisplayCatalog &&
+    prizeFieldsVisible &&
     prizePoolDisplay &&
     prizePoolGuaranteeCatalog &&
-    prizePoolGuarantee;
+    (freeFundedPrizeFields || prizePoolGuarantee);
   const walletNeedForCreate = useMemo(() => {
     const host = hostFee != null && hostFee > 0 ? hostFee : 0;
     const g = prizeGuaranteeActive ? parsePositiveDecimal(guaranteeAmount) : null;
@@ -740,15 +745,20 @@ export default function EventsListPage() {
 
   // Must stay above early returns - paidGames gate was after !chrome and crashed create deep-links.
   const paidGamesEnabled = featureFlagsQuery.data?.paidGamesEnabled === true;
+  const freeCupFundedPrizeEnabled =
+    catalogQuery.data?.free_cup_funded_prize_enabled === true ||
+    featureFlagsQuery.data?.freeCupFundedPrizeEnabled === true;
   useEffect(() => {
     if (!paidGamesEnabled) {
       setFreeEntry(true);
       setEntryFee("");
-      setPrizePoolDisplay(false);
-      setPrizePoolGuarantee(false);
-      setGuaranteeAmount("");
+      if (!freeCupFundedPrizeEnabled) {
+        setPrizePoolDisplay(false);
+        setPrizePoolGuarantee(false);
+        setGuaranteeAmount("");
+      }
     }
-  }, [paidGamesEnabled]);
+  }, [paidGamesEnabled, freeCupFundedPrizeEnabled]);
 
   if (!hydrated) return <EventsListSkeleton />;
 
@@ -836,6 +846,8 @@ export default function EventsListPage() {
     hostFee > 0 &&
     (!paidGamesEnabled || freeEntry || parsePositiveDecimal(entryFee) != null) &&
     (!prizeGuaranteeActive || parsePositiveDecimal(guaranteeAmount) != null) &&
+    (!(freeFundedPrizeFields && prizePoolDisplay) ||
+      parsePositiveDecimal(guaranteeAmount) != null) &&
     arenaDurationOk;
 
   const createShellStyle = eventsDialogShellStyle(chrome, { wide: true });
@@ -1272,7 +1284,7 @@ export default function EventsListPage() {
                   onCheckedChange={(v) => {
                     const on = v === true;
                     setFreeEntry(on);
-                    if (on) {
+                    if (on && !freeCupFundedPrizeCatalog) {
                       setPrizePoolDisplay(false);
                       setPrizePoolGuarantee(false);
                       setGuaranteeAmount("");
@@ -1327,7 +1339,7 @@ export default function EventsListPage() {
                 })()}
               </Field>
             ) : null}
-            {paidGamesEnabled && !freeEntry && prizePoolDisplayCatalog ? (
+            {prizeFieldsVisible ? (
               <>
                 <div className="sm:col-span-2 space-y-2 rounded-lg border border-[var(--dama-border)] p-3">
                   <div className="flex items-start gap-2">
@@ -1340,6 +1352,8 @@ export default function EventsListPage() {
                         if (!on) {
                           setPrizePoolGuarantee(false);
                           setGuaranteeAmount("");
+                        } else if (freeFundedPrizeFields) {
+                          setPrizePoolGuarantee(true);
                         }
                       }}
                     />
@@ -1350,6 +1364,11 @@ export default function EventsListPage() {
                       <p className="mt-1 text-xs text-[var(--dama-muted)]">
                         {chrome.prize_pool_display_blurb}
                       </p>
+                      {freeFundedPrizeFields && chrome.free_funded_prize_blurb.trim() ? (
+                        <p className="mt-1 text-xs text-[var(--dama-muted)]">
+                          {chrome.free_funded_prize_blurb}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -1359,8 +1378,10 @@ export default function EventsListPage() {
                       <div className="flex items-start gap-2">
                         <Checkbox
                           id="create-prize-pool-guarantee"
-                          checked={prizePoolGuarantee}
+                          checked={freeFundedPrizeFields ? true : prizePoolGuarantee}
+                          disabled={freeFundedPrizeFields}
                           onCheckedChange={(v) => {
+                            if (freeFundedPrizeFields) return;
                             const on = v === true;
                             setPrizePoolGuarantee(on);
                             if (!on) setGuaranteeAmount("");
@@ -1379,14 +1400,17 @@ export default function EventsListPage() {
                         </div>
                       </div>
                     </div>
-                    {prizePoolGuarantee ? (
+                    {prizePoolGuarantee || (freeFundedPrizeFields && prizePoolDisplay) ? (
                       <Field
                         id="create-guarantee-amount"
                         label={chrome.prize_pool_guarantee_amount_label}
                         className="sm:col-span-2"
                         error={
                           createAttempted && parsePositiveDecimal(guaranteeAmount) == null
-                            ? chrome.err_prize_guarantee_amount_invalid.trim()
+                            ? (freeFundedPrizeFields
+                                ? chrome.err_free_funded_prize_guarantee_required
+                                : chrome.err_prize_guarantee_amount_invalid
+                              ).trim()
                             : undefined
                         }
                       >
@@ -1629,6 +1653,15 @@ export default function EventsListPage() {
                   return;
                 }
                 if (!canCreate) {
+                  if (
+                    freeFundedPrizeFields &&
+                    prizePoolDisplay &&
+                    parsePositiveDecimal(guaranteeAmount) == null
+                  ) {
+                    const msg = chrome.err_free_funded_prize_guarantee_required.trim();
+                    if (msg) chromeOnlyToastError(msg, { id: "host-create-error" });
+                    return;
+                  }
                   if ((hostFee == null || hostFee <= 0) && chrome.toast_create_failed.trim()) {
                     chromeOnlyToastError(chrome.toast_create_failed.trim(), {
                       id: "host-create-error",
@@ -1660,15 +1693,36 @@ export default function EventsListPage() {
                   if (!Number.isFinite(d) || d <= 0) return;
                   body.arena_duration_minutes = d;
                 }
-                if (!forceFree && !freeEntry && prizePoolDisplayCatalog) {
+                const sendPrizeFields =
+                  prizePoolDisplayCatalog &&
+                  ((!forceFree && !freeEntry) ||
+                    ((forceFree || freeEntry) &&
+                      freeCupFundedPrizeCatalog &&
+                      prizePoolGuaranteeCatalog));
+                if (sendPrizeFields) {
                   body.prize_pool_display_enabled = prizePoolDisplay;
+                  const requireGuarantee = (forceFree || freeEntry) && prizePoolDisplay;
                   if (prizePoolDisplay && prizePoolGuaranteeCatalog) {
-                    body.prize_pool_guarantee_enabled = prizePoolGuarantee;
-                    if (prizePoolGuarantee) {
+                    body.prize_pool_guarantee_enabled = requireGuarantee
+                      ? true
+                      : prizePoolGuarantee;
+                    if (requireGuarantee || prizePoolGuarantee) {
                       const guarantee = parsePositiveDecimal(guaranteeAmount);
-                      if (guarantee == null) return;
+                      if (guarantee == null) {
+                        const msg = (
+                          requireGuarantee
+                            ? chrome.err_free_funded_prize_guarantee_required
+                            : chrome.err_prize_guarantee_amount_invalid
+                        ).trim();
+                        if (msg) chromeOnlyToastError(msg, { id: "host-create-error" });
+                        return;
+                      }
                       body.prize_pool_guarantee_amount = guarantee;
                     }
+                  } else if (requireGuarantee) {
+                    const msg = chrome.err_free_funded_prize_guarantee_required.trim();
+                    if (msg) chromeOnlyToastError(msg, { id: "host-create-error" });
+                    return;
                   }
                   if (prizePoolDisplay && payoutMode.trim()) {
                     body.prize_payout_mode = payoutMode.trim();

@@ -185,21 +185,22 @@ func main() {
 	hub.SetFlagsSnapshot(func() map[string]any {
 		f := flags.Get(context.Background())
 		return map[string]any{
-			"vs_ai_enabled":                f.VSAIEnabled,
-			"otp_required":                 f.OTPRequired,
-			"cash_rmg_enabled":             f.CashRmgEnabled,
-			"cash_phone_kyc_required":      f.CashPhoneKycRequired,
-			"cash_phone_otp_required":      f.CashPhoneOtpRequired,
-			"cash_rmg_disabled_countries":  f.CashRmgDisabledCountries,
-			"hosted_events_enabled":        f.HostedEventsEnabled,
-			"public_events_enabled":        f.PublicEventsEnabled,
-			"public_event_matches_rated":   f.PublicEventMatchesRated,
-			"prize_pool_display_enabled":   f.PrizePoolDisplayEnabled,
-			"prize_pool_guarantee_enabled": f.PrizePoolGuaranteeEnabled,
-			"kyc_auto_approve":             f.KycAutoApprove,
-			"geo_prefer_device_gps":        f.GeoPreferDeviceGps,
-			"go_live_enabled":              f.GoLiveEnabled,
-			"ai_depths":                    f.AIDepths,
+			"vs_ai_enabled":                 f.VSAIEnabled,
+			"otp_required":                  f.OTPRequired,
+			"cash_rmg_enabled":              f.CashRmgEnabled,
+			"cash_phone_kyc_required":       f.CashPhoneKycRequired,
+			"cash_phone_otp_required":       f.CashPhoneOtpRequired,
+			"cash_rmg_disabled_countries":   f.CashRmgDisabledCountries,
+			"hosted_events_enabled":         f.HostedEventsEnabled,
+			"public_events_enabled":         f.PublicEventsEnabled,
+			"public_event_matches_rated":    f.PublicEventMatchesRated,
+			"prize_pool_display_enabled":    f.PrizePoolDisplayEnabled,
+			"prize_pool_guarantee_enabled":  f.PrizePoolGuaranteeEnabled,
+			"free_cup_funded_prize_enabled": f.FreeCupFundedPrizeEnabled,
+			"kyc_auto_approve":              f.KycAutoApprove,
+			"geo_prefer_device_gps":         f.GeoPreferDeviceGps,
+			"go_live_enabled":               f.GoLiveEnabled,
+			"ai_depths":                     f.AIDepths,
 		}
 	})
 	legal := store.NewLegalStore(handle)

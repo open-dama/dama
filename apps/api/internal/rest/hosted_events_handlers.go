@@ -568,7 +568,7 @@ func (a *HostedEventsAPI) stampOrganizerReputationFields(
 // After Start, now uses frozen amount. Host fee is never included.
 // Fail closed: omit pot fields if live sum cannot be computed.
 func (a *HostedEventsAPI) attachPrizePool(ctx context.Context, out map[string]any, e *store.HostedEvent) {
-	if out == nil || e == nil || e.IsFreeEntry || !e.PrizePoolDisplayEnabled {
+	if out == nil || e == nil || !store.EventHasCashPrize(e) {
 		return
 	}
 	if a.Flags == nil || !a.Flags.Get(ctx).PrizePoolDisplayEnabled {
@@ -795,14 +795,15 @@ func (a *HostedEventsAPI) PublicCatalog(w http.ResponseWriter, r *http.Request) 
 		"hosted_event_entry_kicked":           enums.HostedEventEntryKicked,
 		"min_players_to_start":                cat.MinPlayersToStart,
 		// Classic seat ceiling map: organizer UIs label Unlimited/high max from DB (admin parity).
-		"swiss_rounds_by_max_players":  cat.SwissRoundsByMaxPlayers,
-		"share_path_template":          communityInviteSharePathTemplate(cat.SharePathTemplate),
-		"hosted_events_enabled":        a.Flags != nil && a.Flags.Get(r.Context()).HostedEventsEnabled,
-		"public_events_enabled":        a.Flags != nil && a.Flags.Get(r.Context()).PublicEventsEnabled,
-		"public_event_matches_rated":   a.Flags != nil && a.Flags.Get(r.Context()).PublicEventMatchesRated,
-		"prize_pool_display_enabled":   a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolDisplayEnabled,
-		"prize_pool_guarantee_enabled": a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolGuaranteeEnabled,
-		"hosted_event_default_status":  enums.HostedEventDefaultStatus,
+		"swiss_rounds_by_max_players":   cat.SwissRoundsByMaxPlayers,
+		"share_path_template":           communityInviteSharePathTemplate(cat.SharePathTemplate),
+		"hosted_events_enabled":         a.Flags != nil && a.Flags.Get(r.Context()).HostedEventsEnabled,
+		"public_events_enabled":         a.Flags != nil && a.Flags.Get(r.Context()).PublicEventsEnabled,
+		"public_event_matches_rated":    a.Flags != nil && a.Flags.Get(r.Context()).PublicEventMatchesRated,
+		"prize_pool_display_enabled":    a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolDisplayEnabled,
+		"prize_pool_guarantee_enabled":  a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolGuaranteeEnabled,
+		"free_cup_funded_prize_enabled": a.Flags != nil && a.Flags.Get(r.Context()).FreeCupFundedPrizeEnabled,
+		"hosted_event_default_status":   enums.HostedEventDefaultStatus,
 	})
 }
 
@@ -1082,19 +1083,31 @@ func (a *HostedEventsAPI) Create(w http.ResponseWriter, r *http.Request) {
 		brandColor = &bc
 	}
 
-	// Prize pool: free always off. Paid requires platform flag; guarantee requires both flags + hold.
+	// Prize pool: free stays off unless the admin free-cup cash prize flag is on.
+	// Paid requires platform flag; guarantee requires both flags + hold.
+	// Free funded cups require a held guarantee because there is no entry fee pot.
 	prizeDisplay := false
 	prizeGuarantee := false
 	prizeGuaranteeAmt := 0.0
-	if !isFree {
-		platformDisplay := a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolDisplayEnabled
-		platformGuarantee := a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolGuaranteeEnabled
+	platformDisplay := a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolDisplayEnabled
+	platformGuarantee := a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolGuaranteeEnabled
+	freeFundedOn := isFree && a.Flags != nil && a.Flags.Get(r.Context()).FreeCupFundedPrizeEnabled &&
+		platformDisplay && platformGuarantee
+	if !isFree || freeFundedOn {
 		if platformDisplay && body.PrizePoolDisplayEnabled != nil && *body.PrizePoolDisplayEnabled {
 			prizeDisplay = true
 		}
+		if isFree && prizeDisplay && (body.PrizePoolGuaranteeEnabled == nil || !*body.PrizePoolGuaranteeEnabled) {
+			writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_free_funded_prize_guarantee_required")
+			return
+		}
 		if prizeDisplay && platformGuarantee && body.PrizePoolGuaranteeEnabled != nil && *body.PrizePoolGuaranteeEnabled {
 			if body.PrizePoolGuaranteeAmount == nil || *body.PrizePoolGuaranteeAmount <= 0 {
-				writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_prize_guarantee_amount_invalid")
+				key := "err_prize_guarantee_amount_invalid"
+				if isFree {
+					key = "err_free_funded_prize_guarantee_required"
+				}
+				writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusBadRequest, key)
 				return
 			}
 			if a.Payments == nil {
@@ -1175,9 +1188,13 @@ func (a *HostedEventsAPI) Create(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// Paid + prize display: always resolve mode (DB format default when body omits mode).
-	payoutEngage := prizeDisplay && !isFree && entryFee > 0
+	payoutBasis := entryFee
+	if isFree {
+		payoutBasis = prizeGuaranteeAmt
+	}
+	payoutEngage := prizeDisplay && payoutBasis > 0
 	payout, payoutErrKey := resolveCompetitionPayout(
-		enums, body.FormatID, prizeDisplay, isFree, entryFee,
+		enums, body.FormatID, prizeDisplay, isFree, payoutBasis,
 		competitionPayoutRequest{
 			Mode:     body.PrizePayoutMode,
 			Percents: body.PrizePlacePercents,
@@ -1532,11 +1549,15 @@ func (a *HostedEventsAPI) Patch(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		payoutBasis := ev.EntryFeeAmount
+		if ev.IsFreeEntry {
+			payoutBasis = ev.PrizePoolGuaranteeAmount
+		}
 		payoutEngage := strings.TrimSpace(modeIn) != "" || len(percentsIn) > 0 ||
-			(ev.PrizePoolDisplayEnabled && !ev.IsFreeEntry && ev.EntryFeeAmount > 0 &&
+			(store.EventHasCashPrize(ev) && payoutBasis > 0 &&
 				strings.TrimSpace(ev.PrizePayoutMode) == "")
 		payout, payoutErrKey := resolveCompetitionPayout(
-			enums, ev.FormatID, ev.PrizePoolDisplayEnabled, ev.IsFreeEntry, ev.EntryFeeAmount,
+			enums, ev.FormatID, ev.PrizePoolDisplayEnabled, ev.IsFreeEntry, payoutBasis,
 			competitionPayoutRequest{Mode: modeIn, Percents: percentsIn, Engage: payoutEngage},
 			&competitionPayoutResolved{Mode: ev.PrizePayoutMode, Percents: ev.PrizePlacePercents},
 		)
@@ -3091,7 +3112,7 @@ func (a *HostedEventsAPI) Start(w http.ResponseWriter, r *http.Request) {
 		}
 		writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "err_start_failed")
 	}
-	if !arenaStarted && ev.PrizePoolDisplayEnabled && !ev.IsFreeEntry {
+	if !arenaStarted && store.EventHasCashPrize(ev) {
 		sum, sumErr := a.Events.SumEntryOrganizerNets(r.Context(), eventID)
 		if sumErr != nil {
 			_ = abortStart()
@@ -3329,7 +3350,7 @@ func (a *HostedEventsAPI) StartGame(w http.ResponseWriter, r *http.Request) {
 // freezeEventPrizePoolAtFinishIfNeeded freezes the live pot for Arena (late-join) cups and
 // captures any held organizer guarantee into that pot (fail-closed). Classic formats freeze at Start.
 func (a *HostedEventsAPI) freezeEventPrizePoolAtFinishIfNeeded(ctx context.Context, ev *store.HostedEvent) (*store.HostedEvent, error) {
-	if ev == nil || ev.IsFreeEntry || !ev.PrizePoolDisplayEnabled || ev.PrizePoolFrozenAmount != nil {
+	if ev == nil || !store.EventHasCashPrize(ev) || ev.PrizePoolFrozenAmount != nil {
 		return ev, nil
 	}
 	if a.Events == nil {
