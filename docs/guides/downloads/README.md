@@ -4,12 +4,12 @@ These guides are the product bibles for Dama (web, Flutter, Admin Console, Teleg
 
 ## Word downloads
 Folder: `docs/guides/downloads/`
-- Dama_Complete_App_Guide.docx - master bible for all roles (includes Free cup cash prizes admin toggle)
-- Dama_Play_And_Matchmaking_Guide.docx - play, queue, invites, timer, pause/resume, stop game
-- Dama_Competition_Formats_Guide.docx - knockout, RR, Swiss, groups+KO, arena (if this file is locked open in Word, use `Dama_Competition_Formats_Guide_refresh.docx`)
-- Dama_Wallet_Payments_And_Compliance_Guide.docx - wallet, KYC, payouts, Telegram ops
-- Dama_Host_Trust_And_Scammer_Protection_Guide.docx - host trust, phone/ID tiers, open-cup limits, locked guaranteed prizes (human step by step)
-- Dama_Ads_And_Admin_Ops_Guide.docx - publishers + admin console
+- Dama_Complete_App_Guide.docx - master bible for all roles (includes Paid game creation, per-game board size, Free cup cash prizes, and cup Stop points)
+- Dama_Play_And_Matchmaking_Guide.docx - play, queue, invites, timer, pause/resume, stop game, board size 8x8 or 10x10
+- Dama_Competition_Formats_Guide.docx - knockout, RR, Swiss, groups+KO, arena, cup board size, paid create gate, plus Go Live / OBS Browser Sources (Part P) (if this file is locked open in Word, use `Dama_Competition_Formats_Guide_refresh.docx`)
+- Dama_Wallet_Payments_And_Compliance_Guide.docx - wallet, KYC, payouts, Telegram ops, paid create money gate
+- Dama_Host_Trust_And_Scammer_Protection_Guide.docx - host trust, phone/ID tiers, open-cup limits, locked guaranteed prizes, Go Live verify-before-Generate (human step by step)
+- Dama_Ads_And_Admin_Ops_Guide.docx - publishers + admin console (includes Paid game creation, Player web app origin, and Go Live flag notes)
 - Dama_Ad_Marketplace_Auction_And_Reservation_Guide.docx - auction, reservation, floors, tiers, packages, agency (human step by step)
 
 Markdown mirrors of the same names also live under `downloads/`.

@@ -86,6 +86,8 @@ How:
 If **Free cup cash prizes** is off, this path is hidden. New free cups stay showcase.
 
 ### Paid cup (players pay to join)
+Paid create is available only while Feature flags **Paid game creation** is on. When that flag is off, Hosting create is forced to free entry, and the paid-host money gates are not opened by a new create.
+
 Before the cup is created, the host must:
 
 1. **Be allowed to use cash** (same rules as a player: age, country, phone when required).
@@ -187,7 +189,7 @@ Display pot uses the larger of (entry fees collected, guaranteed floor). That nu
 |---------|------------|
 | Payments → KYC | Approve / reject ID when auto-approve is off |
 | Feature Flags / Events | Turn KYC auto-approve on or off |
-| Feature flags | Free cup cash prizes on or off. Prize pool display and Prize pool guarantee stay separate. |
+| Feature flags | Paid game creation on or off. Free cup cash prizes on or off. Prize pool display and Prize pool guarantee stay separate. |
 | Sales → Host trust policy | Edit phone/ID gates, open-cup caps, and reputation thresholds |
 | Cash allowlist | Edit allowed countries |
 | Users / Events | See phone / ID status and host badges |
@@ -264,6 +266,7 @@ Paid create, paid join, paid enroll, payout, and guaranteed pots always run the 
 ## 12. Desk card (ops)
 
 - Lock prize money for guarantees; do not trust empty promises
+- Paid game creation on Feature flags: off forces new Community creates to free entry; on allows paid create and the paid-host gates
 - Free cup cash prizes on Feature flags: on allows funded free cups; off returns new free cups to showcase
 - Community funded free cups need Prize pool display and Prize pool guarantee on
 - Phone for paid create (default)

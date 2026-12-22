@@ -69,7 +69,11 @@ BUSINESS_MODEL = [
         "(including unlimited / high-ceiling seats). Official cups are platform-operated. "
         "Paid cups support place-percent, share-score, and dual-purse prize modes with "
         "dispute window + settle. When the admin Free cup cash prizes flag is on, a free "
-        "cup may also lock a real cash prize while players still join free.",
+        "cup may also lock a real cash prize while players still join free. "
+        "Paid game creation is an admin flag, default off: when off, newly created "
+        "Official and Community cups are forced to free entry. Each cup stores its own "
+        "board size, 8x8 or 10x10, without changing the global FMJD default. "
+        "A cup Stop ends the live game and does not award cup standings or arena points.",
     ),
     (
         "Player engagement & skill play (consumer loop)",
@@ -210,7 +214,7 @@ def build_docx(path: Path) -> None:
             "Official tournaments: admin-created cups; enroll/check-in/Ready; brackets or arena.",
             "Community hosting: player organizers create cups, pay host fee, share link/QR, start, manage formats.",
             "Formats: knockout, Swiss, groups→knockout (auto knockout after groups), round robin, Arena.",
-            "Prize settlement: place %, share-score, dual purse; dispute window; host trust for paid/guaranteed prizes. Free join can still pay a locked cash prize when the admin Free cup cash prizes flag is on.",
+            "Prize settlement: place %, share-score, dual purse; dispute window; host trust for paid/guaranteed prizes. Free join can still pay a locked cash prize when the admin Free cup cash prizes flag is on. Paid game creation off forces new cups to free entry. Cup board size is 8x8 or 10x10 per cup. A cup Stop does not award cup points.",
             "Fairness: clients display; server owns rules, clocks, money transitions; cash fail-closed.",
         ]
     )

@@ -54,6 +54,16 @@ Examples:
 - Paid entry: player pays to join.
 - Host fee: organizer pays to create a Community cup (this fee is not the prize pot).
 Unpaid / free: no wallet debit for that join. Free join stays free even when the cup later pays a locked cash prize.
+When Feature flags **Paid game creation** is off, newly created Official and Community cups are forced to free entry.
+
+## What is board size on a cup?
+Board size is the board used by every match in that cup.
+Who chooses: Official admin at Official create, or the Community host at Hosting create.
+What is allowed: only 8x8 or 10x10, from FMJD board rules. Labels come from database chrome.
+When: at create. The cup stores that size.
+Why: one cup can play classic 8x8 or international 10x10 without changing the admin global FMJD default.
+Where: Official create on Admin Tournaments. Community create on Hosting (web + Flutter). Lobby and cup cards can show the stored size.
+How: pick 8x8 or 10x10 for this cup only. Later global FMJD changes do not rewrite an already created cup.
 
 ## Host trust / scammer protection (all organizers)
 
@@ -63,6 +73,7 @@ Community cups (migrations 522 to 529, prize media **533**, admin list thumb hea
 1. Free cups: anyone can create; no paid-host gates for a normal free cup.
 1b. Reward presentation (free and paid): hosts set optional `description` plus prize thumbnail + gallery (same pattern as Official tournaments). Branding logo/sponsor stay separate. Players see reward media on cards, detail, join-by-code, and cup lobby (prize→gallery, then branding if prize empty). Result cards stay logo/sponsor. Admin hosted list thumb is prize→first gallery (not branding logo). Images do not pay wallet prizes by themselves.
 1c. Free cup cash prizes (Feature flags, mig 584 / 585): when **Free cup cash prizes** is on, a free cup may lock a real cash prize. Players still join free. Official free cups declare a prize amount. Community free cups must lock a guaranteed prize from the host wallet. When the flag is off, new free cups stay join free with no wallet prize.
+1d. Paid game creation (Feature flags, mig 573): default off. When off, newly created tournaments and hosted events are forced to free entry. Official create hides Make free, Entry fee amount, and Entry fee currency. Community create hides free-entry and entry fee. Host fee with currency can still show, because that is the create cost.
 2. Paid create: phone verified + open-cup limits + reputation checks (not overloaded, not flagged).
 3. Guaranteed prize: government ID verified + wallet money locked at create (with host fee). Cancel before start unlocks it. Start commits it to the pot. Finish pays winners after the dispute window. A funded free Community cup uses this same lock.
 4. Players see Unverified host / Phone verified / Verified host badges on cup cards, hoster pages, profiles, dashboards, player inspect, and Watch seats/spectators.
@@ -423,7 +434,8 @@ Arena countdown clock, Join queue button, arena standings with streaks. Seat lin
 2. Each player taps Ready in the lobby.
 3. When both Ready, the live board opens with dual clocks (same pause/resume rules as casual play - see Play guide).
 4. Admin/organizer may force-start or rematch when the product allows.
-5. Ready-timeout can auto-forfeit a no-show so the cup continues.
+5. Ready-timeout can auto-forfeit a no-show so the cup continues. That forfeit can award the usual cup result.
+6. Stop on the live board ends that game, but it does not award standings points or arena points, and it does not show the +Points toast. If nobody has moved yet, Stop is an abort and a classic seat can return to Ready. Clock flag still awards cup points.
 
 ---
 
@@ -432,7 +444,8 @@ Arena countdown clock, Join queue button, arena standings with streaks. Seat lin
 | Word | Meaning |
 |------|---------|
 | Host fee | What the organizer pays to create a Community cup. Not added as player prize by itself. Admin sets an Ethiopia fee and a global fee per host size (currencies from payment_currency), same idea as ads campaign create fees. Ethiopia organizers pay the Ethiopia pair; everyone else pays the global pair. |
-| Entry fee | What a player pays to join a paid cup. |
+| Entry fee | What a player pays to join a paid cup. Hidden on create while Paid game creation is off. |
+| Entry fee currency | Official create currency for a paid entry. Hidden while Paid game creation is off. Community create does not show a separate entry fee currency picker. |
 | Prize pool | Money available to winners (from entries and optional guarantee). A funded free cup can also have a prize pool from a declared Official prize or a locked Community guarantee. |
 | Payout mode | The rule that decides how the prize pool is split among finishers. There are three modes (explained below). |
 | Dispute window | Waiting time after finish before prizes lock. |
@@ -462,6 +475,23 @@ How:
 9. If admin later turns **Free cup cash prizes** off, new free cups stay showcase. A free cup that already locked a prize keeps that prize path.
 
 Do not merge **Prize pool display** or **Prize pool guarantee** into **Free cup cash prizes**. Those two flags also control paid cups.
+
+### Paid game creation (admin toggle)
+Who: Admin sets Feature flags. Official admin and Community host create cups.
+What: When **Paid game creation** is off, newly created cups are forced to free entry.
+When: At Official and Community create.
+Why: The market can run free-only creation without paid fee fields.
+Where: Admin Console -> Feature flags. Admin Tournaments create. Hosting create (web + Flutter).
+How:
+1. Leave **Paid game creation** off to force free create.
+2. Official create hides Make free, Entry fee amount, and Entry fee currency.
+3. Community create hides the free-entry switch and the entry fee field. Host fee with currency can still show.
+4. Funded free prize fields can still show when Free cup cash prizes and the prize flags are on. Prize currency is not the entry fee currency.
+5. Turn the flag on to allow paid entry again.
+6. An already paid Official cup stays paid if edited while the flag is off. A free cup cannot become paid until the flag is on again.
+7. The server forces new creates to free while the flag is off.
+
+When Free cup cash prizes is on, funded free create forms use the database funded-free prize labels, separate from paid-cup prize labels.
 
 ---
 
@@ -653,6 +683,8 @@ Prizes do not appear the second the Final ends. Dispute window and settle still 
 | Free cup asked me to pay | Free join should not debit the wallet. Confirm the cup is free. |
 | Free cup showed prize fields | Free cup cash prizes and prize display are on. Join is still free. |
 | Free Community create failed on guarantee | Host must lock a guarantee amount, have wallet balance, and pass ID checks if required. Prize pool guarantee must be on. |
+| Create still asked for a paid entry while Paid game creation is off | New creates must be free. Official create must hide Make free, entry amount, and Entry fee currency. |
+| I stopped a cup game and saw +Points | Cup Stop must not award standings or arena points. Clock flag and no-show forfeit still can. |
 
 ---
 
@@ -865,6 +897,8 @@ No one pressed "promote".
 - [ ] Groups size/advance documented as admin-only
 - [ ] Arena settings reviewed
 - [ ] Prize flags reviewed (Prize pool display, Prize pool guarantee, Free cup cash prizes)
+- [ ] Paid game creation flag matches the market plan
+- [ ] Sample Official and Community create store board size 8x8 or 10x10
 - [ ] Sample cup per format started in staging
 - [ ] Go Live flag on when hosts will stream
 - [ ] Player web app origin is the real public site (not localhost)

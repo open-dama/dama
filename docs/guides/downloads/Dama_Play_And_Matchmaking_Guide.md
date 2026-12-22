@@ -13,6 +13,7 @@ Host trust / scammer protection (Community cups only, not VS-AI or casual bots):
 - Paid cups: host must verify phone, stay under open-cup limits (new 1 / phone 3 / ID 25), and not be blocked by reports or cancel rate (mig 522 to 529).
 - Guaranteed prize cups: host must verify government ID and lock the promised floor in their wallet at create. Cancel before start unlocks it; start commits it to the pot.
 - Free cup cash prizes (admin Feature flags): when on, a free Community cup may lock a cash prize the same way. Players still join free. When off, new free cups stay showcase with no wallet prize.
+- Paid game creation (admin Feature flags): default off. When off, newly created Community cups are forced to free entry. Hosting create hides free-entry and entry fee. Host fee can still show.
 - Players see Unverified host / Phone verified / Verified host on cup cards, hoster pages, profiles, dashboards, inspect, leaderboard / players rail when stamped, Watch seats/spectators, match-history seats.
 - KYC auto-approve (default ON) approves ID right away; OFF means manual Payments → KYC.
 Full human bible: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`.
@@ -36,11 +37,12 @@ How:
 1. Confirm VS-AI feature is enabled (admin feature flag).
 2. Pick an allowed depth.
 3. Pick Time from the same match_clock presets as Challenge / matchmaking (default is Admin → Progression default time control, currently 3 min when set to 180 seconds).
-4. Start (guest ticket minted if needed). Server requires `time_control_seconds` in presets for AI start.
-5. Clocks arm from the chosen preset when clocks enabled.
-6. Move on your turn; computer replies.
-7. Stop game: confirm -> server abandon/resign when a game id exists -> success toast -> return to Play lobby for embedded practice.
-8. If stop fails, you should see a load/stop failure message (not Play chrome unavailable) and still return to lobby for embedded AI.
+4. Pick board size. Only 8x8 or 10x10 are offered. Labels come from database chrome. This size is for this practice game only and does not change admin global FMJD board rules.
+5. Start (guest ticket minted if needed). Server requires `time_control_seconds` in presets for AI start, and a board size of 8 or 10.
+6. Clocks arm from the chosen preset when clocks enabled.
+7. Move on your turn; computer replies.
+8. Stop game: confirm -> server abandon/resign when a game id exists -> success toast -> return to Play lobby for embedded practice.
+9. If stop fails, you should see a load/stop failure message (not Play chrome unavailable) and still return to lobby for embedded AI.
 
 Cannot: Use guest ticket for PvP or wallet.
 
@@ -51,10 +53,10 @@ When: Fast rated 1v1
 Why: No accept step
 Where: Find match / `/matchmaking`
 How:
-1. Join (OTP if required).
+1. Choose board size 8x8 or 10x10, then join (OTP if required).
 2. Wait; status may show queue size.
-3. Second joiner pairs with whoever waited first.
-4. Server creates rated game with default time control.
+3. A waiting player pairs only with someone who chose the same board size.
+4. Server creates rated game with default time control and that shared board size.
 5. Both get match_found and open the board.
 6. Leave queue cancels waiting if not paired yet.
 
@@ -69,9 +71,10 @@ Where: Challenge CTAs / create form
 How:
 1. Choose user or open link.
 2. Time control must match a database preset (examples often 60, 180, 600, 1800 seconds).
-3. Send.
-4. Accept/decline.
-5. Game created only on accept.
+3. Choose board size 8x8 or 10x10. The challenge stores that size.
+4. Send.
+5. Accept/decline.
+6. Game created only on accept, on the stored board size.
 
 ## 6. During a live game
 Who: Seated players
@@ -81,7 +84,7 @@ How a move works:
 3. Server checks you are the correct seat before burning clock.
 4. Server updates clocks, applies move, may add increment.
 5. Opponent receives update on the live connection.
-6. Ends by board win, resign/abandon, cup forfeit, or flag-fall (clock_flag is a real win with points).
+6. Ends by board win, resign/abandon, cup forfeit, or flag-fall (clock_flag is a real win with points). A cup Stop is not a scored cup win: it does not award standings points or arena points, and it does not show the +Points toast.
 7. On flag-fall / clock_draw, seated UI shows database "Won on time" / "Lost on time" / "Draw on time" - never a generic "You won" (including the short board-status / seat-hint window before the finished overlay; turn hints stay off while the clock owns the end). Clients do not invent a board-wipe winner over a clock ending.
 8. Concurrent flag claims finalize once (single-flight) so career/arena points cannot double-apply.
 
@@ -144,6 +147,19 @@ How: Stop -> confirm -> server abandon -> success message -> finished screen or 
 While officially paused: Stop is hidden on web/Flutter; `POST /games/{id}/abandon`, move, and clock-flag return Conflict/WS error with `error_key` `err_officially_paused` (player pause uses `err_game_paused`; WS pause rejects leave `error` empty so clients map chrome only; player pause still allows Stop).
 If abandon fails: show load-failed style message; embedded AI should still exit to lobby.
 
+Cup Stop points:
+Who: Players in Official or Community cups, and support explaining a +Points toast.
+What: Stop ends the live game. It does not award cup standings points or arena points.
+When: Any cup board Stop, including arena.
+Why: A stopped game is not a played cup win.
+How:
+1. If nobody has moved yet, Stop is an abort. History does not keep a winner. A classic non-arena seat can return to Ready so the cup can continue.
+2. If the game was already played, Stop can close that cup seat, but standings and arena scores stay unchanged for that Stop.
+3. No competition points toast is sent for that Stop.
+4. A rated Stop after real play can still change career rating. Career rating is not cup points.
+5. Clock flag still awards cup points. Organizer, admin, and ready-timeout forfeit still award the usual cup result.
+6. Match history stores how the game ended, so a later repair can drop leftover Stop point awards.
+
 ## 11. Common failures
 | Symptom | Likely cause |
 |---------|--------------|
@@ -162,6 +178,8 @@ If abandon fails: show load-failed style message; embedded AI should still exit 
 | Blur pause cover missing | `pause_overlay_*` / intro VS / `role_player_label` (mig 507) chrome missing; or play_chrome fail-closed |
 | Toast "game already finished" on leave | Should be silent - finished session / leave-pause silent errors; check leave-pause host + session phase |
 | Board shimmers every Soft nav back | Keep-alive / session `game-state` cache missed; hub remounted instead of hidden |
+| Queue never pairs | The other waiter may have chosen a different board size. Pairing requires the same 8x8 or 10x10 size. |
+| Cup Stop showed +Points | Cup Stop must not award standings or arena points. Clock flag and no-show forfeit still can. |
 
 ## 12. Support checklist
 1. Signed-in vs guest
@@ -170,8 +188,10 @@ If abandon fails: show load-failed style message; embedded AI should still exit 
 4. Two accounts queue pair
 5. Invite accept with 60s preset
 6. Stop from embedded AI returns to Play home
-7. Pause on → leave board → FAB Resume → auto-resume after admin duration
-8. Finished board → leave → no error toast; Soft nav Play ↔ Spectate keeps board paint (no shimmer)
+7. VS-AI, invite, and queue each offer board size 8x8 or 10x10, and queue pairs only the same size
+8. Cup Stop does not award standings or arena points
+9. Pause on → leave board → FAB Resume → auto-resume after admin duration
+10. Finished board → leave → no error toast; Soft nav Play ↔ Spectate keeps board paint (no shimmer)
 
 
 # 19. Seat Clocks UX Explained Like a Scoreboard
