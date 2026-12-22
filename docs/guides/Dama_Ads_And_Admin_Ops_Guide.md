@@ -88,7 +88,8 @@ Progression: XP ladder; **rated match rewards** (win/draw/loss XP + rating delta
 Ads + Media pool.
 
 ### Access and security
-Feature flags (VS-AI, OTP, cash switches, hosted events, rated public events, **Go Live enabled**, etc.).
+Feature flags (VS-AI, OTP, cash switches, hosted events, rated public events, **Go Live enabled**, **Prize pool display**, **Prize pool guarantee**, **Free cup cash prizes**, etc.).
+**Free cup cash prizes** is a separate switch. When on, free Official and Community cups may lock a real cash prize while join stays free. When off, new free cups stay join free with no wallet prize. Official funded free cups also need Prize pool display. Community funded free cups also need Prize pool display and Prize pool guarantee. Do not auto-tie those two prize flags to Free cup cash prizes, because paid cups use them too.
 RBAC (usually superadmin).
 Telemetry vault.
 
@@ -100,7 +101,7 @@ payments.review, tournaments.write, events.manage_catalog, events.manage_reports
 2. Check KYC queue (and Events / Feature Flags KYC auto-approve, mig 522 to 529: ON = government ID approved right away; OFF = manual Payments → KYC)
 3. Healthy Official cups
 4. Skim hosted reports (too many open reports or cancel-heavy hosts can be blocked from paid create)
-5. Confirm feature flags for market (include host-trust cash/KYC flags and Go Live when hosts will stream). Edit open-cup caps and reputation on Sales → Host trust policy (new 1 / phone 3 / ID 25 defaults).
+5. Confirm feature flags for market (include host-trust cash/KYC flags, Go Live when hosts will stream, Prize pool display, Prize pool guarantee, and Free cup cash prizes). Edit open-cup caps and reputation on Sales → Host trust policy (new 1 / phone 3 / ID 25 defaults).
 6. Confirm Progression **Player web app origin** is the real public player site (`https`, no trailing slash). Wrong origin makes Go Live and share links say localhost.
 7. If ads live, skim runtime and stuck campaigns; confirm marketplace switches, floors, and exclusive packages match the market plan
 8. If Telegram ops on, confirm Ready and overnight notifies
@@ -160,6 +161,7 @@ How (admin): Progression → packages → Lobby takeover checkbox (+ exclusive r
 
 ## Feature flags / RBAC / Telemetry
 Flags first for market launches. RBAC only for superadmin changes. Telemetry when investigating abuse/fraud.
+Free cup cash prizes: Admin Console -> Feature flags -> **Free cup cash prizes**. On = free cups may lock a cash prize and later settle like paid cups. Off = new free cups stay showcase. Already funded free cups keep their prize path.
 
 # 16. Publisher Analytics Literacy
 
@@ -218,6 +220,12 @@ A: client_nav bottom_nav.ads incomplete - fail closed until chrome fixed.
 Q: Can Telegram approve campaigns?
 A: No. Telegram is money review only.
 
+Q: Where do I turn free cup cash prizes on or off?
+A: Admin Console -> Feature flags -> Free cup cash prizes. Also confirm Prize pool display, and Prize pool guarantee for Community free cash prizes.
+
+Q: If I turn Free cup cash prizes off, do paid cup prize flags turn off too?
+A: No. Prize pool display and Prize pool guarantee stay independent. Only new free funded cups are blocked. Already funded free cups keep their prize.
+
 # 21. Permission Cheat Sheet for New Admins
 
 | Job | Need |
@@ -234,7 +242,7 @@ A: No. Telegram is money review only.
 | Security vault | telemetry.read |
 
 # 22. Document Control (Ads & Admin Bible)
-Update when console_nav sections, RBAC seeds, ad_playback defaults, or publisher routes change.
+Update when console_nav sections, RBAC seeds, ad_playback defaults, feature flags, or publisher routes change.
 
 
 # 23. End-to-End Story - Publisher + Admin Assist
