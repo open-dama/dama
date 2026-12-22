@@ -124,6 +124,12 @@ class PlayRailChrome {
     this.matchResultDrawOnTimeAria = '',
     required this.labelOpponent,
     required this.labelTime,
+    required this.boardSizeLabel,
+    required this.boardSizeBlurb,
+    required this.boardSize8Label,
+    required this.boardSize10Label,
+    required this.boardSizeRequired,
+    required this.errBoardSizeInvalid,
     required this.labelIPlayAs,
     required this.labelRated,
     required this.labelUnrated,
@@ -368,6 +374,12 @@ class PlayRailChrome {
   final String matchResultDrawOnTimeAria;
   final String labelOpponent;
   final String labelTime;
+  final String boardSizeLabel;
+  final String boardSizeBlurb;
+  final String boardSize8Label;
+  final String boardSize10Label;
+  final String boardSizeRequired;
+  final String errBoardSizeInvalid;
   final String labelIPlayAs;
   final String labelRated;
   final String labelUnrated;
@@ -616,6 +628,12 @@ class PlayRailChrome {
       matchResultDrawOnTimeAria.isNotEmpty &&
       labelOpponent.isNotEmpty &&
       labelTime.isNotEmpty &&
+      boardSizeLabel.isNotEmpty &&
+      boardSizeBlurb.isNotEmpty &&
+      boardSize8Label.isNotEmpty &&
+      boardSize10Label.isNotEmpty &&
+      boardSizeRequired.isNotEmpty &&
+      errBoardSizeInvalid.isNotEmpty &&
       labelIPlayAs.isNotEmpty &&
       labelRated.isNotEmpty &&
       labelUnrated.isNotEmpty &&
@@ -863,6 +881,12 @@ class PlayRailChrome {
       matchResultDrawOnTimeAria: s('match_result_draw_on_time_aria').trim(),
       labelOpponent: s('label_opponent').trim(),
       labelTime: s('label_time').trim(),
+      boardSizeLabel: s('board_size_label').trim(),
+      boardSizeBlurb: s('board_size_blurb').trim(),
+      boardSize8Label: s('board_size_8_label').trim(),
+      boardSize10Label: s('board_size_10_label').trim(),
+      boardSizeRequired: s('board_size_required').trim(),
+      errBoardSizeInvalid: s('err_board_size_invalid').trim(),
       labelIPlayAs: s('label_i_play_as').trim(),
       labelRated: s('label_rated').trim(),
       labelUnrated: s('label_unrated').trim(),

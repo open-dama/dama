@@ -975,6 +975,15 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
                               fontSize: 12,
                             ),
                           ),
+                        if ((t?.boardSizeLabel ?? '').trim().isNotEmpty &&
+                            chrome.boardSizeLabel.trim().isNotEmpty)
+                          Text(
+                            '${chrome.boardSizeLabel.trim()}$sep${(t?.boardSizeLabel ?? '').trim()}',
+                            style: TextStyle(
+                              color: tokens.onSurfaceMuted,
+                              fontSize: 12,
+                            ),
+                          ),
                       ],
                     ),
                   ),

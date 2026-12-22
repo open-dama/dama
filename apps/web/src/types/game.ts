@@ -68,6 +68,13 @@ export type StartGameInput = {
   ai_search_depth?: number;
   /** Required for mode=ai - must match platform match_clock.presets (Challenge parity). */
   time_control_seconds?: number;
+  board_size?: number;
+};
+
+export type BoardSizeOption = {
+  size: number;
+  setup_rows: number;
+  pieces_per_side: number;
 };
 
 export type BoardRulesConfig = {
@@ -75,6 +82,9 @@ export type BoardRulesConfig = {
   pieces_per_side: number;
   setup_rows: number;
   variant: string;
+  /** Allowlisted cup sizes from the FMJD board rules API. */
+  allowed_sizes?: number[];
+  size_options?: BoardSizeOption[];
 };
 
 /** CSS token snapshot for the WebGL board (hydrated from --dama-* vars). */

@@ -125,6 +125,12 @@ export type PlayRailChrome = {
   match_result_draw_on_time_aria?: string;
   label_opponent?: string;
   label_time?: string;
+  board_size_label?: string;
+  board_size_blurb?: string;
+  board_size_8_label?: string;
+  board_size_10_label?: string;
+  board_size_required?: string;
+  err_board_size_invalid?: string;
   label_i_play_as?: string;
   label_rated?: string;
   label_unrated?: string;
@@ -373,6 +379,12 @@ const KEYS: (keyof PlayRailChrome)[] = [
   "match_result_draw_on_time_aria",
   "label_opponent",
   "label_time",
+  "board_size_label",
+  "board_size_blurb",
+  "board_size_8_label",
+  "board_size_10_label",
+  "board_size_required",
+  "err_board_size_invalid",
   "label_i_play_as",
   "label_rated",
   "label_unrated",

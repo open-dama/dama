@@ -38,6 +38,8 @@ export type AdminTournament = {
   prizeSettledAt?: string | null;
   formatId?: string | null;
   formatLabel?: string | null;
+  boardSize?: number | null;
+  boardSizeLabel?: string | null;
   /** RFC3339 arena clock end when started as Arena. */
   arenaEndsAt?: string | null;
   arenaDurationMinutes?: number | null;

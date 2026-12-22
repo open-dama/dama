@@ -116,6 +116,9 @@ export type TournamentsPlayerChrome = {
   /** Optional DB blurb: ready-check no-show may forfeit. */
   ready_timeout_blurb?: string;
   format_label?: string;
+  board_size_label?: string;
+  board_size_8_label?: string;
+  board_size_10_label?: string;
   prize_settled_blurb?: string;
   prize_pending_blurb?: string;
   dispute_window_blurb?: string;
@@ -266,6 +269,9 @@ const TOURNAMENTS_PLAYER_CHROME_KEYS: (keyof TournamentsPlayerChrome)[] = [
   "ready_waiting_opponent",
   "ready_success",
   "format_label",
+  "board_size_label",
+  "board_size_8_label",
+  "board_size_10_label",
   "prize_settled_blurb",
   "prize_pending_blurb",
   "dispute_window_blurb",
@@ -335,6 +341,9 @@ const TOURNAMENT_CUP_LOBBY_CHROME_KEYS: (keyof TournamentsPlayerChrome)[] = [
   "ready_waiting_opponent",
   "ready_success",
   "format_label",
+  "board_size_label",
+  "board_size_8_label",
+  "board_size_10_label",
   "prize_settled_blurb",
   "prize_pending_blurb",
   "dispute_window_blurb",

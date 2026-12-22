@@ -404,10 +404,9 @@ class _SpectatePageState extends State<SpectatePage> {
         if (!mounted) return;
         setState(() {
           _chromeLoading = false;
-          _chromeError =
-              fromBody.isNotEmpty
-                  ? fromBody
-                  : ((map?['error'] as String?)?.trim() ?? '');
+          _chromeError = fromBody.isNotEmpty
+              ? fromBody
+              : ((map?['error'] as String?)?.trim() ?? '');
         });
         return;
       }
@@ -498,13 +497,9 @@ class _SpectatePageState extends State<SpectatePage> {
       final name = _lastOfficialActorName.trim();
       // Fail closed: never show hollow "Resumed by ·" (fmt needs both role and name).
       if (role.isNotEmpty && name.isNotEmpty) {
-        final line =
-            fmt.isEmpty
-                ? ''
-                : fmt
-                    .replaceAll('{role}', role)
-                    .replaceAll('{name}', name)
-                    .trim();
+        final line = fmt.isEmpty
+            ? ''
+            : fmt.replaceAll('{role}', role).replaceAll('{name}', name).trim();
         if (line.isNotEmpty) _resumeBanner = line;
       }
       _wasOfficialPause = false;
@@ -671,12 +666,9 @@ class _SpectatePageState extends State<SpectatePage> {
         if (BoardPlyFlight.isActive) {
           // Keep painted board under the fly.
         } else {
-          final lastAfter =
-              incomingHist.isNotEmpty
-                  ? incomingHist.last.boardAfter
-                  : (_moveHistory.isNotEmpty
-                      ? _moveHistory.last.boardAfter
-                      : null);
+          final lastAfter = incomingHist.isNotEmpty
+              ? incomingHist.last.boardAfter
+              : (_moveHistory.isNotEmpty ? _moveHistory.last.boardAfter : null);
           if (lastAfter == null ||
               lastAfter.isEmpty ||
               _boardsMatch(_board, lastAfter)) {
@@ -814,10 +806,9 @@ class _SpectatePageState extends State<SpectatePage> {
     if (!mounted) return;
     final left = _seatMatchupPart(p1, rail);
     final right = _seatMatchupPart(p2, rail);
-    final matchup =
-        (left.isEmpty && right.isEmpty)
-            ? null
-            : '$left${rail.vsSeparator}$right';
+    final matchup = (left.isEmpty && right.isEmpty)
+        ? null
+        : '$left${rail.vsSeparator}$right';
     await showGameChatSheet(
       context,
       chrome: rail,
@@ -1163,32 +1154,27 @@ class _SpectatePageState extends State<SpectatePage> {
     final railVs = (rail?.matchIntroVsLabel ?? '').trim();
     final vs = railVs.isNotEmpty ? railVs : chrome.matchIntroVsLabel.trim();
     if (aria.isEmpty || status.isEmpty || vs.isEmpty) return null;
-    final role =
-        _isOfficialPause
-            ? (_officialPauseChrome?.roleLabel(_pauseActorRole) ?? '')
-            : (chrome.rolePlayerLabel.trim().isNotEmpty
-                ? chrome.rolePlayerLabel.trim()
-                : (_officialPauseChrome?.roleLabel(_pauseActorRole) ?? ''));
+    final role = _isOfficialPause
+        ? (_officialPauseChrome?.roleLabel(_pauseActorRole) ?? '')
+        : (chrome.rolePlayerLabel.trim().isNotEmpty
+            ? chrome.rolePlayerLabel.trim()
+            : (_officialPauseChrome?.roleLabel(_pauseActorRole) ?? ''));
     final name = _pauseActorDisplayName.trim();
-    final byFmt =
-        _isOfficialPause
-            ? chrome.officialPausedByFmt
-            : chrome.playerPausedByFmt;
+    final byFmt = _isOfficialPause
+        ? chrome.officialPausedByFmt
+        : chrome.playerPausedByFmt;
     // Fail closed: never show hollow "Paused by ·" (fmt needs both role and name).
-    final byLine =
-        (role.isNotEmpty && name.isNotEmpty)
-            ? _spectatePauseFmt(byFmt, role: role, name: name)
-            : '';
+    final byLine = (role.isNotEmpty && name.isNotEmpty)
+        ? _spectatePauseFmt(byFmt, role: role, name: name)
+        : '';
     final reason = _pauseReasonLabel.trim();
-    final reasonLine =
-        _isOfficialPause && reason.isNotEmpty
-            ? _spectatePauseFmt(chrome.officialPausedReasonFmt, reason: reason)
-            : '';
+    final reasonLine = _isOfficialPause && reason.isNotEmpty
+        ? _spectatePauseFmt(chrome.officialPausedReasonFmt, reason: reason)
+        : '';
     final note = _pauseNote.trim();
-    final noteLine =
-        _isOfficialPause && note.isNotEmpty
-            ? _spectatePauseFmt(chrome.officialPausedNoteFmt, note: note)
-            : '';
+    final noteLine = _isOfficialPause && note.isNotEmpty
+        ? _spectatePauseFmt(chrome.officialPausedNoteFmt, note: note)
+        : '';
     final railNameMax = int.tryParse(
       (rail?.livePlayerNameMaxChars ?? '').trim(),
     );
@@ -1219,10 +1205,9 @@ class _SpectatePageState extends State<SpectatePage> {
       vsLabel: vs,
       ariaLabel: aria,
       statusLabel: status,
-      bannerLine:
-          _isOfficialPause
-              ? chrome.officialPausedBlurb.trim()
-              : chrome.gamePausedBlurb.trim(),
+      bannerLine: _isOfficialPause
+          ? chrome.officialPausedBlurb.trim()
+          : chrome.gamePausedBlurb.trim(),
       byLine: byLine,
       reasonLine: reasonLine,
       noteLine: noteLine,
@@ -1293,9 +1278,9 @@ class _SpectatePageState extends State<SpectatePage> {
               Text(
                 lines[i],
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: i == 0 ? tokens.brand : tokens.onSurfaceMuted,
-                  fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400,
-                ),
+                      color: i == 0 ? tokens.brand : tokens.onSurfaceMuted,
+                      fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400,
+                    ),
               ),
             ],
           ],
@@ -1470,9 +1455,9 @@ class _SpectatePageState extends State<SpectatePage> {
                           style: Theme.of(
                             context,
                           ).textTheme.bodySmall?.copyWith(
-                            color: tokens.brand,
-                            fontWeight: FontWeight.w600,
-                          ),
+                                color: tokens.brand,
+                                fontWeight: FontWeight.w600,
+                              ),
                         ),
                       ),
                       if ((_officialPauseChrome?.confirmCancel ?? '')
@@ -1506,8 +1491,7 @@ class _SpectatePageState extends State<SpectatePage> {
                 isBusy: false,
                 replayIndex: _replayIndex,
                 historyLength: _moveHistory.length,
-                suppressTurnHints:
-                    _gamePaused ||
+                suppressTurnHints: _gamePaused ||
                     _endReason == 'clock_flag' ||
                     _endReason == 'clock_draw',
                 statusBanner: () {
@@ -1539,8 +1523,7 @@ class _SpectatePageState extends State<SpectatePage> {
                 gameId: connectedId,
                 chrome: _officialPauseChrome,
                 // API authz decides seats vs operators; pure spectators get 403 and strip hides.
-                enabled:
-                    (widget.accessToken ?? '').trim().isNotEmpty &&
+                enabled: (widget.accessToken ?? '').trim().isNotEmpty &&
                     (_gamePaused ||
                         _resumeBanner.trim().isNotEmpty ||
                         (_outcome != null || _draw)),
@@ -1565,8 +1548,7 @@ class _SpectatePageState extends State<SpectatePage> {
                   );
                 }
                 final hasBoard = true;
-                final compact =
-                    MediaQuery.sizeOf(context).width <=
+                final compact = MediaQuery.sizeOf(context).width <=
                     kSmartBoardCompactMaxWidth;
                 final shell = SmartBoardShell(
                   active: hasBoard,
@@ -1587,8 +1569,7 @@ class _SpectatePageState extends State<SpectatePage> {
                       labelBlack: chrome.labelBlack,
                       seatMetaSeparator: chrome.seatMetaSeparator,
                       clockLabel: p2ClockLabel,
-                      clockActive:
-                          _outcome == null &&
+                      clockActive: _outcome == null &&
                           !_draw &&
                           !_gamePaused &&
                           _endReason != 'clock_flag' &&
@@ -1596,17 +1577,16 @@ class _SpectatePageState extends State<SpectatePage> {
                           _activeClockPlayer == 2,
                       ratingParenOpen: _railChrome?.ratingParenOpen,
                       ratingParenClose: _railChrome?.ratingParenClose,
-                      trailing:
-                          _railChrome != null
-                              ? CompactBoardViewToggle(
-                                selected: _boardView,
-                                onChanged: _setBoardView,
-                                label2d: _railChrome!.boardView2d,
-                                label3d: _railChrome!.boardView3d,
-                              )
-                              : null,
-                      onChallenge:
-                          (req) => openCreateGameChallenge(context, req),
+                      trailing: _railChrome != null
+                          ? CompactBoardViewToggle(
+                              selected: _boardView,
+                              onChanged: _setBoardView,
+                              label2d: _railChrome!.boardView2d,
+                              label3d: _railChrome!.boardView3d,
+                            )
+                          : null,
+                      onChallenge: (req) =>
+                          openCreateGameChallenge(context, req),
                     ),
                     bottomSeat: MatchSeatAvatars(
                       layout: MatchSeatBarLayout.sideColumn,
@@ -1621,8 +1601,7 @@ class _SpectatePageState extends State<SpectatePage> {
                       labelBlack: chrome.labelBlack,
                       seatMetaSeparator: chrome.seatMetaSeparator,
                       clockLabel: p1ClockLabel,
-                      clockActive:
-                          _outcome == null &&
+                      clockActive: _outcome == null &&
                           !_draw &&
                           !_gamePaused &&
                           _endReason != 'clock_flag' &&
@@ -1630,8 +1609,8 @@ class _SpectatePageState extends State<SpectatePage> {
                           _activeClockPlayer == 1,
                       ratingParenOpen: _railChrome?.ratingParenOpen,
                       ratingParenClose: _railChrome?.ratingParenClose,
-                      onChallenge:
-                          (req) => openCreateGameChallenge(context, req),
+                      onChallenge: (req) =>
+                          openCreateGameChallenge(context, req),
                     ),
                     // MatchBoardPage parity: shared palette + ply animation props.
                     board: BoardPaletteScope(
@@ -1639,44 +1618,41 @@ class _SpectatePageState extends State<SpectatePage> {
                       piece: piecePaletteById(_piecePaletteId),
                       child: KeyedSubtree(
                         key: ValueKey(connectedId),
-                        child:
-                            _boardView == BoardViewMode.flat2d
-                                ? DraughtsBoard2D(
-                                  board: _displayBoard!,
-                                  boardSize: _boardSize,
-                                  legalMoves: const [],
-                                  selectedRow: null,
-                                  selectedCol: null,
-                                  onSelectSquare: (_, __) {},
-                                  interactive: false,
-                                  yourPlayer: 1,
-                                  flipBoard: _flipBoard,
-                                  moveHistory:
-                                      _replayIndex != null
-                                          ? const []
-                                          : _moveHistory,
-                                  replayMode: _replayIndex != null,
-                                  // Always wire land sync - replay scrub uses
-                                  // displayBoard; tip must still update `_liveBoard`.
-                                  onPlyAnimated: _handlePlyAnimated,
-                                )
-                                : DraughtsBoard3D(
-                                  board: _displayBoard!,
-                                  boardSize: _boardSize,
-                                  legalMoves: const [],
-                                  selectedRow: null,
-                                  selectedCol: null,
-                                  onSelectSquare: (_, __) {},
-                                  interactive: false,
-                                  yourPlayer: 1,
-                                  flipBoard: _flipBoard,
-                                  moveHistory:
-                                      _replayIndex != null
-                                          ? const []
-                                          : _moveHistory,
-                                  replayMode: _replayIndex != null,
-                                  onPlyAnimated: _handlePlyAnimated,
-                                ),
+                        child: _boardView == BoardViewMode.flat2d
+                            ? DraughtsBoard2D(
+                                board: _displayBoard!,
+                                boardSize: _boardSize,
+                                legalMoves: const [],
+                                selectedRow: null,
+                                selectedCol: null,
+                                onSelectSquare: (_, __) {},
+                                interactive: false,
+                                yourPlayer: 1,
+                                flipBoard: _flipBoard,
+                                moveHistory: _replayIndex != null
+                                    ? const []
+                                    : _moveHistory,
+                                replayMode: _replayIndex != null,
+                                // Always wire land sync - replay scrub uses
+                                // displayBoard; tip must still update `_liveBoard`.
+                                onPlyAnimated: _handlePlyAnimated,
+                              )
+                            : DraughtsBoard3D(
+                                board: _displayBoard!,
+                                boardSize: _boardSize,
+                                legalMoves: const [],
+                                selectedRow: null,
+                                selectedCol: null,
+                                onSelectSquare: (_, __) {},
+                                interactive: false,
+                                yourPlayer: 1,
+                                flipBoard: _flipBoard,
+                                moveHistory: _replayIndex != null
+                                    ? const []
+                                    : _moveHistory,
+                                replayMode: _replayIndex != null,
+                                onPlyAnimated: _handlePlyAnimated,
+                              ),
                       ),
                     ),
                   ),
@@ -1813,10 +1789,9 @@ class _WatchTabBar extends StatelessWidget {
                         border: Border(
                           bottom: BorderSide(
                             width: 2,
-                            color:
-                                selected == t.$1
-                                    ? tokens.brand
-                                    : Colors.transparent,
+                            color: selected == t.$1
+                                ? tokens.brand
+                                : Colors.transparent,
                           ),
                         ),
                       ),
@@ -1832,10 +1807,9 @@ class _WatchTabBar extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color:
-                                    selected == t.$1
-                                        ? null
-                                        : tokens.onSurfaceMuted,
+                                color: selected == t.$1
+                                    ? null
+                                    : tokens.onSurfaceMuted,
                               ),
                             ),
                           ),

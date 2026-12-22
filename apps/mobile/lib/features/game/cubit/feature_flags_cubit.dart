@@ -63,23 +63,23 @@ class FeatureFlagsState extends Equatable {
 
   @override
   List<Object?> get props => [
-    loading,
-    vsAiEnabled,
-    paidGamesEnabled,
-    goLiveEnabled,
-    cashRmgEnabled,
-    cashPhoneKycRequired,
-    cashPhoneOtpRequired,
-    cashRmgDisabledCountries,
-    aiDepths,
-    error,
-  ];
+        loading,
+        vsAiEnabled,
+        paidGamesEnabled,
+        goLiveEnabled,
+        cashRmgEnabled,
+        cashPhoneKycRequired,
+        cashPhoneOtpRequired,
+        cashRmgDisabledCountries,
+        aiDepths,
+        error,
+      ];
 }
 
 class FeatureFlagsCubit extends Cubit<FeatureFlagsState> {
   FeatureFlagsCubit({ApiConfig? config})
-    : _config = config ?? ApiConfig.defaults,
-      super(const FeatureFlagsState());
+      : _config = config ?? ApiConfig.defaults,
+        super(const FeatureFlagsState());
 
   final ApiConfig _config;
   WebSocketChannel? _flagsWs;

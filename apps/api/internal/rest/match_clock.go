@@ -59,6 +59,13 @@ func stampMatchClockFromSettings(settings *store.SettingsStore, state *engine.St
 // A paused clock is not debited. When the admin pause deadline has passed, the same
 // ResumeGameCore path clears the freeze (sweeper and state reads).
 func (a *API) syncMatchClock(ctx context.Context, id string, state *engine.State) (map[string]any, bool, error) {
+	return a.syncMatchClockPersist(ctx, id, state, true)
+}
+
+// syncMatchClockPersist debits the active seat. persistDebit writes ordinary ticks.
+// GET /state passes false: ClockSnapshot still shows live remaining from the last tick,
+// and flag-fall / pause resume still persist. Sweeper and move keep persistDebit true.
+func (a *API) syncMatchClockPersist(ctx context.Context, id string, state *engine.State, persistDebit bool) (map[string]any, bool, error) {
 	if state == nil || engine.GameOutcome(state) != nil {
 		return nil, false, nil
 	}
@@ -84,6 +91,9 @@ func (a *API) syncMatchClock(ctx context.Context, id string, state *engine.State
 		return payload, true, err
 	}
 	if advanced {
+		if !persistDebit {
+			return nil, false, nil
+		}
 		// Concurrent official/player pause must win over this debit persist.
 		_ = a.applyStorePauseOnto(id, state)
 		if err := a.Store.Update(id, state); err != nil {

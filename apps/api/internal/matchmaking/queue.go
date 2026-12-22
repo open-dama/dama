@@ -52,6 +52,7 @@ type WaitingPlayer struct {
 	CountryCode    *string   `json:"country_code,omitempty"`
 	HostTrustTier  string    `json:"host_trust_tier,omitempty"`
 	HostTrustBadge string    `json:"host_trust_badge,omitempty"`
+	BoardSize      int       `json:"board_size,omitempty"`
 	JoinedAt       time.Time `json:"joined_at"`
 }
 
@@ -121,10 +122,29 @@ func (q *Queue) enqueueRedis(p WaitingPlayer) (*MatchReady, error) {
 		})
 		return nil, nil
 	}
-	oppRaw, err := q.rdb.RDB.LPop(ctx, queueKey).Result()
-	if err != nil || oppRaw == "" {
+	var oppRaw string
+	for _, item := range rawList {
+		var w WaitingPlayer
+		if json.Unmarshal([]byte(item), &w) != nil || w.UserID == "" || w.UserID == p.UserID {
+			continue
+		}
+		if w.BoardSize != p.BoardSize {
+			continue
+		}
+		removed, remErr := q.rdb.RDB.LRem(ctx, queueKey, 1, item).Result()
+		if remErr != nil || removed == 0 {
+			continue
+		}
+		oppRaw = item
+		break
+	}
+	if oppRaw == "" {
 		b, _ := json.Marshal(p)
 		_ = q.rdb.RDB.RPush(ctx, queueKey, b).Err()
+		q.hub.BroadcastMatchmaking(map[string]any{
+			"type": "queue_joined",
+			"size": q.Size(),
+		})
 		return nil, nil
 	}
 	var opponent WaitingPlayer
@@ -144,7 +164,14 @@ func (q *Queue) enqueueLocal(p WaitingPlayer) (*MatchReady, error) {
 			return nil, nil
 		}
 	}
-	if len(q.local) == 0 {
+	matchIdx := -1
+	for i, w := range q.local {
+		if w.BoardSize == p.BoardSize {
+			matchIdx = i
+			break
+		}
+	}
+	if matchIdx < 0 {
 		q.local = append(q.local, p)
 		q.hub.BroadcastMatchmaking(map[string]any{
 			"type": "queue_joined",
@@ -152,13 +179,13 @@ func (q *Queue) enqueueLocal(p WaitingPlayer) (*MatchReady, error) {
 		})
 		return nil, nil
 	}
-	opponent := q.local[0]
-	q.local = q.local[1:]
+	opponent := q.local[matchIdx]
+	q.local = append(q.local[:matchIdx], q.local[matchIdx+1:]...)
 	return q.createMatch(opponent, p)
 }
 
 func (q *Queue) createMatch(opponent, p WaitingPlayer) (*MatchReady, error) {
-	ready, err := q.CreateDirectMatch(opponent, p, 0, true, true)
+	ready, err := q.CreateDirectMatch(opponent, p, 0, true, true, opponent.BoardSize)
 	if err != nil {
 		return nil, err
 	}
@@ -174,12 +201,20 @@ func (q *Queue) createMatch(opponent, p WaitingPlayer) (*MatchReady, error) {
 // CreateDirectMatch starts a seated PvP game (matchmaking pair or accepted invite).
 // timeControlSeconds / rated are optional per-challenge overrides (0 = platform default).
 // broadcastMatchFound: true for queue pairing; false for invites (clients use invite_accepted only).
-func (q *Queue) CreateDirectMatch(player1, player2 WaitingPlayer, timeControlSeconds int, rated bool, broadcastMatchFound bool) (*MatchReady, error) {
+func (q *Queue) CreateDirectMatch(player1, player2 WaitingPlayer, timeControlSeconds int, rated bool, broadcastMatchFound bool, boardSize int) (*MatchReady, error) {
 	if q.settings == nil {
 		return nil, fmt.Errorf("board rules unavailable")
 	}
-	rules := q.settings.BoardRules()
-	if rules.Source != "database" || !engine.AllowedBoardSize(rules.Size) || rules.SetupRows <= 0 || rules.Variant == "" {
+	var requested *int
+	if boardSize != 0 {
+		requested = &boardSize
+	}
+	size, sizeErr := store.ResolveCreateBoardSize(q.settings.BoardRules(), requested)
+	if sizeErr != nil {
+		return nil, fmt.Errorf("board rules unavailable")
+	}
+	rules, rulesErr := store.BoardRulesForCupSize(q.settings.BoardRules(), size)
+	if rulesErr != nil {
 		return nil, fmt.Errorf("board rules unavailable")
 	}
 	id := uuid.NewString()

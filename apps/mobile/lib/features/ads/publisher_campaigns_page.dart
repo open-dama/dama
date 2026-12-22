@@ -165,8 +165,7 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
   }
 
   Future<void> _refreshPricingAtPin(double? lat, double? lng) async {
-    final pinOk =
-        lat != null &&
+    final pinOk = lat != null &&
         lng != null &&
         lat.isFinite &&
         lng.isFinite &&
@@ -179,12 +178,11 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
     if (_agencyManaged) {
       q['agency_managed'] = '1';
     }
-    final uri =
-        q.isEmpty
-            ? Uri.parse('${ApiConfig.baseUrl}/api/v1/ads/pricing')
-            : Uri.parse(
-              '${ApiConfig.baseUrl}/api/v1/ads/pricing',
-            ).replace(queryParameters: q);
+    final uri = q.isEmpty
+        ? Uri.parse('${ApiConfig.baseUrl}/api/v1/ads/pricing')
+        : Uri.parse(
+            '${ApiConfig.baseUrl}/api/v1/ads/pricing',
+          ).replace(queryParameters: q);
     final pricing = await http.get(uri);
     if (!mounted) return;
     if (pricing.statusCode != 200) {
@@ -281,12 +279,11 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
         return;
       }
       final body = jsonDecode(res.body) as Map<String, dynamic>;
-      final list =
-          (body['packages'] as List<dynamic>? ?? [])
-              .whereType<Map<String, dynamic>>()
-              .map(AdPackage.fromJson)
-              .where((pkg) => pkg.code.isNotEmpty && pkg.enabled)
-              .toList();
+      final list = (body['packages'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(AdPackage.fromJson)
+          .where((pkg) => pkg.code.isNotEmpty && pkg.enabled)
+          .toList();
       setState(() => _packages = list);
     } catch (_) {
       if (mounted) setState(() => _packages = const []);
@@ -335,8 +332,7 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
       }
       if (seq != _locateSeq || !mounted) return;
 
-      final needEnrich =
-          countryCode == null ||
+      final needEnrich = countryCode == null ||
           region.isEmpty ||
           city.isEmpty ||
           countryName.isEmpty;
@@ -479,10 +475,9 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
     return f > 0 ? f : null;
   }
 
-  List<AdPackage> get _reservationPackages =>
-      _packages
-          .where((p) => p.enabled && p.buyingType.trim() == _buyingReservation)
-          .toList();
+  List<AdPackage> get _reservationPackages => _packages
+      .where((p) => p.enabled && p.buyingType.trim() == _buyingReservation)
+      .toList();
 
   bool get _buyingTypeOk {
     if (!_marketplaceOn) return true;
@@ -626,15 +621,14 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
     if (_buyingType == _buyingReservation && !_reservationCpmOk) {
       final reserved = num.tryParse(_reservedCpm.text.trim());
       final floor = _floorCpm;
-      final msg =
-          (reserved != null &&
-                  reserved > 0 &&
-                  floor != null &&
-                  reserved + 1e-9 < floor)
-              ? _c('err_bid_below_floor')
-              : (_c('err_reserved_cpm_required').isNotEmpty
-                  ? _c('err_reserved_cpm_required')
-                  : _c('err_bid_cpm_required'));
+      final msg = (reserved != null &&
+              reserved > 0 &&
+              floor != null &&
+              reserved + 1e-9 < floor)
+          ? _c('err_bid_below_floor')
+          : (_c('err_reserved_cpm_required').isNotEmpty
+              ? _c('err_reserved_cpm_required')
+              : _c('err_bid_cpm_required'));
       return msg.isNotEmpty ? msg : null;
     }
     return null;
@@ -680,8 +674,7 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
     }
     String pkgTitle = '';
     if (pkgCode.isNotEmpty) {
-      pkgTitle =
-          _packages
+      pkgTitle = _packages
               .where((p) => p.code == pkgCode)
               .map((p) => p.title)
               .where((t) => t.isNotEmpty)
@@ -737,8 +730,7 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
     final p = _pricing;
     final options = _buyingTypeOptions();
     final reservationPackages = _reservationPackages;
-    final showPackages =
-        (p?.unlockPackages ?? false) &&
+    final showPackages = (p?.unlockPackages ?? false) &&
         reservationPackages.isNotEmpty &&
         _c('package_label').isNotEmpty;
     return SizedBox(
@@ -846,10 +838,9 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                 if (_c('buying_type_label').isNotEmpty && options.isNotEmpty)
                   ChromeSelectField(
                     label: _c('buying_type_label'),
-                    valueLabel:
-                        _buyingType.isNotEmpty
-                            ? _buyingTypeLabel(_buyingType)
-                            : '',
+                    valueLabel: _buyingType.isNotEmpty
+                        ? _buyingTypeLabel(_buyingType)
+                        : '',
                     hintText: _c('buying_type_label'),
                     onTap: () async {
                       final picked = await showChromeOptionSheet<String>(
@@ -896,14 +887,12 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                       labelText: _c('bid_cpm_label'),
                       hintText: _c('bid_cpm_label'),
                       border: const OutlineInputBorder(),
-                      helperText:
-                          _c('bid_cpm_blurb').isNotEmpty
-                              ? _c('bid_cpm_blurb')
-                              : null,
-                      errorText:
-                          _createAttempted && !_auctionBidOk
-                              ? (_marketplaceValidationError() ?? '')
-                              : null,
+                      helperText: _c('bid_cpm_blurb').isNotEmpty
+                          ? _c('bid_cpm_blurb')
+                          : null,
+                      errorText: _createAttempted && !_auctionBidOk
+                          ? (_marketplaceValidationError() ?? '')
+                          : null,
                     ),
                     onChanged: (v) {
                       final s = sanitizeDecimalInput(v);
@@ -939,15 +928,14 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                   if (showPackages)
                     ChromeSelectField(
                       label: _c('package_label'),
-                      valueLabel:
-                          _packageCode == _packageNone
-                              ? _c('package_none_label')
-                              : (reservationPackages
-                                      .where((pkg) => pkg.code == _packageCode)
-                                      .map((pkg) => pkg.title)
-                                      .where((t) => t.isNotEmpty)
-                                      .firstOrNull ??
-                                  _packageCode),
+                      valueLabel: _packageCode == _packageNone
+                          ? _c('package_none_label')
+                          : (reservationPackages
+                                  .where((pkg) => pkg.code == _packageCode)
+                                  .map((pkg) => pkg.title)
+                                  .where((t) => t.isNotEmpty)
+                                  .firstOrNull ??
+                              _packageCode),
                       hintText: _c('package_label'),
                       onTap: () async {
                         final pkgOptions = <ChromeSelectOption<String>>[
@@ -980,10 +968,9 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                   if (showPackages && _packageCode != _packageNone)
                     Builder(
                       builder: (context) {
-                        final picked =
-                            reservationPackages
-                                .where((pkg) => pkg.code == _packageCode)
-                                .firstOrNull;
+                        final picked = reservationPackages
+                            .where((pkg) => pkg.code == _packageCode)
+                            .firstOrNull;
                         if (picked == null) return const SizedBox.shrink();
                         final lines = <String>[
                           if (picked.blurb.isNotEmpty) picked.blurb,
@@ -1025,33 +1012,29 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                         labelText: _c('reserved_cpm_label'),
                         hintText: _c('reserved_cpm_label'),
                         border: const OutlineInputBorder(),
-                        helperText:
-                            _c('reserved_cpm_blurb').isNotEmpty
-                                ? _c('reserved_cpm_blurb')
-                                : null,
-                        errorText:
-                            _createAttempted && !_reservationCpmOk
-                                ? () {
-                                  final reserved = num.tryParse(
-                                    _reservedCpm.text.trim(),
-                                  );
-                                  final floor = _floorCpm;
-                                  final belowFloor =
-                                      reserved != null &&
-                                      reserved > 0 &&
-                                      floor != null &&
-                                      reserved + 1e-9 < floor;
-                                  final msg =
-                                      belowFloor
-                                          ? _c('err_bid_below_floor')
-                                          : (_c(
-                                                'err_reserved_cpm_required',
-                                              ).isNotEmpty
-                                              ? _c('err_reserved_cpm_required')
-                                              : _c('err_bid_cpm_required'));
-                                  return msg.isNotEmpty ? msg : null;
-                                }()
-                                : null,
+                        helperText: _c('reserved_cpm_blurb').isNotEmpty
+                            ? _c('reserved_cpm_blurb')
+                            : null,
+                        errorText: _createAttempted && !_reservationCpmOk
+                            ? () {
+                                final reserved = num.tryParse(
+                                  _reservedCpm.text.trim(),
+                                );
+                                final floor = _floorCpm;
+                                final belowFloor = reserved != null &&
+                                    reserved > 0 &&
+                                    floor != null &&
+                                    reserved + 1e-9 < floor;
+                                final msg = belowFloor
+                                    ? _c('err_bid_below_floor')
+                                    : (_c(
+                                        'err_reserved_cpm_required',
+                                      ).isNotEmpty
+                                        ? _c('err_reserved_cpm_required')
+                                        : _c('err_bid_cpm_required'));
+                                return msg.isNotEmpty ? msg : null;
+                              }()
+                            : null,
                       ),
                       onChanged: (v) {
                         final s = sanitizeDecimalInput(v);
@@ -1080,13 +1063,12 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                       unawaited(_refreshPricingAtPin(_pinLat, _pinLng));
                     },
                     title: Text(_c('agency_managed_label')),
-                    subtitle:
-                        _c('agency_managed_blurb').isNotEmpty
-                            ? Text(
-                              _c('agency_managed_blurb'),
-                              style: TextStyle(color: muted, fontSize: 12),
-                            )
-                            : null,
+                    subtitle: _c('agency_managed_blurb').isNotEmpty
+                        ? Text(
+                            _c('agency_managed_blurb'),
+                            style: TextStyle(color: muted, fontSize: 12),
+                          )
+                        : null,
                   ),
                 ],
               ],
@@ -1098,9 +1080,9 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
   }
 
   Map<String, String> _authHeaders({bool json = false}) => {
-    'Authorization': 'Bearer ${widget.accessToken}',
-    if (json) 'Content-Type': 'application/json',
-  };
+        'Authorization': 'Bearer ${widget.accessToken}',
+        if (json) 'Content-Type': 'application/json',
+      };
 
   Future<void> _load({int? skip}) async {
     final nextSkip = skip ?? _skip;
@@ -1162,11 +1144,10 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
       );
       if (enums.statusCode == 200) {
         final body = jsonDecode(enums.body) as Map<String, dynamic>;
-        _statuses =
-            (body['campaign_statuses'] as List<dynamic>? ?? [])
-                .map((e) => e.toString())
-                .where((s) => s.isNotEmpty)
-                .toList();
+        _statuses = (body['campaign_statuses'] as List<dynamic>? ?? [])
+            .map((e) => e.toString())
+            .where((s) => s.isNotEmpty)
+            .toList();
         final labelsRaw = body['campaign_status_labels'];
         final labels = <String, String>{};
         if (labelsRaw is Map) {
@@ -1204,10 +1185,9 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
         return;
       }
       final body = jsonDecode(list.body) as Map<String, dynamic>;
-      final campaigns =
-          (body['campaigns'] as List<dynamic>? ?? [])
-              .whereType<Map<String, dynamic>>()
-              .toList();
+      final campaigns = (body['campaigns'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
       final metaRaw = body['meta'];
       final meta =
           metaRaw is Map<String, dynamic> ? SkipMeta.fromJson(metaRaw) : null;
@@ -1287,8 +1267,7 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
     final country = _countryCode.trim().toUpperCase();
     final pinLat = _pinLat;
     final pinLng = _pinLng;
-    final pinOk =
-        pinLat != null &&
+    final pinOk = pinLat != null &&
         pinLng != null &&
         pinLat.isFinite &&
         pinLng.isFinite &&
@@ -1388,10 +1367,9 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
         body: jsonEncode(body),
       );
       if (res.statusCode >= 300) {
-        var err =
-            res.statusCode == 402
-                ? _c('insufficient_campaign_create_fee')
-                : _c('toast_save_failed');
+        var err = res.statusCode == 402
+            ? _c('insufficient_campaign_create_fee')
+            : _c('toast_save_failed');
         try {
           final decoded = jsonDecode(res.body);
           if (decoded is Map) {
@@ -1478,15 +1456,13 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
     if (id.isEmpty) return;
     final title = (campaign['title']?.toString() ?? '').trim();
     final thumb = (campaign['thumbnail_url'] as String?)?.trim() ?? '';
-    final gallery =
-        (campaign['gallery'] as List<dynamic>? ?? const [])
-            .map((e) => e.toString().trim())
-            .where((u) => u.isNotEmpty)
-            .toList();
-    final closeLabel =
-        _c('dialog_close_label').isNotEmpty
-            ? _c('dialog_close_label')
-            : _c('cancel_action');
+    final gallery = (campaign['gallery'] as List<dynamic>? ?? const [])
+        .map((e) => e.toString().trim())
+        .where((u) => u.isNotEmpty)
+        .toList();
+    final closeLabel = _c('dialog_close_label').isNotEmpty
+        ? _c('dialog_close_label')
+        : _c('cancel_action');
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1554,16 +1530,15 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                                   _busy && _uploadingSlot == 'thumb:$id',
                               busyGallery:
                                   _busy && _uploadingSlot == 'gallery:$id',
-                              enabled:
-                                  !_busy ||
+                              enabled: !_busy ||
                                   _uploadingSlot == 'thumb:$id' ||
                                   _uploadingSlot == 'gallery:$id',
                               onThumbnail: (file) => _uploadThumbnail(id, file),
                               onClearThumbnail: () => _clearThumbnail(id),
-                              onGalleryFiles:
-                                  (files) => _uploadGallery(id, files),
-                              onRemoveGallery:
-                                  (index) => _removeGalleryAt(id, index),
+                              onGalleryFiles: (files) =>
+                                  _uploadGallery(id, files),
+                              onRemoveGallery: (index) =>
+                                  _removeGalleryAt(id, index),
                             ),
                           ],
                           if (_bounds.isNotEmpty) ...[
@@ -1604,25 +1579,24 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
     if (action.isEmpty) return;
     final ok = await showDialog<bool>(
       context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: Text(confirmTitle.isNotEmpty ? confirmTitle : action),
-            content: confirmBody.isNotEmpty ? Text(confirmBody) : null,
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: Text(
-                  _c('cancel_action').isNotEmpty
-                      ? _c('cancel_action')
-                      : _c('dialog_close_label'),
-                ),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: Text(action),
-              ),
-            ],
+      builder: (ctx) => AlertDialog(
+        title: Text(confirmTitle.isNotEmpty ? confirmTitle : action),
+        content: confirmBody.isNotEmpty ? Text(confirmBody) : null,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              _c('cancel_action').isNotEmpty
+                  ? _c('cancel_action')
+                  : _c('dialog_close_label'),
+            ),
           ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(action),
+          ),
+        ],
+      ),
     );
     if (ok != true || _busy) return;
     setState(() => _busy = true);
@@ -2048,11 +2022,9 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
         await _load();
       } else if (mounted) {
         setState(
-          () =>
-              _error =
-                  (limitMsg ?? '').isNotEmpty
-                      ? limitMsg!
-                      : _c('media_upload_failed'),
+          () => _error = (limitMsg ?? '').isNotEmpty
+              ? limitMsg!
+              : _c('media_upload_failed'),
         );
       }
     } catch (_) {
@@ -2177,12 +2149,11 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                 decoration: InputDecoration(
                   hintText: _c('ph_title'),
                   border: const OutlineInputBorder(),
-                  errorText:
-                      _createAttempted && _title.text.trim().isEmpty
-                          ? (_c('err_title_required').isNotEmpty
-                              ? _c('err_title_required')
-                              : null)
-                          : null,
+                  errorText: _createAttempted && _title.text.trim().isEmpty
+                      ? (_c('err_title_required').isNotEmpty
+                          ? _c('err_title_required')
+                          : null)
+                      : null,
                 ),
                 onChanged: (_) {
                   if (_createAttempted) setState(() {});
@@ -2198,10 +2169,9 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                   longitude: _pinLng,
                   onPinChange: _resolvePin,
                   onPinClear: _clearPin,
-                  pinTitle:
-                      _title.text.trim().isNotEmpty
-                          ? _title.text.trim()
-                          : _c('create_action'),
+                  pinTitle: _title.text.trim().isNotEmpty
+                      ? _title.text.trim()
+                      : _c('create_action'),
                   required: true,
                   resolving: _geoResolving,
                   error: _mapPinError,
@@ -2265,13 +2235,12 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                     decoration: InputDecoration(
                       hintText: _c('ph_daily_spend_cap'),
                       border: const OutlineInputBorder(),
-                      errorText:
-                          _createAttempted &&
-                                  (num.tryParse(_cap.text.trim()) ?? 0) <= 0
-                              ? (_c('err_daily_spend_cap_required').isNotEmpty
-                                  ? _c('err_daily_spend_cap_required')
-                                  : null)
-                              : null,
+                      errorText: _createAttempted &&
+                              (num.tryParse(_cap.text.trim()) ?? 0) <= 0
+                          ? (_c('err_daily_spend_cap_required').isNotEmpty
+                              ? _c('err_daily_spend_cap_required')
+                              : null)
+                          : null,
                     ),
                     onChanged: (v) {
                       final s = sanitizeDecimalInput(v);
@@ -2306,10 +2275,9 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                   valueText: _endsAt.text,
                   hintText:
                       _c('ph_ends_at').isNotEmpty ? _c('ph_ends_at') : null,
-                  helperText:
-                      _c('ends_at_blurb').isNotEmpty
-                          ? _c('ends_at_blurb')
-                          : null,
+                  helperText: _c('ends_at_blurb').isNotEmpty
+                      ? _c('ends_at_blurb')
+                      : null,
                   firstDate: DateTime.now(),
                   lastDate: DateTime(DateTime.now().year + 5),
                   onPicked: (local) {
@@ -2363,23 +2331,22 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                 ),
               ),
             FilledButton(
-              onPressed:
-                  _busy ||
-                          _geoResolving ||
-                          !_mapChromeReady ||
-                          _pinLat == null ||
-                          _pinLng == null ||
-                          !_pinLat!.isFinite ||
-                          !_pinLng!.isFinite ||
-                          (_pinLat == 0 && _pinLng == 0) ||
-                          _country.text.trim().isEmpty ||
-                          (num.tryParse(_cap.text.trim()) ?? 0) <= 0 ||
-                          _createFeeAmount == null ||
-                          _createFeeAmount! < 0 ||
-                          _createFeeCurrency.isEmpty ||
-                          !_marketplaceCreateOk
-                      ? null
-                      : _create,
+              onPressed: _busy ||
+                      _geoResolving ||
+                      !_mapChromeReady ||
+                      _pinLat == null ||
+                      _pinLng == null ||
+                      !_pinLat!.isFinite ||
+                      !_pinLng!.isFinite ||
+                      (_pinLat == 0 && _pinLng == 0) ||
+                      _country.text.trim().isEmpty ||
+                      (num.tryParse(_cap.text.trim()) ?? 0) <= 0 ||
+                      _createFeeAmount == null ||
+                      _createFeeAmount! < 0 ||
+                      _createFeeCurrency.isEmpty ||
+                      !_marketplaceCreateOk
+                  ? null
+                  : _create,
               child: Text(_c('create_action')),
             ),
           ],
@@ -2403,10 +2370,9 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
             _c('filter_status_all').isNotEmpty) ...[
           ChromeSelectField(
             label: _c('filter_status_label'),
-            valueLabel:
-                _statusFilter == _statusAll
-                    ? _c('filter_status_all')
-                    : _campaignStatusLabel(_statusFilter),
+            valueLabel: _statusFilter == _statusAll
+                ? _c('filter_status_all')
+                : _campaignStatusLabel(_statusFilter),
             onTap: () async {
               final options = <ChromeSelectOption<String>>[
                 ChromeSelectOption(
@@ -2446,30 +2412,28 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
               children: [
                 Checkbox(
                   tristate: true,
-                  value:
-                      _selectedIds.isEmpty
-                          ? false
-                          : (_selectedIds.length == _campaigns.length
-                              ? true
-                              : null),
-                  onChanged:
-                      _bulkPending
-                          ? null
-                          : (v) {
-                            setState(() {
-                              if (v == true) {
-                                _selectedIds
-                                  ..clear()
-                                  ..addAll(
-                                    _campaigns
-                                        .map((c) => c['id']?.toString() ?? '')
-                                        .where((id) => id.isNotEmpty),
-                                  );
-                              } else {
-                                _selectedIds.clear();
-                              }
-                            });
-                          },
+                  value: _selectedIds.isEmpty
+                      ? false
+                      : (_selectedIds.length == _campaigns.length
+                          ? true
+                          : null),
+                  onChanged: _bulkPending
+                      ? null
+                      : (v) {
+                          setState(() {
+                            if (v == true) {
+                              _selectedIds
+                                ..clear()
+                                ..addAll(
+                                  _campaigns
+                                      .map((c) => c['id']?.toString() ?? '')
+                                      .where((id) => id.isNotEmpty),
+                                );
+                            } else {
+                              _selectedIds.clear();
+                            }
+                          });
+                        },
                 ),
                 Expanded(child: Text(_c('select_all_label'))),
               ],
@@ -2485,26 +2449,24 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                 Text(
                   _c('selected_count_fmt').contains('{count}')
                       ? _c(
-                        'selected_count_fmt',
-                      ).replaceAll('{count}', '${_selectedIds.length}')
+                          'selected_count_fmt',
+                        ).replaceAll('{count}', '${_selectedIds.length}')
                       : '${_selectedIds.length}',
                 ),
                 for (final st in _statuses)
                   ChoiceChip(
                     label: Text(_campaignStatusLabel(st)),
                     selected: _bulkStatus == st,
-                    onSelected:
-                        _bulkPending
-                            ? null
-                            : (sel) {
-                              setState(() => _bulkStatus = sel ? st : '');
-                            },
+                    onSelected: _bulkPending
+                        ? null
+                        : (sel) {
+                            setState(() => _bulkStatus = sel ? st : '');
+                          },
                   ),
                 FilledButton(
-                  onPressed:
-                      _bulkPending || _bulkStatus.isEmpty
-                          ? null
-                          : () => unawaited(_applyBulkStatus()),
+                  onPressed: _bulkPending || _bulkStatus.isEmpty
+                      ? null
+                      : () => unawaited(_applyBulkStatus()),
                   child: Text(
                     _bulkPending && _c('bulk_status_pending').isNotEmpty
                         ? _c('bulk_status_pending')
@@ -2513,10 +2475,9 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                 ),
                 if (_c('clear_selection_action').isNotEmpty)
                   OutlinedButton(
-                    onPressed:
-                        _bulkPending
-                            ? null
-                            : () => setState(() {
+                    onPressed: _bulkPending
+                        ? null
+                        : () => setState(() {
                               _selectedIds.clear();
                               _bulkStatus = '';
                             }),
@@ -2531,20 +2492,18 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
             final title = c['title']?.toString() ?? '';
             final status = c['status']?.toString() ?? '';
             final statusLabel = (c['status_label'] as String?)?.trim() ?? '';
-            final statusDisp =
-                statusLabel.isNotEmpty
-                    ? statusLabel
-                    : (_statusLabels[status] ?? '').trim().isNotEmpty
+            final statusDisp = statusLabel.isNotEmpty
+                ? statusLabel
+                : (_statusLabels[status] ?? '').trim().isNotEmpty
                     ? _statusLabels[status]!.trim()
                     : _c('empty_value');
             final autoClosed = c['auto_closed'] == true;
             final endsAt = (c['ends_at'] as String?)?.trim() ?? '';
             final creativeTypeLabel =
                 (c['creative_type_label'] as String?)?.trim() ?? '';
-            final creativeDisp =
-                creativeTypeLabel.isNotEmpty
-                    ? creativeTypeLabel
-                    : _c('empty_value');
+            final creativeDisp = creativeTypeLabel.isNotEmpty
+                ? creativeTypeLabel
+                : _c('empty_value');
             final impressions =
                 c['impressions'] is num ? c['impressions'] : _c('empty_value');
             final clicks = c['clicks'] is num ? c['clicks'] : _c('empty_value');
@@ -2552,11 +2511,10 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
             final videoId = c['video_id']?.toString();
             final cap = c['daily_spend_cap'];
             final thumb = (c['thumbnail_url'] as String?)?.trim() ?? '';
-            final gallery =
-                (c['gallery'] as List<dynamic>? ?? const [])
-                    .map((e) => e.toString().trim())
-                    .where((u) => u.isNotEmpty)
-                    .toList();
+            final gallery = (c['gallery'] as List<dynamic>? ?? const [])
+                .map((e) => e.toString().trim())
+                .where((u) => u.isNotEmpty)
+                .toList();
             final focused = _focusId.isNotEmpty && id == _focusId;
             final focusKey =
                 focused ? _focusKeys.putIfAbsent(id, GlobalKey.new) : null;
@@ -2564,13 +2522,12 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
             return Card(
               key: focusKey,
               margin: const EdgeInsets.only(bottom: 12),
-              shape:
-                  focused
-                      ? RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: tokens.gold, width: 2),
-                      )
-                      : null,
+              shape: focused
+                  ? RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(color: tokens.gold, width: 2),
+                    )
+                  : null,
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
@@ -2582,18 +2539,17 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                         if (_c('select_row_label').isNotEmpty)
                           Checkbox(
                             value: selected,
-                            onChanged:
-                                _bulkPending || id.isEmpty
-                                    ? null
-                                    : (v) {
-                                      setState(() {
-                                        if (v == true) {
-                                          _selectedIds.add(id);
-                                        } else {
-                                          _selectedIds.remove(id);
-                                        }
-                                      });
-                                    },
+                            onChanged: _bulkPending || id.isEmpty
+                                ? null
+                                : (v) {
+                                    setState(() {
+                                      if (v == true) {
+                                        _selectedIds.add(id);
+                                      } else {
+                                        _selectedIds.remove(id);
+                                      }
+                                    });
+                                  },
                           ),
                         Expanded(
                           child: Text(
@@ -2699,25 +2655,22 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                                 status != _archivedStatus) &&
                             _c('save_action').isNotEmpty)
                           OutlinedButton(
-                            onPressed:
-                                _busy
-                                    ? null
-                                    : () => _promptEditTitle(id, title),
+                            onPressed: _busy
+                                ? null
+                                : () => _promptEditTitle(id, title),
                             child: Text(_c('save_action')),
                           ),
                         if (!autoClosed)
                           for (final st in _statuses)
                             OutlinedButton(
-                              onPressed:
-                                  _busy || status == st
-                                      ? null
-                                      : () => _setStatus(id, st),
-                              style:
-                                  status == st
-                                      ? OutlinedButton.styleFrom(
-                                        foregroundColor: tokens.gold,
-                                      )
-                                      : null,
+                              onPressed: _busy || status == st
+                                  ? null
+                                  : () => _setStatus(id, st),
+                              style: status == st
+                                  ? OutlinedButton.styleFrom(
+                                      foregroundColor: tokens.gold,
+                                    )
+                                  : null,
                               child: Text(
                                 (_statusLabels[st] ?? '').trim().isNotEmpty
                                     ? _statusLabels[st]!.trim()
@@ -2744,10 +2697,9 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                             !_viewportCreativesChromeReady &&
                             c['auto_closed'] != true)
                           OutlinedButton(
-                            onPressed:
-                                _busy || _defaultCreativeType.isEmpty
-                                    ? null
-                                    : () => _replaceCreative(id),
+                            onPressed: _busy || _defaultCreativeType.isEmpty
+                                ? null
+                                : () => _replaceCreative(id),
                             child: Text(_c('replace_creative_action')),
                           ),
                         if (!_viewportCreativesChromeReady &&
@@ -2811,8 +2763,7 @@ class _PublisherCampaignsPageState extends State<PublisherCampaignsPage> {
                         galleryUrls: gallery,
                         busyThumbnail: _busy && _uploadingSlot == 'thumb:$id',
                         busyGallery: _busy && _uploadingSlot == 'gallery:$id',
-                        enabled:
-                            !_busy ||
+                        enabled: !_busy ||
                             _uploadingSlot == 'thumb:$id' ||
                             _uploadingSlot == 'gallery:$id',
                         onThumbnail: (file) => _uploadThumbnail(id, file),

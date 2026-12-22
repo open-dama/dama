@@ -12,6 +12,7 @@ mutation CreateTournament(
   $arenaDurationMinutes: Int
   $prizePayoutMode: String
   $prizePlacePercents: String
+  $boardSize: Int
 ) {
   createTournament(
     title: $title
@@ -27,6 +28,7 @@ mutation CreateTournament(
     arenaDurationMinutes: $arenaDurationMinutes
     prizePayoutMode: $prizePayoutMode
     prizePlacePercents: $prizePlacePercents
+    boardSize: $boardSize
   ) {
     id
     title
@@ -47,5 +49,6 @@ mutation CreateTournament(
     arenaDurationMinutes
     prizePayoutMode
     prizePlacePercents
+    boardSize
   }
 }

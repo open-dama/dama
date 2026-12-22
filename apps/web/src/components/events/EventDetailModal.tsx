@@ -440,6 +440,12 @@ export function EventDetailModal({
                     </div>
                     <div>
                       <dt className="text-xs text-[var(--dama-muted)]">
+                        {chrome.board_size_label}
+                      </dt>
+                      <dd className="font-medium">{(e.board_size_label || "").trim() || empty}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[var(--dama-muted)]">
                         {softTournamentsFilterEntryLabel(chrome.entry_label)}
                       </dt>
                       <dd className="font-medium">{entry}</dd>

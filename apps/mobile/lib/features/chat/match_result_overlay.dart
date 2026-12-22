@@ -78,22 +78,20 @@ class _MatchResultOverlayState extends State<MatchResultOverlay>
     final tokens = damaColorsOf(context);
     final win = widget.tone == MatchResultTone.win;
     final loss = widget.tone == MatchResultTone.loss;
-    final accent =
-        win
-            ? tokens.brand
-            : loss
+    final accent = win
+        ? tokens.brand
+        : loss
             ? const Color(0xFF8B1E2D)
             : tokens.onSurfaceMuted;
     final theme = Theme.of(context);
     final surface = theme.colorScheme.surface;
     final onSurface = theme.colorScheme.onSurface;
     // Web parity: no BackdropFilter on game-over (avoids seam glitch). Tone scrims only.
-    final scrim =
-        loss
-            ? Colors.black.withValues(alpha: 0.80)
-            : theme.scaffoldBackgroundColor.withValues(
-              alpha: win ? 0.88 : 0.90,
-            );
+    final scrim = loss
+        ? Colors.black.withValues(alpha: 0.80)
+        : theme.scaffoldBackgroundColor.withValues(
+            alpha: win ? 0.88 : 0.90,
+          );
 
     return Semantics(
       label: widget.ariaLabel,
@@ -184,17 +182,16 @@ class _MatchResultOverlayState extends State<MatchResultOverlay>
                             fontSize: 32,
                             fontWeight: FontWeight.w900,
                             color: onSurface,
-                            shadows:
-                                win
-                                    ? [
-                                      Shadow(
-                                        color: tokens.brand.withValues(
-                                          alpha: 0.55,
-                                        ),
-                                        blurRadius: 16,
+                            shadows: win
+                                ? [
+                                    Shadow(
+                                      color: tokens.brand.withValues(
+                                        alpha: 0.55,
                                       ),
-                                    ]
-                                    : null,
+                                      blurRadius: 16,
+                                    ),
+                                  ]
+                                : null,
                           ),
                         ),
                       ],

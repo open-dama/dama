@@ -105,6 +105,8 @@ export type BoardRules = {
   pieces_per_side: number;
   setup_rows: number;
   variant: string;
+  allowed_sizes?: number[];
+  size_options?: { size: number; setup_rows: number; pieces_per_side: number }[];
 };
 
 export type PaymentCurrencyConfig = {

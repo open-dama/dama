@@ -660,6 +660,12 @@ export function EventCupLobby({
                   {formatLabel ? (
                     <p className="text-xs text-[var(--dama-muted)]">{formatLabel}</p>
                   ) : null}
+                  {(ev?.board_size_label || "").trim() &&
+                  (lobbyChrome?.board_size_label || "").trim() ? (
+                    <p className="text-xs text-[var(--dama-muted)]">
+                      {`${(lobbyChrome?.board_size_label || "").trim()}${sep}${(ev?.board_size_label || "").trim()}`.trim()}
+                    </p>
+                  ) : null}
                   {prizeLines.map((line) => (
                     <p key={line} className="text-sm font-medium text-[var(--dama-text)]">
                       {line}

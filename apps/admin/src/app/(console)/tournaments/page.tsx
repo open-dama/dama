@@ -87,6 +87,7 @@ import {
   useOfficialPauseChromeQuery,
   useOfficialPauseEventsQuery,
   usePaymentCurrencyQuery,
+  usePublicBoardRulesQuery,
   useTournamentChromeQuery,
 } from "@/hooks/query";
 import { adminGameStateQueryKey } from "@/hooks/query/useAdminGameStateQuery";
@@ -97,6 +98,7 @@ import { useIsConsoleRole } from "@/hooks/useIsConsoleRole";
 import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
 import { useUrlSkip } from "@/hooks/useUrlSkip";
 import { authHeaders, restClient } from "@/lib/api";
+import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { parseDefaultArenaDurationMinutes, tournamentFormatIsArena } from "@/lib/competition-arena";
 import {
   buildPlacePercentsPayload,
@@ -803,6 +805,11 @@ function TournamentFormFields({
   setFormatId,
   formatOptions,
   formatLocked,
+  boardSize,
+  setBoardSize,
+  boardSizeOptions,
+  boardSizeLocked,
+  boardSizeError,
   supportedCurrencies,
   currencySelectLoading,
   prizePoolDisplayPlatform,
@@ -862,6 +869,11 @@ function TournamentFormFields({
   setFormatId: (v: string) => void;
   formatOptions: { id: string; label: string }[];
   formatLocked: boolean;
+  boardSize: number | null;
+  setBoardSize: (v: number | null) => void;
+  boardSizeOptions: number[];
+  boardSizeLocked: boolean;
+  boardSizeError?: string;
   supportedCurrencies: string[];
   currencySelectLoading: boolean;
   prizePoolDisplayPlatform: boolean;
@@ -914,6 +926,37 @@ function TournamentFormFields({
             ))}
           </SelectContent>
         </Select>
+      </Field>
+      <Field
+        id={`${idPrefix}-board-size`}
+        label={chrome.board_size_label}
+        error={boardSizeError}
+        className="sm:col-span-2"
+      >
+        <Select
+          value={boardSize != null ? String(boardSize) : undefined}
+          onValueChange={(v) => {
+            const next = Number.parseInt(v, 10);
+            if (boardSizeOptions.includes(next)) setBoardSize(next);
+          }}
+          disabled={disabled || boardSizeLocked || boardSizeOptions.length === 0}
+        >
+          <SelectTrigger id={`${idPrefix}-board-size`} aria-label={chrome.board_size_label}>
+            <SelectValue placeholder={chrome.board_size_label} />
+          </SelectTrigger>
+          <SelectContent>
+            {boardSizeOptions.map((size) => {
+              const label = boardSizeChromeLabel(size, chrome);
+              if (!label) return null;
+              return (
+                <SelectItem key={size} value={String(size)}>
+                  {label}
+                </SelectItem>
+              );
+            })}
+          </SelectContent>
+        </Select>
+        <p className="mt-1 text-xs text-[var(--dama-muted)]">{chrome.board_size_blurb}</p>
       </Field>
       {showArenaDuration ? (
         <div className="sm:col-span-2">
@@ -1032,7 +1075,11 @@ function TournamentFormFields({
         <>
           <Field
             id={`${idPrefix}-prize-pool`}
-            label={chrome.prize_amount_label}
+            label={
+              isFree && freeFundedPrizeFields
+                ? chrome.free_funded_prize_amount_label
+                : chrome.prize_amount_label
+            }
             error={isFree && freeFundedPrizeFields ? prizeAmountError : undefined}
           >
             <AmountInput
@@ -1044,16 +1091,33 @@ function TournamentFormFields({
               aria-invalid={isFree && freeFundedPrizeFields && prizeAmountError ? true : undefined}
             />
           </Field>
-          <Field id={`${idPrefix}-prize-currency`} label={chrome.prize_currency_label}>
+          <Field
+            id={`${idPrefix}-prize-currency`}
+            label={
+              isFree && freeFundedPrizeFields
+                ? chrome.free_funded_prize_currency_label
+                : chrome.prize_currency_label
+            }
+          >
             {currencySelectLoading ? (
               <ShimmerBlock className="h-10 w-full rounded-md" />
             ) : (
               <Select value={prizeCurrency} onValueChange={setPrizeCurrency} disabled={disabled}>
                 <SelectTrigger
                   id={`${idPrefix}-prize-currency`}
-                  aria-label={chrome.prize_currency_label}
+                  aria-label={
+                    isFree && freeFundedPrizeFields
+                      ? chrome.free_funded_prize_currency_label
+                      : chrome.prize_currency_label
+                  }
                 >
-                  <SelectValue placeholder={chrome.prize_currency_label} />
+                  <SelectValue
+                    placeholder={
+                      isFree && freeFundedPrizeFields
+                        ? chrome.free_funded_prize_currency_label
+                        : chrome.prize_currency_label
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {supportedCurrencies.map((code) => (
@@ -1122,11 +1186,15 @@ function TournamentFormFields({
                     setPrizePoolDisplay(v === true);
                   }}
                 />
-                <label htmlFor={`${idPrefix}-prize-pool-display`} className="text-sm">
+                <label htmlFor={`${idPrefix}-prize-pool-display`} className="sr-only">
                   {chrome.prize_pool_display_label}
                 </label>
               </div>
-              <p className="text-xs text-[var(--dama-muted)]">{chrome.prize_pool_display_blurb}</p>
+              <p className="text-xs text-[var(--dama-muted)]">
+                {isFree && freeFundedPrizeFields
+                  ? chrome.free_funded_prize_display_blurb
+                  : chrome.prize_pool_display_blurb}
+              </p>
               {isFree && freeFundedPrizeFields && chrome.free_funded_prize_blurb.trim() ? (
                 <p className="text-xs text-[var(--dama-muted)]">{chrome.free_funded_prize_blurb}</p>
               ) : null}
@@ -1134,7 +1202,6 @@ function TournamentFormFields({
           </Field>
           {prizePoolDisplay && payoutMode != null && setPayoutMode && enums ? (
             <div className="sm:col-span-2 space-y-3 rounded-md border border-[var(--dama-border)] p-3">
-              <p className="text-sm font-medium">{chrome.payout_mode_label}</p>
               <p className="text-xs text-[var(--dama-muted)]">{chrome.payout_mode_blurb}</p>
               <Field id={`${idPrefix}-payout-mode`} label={chrome.payout_mode_label}>
                 <Select
@@ -1247,6 +1314,7 @@ export default function AdminTournamentsPage() {
   const { isConsole: isAdmin, isLoading: roleLoading } = useIsConsoleRole();
   const chromeQuery = useTournamentChromeQuery(true);
   const chrome = isTournamentChromeReady(chromeQuery.data) ? chromeQuery.data : undefined;
+  const boardRulesQuery = usePublicBoardRulesQuery(Boolean(token));
   const officialPauseChromeQuery = useOfficialPauseChromeQuery(Boolean(token));
 
   const [isFree, setIsFree] = useState(false);
@@ -1266,6 +1334,7 @@ export default function AdminTournamentsPage() {
   const [prizePoolDisplay, setPrizePoolDisplay] = useState(false);
   const [maxPlayers, setMaxPlayers] = useState("");
   const [formatId, setFormatId] = useState("");
+  const [boardSize, setBoardSize] = useState<number | null>(null);
   const [arenaDurationMinutes, setArenaDurationMinutes] = useState("");
   const [formAttempted, setFormAttempted] = useState(false);
   /** After create: surface prize/gallery uploads first (ads create→media parity). */
@@ -1470,6 +1539,9 @@ export default function AdminTournamentsPage() {
       setPrizePoolDisplay(false);
       setMaxPlayers("");
       setFormatId((enumsQuery.data?.tournament_default_format || "").trim());
+      const sizes = allowedBoardSizes(boardRulesQuery.data);
+      const defSize = boardRulesQuery.data?.size;
+      setBoardSize(typeof defSize === "number" && sizes.includes(defSize) ? defSize : null);
       const defArena = parseDefaultArenaDurationMinutes(enumsQuery.data);
       setArenaDurationMinutes(defArena != null ? String(defArena) : "");
       setFormAttempted(false);
@@ -1509,13 +1581,21 @@ export default function AdminTournamentsPage() {
     setPrizePercent3(t.prizePlacePercents?.["3"] != null ? String(t.prizePlacePercents["3"]) : "");
     setMaxPlayers(t.maxPlayers != null ? String(t.maxPlayers) : "");
     setFormatId((t.formatId || enumsQuery.data?.tournament_default_format || "").trim());
+    setBoardSize(typeof t.boardSize === "number" ? t.boardSize : null);
     setArenaDurationMinutes(
       t.arenaDurationMinutes != null && t.arenaDurationMinutes > 0
         ? String(t.arenaDurationMinutes)
         : "",
     );
     setFormAttempted(false);
-  }, [formDialog.open, formMode, currencyQuery.data?.global, enumsQuery.data, paidGamesEnabled]);
+  }, [
+    formDialog.open,
+    formMode,
+    currencyQuery.data?.global,
+    enumsQuery.data,
+    paidGamesEnabled,
+    boardRulesQuery.data,
+  ]);
 
   useEffect(() => {
     if (!formDialog.open || !formMode) return;
@@ -1792,6 +1872,18 @@ export default function AdminTournamentsPage() {
   function submitForm() {
     setFormAttempted(true);
     if (!title.trim() || !entryCurrency || !formatId.trim()) return;
+    if (!isEditing) {
+      const sizes = allowedBoardSizes(boardRulesQuery.data);
+      if (
+        boardSize == null ||
+        !sizes.includes(boardSize) ||
+        !boardSizeChromeLabel(boardSize, chrome ?? {})
+      ) {
+        const msg = (chrome?.board_size_required || "").trim();
+        if (msg) toast.error(msg);
+        return;
+      }
+    }
     if (arenaFormatSelected) {
       const d = Number.parseInt(arenaDurationMinutes.trim(), 10);
       if (!Number.isFinite(d) || d <= 0) return;
@@ -1858,6 +1950,7 @@ export default function AdminTournamentsPage() {
       prizePoolDisplayEnabled: payload.prizePoolDisplayEnabled,
       maxPlayers: payload.maxPlayers,
       formatId: payload.formatId,
+      boardSize: boardSize ?? undefined,
       arenaDurationMinutes:
         payload.arenaDurationMinutes != null && payload.arenaDurationMinutes > 0
           ? payload.arenaDurationMinutes
@@ -2281,6 +2374,19 @@ export default function AdminTournamentsPage() {
                   setFormatId={setFormatId}
                   formatOptions={formatOptions}
                   formatLocked={editCupStarted}
+                  boardSize={boardSize}
+                  setBoardSize={setBoardSize}
+                  boardSizeOptions={allowedBoardSizes(boardRulesQuery.data)}
+                  boardSizeLocked={isEditing}
+                  boardSizeError={
+                    formAttempted &&
+                    !isEditing &&
+                    (boardSize == null ||
+                      !allowedBoardSizes(boardRulesQuery.data).includes(boardSize) ||
+                      !boardSizeChromeLabel(boardSize, chrome))
+                      ? chrome.board_size_required.trim()
+                      : undefined
+                  }
                   supportedCurrencies={supportedCurrencies}
                   currencySelectLoading={currencySelectLoading}
                   prizePoolDisplayPlatform={prizePoolDisplayPlatform}
@@ -2474,6 +2580,10 @@ export default function AdminTournamentsPage() {
                 <DetailRow
                   label={chrome.format_label}
                   value={formatDisplayLabel(detailTournament, empty)}
+                />
+                <DetailRow
+                  label={chrome.board_size_label}
+                  value={(detailTournament.boardSizeLabel || "").trim() || empty}
                 />
                 <DetailRow
                   label={chrome.col_entry}

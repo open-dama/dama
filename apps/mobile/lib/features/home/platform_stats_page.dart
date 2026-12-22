@@ -20,7 +20,7 @@ const _visitorKeyPref = 'dama_platform_visitor_key';
 class PlatformStatsPage extends StatefulWidget {
   /// Not const: [ApiConfig.defaults] resolves from --dart-define at runtime.
   PlatformStatsPage({super.key, ApiConfig? config})
-    : config = config ?? ApiConfig.defaults;
+      : config = config ?? ApiConfig.defaults;
 
   final ApiConfig config;
 
@@ -74,11 +74,10 @@ class _PlatformStatsPageState extends State<PlatformStatsPage> {
       var key = (prefs.getString(_visitorKeyPref) ?? '').trim();
       if (key.length < 8) {
         final r = Random.secure();
-        key =
-            List.generate(
-              16,
-              (_) => r.nextInt(256),
-            ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+        key = List.generate(
+          16,
+          (_) => r.nextInt(256),
+        ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
         await prefs.setString(_visitorKeyPref, key);
       }
       await http.post(
@@ -257,28 +256,26 @@ class _PlatformStatsPageState extends State<PlatformStatsPage> {
       final msg = _unavailable.trim();
       return Scaffold(
         appBar: AppBar(),
-        body:
-            msg.isEmpty
-                ? const SizedBox.shrink()
-                : Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      msg,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: tokens.onSurfaceMuted),
-                    ),
+        body: msg.isEmpty
+            ? const SizedBox.shrink()
+            : Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    msg,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: tokens.onSurfaceMuted),
                   ),
                 ),
+              ),
       );
     }
 
     final snap = _stats;
     final fmt = NumberFormat.decimalPattern('en_US');
-    final tiles =
-        snap == null
-            ? const <PlatformKpiItem>[]
-            : snap.kpiSections.expand((s) => s.items).toList();
+    final tiles = snap == null
+        ? const <PlatformKpiItem>[]
+        : snap.kpiSections.expand((s) => s.items).toList();
     final options = snap?.periodOptions ?? const <PlatformPeriodOption>[];
 
     return Scaffold(
@@ -358,10 +355,9 @@ class _PlatformStatsPageState extends State<PlatformStatsPage> {
                   const SizedBox(height: 24),
                   LayoutBuilder(
                     builder: (context, c) {
-                      final colW =
-                          c.maxWidth >= 720
-                              ? (c.maxWidth - 30) / 4
-                              : c.maxWidth >= 480
+                      final colW = c.maxWidth >= 720
+                          ? (c.maxWidth - 30) / 4
+                          : c.maxWidth >= 480
                               ? (c.maxWidth - 20) / 3
                               : (c.maxWidth - 10) / 2;
                       return Wrap(

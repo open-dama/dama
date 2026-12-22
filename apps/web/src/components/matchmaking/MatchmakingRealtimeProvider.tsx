@@ -16,6 +16,7 @@ import {
   stopInviteAlert,
 } from "@/lib/invite-alert";
 import { useAuthStore } from "@/store/auth";
+import { boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { isMatchmakingChromeReady } from "@/types/matchmaking-chrome";
 import { isPlayRailChromeReady } from "@/types/play-rail-chrome";
 import type { MatchInviteIncoming, MatchmakingWsMessage, MeProfile } from "@/types/player";
@@ -43,6 +44,8 @@ function formatIncomingInviteDescription(
         aria_color_white: string;
         aria_color_black: string;
         aria_color_random: string;
+        board_size_8_label?: string;
+        board_size_10_label?: string;
       }
     | undefined,
   invite: MatchInviteIncoming | null | undefined,
@@ -65,6 +68,10 @@ function formatIncomingInviteDescription(
     else if (color === "random") parts.push(rail.aria_color_random);
   }
   if (tcLabel) parts.push(tcLabel);
+  if (rail && typeof invite.board_size === "number") {
+    const sizeLabel = boardSizeChromeLabel(invite.board_size, rail);
+    if (sizeLabel) parts.push(sizeLabel);
+  }
   return parts.filter(Boolean).join(chrome.meta_separator) || chrome.toast_invite_received;
 }
 

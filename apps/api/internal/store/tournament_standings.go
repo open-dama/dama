@@ -40,12 +40,16 @@ func (s *TournamentStore) ListStandings(
 			PlayerAID:  m.PlayerAID,
 			PlayerBID:  m.PlayerBID,
 			WinnerID:   m.WinnerID,
+			GameID:     m.GameID,
 			IsBye:      m.IsBye,
 			Status:     m.Status,
 		}
 		if matchTerminal(hm, st) {
 			finished = append(finished, hm)
 		}
+	}
+	if err := annotateResignEndReasons(ctx, s.db, finished); err != nil {
+		return nil, err
 	}
 	return computeStandingsFromMatches(finished, usernames, pointsPerWin, pointsPerDraw), nil
 }

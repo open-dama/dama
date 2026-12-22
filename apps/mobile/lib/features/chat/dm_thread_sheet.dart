@@ -36,20 +36,19 @@ Future<void> showDmThreadSheet(
     isScrollControlled: true,
     useSafeArea: false,
     backgroundColor: damaColorsOf(context).card,
-    builder:
-        (_) => BlocProvider.value(
-          value: auth,
-          child: _DmThreadBody(
-            chrome: chrome,
-            accessToken: accessToken,
-            threadId: threadId,
-            peerName: peerName,
-            canCompose: canCompose,
-            requestId: requestId,
-            requestSide: requestSide,
-            requestStatus: requestStatus,
-          ),
-        ),
+    builder: (_) => BlocProvider.value(
+      value: auth,
+      child: _DmThreadBody(
+        chrome: chrome,
+        accessToken: accessToken,
+        threadId: threadId,
+        peerName: peerName,
+        canCompose: canCompose,
+        requestId: requestId,
+        requestSide: requestSide,
+        requestStatus: requestStatus,
+      ),
+    ),
   );
 }
 
@@ -381,10 +380,9 @@ class _DmThreadBodyState extends State<_DmThreadBody> {
     if (ctx == null) return false;
     final box = ctx.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize || !box.attached) return false;
-    final scrollCtx =
-        _scroll.positions.isEmpty
-            ? null
-            : _scroll.position.context.notificationContext;
+    final scrollCtx = _scroll.positions.isEmpty
+        ? null
+        : _scroll.position.context.notificationContext;
     final scrollBox = scrollCtx?.findRenderObject() as RenderBox?;
     if (scrollBox == null || !scrollBox.hasSize) return false;
     final msgTopLeft = box.localToGlobal(Offset.zero);
@@ -432,11 +430,10 @@ class _DmThreadBodyState extends State<_DmThreadBody> {
         _loadFailed = false;
         // Drop durable/outbox rows whose client_id appears on server messages.
         final server = result.messages;
-        final matchedClientIds =
-            server
-                .map((m) => (m.clientId ?? '').trim())
-                .where((id) => id.isNotEmpty)
-                .toSet();
+        final matchedClientIds = server
+            .map((m) => (m.clientId ?? '').trim())
+            .where((id) => id.isNotEmpty)
+            .toSet();
         if (matchedClientIds.isNotEmpty) {
           _outbox.removeWhere((id, _) => matchedClientIds.contains(id));
           final uid =
@@ -496,9 +493,8 @@ class _DmThreadBodyState extends State<_DmThreadBody> {
     for (final m in _outbox.values) {
       byId[m.id] = m;
     }
-    final list =
-        byId.values.toList()
-          ..sort((a, b) => (a.createdAt ?? '').compareTo(b.createdAt ?? ''));
+    final list = byId.values.toList()
+      ..sort((a, b) => (a.createdAt ?? '').compareTo(b.createdAt ?? ''));
     return list;
   }
 
@@ -513,8 +509,7 @@ class _DmThreadBodyState extends State<_DmThreadBody> {
     final myId = (auth.userId ?? '').trim();
     if (myId.isEmpty) return;
     _outboxUserId = myId;
-    final replyPreview =
-        reply?.body ??
+    final replyPreview = reply?.body ??
         ((reply?.imageUrl ?? '').isNotEmpty
             ? widget.chrome.chatImageFallbackLabel
             : reply?.replyPreview);
@@ -661,181 +656,170 @@ class _DmThreadBodyState extends State<_DmThreadBody> {
             Expanded(
               child: ColoredBox(
                 // Soft chat canvas (web `--dama-chat-wallpaper` parity - not flat white).
-                color:
-                    Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFF151A17)
-                        : const Color(0xFFE8EBE4),
-                child:
-                    !_loaded
-                        ? Center(
-                          child: Text(
-                            c.dmChatLoading,
-                            style: TextStyle(color: tokens.onSurfaceMuted),
-                          ),
-                        )
-                        : () {
-                          final display = _displayMessages();
-                          if (display.isEmpty) {
-                            return Center(
-                              child: Text(
-                                // Hard-fail only with no messages; otherwise keep empty/loaded state.
-                                _loadFailed
-                                    ? c.dmLoadFailedLabel
-                                    : c.dmChatEmpty,
-                                style: TextStyle(color: tokens.onSurfaceMuted),
-                              ),
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFF151A17)
+                    : const Color(0xFFE8EBE4),
+                child: !_loaded
+                    ? Center(
+                        child: Text(
+                          c.dmChatLoading,
+                          style: TextStyle(color: tokens.onSurfaceMuted),
+                        ),
+                      )
+                    : () {
+                        final display = _displayMessages();
+                        if (display.isEmpty) {
+                          return Center(
+                            child: Text(
+                              // Hard-fail only with no messages; otherwise keep empty/loaded state.
+                              _loadFailed ? c.dmLoadFailedLabel : c.dmChatEmpty,
+                              style: TextStyle(color: tokens.onSurfaceMuted),
+                            ),
+                          );
+                        }
+                        return Builder(
+                          builder: (context) {
+                            final timeline = buildChatTimeline<DmMessage>(
+                              messages: display,
+                              createdAtOf: (m) => m.createdAt ?? '',
+                              todayLabel: c.chatDateToday,
+                              yesterdayLabel: c.chatDateYesterday,
                             );
-                          }
-                          return Builder(
-                            builder: (context) {
-                              final timeline = buildChatTimeline<DmMessage>(
-                                messages: display,
-                                createdAtOf: (m) => m.createdAt ?? '',
-                                todayLabel: c.chatDateToday,
-                                yesterdayLabel: c.chatDateYesterday,
-                              );
-                              return ListView.builder(
-                                controller: _scroll,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                ),
-                                itemCount: timeline.length,
-                                itemBuilder: (_, i) {
-                                  final item = timeline[i];
-                                  if (item.isDate) {
-                                    return Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 8,
-                                      ),
-                                      child: Center(
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 4,
+                            return ListView.builder(
+                              controller: _scroll,
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                              ),
+                              itemCount: timeline.length,
+                              itemBuilder: (_, i) {
+                                final item = timeline[i];
+                                if (item.isDate) {
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 8,
+                                    ),
+                                    child: Center(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: tokens.card.withValues(
+                                            alpha: 0.9,
                                           ),
-                                          decoration: BoxDecoration(
-                                            color: tokens.card.withValues(
-                                              alpha: 0.9,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                            border: Border.all(
-                                              color: tokens.borderSubtle,
-                                            ),
+                                          borderRadius: BorderRadius.circular(
+                                            999,
                                           ),
-                                          child: Text(
-                                            item.label ?? '',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                              color: tokens.onSurfaceMuted,
-                                            ),
+                                          border: Border.all(
+                                            color: tokens.borderSubtle,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          item.label ?? '',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: tokens.onSurfaceMuted,
                                           ),
                                         ),
                                       ),
-                                    );
-                                  }
-                                  final m = item.message!;
-                                  final mine =
-                                      myId.isNotEmpty && m.userId == myId;
-                                  return KeyedSubtree(
-                                    key: _keyFor(m.id),
-                                    child: ChatMessageBubble(
-                                      messageId: m.id,
-                                      username: m.username,
-                                      mine: mine,
-                                      body: m.body,
-                                      imageUrl: m.imageUrl,
-                                      replyToId: m.replyToId,
-                                      replyPreview: m.replyPreview,
-                                      avatarThumbUrl: m.avatarThumbUrl,
-                                      countryCode: m.countryCode,
-                                      reactions: m.reactions,
-                                      // Outbox localStatus only for pending/failed; else server receipt.
-                                      receipt: () {
-                                        final local =
-                                            (m.localStatus ?? '').trim();
-                                        if (local == 'pending' ||
-                                            local == 'failed' ||
-                                            local == 'sending') {
-                                          return local;
-                                        }
-                                        return m.receipt;
-                                      }(),
-                                      showReceipt: true,
-                                      createdAt: m.createdAt,
-                                      replyActionLabel: c.dmReplyAction,
-                                      highlighted: _flashId == m.id,
-                                      emojiCatalog: emojiCatalog,
-                                      youLabel: c.chatYouLabel,
-                                      replyPreviewLabel: c.chatReplyLabel,
-                                      reactActionLabel: c.chatReactAction,
-                                      reactMoreAria: c.chatReactMoreAria,
-                                      emojiSearchPlaceholder:
-                                          c.chatEmojiSearchPlaceholder,
-                                      emojiSearchEmpty: c.chatEmojiSearchEmpty,
-                                      emojiResultsPrefix:
-                                          c.chatEmojiResultsPrefix,
-                                      receiptSentAria: c.chatReceiptSentAria,
-                                      receiptSeenAria: c.chatReceiptSeenAria,
-                                      receiptDeliveredAria:
-                                          c.chatReceiptDeliveredAria,
-                                      seenByPrefix: c.chatSeenByPrefix,
-                                      receiptSentGlyph: c.chatReceiptSentGlyph,
-                                      receiptReadGlyph: c.chatReceiptReadGlyph,
-                                      receiptDeliveredGlyph:
-                                          c.chatReceiptDeliveredGlyph,
-                                      seenCountGlyph: c.chatSeenCountGlyph,
-                                      receiptPendingAria:
-                                          c.chatReceiptPendingAria,
-                                      receiptPendingGlyph:
-                                          c.chatReceiptPendingGlyph,
-                                      receiptFailedAria:
-                                          c.chatReceiptFailedAria,
-                                      receiptFailedGlyph:
-                                          c.chatReceiptFailedGlyph,
-                                      receiptRetryAction:
-                                          c.chatReceiptRetryAction,
-                                      onRetry:
-                                          m.isLocalOutbox &&
-                                                  m.localStatus == 'failed'
-                                              ? () => unawaited(_retryOutbox(m))
-                                              : null,
-                                      mediaLightboxTitle:
-                                          c.chatMediaLightboxTitle,
-                                      mediaLightboxCloseAria:
-                                          c.chatMediaLightboxCloseAria,
-                                      onSenderTap:
-                                          m.userId.trim().isEmpty
-                                              ? null
-                                              : () => unawaited(
-                                                _openSender(m.userId),
-                                              ),
-                                      onJumpToReply: _jumpToReply,
-                                      canReact:
-                                          _canCompose &&
-                                          emojiCatalog != null &&
-                                          !m.isLocalOutbox,
-                                      onReact:
-                                          _canCompose &&
-                                                  emojiCatalog != null &&
-                                                  !m.isLocalOutbox
-                                              ? (emoji) =>
-                                                  unawaited(_react(m.id, emoji))
-                                              : null,
-                                      onReply:
-                                          _canCompose && !m.isLocalOutbox
-                                              ? () =>
-                                                  setState(() => _replyTo = m)
-                                              : null,
                                     ),
                                   );
-                                },
-                              );
-                            },
-                          );
-                        }(),
+                                }
+                                final m = item.message!;
+                                final mine =
+                                    myId.isNotEmpty && m.userId == myId;
+                                return KeyedSubtree(
+                                  key: _keyFor(m.id),
+                                  child: ChatMessageBubble(
+                                    messageId: m.id,
+                                    username: m.username,
+                                    mine: mine,
+                                    body: m.body,
+                                    imageUrl: m.imageUrl,
+                                    replyToId: m.replyToId,
+                                    replyPreview: m.replyPreview,
+                                    avatarThumbUrl: m.avatarThumbUrl,
+                                    countryCode: m.countryCode,
+                                    reactions: m.reactions,
+                                    // Outbox localStatus only for pending/failed; else server receipt.
+                                    receipt: () {
+                                      final local =
+                                          (m.localStatus ?? '').trim();
+                                      if (local == 'pending' ||
+                                          local == 'failed' ||
+                                          local == 'sending') {
+                                        return local;
+                                      }
+                                      return m.receipt;
+                                    }(),
+                                    showReceipt: true,
+                                    createdAt: m.createdAt,
+                                    replyActionLabel: c.dmReplyAction,
+                                    highlighted: _flashId == m.id,
+                                    emojiCatalog: emojiCatalog,
+                                    youLabel: c.chatYouLabel,
+                                    replyPreviewLabel: c.chatReplyLabel,
+                                    reactActionLabel: c.chatReactAction,
+                                    reactMoreAria: c.chatReactMoreAria,
+                                    emojiSearchPlaceholder:
+                                        c.chatEmojiSearchPlaceholder,
+                                    emojiSearchEmpty: c.chatEmojiSearchEmpty,
+                                    emojiResultsPrefix:
+                                        c.chatEmojiResultsPrefix,
+                                    receiptSentAria: c.chatReceiptSentAria,
+                                    receiptSeenAria: c.chatReceiptSeenAria,
+                                    receiptDeliveredAria:
+                                        c.chatReceiptDeliveredAria,
+                                    seenByPrefix: c.chatSeenByPrefix,
+                                    receiptSentGlyph: c.chatReceiptSentGlyph,
+                                    receiptReadGlyph: c.chatReceiptReadGlyph,
+                                    receiptDeliveredGlyph:
+                                        c.chatReceiptDeliveredGlyph,
+                                    seenCountGlyph: c.chatSeenCountGlyph,
+                                    receiptPendingAria:
+                                        c.chatReceiptPendingAria,
+                                    receiptPendingGlyph:
+                                        c.chatReceiptPendingGlyph,
+                                    receiptFailedAria: c.chatReceiptFailedAria,
+                                    receiptFailedGlyph:
+                                        c.chatReceiptFailedGlyph,
+                                    receiptRetryAction:
+                                        c.chatReceiptRetryAction,
+                                    onRetry: m.isLocalOutbox &&
+                                            m.localStatus == 'failed'
+                                        ? () => unawaited(_retryOutbox(m))
+                                        : null,
+                                    mediaLightboxTitle:
+                                        c.chatMediaLightboxTitle,
+                                    mediaLightboxCloseAria:
+                                        c.chatMediaLightboxCloseAria,
+                                    onSenderTap: m.userId.trim().isEmpty
+                                        ? null
+                                        : () => unawaited(
+                                              _openSender(m.userId),
+                                            ),
+                                    onJumpToReply: _jumpToReply,
+                                    canReact: _canCompose &&
+                                        emojiCatalog != null &&
+                                        !m.isLocalOutbox,
+                                    onReact: _canCompose &&
+                                            emojiCatalog != null &&
+                                            !m.isLocalOutbox
+                                        ? (emoji) =>
+                                            unawaited(_react(m.id, emoji))
+                                        : null,
+                                    onReply: _canCompose && !m.isLocalOutbox
+                                        ? () => setState(() => _replyTo = m)
+                                        : null,
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        );
+                      }(),
               ),
             ),
             if (pending && side == 'in')
@@ -903,8 +887,8 @@ class _DmThreadBodyState extends State<_DmThreadBody> {
                   _status == 'denied'
                       ? c.dmRequestDeniedLabel
                       : _status == 'cancelled'
-                      ? c.dmRequestCancelledLabel
-                      : c.dmRequestPendingLabel,
+                          ? c.dmRequestCancelledLabel
+                          : c.dmRequestPendingLabel,
                   style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
                 ),
               ),
@@ -933,8 +917,7 @@ class _DmThreadBodyState extends State<_DmThreadBody> {
                     removeImageAria: c.removeImageAria,
                     replyCancelAria: c.dmReplyCancel,
                     replyUsername: _replyTo?.username,
-                    replyBody:
-                        _replyTo?.body ??
+                    replyBody: _replyTo?.body ??
                         ((_replyTo?.imageUrl ?? '').isNotEmpty
                             ? c.chatImageFallbackLabel
                             : null),

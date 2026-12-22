@@ -1216,6 +1216,10 @@ export default function ConsoleEventsCatalogPage() {
                   value={(detailEvent.size_label || "").trim() || chrome.empty_value}
                 />
                 <DetailRow
+                  label={chrome.detail_board_size_label}
+                  value={(detailEvent.board_size_label || "").trim() || chrome.empty_value}
+                />
+                <DetailRow
                   label={chrome.hosted_col_players}
                   value={(() => {
                     const empty = (chrome.empty_value || "").trim();

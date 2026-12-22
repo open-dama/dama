@@ -112,6 +112,7 @@ type startRequest struct {
 	Mode               string `json:"mode"`
 	AISearchDepth      int    `json:"ai_search_depth"`
 	TimeControlSeconds int    `json:"time_control_seconds"`
+	BoardSize          *int   `json:"board_size"`
 }
 
 func (a *API) StartGame(w http.ResponseWriter, r *http.Request) {
@@ -133,8 +134,12 @@ func (a *API) StartGame(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "board rules unavailable"})
 		return
 	}
-	rules := a.Settings.BoardRules()
-	if rules.Source != "database" || !engine.AllowedBoardSize(rules.Size) || rules.SetupRows <= 0 || rules.Variant == "" {
+	rules, rulesErr := resolvePlayBoardRules(a.Settings, req.BoardSize)
+	if rulesErr != nil {
+		if req.BoardSize != nil {
+			writePlayBoardSizeErr(w, a.Settings, r, http.StatusBadRequest)
+			return
+		}
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "board rules unavailable"})
 		return
 	}
@@ -222,8 +227,9 @@ func (a *API) GetGameState(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden"})
 		return
 	}
-	// Persist debit (and flag-fall) so reconnect never rewinds remaining time.
-	if finished, flagged, err := a.syncMatchClock(r.Context(), id, rec.State); flagged {
+	// Debit for flag-fall. Ordinary ticks stay on ClockLastTickUnixMs so a 500ms
+	// poll does not WATCH-write Redis; payload clocks still use ClockSnapshot.
+	if finished, flagged, err := a.syncMatchClockPersist(r.Context(), id, rec.State, false); flagged {
 		if err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
@@ -971,6 +977,7 @@ func (a *API) scheduleMatchFinalize(gameID string, state *engine.State, outcome 
 		AISearchDepth: state.AISearchDepth,
 		IsFree:        true,
 		Rated:         state.Mode != "ai" && state.Rated,
+		EndReason:     strings.TrimSpace(state.EndReason),
 	}
 	isAI := state.Mode == "ai"
 	rated := state.Rated
@@ -1002,6 +1009,13 @@ func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInp
 		in.Player1ID = resolveDBUser(in.Player1ID)
 		in.Player2ID = resolveDBUser(in.Player2ID)
 		in.WinnerID = resolveDBUser(in.WinnerID)
+	}
+	// Unplayed Stop is an abort: history must not record a winner who did not play.
+	// Keep the board winner for arena pairing close; knockout Stop resets the match instead.
+	boardWinnerID := in.WinnerID
+	if store.UnplayedStop(endReason, in.MoveCount) {
+		in.WinnerID = ""
+		in.IsDraw = false
 	}
 	_, created, err := a.Matches.Record(ctx, in)
 	if err != nil {
@@ -1071,7 +1085,9 @@ func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInp
 				"game_finished:"+id+":"+p2, id, p1Name, p2Result)
 		}
 	}
-	if !isAI && a.shouldApplyCareerForGame(ctx, id, rated) && a.Users != nil && a.Settings != nil {
+	// Stop before any move is an abort. It must not change XP, rating, wins, or losses.
+	unplayedStop := store.UnplayedStop(endReason, in.MoveCount)
+	if !isAI && !unplayedStop && a.shouldApplyCareerForGame(ctx, id, rated) && a.Users != nil && a.Settings != nil {
 		rewards := a.Settings.MatchRewards()
 		if rewards.Source == "database" {
 			applySeat := func(uid string) {
@@ -1095,7 +1111,11 @@ func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInp
 		}
 	}
 	if !isAI {
-		a.AdvanceBracketFromGame(ctx, id, winnerID, isDraw)
+		bracketWinner := winnerID
+		if store.UnplayedStop(endReason, in.MoveCount) {
+			bracketWinner = boardWinnerID
+		}
+		a.AdvanceBracketFromGame(ctx, id, bracketWinner, isDraw, endReason, in.MoveCount)
 	}
 }
 

@@ -33,6 +33,8 @@ export type HostedEventConsoleRow = {
   format_label?: string;
   size_id?: string;
   size_label?: string;
+  board_size?: number;
+  board_size_label?: string;
   is_free_entry?: boolean;
   entry_fee_amount?: number;
   entry_fee_currency?: string;

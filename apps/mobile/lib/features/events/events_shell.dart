@@ -97,10 +97,9 @@ class _EventsShellState extends State<EventsShell> {
       final payload = ClientNavPayload.fromJson(
         jsonDecode(res.body) as Map<String, dynamic>,
       );
-      final unavailable =
-          payload.eventsNavUnavailable.isNotEmpty
-              ? payload.eventsNavUnavailable
-              : payload.mobileNavUnavailable;
+      final unavailable = payload.eventsNavUnavailable.isNotEmpty
+          ? payload.eventsNavUnavailable
+          : payload.mobileNavUnavailable;
       if (!isEventsBottomNavReady(payload)) {
         if (!mounted) return;
         setState(() {
@@ -114,59 +113,52 @@ class _EventsShellState extends State<EventsShell> {
       // Hosting = manage only; never show legacy public browse as a Hosting tab.
       // Soft-replace Event-sport brand + dashboard title (web SurfaceHomeLink / pickHostingNavLinks parity).
       final brand = softHostingBrandName(payload.eventsBrandName);
-      final brandOk =
-          brand.isNotEmpty &&
+      final brandOk = brand.isNotEmpty &&
           !RegExp(r'\bevents?\b', caseSensitive: false).hasMatch(brand);
       final eventSport = RegExp(r'\bevents?\b', caseSensitive: false);
-      final events =
-          payload.bottomNav.events
-              .where((l) {
-                final key = l.routeKey.trim();
-                if (key == 'events_public' || key == 'events') return false;
-                final href = (l.href ?? '').trim();
-                final path = href.split('?').first;
-                if (path == '/events/public' ||
-                    path.startsWith('/events/public/')) {
-                  return false;
-                }
-                return true;
-              })
-              .map((l) {
-                final key = l.routeKey.trim();
-                final title = l.title.trim();
-                // Mig 378 exact soft-fills + events_dashboard brand (web pickHostingNavLinks parity).
-                String? nextTitle;
-                if (key == 'events_dashboard' &&
-                    brandOk &&
-                    eventSport.hasMatch(title)) {
-                  nextTitle = brand;
-                } else if (key == 'events_list' &&
-                    (title == 'My events' ||
-                        title == 'Events' ||
-                        title == 'Event' ||
-                        title.toLowerCase() == 'my events' ||
-                        title.toLowerCase() == 'events' ||
-                        title.toLowerCase() == 'event')) {
-                  nextTitle = 'My hosted tournaments';
-                } else if (key == 'events_join') {
-                  // softCommunityJoinTitle: Join / Join event / Events → Join with code (panel parity).
-                  final softJoin = softCommunityJoinTitle(title);
-                  if (softJoin != title) nextTitle = softJoin;
-                } else if (key == 'events_analytics' &&
-                    eventSport.hasMatch(title)) {
-                  nextTitle = softHostingAnalyticsTitle(title);
-                }
-                if (nextTitle == null) return l;
-                return ClientNavLink(
-                  title: nextTitle,
-                  routeKey: l.routeKey,
-                  href: l.href,
-                  body: l.body,
-                  bodyWhenVsAi: l.bodyWhenVsAi,
-                  cta: l.cta,
-                );
-              })
-              .toList();
+      final events = payload.bottomNav.events.where((l) {
+        final key = l.routeKey.trim();
+        if (key == 'events_public' || key == 'events') return false;
+        final href = (l.href ?? '').trim();
+        final path = href.split('?').first;
+        if (path == '/events/public' || path.startsWith('/events/public/')) {
+          return false;
+        }
+        return true;
+      }).map((l) {
+        final key = l.routeKey.trim();
+        final title = l.title.trim();
+        // Mig 378 exact soft-fills + events_dashboard brand (web pickHostingNavLinks parity).
+        String? nextTitle;
+        if (key == 'events_dashboard' &&
+            brandOk &&
+            eventSport.hasMatch(title)) {
+          nextTitle = brand;
+        } else if (key == 'events_list' &&
+            (title == 'My events' ||
+                title == 'Events' ||
+                title == 'Event' ||
+                title.toLowerCase() == 'my events' ||
+                title.toLowerCase() == 'events' ||
+                title.toLowerCase() == 'event')) {
+          nextTitle = 'My hosted tournaments';
+        } else if (key == 'events_join') {
+          // softCommunityJoinTitle: Join / Join event / Events → Join with code (panel parity).
+          final softJoin = softCommunityJoinTitle(title);
+          if (softJoin != title) nextTitle = softJoin;
+        } else if (key == 'events_analytics' && eventSport.hasMatch(title)) {
+          nextTitle = softHostingAnalyticsTitle(title);
+        }
+        if (nextTitle == null) return l;
+        return ClientNavLink(
+          title: nextTitle,
+          routeKey: l.routeKey,
+          href: l.href,
+          body: l.body,
+          bodyWhenVsAi: l.bodyWhenVsAi,
+          cta: l.cta,
+        );
+      }).toList();
       final isManual = await fetchIsManualTransferRoute();
       final filtered = filterManualTransferNavLinks(events, isManual);
       var idx = filtered.indexWhere(
@@ -291,19 +283,18 @@ class _EventsShellState extends State<EventsShell> {
   @override
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
-    final bell =
-        widget.accessToken.trim().isNotEmpty
-            ? NotificationBellButton(
-              accessToken: widget.accessToken,
-              onNavigateHref: (href) {
-                navigateNotificationHref(
-                  context,
-                  href: href,
-                  accessToken: widget.accessToken,
-                );
-              },
-            )
-            : null;
+    final bell = widget.accessToken.trim().isNotEmpty
+        ? NotificationBellButton(
+            accessToken: widget.accessToken,
+            onNavigateHref: (href) {
+              navigateNotificationHref(
+                context,
+                href: href,
+                accessToken: widget.accessToken,
+              );
+            },
+          )
+        : null;
     if (_loading) {
       return Scaffold(
         appBar: AppBar(
@@ -318,29 +309,27 @@ class _EventsShellState extends State<EventsShell> {
           actions: [if (bell != null) bell, const ThemeToggleButton()],
         ),
         // Prefer DB unavailable chrome; otherwise keep skeleton (no invented English).
-        body:
-            _navUnavailable.isNotEmpty
-                ? Center(
-                  child: Padding(
-                    padding: EdgeInsets.zero,
-                    child: Text(
-                      softHostingChromeUnavailable(_navUnavailable),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: tokens.danger),
-                    ),
+        body: _navUnavailable.isNotEmpty
+            ? Center(
+                child: Padding(
+                  padding: EdgeInsets.zero,
+                  child: Text(
+                    softHostingChromeUnavailable(_navUnavailable),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: tokens.danger),
                   ),
-                )
-                : const ShellNavSkeleton(),
+                ),
+              )
+            : const ShellNavSkeleton(),
       );
     }
     final selected = _index.clamp(0, _tabs.length - 1);
     final current = _tabs[selected];
     return Scaffold(
       appBar: AppBar(
-        title:
-            _brandName.isNotEmpty
-                ? DamaBrandTitle(title: _brandName, markSize: 26)
-                : Text(current.title),
+        title: _brandName.isNotEmpty
+            ? DamaBrandTitle(title: _brandName, markSize: 26)
+            : Text(current.title),
         actions: [if (bell != null) bell, const ThemeToggleButton()],
       ),
       // Keep tab bodies mounted so organizer list skip/scroll survive tab switches

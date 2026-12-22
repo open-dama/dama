@@ -1332,6 +1332,8 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
   final _brandColorCtrl = TextEditingController();
   String? _formatId;
   String? _sizeId;
+  int? _boardSize;
+  GameRules? _boardRules;
   String _visibility = '';
   bool _freeEntry = true;
   bool _prizePoolDisplay = false;
@@ -1632,6 +1634,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
           headers: {'Authorization': 'Bearer ${widget.accessToken}'},
         ),
         http.get(Uri.parse('${ApiConfig.baseUrl}/api/v1/feature-flags')),
+        http.get(Uri.parse('${ApiConfig.baseUrl}/api/v1/game/rules')),
       ]);
       EventsCatalog? catalog;
       if (results[0].statusCode < 300) {
@@ -1656,11 +1659,23 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         );
         QueryCache.write(CacheKeys.featureFlags, flags);
       }
+      GameRules? rules;
+      if (results.length > 4 && results[4].statusCode < 300) {
+        rules = GameRules.fromJson(
+          jsonDecode(results[4].body) as Map<String, dynamic>,
+        );
+      }
       if (!mounted) return;
       setState(() {
         _catalog = catalog;
         _payChrome = pay;
         _clientEnums = enums;
+        _boardRules = rules;
+        final defaultSize = rules?.size;
+        if (defaultSize != null &&
+            (rules?.allowedSizes.contains(defaultSize) ?? false)) {
+          _boardSize = defaultSize;
+        }
         _flagsReady = flags != null;
         _paidGamesOn = flags?.paidGamesEnabled == true;
         _freeCupFundedPrizeOn = flags?.freeCupFundedPrizeEnabled == true;
@@ -1697,7 +1712,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
           _sizeId = allowed.isNotEmpty ? allowed.first.id : null;
         }
         _loading = false;
-        if (catalog == null || flags == null || pay == null) {
+        if (catalog == null || flags == null || pay == null || rules == null) {
           _error = widget.chrome.unavailable;
         }
         _applyPayoutDefaults();
@@ -1709,6 +1724,13 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         _error = widget.chrome.unavailable;
       });
     }
+  }
+
+  String _boardSizeLabel(int size) {
+    final chrome = widget.chrome;
+    if (size == 8) return chrome.boardSize8Label.trim();
+    if (size == 10) return chrome.boardSize10Label.trim();
+    return '';
   }
 
   EventsCatalogSize? get _selectedSize {
@@ -1740,6 +1762,14 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         _visibility.trim().isEmpty) {
       return;
     }
+    final boardSize = _boardSize;
+    final allowed = _boardRules?.allowedSizes ?? const <int>[];
+    if (boardSize == null ||
+        !allowed.contains(boardSize) ||
+        _boardSizeLabel(boardSize).isEmpty) {
+      setState(() => _error = chrome.boardSizeRequired);
+      return;
+    }
     if (_arenaFormatSelected) {
       final durChrome = ArenaDurationFieldChrome(
         label: chrome.arenaDurationLabel,
@@ -1757,6 +1787,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         lengthPlaceholder: chrome.arenaDurationLengthPlaceholder,
         endsAtPast: chrome.arenaDurationEndsAtPast,
         blurb: chrome.arenaDurationBlurb,
+        endsAtBlurb: chrome.arenaDurationEndsAtBlurb,
       );
       if (!durChrome.isReady) {
         setState(
@@ -1789,6 +1820,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         'title': title,
         'format_id': formatId,
         'size_id': sizeId,
+        'board_size': boardSize,
         'auto_approve': true,
         'is_free_entry': paidGamesEnabled ? _freeEntry : true,
         'country_code': country,
@@ -2033,6 +2065,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
           'public_disabled' => chrome.publicDisabled,
           'format_unavailable' => chrome.formatUnavailable,
           'size_unavailable' => chrome.sizeUnavailable,
+          'err_board_size_invalid' => chrome.errBoardSizeInvalid,
           'toast_create_failed' => chrome.toastCreateFailed,
           _ => '',
         };
@@ -2309,6 +2342,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                 chrome.arenaDurationLengthPlaceholder,
                             endsAtPast: chrome.arenaDurationEndsAtPast,
                             blurb: chrome.arenaDurationBlurb,
+                            endsAtBlurb: chrome.arenaDurationEndsAtBlurb,
                           ),
                           minutesValue: _arenaDurationCtrl.text,
                           errorText: _attempted &&
@@ -2344,11 +2378,20 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                 chrome.unlimitedPlayersLabel,
                                 emptyCell,
                               );
-                              // Avoid "Unlimited · Unlimited" when catalog label already is Unlimited chrome.
-                              final seatSeg =
-                                  maxText.isNotEmpty && maxText != s.label
-                                      ? '${chrome.metaSeparator}$maxText'
-                                      : '';
+                              // Catalog labels already say "8 players". Skip the extra seat count.
+                              final labelHasPlayers =
+                                  chrome.playersCountSuffix.trim().isNotEmpty &&
+                                      s.label.toLowerCase().contains(
+                                            chrome.playersCountSuffix
+                                                .trim()
+                                                .toLowerCase(),
+                                          );
+                              final seatSeg = maxText.isNotEmpty &&
+                                      maxText != s.label &&
+                                      !labelHasPlayers &&
+                                      !s.label.startsWith(maxText)
+                                  ? '${chrome.metaSeparator}$maxText'
+                                  : '';
                               return '${s.label}$seatSeg${chrome.metaSeparator}$feeText${chrome.amountCurrencySeparator}${s.hostFeeCurrency}';
                             }
                           }
@@ -2370,10 +2413,21 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                       chrome.unlimitedPlayersLabel,
                                       emptyCell,
                                     );
-                                    final seatSeg =
-                                        maxText.isNotEmpty && maxText != s.label
-                                            ? '${chrome.metaSeparator}$maxText'
-                                            : '';
+                                    final labelHasPlayers = chrome
+                                            .playersCountSuffix
+                                            .trim()
+                                            .isNotEmpty &&
+                                        s.label.toLowerCase().contains(
+                                              chrome.playersCountSuffix
+                                                  .trim()
+                                                  .toLowerCase(),
+                                            );
+                                    final seatSeg = maxText.isNotEmpty &&
+                                            maxText != s.label &&
+                                            !labelHasPlayers &&
+                                            !s.label.startsWith(maxText)
+                                        ? '${chrome.metaSeparator}$maxText'
+                                        : '';
                                     return '${s.label}$seatSeg${chrome.metaSeparator}${catalog.effectiveHostFee(s, _visibility) ?? emptyCell}${chrome.amountCurrencySeparator}${s.hostFeeCurrency}';
                                   }(),
                                 ),
@@ -2393,6 +2447,52 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                         const SizedBox(height: 4),
                         Text(
                           chrome.errFormatSizeRequired,
+                          style: TextStyle(color: tokens.danger, fontSize: 12),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      ChromeSelectField(
+                        label: chrome.boardSizeLabel,
+                        valueLabel: _boardSize == null
+                            ? ''
+                            : _boardSizeLabel(_boardSize!),
+                        onTap: () async {
+                          final sizes =
+                              _boardRules?.allowedSizes ?? const <int>[];
+                          final picked = await showChromeOptionSheet<int>(
+                            context: context,
+                            title: chrome.boardSizeLabel,
+                            selected: _boardSize,
+                            options: [
+                              for (final size in sizes)
+                                if (_boardSizeLabel(size).isNotEmpty)
+                                  ChromeSelectOption(
+                                    value: size,
+                                    label: _boardSizeLabel(size),
+                                  ),
+                            ],
+                          );
+                          if (picked != null) {
+                            setState(() => _boardSize = picked);
+                          }
+                        },
+                      ),
+                      if (chrome.boardSizeBlurb.trim().isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          chrome.boardSizeBlurb,
+                          style: TextStyle(
+                            color: tokens.onSurfaceMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                      if (_attempted &&
+                          (_boardSize == null ||
+                              _boardSizeLabel(_boardSize!).isEmpty)) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          chrome.boardSizeRequired,
                           style: TextStyle(color: tokens.danger, fontSize: 12),
                         ),
                       ],
@@ -2627,11 +2727,8 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                           contentPadding: EdgeInsets.zero,
                           title: Text(chrome.prizePoolDisplayLabel),
                           subtitle: Text(
-                            _freeFundedPrizeFields &&
-                                    chrome.freeFundedPrizeBlurb
-                                        .trim()
-                                        .isNotEmpty
-                                ? chrome.freeFundedPrizeBlurb
+                            _freeFundedPrizeFields
+                                ? '${chrome.freeFundedPrizeDisplayBlurb}\n${chrome.freeFundedPrizeBlurb}'
                                 : chrome.prizePoolDisplayBlurb,
                             style: TextStyle(
                               color: tokens.onSurfaceMuted,
@@ -2659,10 +2756,6 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                         ),
                         if (_prizePoolDisplay && _clientEnums != null) ...[
                           const SizedBox(height: 8),
-                          Text(
-                            chrome.payoutModeLabel,
-                            style: const TextStyle(fontWeight: FontWeight.w500),
-                          ),
                           if (chrome.payoutModeBlurb.trim().isNotEmpty) ...[
                             const SizedBox(height: 4),
                             Text(
@@ -2836,9 +2929,15 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                             catalog.prizePoolGuaranteeEnabled) ...[
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
-                            title: Text(chrome.prizePoolGuaranteeLabel),
+                            title: Text(
+                              _freeFundedPrizeFields
+                                  ? chrome.freeFundedPrizeGuaranteeLabel
+                                  : chrome.prizePoolGuaranteeLabel,
+                            ),
                             subtitle: Text(
-                              chrome.prizePoolGuaranteeBlurb,
+                              _freeFundedPrizeFields
+                                  ? chrome.freeFundedPrizeGuaranteeBlurb
+                                  : chrome.prizePoolGuaranteeBlurb,
                               style: TextStyle(
                                 color: tokens.onSurfaceMuted,
                                 fontSize: 12,
@@ -2869,7 +2968,9 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                 ),
                               ],
                               decoration: InputDecoration(
-                                labelText: chrome.prizePoolGuaranteeAmountLabel,
+                                labelText: _freeFundedPrizeFields
+                                    ? chrome.freeFundedPrizeGuaranteeAmountLabel
+                                    : chrome.prizePoolGuaranteeAmountLabel,
                                 hintText:
                                     chrome.prizePoolGuaranteeAmountPlaceholder,
                                 border: const OutlineInputBorder(),
@@ -5049,6 +5150,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
             playersLine,
             if (ev.formatLabel.isNotEmpty) ev.formatLabel,
             if (showSize) size,
+            if (ev.boardSizeLabel.isNotEmpty) ev.boardSizeLabel,
             ...hostedEventPrizePoolLines(
               ev,
               PrizePoolCardLabels.fromOrganizer(chrome),
@@ -6100,11 +6202,6 @@ class _ManageEventPageState extends State<_ManageEventPage>
             chrome.payoutModeLabel.trim().isNotEmpty &&
             chrome.payoutModeBlurb.trim().isNotEmpty) ...[
           const SizedBox(height: 20),
-          Text(
-            chrome.payoutModeLabel,
-            style: const TextStyle(fontWeight: FontWeight.w500),
-          ),
-          const SizedBox(height: 4),
           Text(
             chrome.payoutModeBlurb,
             style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),

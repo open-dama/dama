@@ -79,6 +79,8 @@ export type HostedEvent = {
   format_label?: string;
   size_id: string;
   size_label?: string;
+  board_size?: number;
+  board_size_label?: string;
   /** Omitted or null = Unlimited open enroll. */
   max_players?: number | null;
   /** API: null Unlimited or high safety ceiling (Arena). */
@@ -290,6 +292,7 @@ export type CreateHostedEventInput = {
   description?: string;
   format_id: string;
   size_id: string;
+  board_size?: number;
   visibility?: string;
   is_free_entry?: boolean;
   entry_fee_amount?: number;

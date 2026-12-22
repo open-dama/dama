@@ -42,7 +42,9 @@ import { useAbandonGameMutation } from "@/hooks/mutation/useAbandonGameMutation"
 import { usePauseGameMutation } from "@/hooks/mutation/usePauseGameMutation";
 import { useResumeGameMutation } from "@/hooks/mutation/useResumeGameMutation";
 import { useStartGameMutation } from "@/hooks/mutation/useStartGameMutation";
+import { PlayBoardSizeField } from "@/components/play-rail/PlayBoardSizeField";
 import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
+import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { useGameChatQuery } from "@/hooks/query/useGameChatQuery";
 import { gameStateQueryKey, useGameStateQuery } from "@/hooks/query/useGameStateQuery";
 import { useOfficialPauseChromeQuery } from "@/hooks/query/useOfficialPauseChromeQuery";
@@ -381,6 +383,8 @@ export type LivePlayHubProps = {
     depth: number | null;
     /** Required for AI start - match_clock.presets seconds (Challenge parity). */
     timeControlSeconds?: number;
+    /** Selected FMJD board size for this AI game only. */
+    boardSize?: number;
   };
   onExitToLobby?: () => void;
   /** Keep HomePlayHub chrome; only inject board + live rail bits. */
@@ -518,6 +522,9 @@ export function LivePlayHub({
   const [replayIndex, setReplayIndex] = useState<number | null>(null);
   const [depth, setDepth] = useState<number | null>(null);
   const [clockSeconds, setClockSeconds] = useState(0);
+  const [boardSize, setBoardSize] = useState<number | null>(
+    typeof embed?.boardSize === "number" ? embed.boardSize : null,
+  );
   const [busy, setBusy] = useState(false);
   const [stopConfirmOpen, setStopConfirmOpen] = useState(false);
   const [practiceBootstrapping, setPracticeBootstrapping] = useState(false);
@@ -1133,6 +1140,23 @@ export function LivePlayHub({
       setClockSeconds(def);
     }
   }, [timeControlPresets, tcParam, clockSeconds, defaultClockSeconds]);
+
+  const boardSizeOptions = allowedBoardSizes(boardRulesQuery.data);
+  useEffect(() => {
+    const fromEmbed = embed?.boardSize;
+    if (typeof fromEmbed === "number" && boardSizeOptions.includes(fromEmbed)) {
+      if (boardSize !== fromEmbed) setBoardSize(fromEmbed);
+      return;
+    }
+    const def =
+      typeof boardRulesQuery.data?.size === "number" &&
+      boardSizeOptions.includes(boardRulesQuery.data.size)
+        ? boardRulesQuery.data.size
+        : null;
+    if (def == null) return;
+    if (boardSize != null && boardSizeOptions.includes(boardSize)) return;
+    setBoardSize(def);
+  }, [boardRulesQuery.data?.size, boardSize, boardSizeOptions, embed?.boardSize]);
 
   useEffect(() => {
     if (!chrome) return;
@@ -1864,12 +1888,19 @@ export function LivePlayHub({
       );
       return false;
     }
+    const selectedSize =
+      boardSize != null && boardSizeOptions.includes(boardSize) ? boardSize : null;
+    if (selectedSize == null || !railChrome || !boardSizeChromeLabel(selectedSize, railChrome)) {
+      toast.error((railChrome?.board_size_required || chrome.toast_start_failed || "").trim());
+      return false;
+    }
     setBusy(true);
     try {
       const session = await startGameMutation.mutateAsync({
         mode: "ai",
         ai_search_depth: depth,
         time_control_seconds: clockSeconds,
+        board_size: selectedSize,
       });
       // New match id while keep-alive board may still hold a fly - suppress stale land.
       suppressPlyLandRef.current = true;
@@ -1900,7 +1931,7 @@ export function LivePlayHub({
     }
   }, [
     chrome,
-    railChrome?.toast_time_control_unavailable,
+    railChrome,
     depth,
     clockSeconds,
     timeControlPresets,
@@ -1909,6 +1940,8 @@ export function LivePlayHub({
     startGameMutation,
     isAiMode,
     token,
+    boardSize,
+    boardSizeOptions,
   ]);
 
   // Training / practice: auto-start AI board (mobile MatchBoardPage parity).
@@ -1919,6 +1952,7 @@ export function LivePlayHub({
     if (flagsQuery.isLoading || !vsAiEnabled) return;
     if (!aiDepths.length || depth == null) return;
     if (!(clockSeconds > 0) || timeControlPresets.length === 0) return;
+    if (boardSize == null || !boardSizeOptions.includes(boardSize)) return;
     // Signed-in OTP only - guest practice JWTs skip OTP.
     if (token && userId && flagsQuery.data?.otp_required && !otpSessionOk) return;
     const mode = (modeParam || "ai").toLowerCase();
@@ -1948,6 +1982,8 @@ export function LivePlayHub({
     depth,
     modeParam,
     startAi,
+    boardSize,
+    boardSizeOptions,
   ]);
 
   const onSelectSquare = useCallback(
@@ -2811,9 +2847,9 @@ export function LivePlayHub({
           <span className="text-[var(--dama-text)]">
             {boardRulesQuery.data.variant}
             {chrome.seat_meta_separator}
-            {boardRulesQuery.data.size}
+            {game.size}
             {chrome.board_size_separator}
-            {boardRulesQuery.data.size}
+            {game.size}
           </span>
         </p>
       ) : null}
@@ -3480,10 +3516,27 @@ export function LivePlayHub({
                           </p>
                         );
                       })()}
+                      {railChrome ? (
+                        <PlayBoardSizeField
+                          id="play-ai-board-size"
+                          chrome={railChrome}
+                          rules={boardRulesQuery.data}
+                          loading={boardRulesQuery.isLoading}
+                          value={boardSize}
+                          onChange={setBoardSize}
+                        />
+                      ) : null}
                       <Button
                         className="h-12 w-full text-base"
                         variant="play"
-                        disabled={busy || depth == null || !aiDepths.length || !(clockSeconds > 0)}
+                        disabled={
+                          busy ||
+                          depth == null ||
+                          !aiDepths.length ||
+                          !(clockSeconds > 0) ||
+                          boardSize == null ||
+                          !boardSizeOptions.includes(boardSize)
+                        }
                         isLoading={startGameMutation.isPending}
                         pendingLabel={chrome.practice_start_pending}
                         onClick={() => void startAi()}
@@ -3615,9 +3668,9 @@ export function LivePlayHub({
                       <span className="text-[var(--dama-text)]">
                         {boardRulesQuery.data.variant}
                         {chrome.seat_meta_separator}
-                        {boardRulesQuery.data.size}
+                        {game.size}
                         {chrome.board_size_separator}
-                        {boardRulesQuery.data.size}
+                        {game.size}
                       </span>
                     </p>
                   ) : null}

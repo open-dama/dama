@@ -142,7 +142,7 @@ export function EventMiniCard({
     separator: labels.hostRepMetaSeparator,
   });
   // Fail closed: DB meta_separator only (never invent middle-dot).
-  const formatSize = [e.format_label, e.size_label]
+  const formatSize = [e.format_label, e.size_label, e.board_size_label]
     .map((s) => (s || "").trim())
     .filter(Boolean)
     .join(sep);

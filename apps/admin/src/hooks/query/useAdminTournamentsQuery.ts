@@ -31,6 +31,8 @@ export type RestTournamentRow = {
   prize_settled_at?: string;
   format_id?: string;
   format_label?: string;
+  board_size?: number;
+  board_size_label?: string;
   arena_ends_at?: string;
   arena_duration_minutes?: number;
   prize_payout_mode?: string;
@@ -116,6 +118,9 @@ export function mapRestTournament(row: RestTournamentRow): AdminTournament {
     prizeSettledAt: (row.prize_settled_at || "").trim() || null,
     formatId: (row.format_id || "").trim() || null,
     formatLabel: (row.format_label || "").trim() || null,
+    boardSize:
+      typeof row.board_size === "number" && Number.isFinite(row.board_size) ? row.board_size : null,
+    boardSizeLabel: (row.board_size_label || "").trim() || null,
     arenaEndsAt: (row.arena_ends_at || "").trim() || null,
     arenaDurationMinutes:
       typeof row.arena_duration_minutes === "number" &&

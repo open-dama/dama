@@ -22,6 +22,8 @@ export type Tournament = {
   format_id?: string;
   /** Catalog format label when stamped by API (never invent from id). */
   format_label?: string;
+  board_size?: number;
+  board_size_label?: string;
   /** Omitted or null when Arena Unlimited (no seat cap). */
   max_players?: number | null;
   /** API: null Unlimited or high safety ceiling (Arena). */

@@ -5,19 +5,30 @@ class GameRules {
     this.setupRows,
     this.piecesPerSide,
     this.variant,
+    this.allowedSizes = const [],
   });
 
   final int? size;
   final int? setupRows;
   final int? piecesPerSide;
   final String? variant;
+  final List<int> allowedSizes;
 
   factory GameRules.fromJson(Map<String, dynamic> json) {
+    final raw = json['allowed_sizes'];
+    final sizes = <int>[];
+    if (raw is List) {
+      for (final item in raw) {
+        final n = item is num ? item.toInt() : int.tryParse('$item');
+        if (n != null && n > 0 && !sizes.contains(n)) sizes.add(n);
+      }
+    }
     return GameRules(
       size: (json['size'] as num?)?.toInt(),
       setupRows: (json['setup_rows'] as num?)?.toInt(),
       piecesPerSide: (json['pieces_per_side'] as num?)?.toInt(),
       variant: json['variant']?.toString(),
+      allowedSizes: sizes,
     );
   }
 }
@@ -98,10 +109,9 @@ class ProgressionConfig {
   factory ProgressionConfig.fromJson(Map<String, dynamic> json) {
     final clock = json['match_clock'];
     return ProgressionConfig(
-      matchClock:
-          clock is Map<String, dynamic>
-              ? MatchClockSettings.fromJson(clock)
-              : null,
+      matchClock: clock is Map<String, dynamic>
+          ? MatchClockSettings.fromJson(clock)
+          : null,
     );
   }
 }
@@ -128,12 +138,12 @@ class LegalMoveDetail {
   final bool promotes;
 
   BoardLegalMove get asBoardLegalMove => [
-    fromR,
-    fromC,
-    toR,
-    toC,
-    captures.length,
-  ];
+        fromR,
+        fromC,
+        toR,
+        toC,
+        captures.length,
+      ];
 }
 
 /// One ply from API `move_history` (smart-menu / web parity).

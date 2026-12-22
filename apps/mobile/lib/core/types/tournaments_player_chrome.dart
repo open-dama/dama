@@ -98,6 +98,9 @@ class TournamentsPlayerChrome {
     required this.readySuccess,
     this.readyTimeoutBlurb = '',
     required this.formatLabel,
+    required this.boardSizeLabel,
+    required this.boardSize8Label,
+    required this.boardSize10Label,
     required this.prizeSettledBlurb,
     required this.prizePendingBlurb,
     required this.disputeWindowBlurb,
@@ -237,6 +240,9 @@ class TournamentsPlayerChrome {
   final String readySuccess;
   final String readyTimeoutBlurb;
   final String formatLabel;
+  final String boardSizeLabel;
+  final String boardSize8Label;
+  final String boardSize10Label;
   final String prizeSettledBlurb;
   final String prizePendingBlurb;
   final String disputeWindowBlurb;
@@ -412,6 +418,9 @@ class TournamentsPlayerChrome {
       readyWaitingOpponent.isNotEmpty &&
       readySuccess.isNotEmpty &&
       formatLabel.isNotEmpty &&
+      boardSizeLabel.isNotEmpty &&
+      boardSize8Label.isNotEmpty &&
+      boardSize10Label.isNotEmpty &&
       prizeSettledBlurb.isNotEmpty &&
       prizePendingBlurb.isNotEmpty &&
       disputeWindowBlurb.isNotEmpty &&
@@ -530,6 +539,9 @@ class TournamentsPlayerChrome {
       readySuccess: s('ready_success'),
       readyTimeoutBlurb: s('ready_timeout_blurb'),
       formatLabel: s('format_label'),
+      boardSizeLabel: s('board_size_label'),
+      boardSize8Label: s('board_size_8_label'),
+      boardSize10Label: s('board_size_10_label'),
       prizeSettledBlurb: s('prize_settled_blurb'),
       prizePendingBlurb: s('prize_pending_blurb'),
       disputeWindowBlurb: s('dispute_window_blurb'),

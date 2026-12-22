@@ -2357,6 +2357,12 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
               muted: tokens.onSurfaceMuted,
             ),
             _Fact(
+              label: chrome.boardSizeLabel,
+              value:
+                  e.boardSizeLabel.trim().isNotEmpty ? e.boardSizeLabel : empty,
+              muted: tokens.onSurfaceMuted,
+            ),
+            _Fact(
               label: softTournamentsFilterEntryLabel(chrome.entryLabel),
               value: entry,
               muted: tokens.onSurfaceMuted,

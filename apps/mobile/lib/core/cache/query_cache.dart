@@ -73,7 +73,7 @@ abstract final class CacheKeys {
   static const featureFlags = 'platform:feature-flags';
   static const playChrome = 'platform:play-chrome';
   static const spectateChrome = 'platform:spectate-chrome';
-  static const playRailChrome = 'platform:play-rail-chrome';
+  static const playRailChrome = 'platform:play-rail-chrome-v2';
   static String me(String token) => 'session:me:$token';
 
   /// Auth + period scoped so tab switches cache-hit and never wipe the prior paint.

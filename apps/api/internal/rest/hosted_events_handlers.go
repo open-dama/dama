@@ -344,6 +344,7 @@ func (a *HostedEventsAPI) publicEvent(ctx context.Context, e *store.HostedEvent,
 	if e.ArenaDurationMinutes != nil {
 		out["arena_duration_minutes"] = *e.ArenaDurationMinutes
 	}
+	attachHostedEventBoardSize(ctx, a.Settings, out, e.BoardSize)
 	out["late_join_allowed"] = hostedEventArenaLiveJoinAllowed(e, enums, time.Now())
 	if e.FinishedAt != nil {
 		out["finished_at"] = *e.FinishedAt
@@ -853,6 +854,7 @@ type createHostedEventBody struct {
 	ArenaDurationMinutes      *int               `json:"arena_duration_minutes"`
 	PrizePayoutMode           string             `json:"prize_payout_mode"`
 	PrizePlacePercents        map[string]float64 `json:"prize_place_percents"`
+	BoardSize                 *int               `json:"board_size"`
 }
 
 type patchHostedEventBody struct {
@@ -894,6 +896,19 @@ func (a *HostedEventsAPI) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.TrimSpace(body.FormatID) == "" || strings.TrimSpace(body.SizeID) == "" {
 		writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_format_size_required")
+		return
+	}
+	if a.Settings == nil {
+		writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusServiceUnavailable, "err_catalog_unavailable")
+		return
+	}
+	boardSize, boardErr := store.ResolveCreateBoardSize(a.Settings.BoardRules(), body.BoardSize)
+	if boardErr != nil {
+		if body.BoardSize != nil {
+			writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_board_size_invalid")
+			return
+		}
+		writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusServiceUnavailable, "err_catalog_unavailable")
 		return
 	}
 	if !a.Settings.IsAllowedHostedEventFormat(body.FormatID) {
@@ -1230,6 +1245,7 @@ func (a *HostedEventsAPI) Create(w http.ResponseWriter, r *http.Request) {
 		ArenaDurationMinutes:      arenaDur,
 		PrizePayoutMode:           payout.Mode,
 		PrizePlacePercents:        payout.Percents,
+		BoardSize:                 boardSize,
 	}
 	needEscrowTX := a.Payments != nil && a.DB != nil && a.DB.Ready() &&
 		((prizeGuarantee && prizeGuaranteeAmt > 0) || hostFee > 0)
@@ -4458,7 +4474,7 @@ func tournamentEntrantIDs(ctx context.Context, handle *db.Handle, tournamentID s
 }
 
 // AdvanceBracketFromGame is called from match-finish paths (ApplyMoveCore / AbandonGameCore).
-func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID string, isDraw bool) {
+func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID string, isDraw bool, endReason string, moveCount int) {
 	if a == nil || a.Settings == nil {
 		return
 	}
@@ -4503,8 +4519,8 @@ func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID strin
 				Swiss:      enums.HostedEventPhaseSwiss,
 				Group:      enums.HostedEventPhaseGroup,
 				Arena:      enums.HostedEventPhaseArena,
-			}, cat.SwissRoundsByMaxPlayers, cat.GroupsKnockoutAdvancePerGroup, arenaScore, ppw, ppd)
-			if len(awards) > 0 {
+			}, cat.SwissRoundsByMaxPlayers, cat.GroupsKnockoutAdvancePerGroup, arenaScore, ppw, ppd, endReason, moveCount)
+			if len(awards) > 0 && !store.StopResign(endReason) {
 				title := ""
 				preferArena := false
 				if tour, err := a.Tournaments.Get(ctx, tm.TournamentID); err == nil && tour != nil {
@@ -4564,8 +4580,8 @@ func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID strin
 		Swiss:      enums.HostedEventPhaseSwiss,
 		Group:      enums.HostedEventPhaseGroup,
 		Arena:      enums.HostedEventPhaseArena,
-	}, cat.SwissRoundsByMaxPlayers, cat.GroupsKnockoutAdvancePerGroup, arenaScore, ppw, ppd)
-	if len(awards) > 0 {
+	}, cat.SwissRoundsByMaxPlayers, cat.GroupsKnockoutAdvancePerGroup, arenaScore, ppw, ppd, endReason, moveCount)
+	if len(awards) > 0 && !store.StopResign(endReason) {
 		if bm, err := a.HostedEvents.GetBracketMatchByGameID(ctx, gameID); err == nil && bm != nil {
 			title := ""
 			preferArena := false

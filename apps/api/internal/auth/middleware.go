@@ -6,6 +6,37 @@ import (
 	"strings"
 )
 
+// sessionGates checks JWT revocation and account disable in one Redis round trip.
+// Fail closed on Redis errors, matching IsRevoked and IsDisabled.
+func sessionGates(ctx context.Context, revoked *RevocationList, disabled *DisabledStore, jti, userID string) (bool, bool) {
+	jti = strings.TrimSpace(jti)
+	userID = strings.TrimSpace(userID)
+	if revoked != nil && revoked.Redis != nil && revoked.Redis.Ready() &&
+		disabled != nil && disabled.Redis != nil && disabled.Redis.Ready() &&
+		revoked.Redis == disabled.Redis && (jti != "" || userID != "") {
+		pipe := revoked.Redis.RDB.Pipeline()
+		var revCmd, disCmd interface{ Val() int64 }
+		if jti != "" {
+			revCmd = pipe.Exists(ctx, "dama:jwt:revoked:"+jti)
+		}
+		if userID != "" {
+			disCmd = pipe.Exists(ctx, disabledKey(userID))
+		}
+		if _, err := pipe.Exec(ctx); err != nil {
+			if !allowMemoryMode() {
+				return jti != "", userID != ""
+			}
+		} else {
+			isRev := revCmd != nil && revCmd.Val() > 0
+			isDis := disCmd != nil && disCmd.Val() > 0
+			return isRev, isDis
+		}
+	}
+	isRev := revoked != nil && revoked.IsRevoked(ctx, jti)
+	isDis := disabled != nil && disabled.IsDisabled(ctx, userID)
+	return isRev, isDis
+}
+
 type contextKey string
 
 const (
@@ -28,9 +59,10 @@ func (m Middleware) Handler(next http.Handler) http.Handler {
 		if strings.HasPrefix(authHeader, "Bearer ") && m.Tokens != nil {
 			raw := strings.TrimPrefix(authHeader, "Bearer ")
 			if claims, err := m.Tokens.Parse(raw); err == nil {
-				if m.Revoked != nil && m.Revoked.IsRevoked(r.Context(), claims.ID) {
+				revoked, disabled := sessionGates(r.Context(), m.Revoked, m.Disabled, claims.ID, claims.UserID)
+				if revoked {
 					// Treat revoked tokens as anonymous so RequireAuth rejects them.
-				} else if m.Disabled != nil && m.Disabled.IsDisabled(r.Context(), claims.UserID) {
+				} else if disabled {
 					// Soft-deactivated accounts cannot use existing JWTs.
 				} else {
 					ctx = context.WithValue(ctx, ClaimsKey, claims)

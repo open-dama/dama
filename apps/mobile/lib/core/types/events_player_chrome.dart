@@ -25,6 +25,9 @@ class EventsPlayerChrome {
     required this.rosterTitle,
     required this.formatLabel,
     required this.sizeLabel,
+    required this.boardSizeLabel,
+    required this.boardSize8Label,
+    required this.boardSize10Label,
     required this.emptyWeb,
     required this.detailUnavailable,
     required this.joinTitle,
@@ -240,6 +243,9 @@ class EventsPlayerChrome {
   final String rosterTitle;
   final String formatLabel;
   final String sizeLabel;
+  final String boardSizeLabel;
+  final String boardSize8Label;
+  final String boardSize10Label;
   final String emptyWeb;
   final String detailUnavailable;
   final String joinTitle;
@@ -532,6 +538,9 @@ class EventsPlayerChrome {
       rosterTitle.isNotEmpty &&
       formatLabel.isNotEmpty &&
       sizeLabel.isNotEmpty &&
+      boardSizeLabel.isNotEmpty &&
+      boardSize8Label.isNotEmpty &&
+      boardSize10Label.isNotEmpty &&
       emptyWeb.isNotEmpty &&
       detailUnavailable.isNotEmpty &&
       joinTitle.isNotEmpty &&
@@ -723,6 +732,9 @@ class EventsPlayerChrome {
       rosterTitle: s('roster_title'),
       formatLabel: s('format_label'),
       sizeLabel: s('size_label'),
+      boardSizeLabel: s('board_size_label'),
+      boardSize8Label: s('board_size_8_label'),
+      boardSize10Label: s('board_size_10_label'),
       emptyWeb: s('empty_web'),
       detailUnavailable: s('detail_unavailable'),
       joinTitle: s('join_title'),

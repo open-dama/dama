@@ -961,6 +961,15 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
                               fontSize: 12,
                             ),
                           ),
+                        if ((ev?.boardSizeLabel ?? '').trim().isNotEmpty &&
+                            chrome.boardSizeLabel.trim().isNotEmpty)
+                          Text(
+                            '${chrome.boardSizeLabel.trim()}${chrome.metaSeparator}${(ev?.boardSizeLabel ?? '').trim()}',
+                            style: TextStyle(
+                              color: tokens.onSurfaceMuted,
+                              fontSize: 12,
+                            ),
+                          ),
                       ],
                     ),
                   ),

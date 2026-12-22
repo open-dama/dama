@@ -94,11 +94,12 @@ func TestGoLiveLocalE2E(t *testing.T) {
 		INSERT INTO hosted_events (
 			organizer_id, title, format_id, size_id, max_players,
 			host_fee_amount, host_fee_currency, entry_fee_amount, entry_fee_currency,
-			is_free_entry, join_code, status, meta
+			is_free_entry, join_code, status, meta, board_size
 		) VALUES (
 			$1::uuid, 'E2E_GO_LIVE_TEMP_DELETE_ME', 'knockout', '8', 8,
 			1.00, 'ETB', 0, 'ETB',
-			TRUE, 'E2EGLV01', 'open', '{"e2e_go_live": true}'::jsonb
+			TRUE, 'E2EGLV01', 'open', '{"e2e_go_live": true}'::jsonb,
+			COALESCE((SELECT (value->>'size')::int FROM platform_settings WHERE key = 'board_rules'), 10)
 		)
 		RETURNING id::text
 	`, verifiedID).Scan(&eventID)

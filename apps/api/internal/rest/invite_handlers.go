@@ -22,6 +22,7 @@ type createInviteBody struct {
 	Rated              *bool  `json:"rated"`
 	PreferredColor     string `json:"preferred_color"`
 	TimeControlSeconds int    `json:"time_control_seconds"`
+	BoardSize          *int   `json:"board_size"`
 	OpenLink           bool   `json:"open_link"`
 }
 
@@ -69,10 +70,20 @@ func (a *InviteAPI) Create(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "preferred_color must be white, black, or random"})
 		return
 	}
+	boardSize, boardErr := store.ResolveCreateBoardSize(a.Settings.BoardRules(), body.BoardSize)
+	if boardErr != nil {
+		if body.BoardSize != nil {
+			writePlayBoardSizeErr(w, a.Settings, r, http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "board rules unavailable"})
+		return
+	}
 	inv, err := a.Invites.Create(r.Context(), uid, body.ToUser, invites.CreateOptions{
 		Rated:              *body.Rated,
 		PreferredColor:     color,
 		TimeControlSeconds: body.TimeControlSeconds,
+		BoardSize:          boardSize,
 		OpenLink:           body.OpenLink,
 	})
 	if err != nil {

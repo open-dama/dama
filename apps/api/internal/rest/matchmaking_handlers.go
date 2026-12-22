@@ -1,6 +1,7 @@
 package rest
 
 import (
+	"encoding/json"
 	"net/http"
 
 	"dama/apps/api/internal/auth"
@@ -9,9 +10,10 @@ import (
 )
 
 type MatchmakingAPI struct {
-	Queue *matchmaking.Queue
-	Users *store.UserStore
-	Cash  *store.CashRmgStore
+	Queue    *matchmaking.Queue
+	Users    *store.UserStore
+	Cash     *store.CashRmgStore
+	Settings *store.SettingsStore
 }
 
 func (a *MatchmakingAPI) Join(w http.ResponseWriter, r *http.Request) {
@@ -33,6 +35,23 @@ func (a *MatchmakingAPI) Join(w http.ResponseWriter, r *http.Request) {
 	if a.Cash != nil && a.Cash.Ready() {
 		trustTier, trustBadge = a.Cash.HostTrust(user.PhoneKycVerifiedAt != nil, user.DocumentKycVerifiedAt != nil)
 	}
+	var body struct {
+		BoardSize *int `json:"board_size"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	if a.Settings == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "board rules unavailable"})
+		return
+	}
+	boardSize, boardErr := store.ResolveCreateBoardSize(a.Settings.BoardRules(), body.BoardSize)
+	if boardErr != nil {
+		if body.BoardSize != nil {
+			writePlayBoardSizeErr(w, a.Settings, r, http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "board rules unavailable"})
+		return
+	}
 	ready, err := a.Queue.Enqueue(matchmaking.WaitingPlayer{
 		UserID:         user.ID,
 		Username:       user.Username,
@@ -41,6 +60,7 @@ func (a *MatchmakingAPI) Join(w http.ResponseWriter, r *http.Request) {
 		CountryCode:    user.CountryCode,
 		HostTrustTier:  trustTier,
 		HostTrustBadge: trustBadge,
+		BoardSize:      boardSize,
 	})
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unable to join queue"})

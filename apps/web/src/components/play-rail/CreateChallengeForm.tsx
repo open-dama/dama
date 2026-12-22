@@ -19,7 +19,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ShimmerBlock } from "@/components/ui/shimmer-skeletons";
+import { PlayBoardSizeField } from "@/components/play-rail/PlayBoardSizeField";
 import { useSendInviteMutation } from "@/hooks/mutation/useSendInviteMutation";
+import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
+import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { usePublicPlayerQuery } from "@/hooks/query/usePublicPlayerQuery";
 import { CountryFlag } from "@/lib/country-flag";
 import { formatPlayerNameDisplay } from "@/lib/play-rail-display";
@@ -78,6 +81,13 @@ export function CreateChallengeForm({
 }: Props) {
   const token = useAuthStore((s) => s.token);
   const me = useAuthStore((s) => s.user);
+  const boardRulesQuery = useBoardRulesQuery();
+  const [boardSize, setBoardSize] = useState<number | null>(null);
+  const boardSizeOptions = allowedBoardSizes(boardRulesQuery.data);
+  const boardSizeReady =
+    boardSize != null &&
+    boardSizeOptions.includes(boardSize) &&
+    Boolean(boardSizeChromeLabel(boardSize, chrome));
   const signInModal = useOptionalSignInModal();
   const pathname = usePathname() || "/";
   const realtime = useOptionalMatchmakingRealtime();
@@ -168,6 +178,10 @@ export function CreateChallengeForm({
         toast.error(chrome.toast_time_control_unavailable);
         return;
       }
+      if (!boardSizeReady || boardSize == null) {
+        toast.error(chrome.board_size_required);
+        return;
+      }
       if (!openLink) {
         const myName = (me?.username || "").trim().toLowerCase();
         const myId = (me?.id || "").trim().toLowerCase();
@@ -188,6 +202,7 @@ export function CreateChallengeForm({
           rated,
           preferredColor: color,
           timeControlSeconds: clockSeconds,
+          boardSize,
         });
         const id = res.invite?.id;
         const tok = res.invite?.share_token;
@@ -220,6 +235,8 @@ export function CreateChallengeForm({
     },
     [
       chrome,
+      boardSize,
+      boardSizeReady,
       clockSeconds,
       color,
       me?.id,
@@ -380,6 +397,16 @@ export function CreateChallengeForm({
       ) : (
         <p className="text-sm text-[var(--dama-muted)]">{chrome.toast_time_control_unavailable}</p>
       )}
+
+      <PlayBoardSizeField
+        id="rail-challenge-board-size"
+        chrome={chrome}
+        rules={boardRulesQuery.data}
+        loading={boardRulesQuery.isLoading}
+        value={boardSize}
+        onChange={setBoardSize}
+        disabled={!signedIn}
+      />
 
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm text-[var(--dama-text)]">{chrome.label_rated}</span>

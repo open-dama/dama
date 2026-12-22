@@ -162,6 +162,9 @@ export type EventsPlayerChrome = {
   roster_title?: string;
   format_label?: string;
   size_label?: string;
+  board_size_label?: string;
+  board_size_8_label?: string;
+  board_size_10_label?: string;
   visibility_private_blurb?: string;
   visibility_public_blurb?: string;
   /** Shown on public cups when catalog.public_event_matches_rated is true. */
@@ -398,6 +401,9 @@ const EVENTS_PLAYER_CHROME_KEYS: (keyof EventsPlayerChrome)[] = [
   "roster_title",
   "format_label",
   "size_label",
+  "board_size_label",
+  "board_size_8_label",
+  "board_size_10_label",
   "visibility_private_blurb",
   "visibility_public_blurb",
   "public_rated_on_blurb",

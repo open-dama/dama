@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	"dama/apps/api/internal/db"
 )
@@ -40,7 +41,14 @@ type FlagStore struct {
 	settings *SettingsStore
 	mu       sync.RWMutex
 	mem      map[string]flagRow
+	cached   FeatureFlags
+	cachedAt time.Time
+	cacheOK  bool
 }
+
+// flagCacheTTL keeps one Postgres read from being repeated on every move/OTP check.
+// Set() clears it so an admin toggle is visible on the next read in this process.
+const flagCacheTTL = time.Second
 
 type flagRow struct {
 	Enabled bool
@@ -61,9 +69,24 @@ func (s *FlagStore) AttachSettings(settings *SettingsStore) {
 }
 
 func (s *FlagStore) Get(ctx context.Context) FeatureFlags {
+	if s == nil {
+		return FeatureFlags{Source: "unavailable", Raw: map[string]any{}}
+	}
+	s.mu.RLock()
+	if s.cacheOK && time.Since(s.cachedAt) < flagCacheTTL {
+		flags := s.cached
+		s.mu.RUnlock()
+		return flags
+	}
+	s.mu.RUnlock()
 	if s.db != nil && s.db.Ready() {
 		if flags, err := s.loadFromDB(ctx); err == nil {
 			flags.Source = "database"
+			s.mu.Lock()
+			s.cached = flags
+			s.cachedAt = time.Now()
+			s.cacheOK = true
+			s.mu.Unlock()
 			return flags
 		}
 	}
@@ -115,6 +138,7 @@ func (s *FlagStore) Set(ctx context.Context, key string, enabled bool, payload m
 	}
 	s.mu.Lock()
 	s.mem[key] = flagRow{Enabled: enabled, Payload: payload}
+	s.cacheOK = false
 	s.mu.Unlock()
 	return nil
 }

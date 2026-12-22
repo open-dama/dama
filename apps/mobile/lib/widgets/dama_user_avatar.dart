@@ -49,16 +49,15 @@ class DamaUserAvatar extends StatelessWidget {
       child: SizedBox(
         width: size,
         height: size,
-        child:
-            thumb.isEmpty
-                ? markFace()
-                : Image.network(
-                  thumb,
-                  fit: BoxFit.cover,
-                  width: size,
-                  height: size,
-                  errorBuilder: (_, __, ___) => markFace(),
-                ),
+        child: thumb.isEmpty
+            ? markFace()
+            : Image.network(
+                thumb,
+                fit: BoxFit.cover,
+                width: size,
+                height: size,
+                errorBuilder: (_, __, ___) => markFace(),
+              ),
       ),
     );
   }

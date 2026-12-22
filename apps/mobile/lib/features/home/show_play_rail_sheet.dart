@@ -164,10 +164,9 @@ class _PlayRailSheetHostState extends State<_PlayRailSheetHost> {
                               ),
                             ),
                             IconButton(
-                              tooltip:
-                                  MaterialLocalizations.of(
-                                    context,
-                                  ).closeButtonTooltip,
+                              tooltip: MaterialLocalizations.of(
+                                context,
+                              ).closeButtonTooltip,
                               onPressed: () => _setCompose(false),
                               icon: const Icon(Icons.close, size: 20),
                             ),
@@ -336,8 +335,9 @@ class _PlayRailSheetBodyState extends State<_PlayRailSheetBody> {
     return '$m:${s.toString().padLeft(2, '0')}';
   }
 
-  Future<void> _onPlayAi(int timeControlSeconds) async {
+  Future<void> _onPlayAi(int timeControlSeconds, int boardSize) async {
     if (timeControlSeconds <= 0) return;
+    if (boardSize <= 0) return;
     final depth = _aiDepth;
     if (depth == null) return;
     var token = context.read<AuthCubit>().state.token;
@@ -347,13 +347,13 @@ class _PlayRailSheetBodyState extends State<_PlayRailSheetBody> {
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder:
-            (_) => MatchBoardPage(
-              accessToken: token!,
-              mode: 'ai',
-              aiDepth: depth,
-              timeControlSeconds: timeControlSeconds,
-            ),
+        builder: (_) => MatchBoardPage(
+          accessToken: token!,
+          mode: 'ai',
+          aiDepth: depth,
+          timeControlSeconds: timeControlSeconds,
+          boardSize: boardSize,
+        ),
       ),
     );
   }
@@ -388,8 +388,8 @@ class _PlayRailSheetBodyState extends State<_PlayRailSheetBody> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                        fontWeight: FontWeight.w700,
+                      ),
                 ),
               ),
               IconButton(

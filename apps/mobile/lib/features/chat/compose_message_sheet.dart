@@ -70,8 +70,8 @@ Future<void> showComposeOpeningShell(
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                          fontWeight: FontWeight.w600,
+                        ),
                   ),
                 ),
                 Expanded(
@@ -190,18 +190,17 @@ Future<void> resumeComposeOutboxIfNeeded(
   final token = accessToken.trim();
   if (uid.isEmpty || token.isEmpty || !context.mounted) return;
   final items = await loadChatOutbox(uid);
-  final drafts =
-      items
-          .where(
-            (i) =>
-                i.kind == ChatOutboxKind.dm &&
-                (i.threadId ?? '').trim().isEmpty &&
-                (i.toUserId ?? '').trim().isNotEmpty &&
-                (i.status == ChatOutboxStatus.pending ||
-                    i.status == ChatOutboxStatus.failed ||
-                    i.status == ChatOutboxStatus.sending),
-          )
-          .toList();
+  final drafts = items
+      .where(
+        (i) =>
+            i.kind == ChatOutboxKind.dm &&
+            (i.threadId ?? '').trim().isEmpty &&
+            (i.toUserId ?? '').trim().isNotEmpty &&
+            (i.status == ChatOutboxStatus.pending ||
+                i.status == ChatOutboxStatus.failed ||
+                i.status == ChatOutboxStatus.sending),
+      )
+      .toList();
   if (drafts.isEmpty || !context.mounted) return;
   for (final d in drafts) {
     if (d.status == ChatOutboxStatus.sending) {
@@ -233,35 +232,34 @@ Future<void> resumeComposeOutboxIfNeeded(
       chrome: chrome,
       draft: result,
       receipt: failed ? 'failed' : 'pending',
-      onRetry:
-          failed
-              ? () {
-                unawaited(() async {
+      onRetry: failed
+          ? () {
+              unawaited(() async {
+                await updateChatOutboxItem(
+                  uid,
+                  draft.clientId,
+                  status: ChatOutboxStatus.pending,
+                );
+                final retry = await sendDmRequest(
+                  token: token,
+                  toUserId: toUserId,
+                  body: draft.body,
+                  imageUrl: draft.imageUrl,
+                  clientId: draft.clientId,
+                );
+                if (retry != null) {
+                  await dropChatOutboxMatchingServer(uid, [draft.clientId]);
+                } else {
                   await updateChatOutboxItem(
                     uid,
                     draft.clientId,
-                    status: ChatOutboxStatus.pending,
+                    status: ChatOutboxStatus.failed,
                   );
-                  final retry = await sendDmRequest(
-                    token: token,
-                    toUserId: toUserId,
-                    body: draft.body,
-                    imageUrl: draft.imageUrl,
-                    clientId: draft.clientId,
-                  );
-                  if (retry != null) {
-                    await dropChatOutboxMatchingServer(uid, [draft.clientId]);
-                  } else {
-                    await updateChatOutboxItem(
-                      uid,
-                      draft.clientId,
-                      status: ChatOutboxStatus.failed,
-                    );
-                  }
-                  if (!completer.isCompleted) completer.complete(retry);
-                }());
-              }
-              : null,
+                }
+                if (!completer.isCompleted) completer.complete(retry);
+              }());
+            }
+          : null,
     ),
   );
   if (!failed) {
@@ -331,16 +329,15 @@ Future<ComposeMessageResult?> showComposeMessageSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: damaColorsOf(context).card,
-    builder:
-        (_) => _ComposeBody(
-          chrome: chrome,
-          accessToken: accessToken,
-          toUserId: toUserId,
-          username: username,
-          avatarThumbUrl: avatarThumbUrl,
-          hostTrustBadge: hostTrustBadge,
-          hostTrustTier: hostTrustTier,
-        ),
+    builder: (_) => _ComposeBody(
+      chrome: chrome,
+      accessToken: accessToken,
+      toUserId: toUserId,
+      username: username,
+      avatarThumbUrl: avatarThumbUrl,
+      hostTrustBadge: hostTrustBadge,
+      hostTrustTier: hostTrustTier,
+    ),
   );
 }
 

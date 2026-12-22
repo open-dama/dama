@@ -38,6 +38,7 @@ export type ArenaDurationFieldChrome = {
   arena_duration_ends_at_placeholder: string;
   arena_duration_ends_at_past: string;
   arena_duration_blurb: string;
+  arena_duration_ends_at_blurb: string;
 };
 
 function unitLabel(chrome: ArenaDurationFieldChrome, unit: ArenaDurationUnit): string {
@@ -92,7 +93,8 @@ export function ArenaDurationField({
   const modeEnds = (chrome.arena_duration_mode_ends_at || "").trim();
   const endsLabel = (chrome.arena_duration_ends_at_label || "").trim();
   const endsPlaceholder = (chrome.arena_duration_ends_at_placeholder || "").trim();
-  const blurb = (chrome.arena_duration_blurb || "").trim();
+  const lengthBlurb = (chrome.arena_duration_blurb || "").trim();
+  const endsBlurb = (chrome.arena_duration_ends_at_blurb || "").trim();
   const pastErr = (chrome.arena_duration_ends_at_past || "").trim();
 
   const unitsReady = ARENA_DURATION_UNITS.every((u) => unitLabel(chrome, u));
@@ -106,7 +108,8 @@ export function ArenaDurationField({
     Boolean(endsLabel) &&
     Boolean(endsPlaceholder) &&
     Boolean(pastErr) &&
-    Boolean(blurb) &&
+    Boolean(lengthBlurb) &&
+    Boolean(endsBlurb) &&
     unitsReady;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: seed once from mount minutesValue
@@ -185,6 +188,7 @@ export function ArenaDurationField({
   const fieldId =
     mode === "ends_at" ? `${idPrefix}-arena-duration-ends` : `${idPrefix}-arena-duration-amount`;
   const fieldLabel = mode === "ends_at" ? endsLabel || label : label;
+  const blurb = mode === "ends_at" ? endsBlurb : lengthBlurb;
 
   return (
     <Field

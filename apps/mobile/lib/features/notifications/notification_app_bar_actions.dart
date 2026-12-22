@@ -14,9 +14,8 @@ class NotificationAppBarActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AuthCubit, AuthState>(
-      buildWhen:
-          (a, b) =>
-              a.token != b.token || a.isAuthenticated != b.isAuthenticated,
+      buildWhen: (a, b) =>
+          a.token != b.token || a.isAuthenticated != b.isAuthenticated,
       builder: (context, state) {
         final token = (state.token ?? '').trim();
         return Row(

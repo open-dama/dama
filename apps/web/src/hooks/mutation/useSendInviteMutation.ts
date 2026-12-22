@@ -8,6 +8,7 @@ export type SendInviteInput = {
   preferredColor?: "white" | "black" | "random";
   /** Must match platform match_clock.presets (server fail-closed). */
   timeControlSeconds: number;
+  boardSize: number;
   openLink?: boolean;
 };
 
@@ -31,6 +32,11 @@ export function useSendInviteMutation(token: string | null | undefined) {
       if (!(input.timeControlSeconds > 0)) {
         throw new Error("");
       }
+      const { data: rules } = await restClient.get<{ allowed_sizes?: number[] }>("/game/rules");
+      const allowed = Array.isArray(rules?.allowed_sizes) ? rules.allowed_sizes : [];
+      if (!allowed.includes(input.boardSize)) {
+        throw new Error("");
+      }
       const { data } = await restClient.post<SendInviteResult>(
         "/invites/",
         {
@@ -38,6 +44,7 @@ export function useSendInviteMutation(token: string | null | undefined) {
           rated: input.rated,
           preferred_color: input.preferredColor,
           time_control_seconds: input.timeControlSeconds,
+          board_size: input.boardSize,
           open_link: input.openLink,
         },
         {

@@ -126,6 +126,7 @@ class _HomePageState extends State<HomePage> {
   String? _liveAiToken;
   int? _liveAiDepth;
   int? _liveAiTimeControlSeconds;
+  int? _liveAiBoardSize;
 
   /// Deep-link `/?view=events&code=` handled once after first frame.
   bool _eventsDeepLinkHandled = false;
@@ -313,6 +314,7 @@ class _HomePageState extends State<HomePage> {
       _liveAiToken = null;
       _liveAiDepth = null;
       _liveAiTimeControlSeconds = null;
+      _liveAiBoardSize = null;
       if (rail == 'games') {
         _playTab = 1;
       } else if (rail == 'players') {
@@ -1146,7 +1148,8 @@ class _HomePageState extends State<HomePage> {
         challengeOpponentPending ||
         (_liveAiToken != null &&
             _liveAiDepth != null &&
-            _liveAiTimeControlSeconds != null) ||
+            _liveAiTimeControlSeconds != null &&
+            _liveAiBoardSize != null) ||
         mmRt?.viewerQueued == true ||
         mmRt?.incoming != null ||
         ((mmRt?.outgoingInviteId ?? '').trim().isNotEmpty) ||
@@ -1296,15 +1299,18 @@ class _HomePageState extends State<HomePage> {
               ),
         body: _liveAiToken != null &&
                 _liveAiDepth != null &&
-                _liveAiTimeControlSeconds != null
+                _liveAiTimeControlSeconds != null &&
+                _liveAiBoardSize != null
             ? MatchBoardPage(
                 accessToken: _liveAiToken!,
                 aiDepth: _liveAiDepth,
                 timeControlSeconds: _liveAiTimeControlSeconds,
+                boardSize: _liveAiBoardSize,
                 onClose: () => setState(() {
                   _liveAiToken = null;
                   _liveAiDepth = null;
                   _liveAiTimeControlSeconds = null;
+                  _liveAiBoardSize = null;
                 }),
               )
             : SafeArea(
@@ -1352,7 +1358,7 @@ class _HomePageState extends State<HomePage> {
                             },
                             onTab: (i) => setState(() => _playTab = i),
                             onDepth: (d) => setState(() => _aiDepth = d),
-                            onPlayAi: (timeControlSeconds) async {
+                            onPlayAi: (timeControlSeconds, boardSize) async {
                               // Ensure Play home tab is active (web leave-tournaments parity).
                               PlayerShellController.instance.openHome();
                               var token = context.read<AuthCubit>().state.token;
@@ -1362,10 +1368,12 @@ class _HomePageState extends State<HomePage> {
                               final depth = _aiDepth;
                               if (depth == null) return;
                               if (timeControlSeconds <= 0) return;
+                              if (boardSize <= 0) return;
                               setState(() {
                                 _liveAiToken = token;
                                 _liveAiDepth = depth;
                                 _liveAiTimeControlSeconds = timeControlSeconds;
+                                _liveAiBoardSize = boardSize;
                               });
                             },
                             onPlayMatch: () async {
@@ -1590,7 +1598,7 @@ class _HomePlayHub extends StatefulWidget {
   final ValueChanged<bool>? onComposeChromeChanged;
   final ValueChanged<int> onTab;
   final ValueChanged<int?> onDepth;
-  final Future<void> Function(int timeControlSeconds) onPlayAi;
+  final Future<void> Function(int timeControlSeconds, int boardSize) onPlayAi;
   final Future<void> Function() onPlayMatch;
   final RailChallengeOpponent? initialChallengeOpponent;
   final VoidCallback? onChallengeOpponentConsumed;

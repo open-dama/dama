@@ -103,10 +103,9 @@ class _PaymentReceiptDocumentSheetState
         if (map is Map<String, dynamic>) {
           final name = (map['username'] as String?)?.trim() ?? '';
           final email = (map['email'] as String?)?.trim() ?? '';
-          final amount =
-              map['amount'] is num
-                  ? '${map['amount']}'
-                  : (map['amount']?.toString().trim() ?? '');
+          final amount = map['amount'] is num
+              ? '${map['amount']}'
+              : (map['amount']?.toString().trim() ?? '');
           final currency = (map['currency'] as String?)?.trim() ?? '';
           final status = receiptDisplayStatusCode(
             displayStatus: (map['display_status'] as String?)?.trim() ?? '',
@@ -337,10 +336,9 @@ class _PaymentReceiptDocumentSheetState
     final tokens = damaColorsOf(context);
     final empty = chrome.emptyValue;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final markAsset =
-        isDark
-            ? 'assets/brand/dama-mark-white.png'
-            : 'assets/brand/dama-mark.png';
+    final markAsset = isDark
+        ? 'assets/brand/dama-mark-white.png'
+        : 'assets/brand/dama-mark.png';
 
     return SafeArea(
       child: Padding(
@@ -359,8 +357,8 @@ class _PaymentReceiptDocumentSheetState
                   child: Text(
                     chrome.receiptDocumentTitle,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
                 ),
                 if (_busy && !_detailLoading)
@@ -375,18 +373,16 @@ class _PaymentReceiptDocumentSheetState
             Row(
               children: [
                 OutlinedButton(
-                  onPressed:
-                      _busy
-                          ? null
-                          : () => unawaited(_downloadOrShare(asPrint: false)),
+                  onPressed: _busy
+                      ? null
+                      : () => unawaited(_downloadOrShare(asPrint: false)),
                   child: Text(chrome.receiptDownloadAction),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
-                  onPressed:
-                      _busy
-                          ? null
-                          : () => unawaited(_downloadOrShare(asPrint: true)),
+                  onPressed: _busy
+                      ? null
+                      : () => unawaited(_downloadOrShare(asPrint: true)),
                   child: Text(chrome.receiptPrintAction),
                 ),
                 const Spacer(),
@@ -398,148 +394,266 @@ class _PaymentReceiptDocumentSheetState
             ),
             const SizedBox(height: 12),
             Expanded(
-              child:
-                  _detailLoading
-                      ? _ReceiptLetterheadSkeleton(
-                        tokens: tokens,
-                        chrome: chrome,
-                      )
-                      : SingleChildScrollView(
-                        child: DecoratedBox(
-                          // Flat letterhead (Trim/web article) - no card radius.
-                          decoration: BoxDecoration(color: tokens.surface),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.fromLTRB(
-                                  20,
-                                  24,
-                                  20,
-                                  20,
-                                ),
-                                color: tokens.surfaceMuted,
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Wrap(
-                                            spacing: 8,
-                                            runSpacing: 6,
-                                            crossAxisAlignment:
-                                                WrapCrossAlignment.center,
-                                            children: [
-                                              Text(
-                                                chrome.receiptDocumentTitle,
-                                                style: const TextStyle(
-                                                  fontSize: 20,
+              child: _detailLoading
+                  ? _ReceiptLetterheadSkeleton(
+                      tokens: tokens,
+                      chrome: chrome,
+                    )
+                  : SingleChildScrollView(
+                      child: DecoratedBox(
+                        // Flat letterhead (Trim/web article) - no card radius.
+                        decoration: BoxDecoration(color: tokens.surface),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                24,
+                                20,
+                                20,
+                              ),
+                              color: tokens.surfaceMuted,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 6,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            Text(
+                                              chrome.receiptDocumentTitle,
+                                              style: const TextStyle(
+                                                fontSize: 20,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 2,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: isPaidStatusCode(_status)
+                                                    ? kPaymentPaidGreen
+                                                    : tokens.gold,
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              child: Text(
+                                                _statusDisp.toUpperCase(),
+                                                style: TextStyle(
+                                                  fontSize: 10,
                                                   fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 8,
-                                                      vertical: 2,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                      isPaidStatusCode(_status)
-                                                          ? kPaymentPaidGreen
-                                                          : tokens.gold,
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
-                                                ),
-                                                child: Text(
-                                                  _statusDisp.toUpperCase(),
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: tokens.onGold,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          if (_headerMetaDate.isNotEmpty ||
-                                              _amountFmt.isNotEmpty)
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                top: 6,
-                                              ),
-                                              child: Text.rich(
-                                                TextSpan(
-                                                  style: TextStyle(
-                                                    fontSize: 13,
-                                                    color:
-                                                        tokens.onSurfaceMuted,
-                                                  ),
-                                                  children: [
-                                                    if (_headerMetaDate
-                                                        .isNotEmpty)
-                                                      TextSpan(
-                                                        text: _headerMetaDate,
-                                                      ),
-                                                    if (_headerMetaDate
-                                                            .isNotEmpty &&
-                                                        _amountFmt.isNotEmpty)
-                                                      TextSpan(
-                                                        text:
-                                                            chrome
-                                                                .receiptHeaderMetaSeparator,
-                                                      ),
-                                                    if (_amountFmt.isNotEmpty)
-                                                      TextSpan(
-                                                        text: _amountFmt,
-                                                        style: TextStyle(
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                          color:
-                                                              tokens.onSurface,
-                                                        ),
-                                                      ),
-                                                  ],
+                                                  color: tokens.onGold,
                                                 ),
                                               ),
                                             ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        Image.asset(
-                                          markAsset,
-                                          height: 48,
-                                          fit: BoxFit.contain,
+                                          ],
                                         ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          chrome.receiptBrandName,
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                        if (chrome
-                                            .receiptMerchantVia
-                                            .isNotEmpty)
-                                          Text(
-                                            chrome.receiptMerchantVia,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: tokens.onSurfaceMuted,
+                                        if (_headerMetaDate.isNotEmpty ||
+                                            _amountFmt.isNotEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 6,
+                                            ),
+                                            child: Text.rich(
+                                              TextSpan(
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  color: tokens.onSurfaceMuted,
+                                                ),
+                                                children: [
+                                                  if (_headerMetaDate
+                                                      .isNotEmpty)
+                                                    TextSpan(
+                                                      text: _headerMetaDate,
+                                                    ),
+                                                  if (_headerMetaDate
+                                                          .isNotEmpty &&
+                                                      _amountFmt.isNotEmpty)
+                                                    TextSpan(
+                                                      text: chrome
+                                                          .receiptHeaderMetaSeparator,
+                                                    ),
+                                                  if (_amountFmt.isNotEmpty)
+                                                    TextSpan(
+                                                      text: _amountFmt,
+                                                      style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: tokens.onSurface,
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
                                             ),
                                           ),
                                       ],
                                     ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Image.asset(
+                                        markAsset,
+                                        height: 48,
+                                        fit: BoxFit.contain,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        chrome.receiptBrandName,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      if (chrome.receiptMerchantVia.isNotEmpty)
+                                        Text(
+                                          chrome.receiptMerchantVia,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: tokens.onSurfaceMuted,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                20,
+                                20,
+                                8,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        if (chrome
+                                            .receiptSectionBillTo.isNotEmpty)
+                                          Text(
+                                            chrome.receiptSectionBillTo,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        if (_billToEmail.isNotEmpty)
+                                          Text(_billToEmail)
+                                        else if (_billToName.isNotEmpty)
+                                          Text(_billToName),
+                                        if (chrome.receiptSectionPayment
+                                                .isNotEmpty &&
+                                            _payMethod.isNotEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 8,
+                                            ),
+                                            child: Text(
+                                              '${chrome.receiptSectionPayment}: $_payMethod',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                color: tokens.onSurfaceMuted,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        if (chrome
+                                            .receiptSectionFrom.isNotEmpty)
+                                          Text(
+                                            chrome.receiptSectionFrom,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        Text(chrome.receiptBrandName),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (chrome.receiptSectionDetails.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  8,
+                                  20,
+                                  8,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      chrome.receiptSectionDetails,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    _labeled(
+                                      chrome.receiptLabelReference,
+                                      _reference.isNotEmpty
+                                          ? _reference
+                                          : empty,
+                                      tokens,
+                                    ),
+                                    if (chrome.receiptLabelBillingPeriod
+                                            .isNotEmpty &&
+                                        chrome.receiptBillingPeriod.isNotEmpty)
+                                      _labeled(
+                                        chrome.receiptLabelBillingPeriod,
+                                        chrome.receiptBillingPeriod,
+                                        tokens,
+                                      ),
+                                    _labeled(
+                                      chrome.receiptLabelId,
+                                      widget.id,
+                                      tokens,
+                                    ),
+                                    _labeled(
+                                      chrome.receiptLabelCurrency,
+                                      _currencyCode,
+                                      tokens,
+                                    ),
                                   ],
+                                ),
+                              ),
+                            // Trim always paints transaction + Subtotal/VAT/Total/Amount paid.
+                            ...[
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                ),
+                                child: Divider(
+                                  height: 1,
+                                  color: tokens.border,
                                 ),
                               ),
                               Padding(
@@ -547,591 +661,421 @@ class _PaymentReceiptDocumentSheetState
                                   20,
                                   20,
                                   20,
-                                  8,
+                                  16,
                                 ),
-                                child: Row(
+                                child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          if (chrome
-                                              .receiptSectionBillTo
-                                              .isNotEmpty)
-                                            Text(
-                                              chrome.receiptSectionBillTo,
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                          if (_billToEmail.isNotEmpty)
-                                            Text(_billToEmail)
-                                          else if (_billToName.isNotEmpty)
-                                            Text(_billToName),
-                                          if (chrome
-                                                  .receiptSectionPayment
-                                                  .isNotEmpty &&
-                                              _payMethod.isNotEmpty)
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                top: 8,
-                                              ),
-                                              child: Text(
-                                                '${chrome.receiptSectionPayment}: $_payMethod',
-                                                style: TextStyle(
-                                                  fontSize: 13,
-                                                  color: tokens.onSurfaceMuted,
-                                                ),
-                                              ),
-                                            ),
-                                        ],
+                                    Text(
+                                      chrome.receiptSectionTransaction
+                                              .isNotEmpty
+                                          ? chrome.receiptSectionTransaction
+                                          : empty,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
                                       ),
                                     ),
-                                    const SizedBox(width: 16),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          if (chrome
-                                              .receiptSectionFrom
-                                              .isNotEmpty)
+                                    const SizedBox(height: 16),
+                                    // Web overflow-x-auto + min-w-[520px] parity.
+                                    SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          minWidth: 520,
+                                        ),
+                                        child: Column(
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    _productCol,
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                                SizedBox(
+                                                  width: 36,
+                                                  child: Text(
+                                                    chrome.receiptColQty
+                                                            .isNotEmpty
+                                                        ? chrome.receiptColQty
+                                                        : empty,
+                                                    textAlign: TextAlign.right,
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                                SizedBox(
+                                                  width: 64,
+                                                  child: Text(
+                                                    chrome.receiptColUnit
+                                                            .isNotEmpty
+                                                        ? chrome.receiptColUnit
+                                                        : empty,
+                                                    textAlign: TextAlign.right,
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                                SizedBox(
+                                                  width: 40,
+                                                  child: Text(
+                                                    chrome.receiptColTaxRate
+                                                            .isNotEmpty
+                                                        ? chrome
+                                                            .receiptColTaxRate
+                                                        : empty,
+                                                    textAlign: TextAlign.right,
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                                SizedBox(
+                                                  width: 72,
+                                                  child: Text(
+                                                    chrome.receiptColAmount
+                                                            .isNotEmpty
+                                                        ? chrome
+                                                            .receiptColAmount
+                                                        : empty,
+                                                    textAlign: TextAlign.right,
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const Divider(),
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    chrome.receiptLineDescription
+                                                            .isNotEmpty
+                                                        ? chrome
+                                                            .receiptLineDescription
+                                                        : empty,
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(
+                                                  width: 36,
+                                                  child: Text(
+                                                    '1',
+                                                    textAlign: TextAlign.right,
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
+                                                SizedBox(
+                                                  width: 64,
+                                                  child: Text(
+                                                    _amountFmt,
+                                                    textAlign: TextAlign.right,
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      color:
+                                                          tokens.onSurfaceMuted,
+                                                    ),
+                                                  ),
+                                                ),
+                                                SizedBox(
+                                                  width: 40,
+                                                  child: Text(
+                                                    chrome.receiptTaxRateDisplay
+                                                            .isNotEmpty
+                                                        ? chrome
+                                                            .receiptTaxRateDisplay
+                                                        : empty,
+                                                    textAlign: TextAlign.right,
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      color:
+                                                          tokens.onSurfaceMuted,
+                                                    ),
+                                                  ),
+                                                ),
+                                                SizedBox(
+                                                  width: 72,
+                                                  child: Text(
+                                                    _amountFmt,
+                                                    textAlign: TextAlign.right,
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: SizedBox(
+                                        width: 240,
+                                        child: Column(
+                                          children: [
+                                            _totalsRow(
+                                              chrome.receiptLabelSubtotal
+                                                      .isNotEmpty
+                                                  ? chrome.receiptLabelSubtotal
+                                                  : empty,
+                                              _amountFmt,
+                                              tokens,
+                                              muted: true,
+                                            ),
+                                            _totalsRow(
+                                              chrome.receiptLabelTax.isNotEmpty
+                                                  ? chrome.receiptLabelTax
+                                                  : empty,
+                                              _taxFmt,
+                                              tokens,
+                                              muted: true,
+                                            ),
+                                            _totalsRow(
+                                              chrome.receiptLabelTotal
+                                                      .isNotEmpty
+                                                  ? chrome.receiptLabelTotal
+                                                  : empty,
+                                              _amountFmt,
+                                              tokens,
+                                            ),
+                                            _totalsRow(
+                                              chrome.receiptLabelAmountPaid
+                                                      .isNotEmpty
+                                                  ? chrome
+                                                      .receiptLabelAmountPaid
+                                                  : empty,
+                                              _amountFmt,
+                                              tokens,
+                                              bold: true,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    ...[
+                                      const SizedBox(height: 24),
+                                      SizedBox(
+                                        width: 240,
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
                                             Text(
-                                              chrome.receiptSectionFrom,
+                                              chrome.receiptSectionTaxBreakdown
+                                                      .isNotEmpty
+                                                  ? chrome
+                                                      .receiptSectionTaxBreakdown
+                                                  : empty,
                                               style: const TextStyle(
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.w800,
                                               ),
                                             ),
-                                          Text(chrome.receiptBrandName),
-                                        ],
+                                            const SizedBox(height: 8),
+                                            Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [
+                                                Text(
+                                                  chrome.receiptLabelTaxPercent
+                                                          .isNotEmpty
+                                                      ? chrome
+                                                          .receiptLabelTaxPercent
+                                                      : empty,
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  chrome.receiptLabelTax
+                                                          .isNotEmpty
+                                                      ? chrome.receiptLabelTax
+                                                      : empty,
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const Divider(height: 12),
+                                            Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [
+                                                Text(
+                                                  chrome.receiptTaxRateDisplay
+                                                          .isNotEmpty
+                                                      ? chrome
+                                                          .receiptTaxRateDisplay
+                                                      : empty,
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    color:
+                                                        tokens.onSurfaceMuted,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  _taxFmt,
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    color:
+                                                        tokens.onSurfaceMuted,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [
+                                                Text(
+                                                  chrome.receiptLabelTaxTotal
+                                                          .isNotEmpty
+                                                      ? chrome
+                                                          .receiptLabelTaxTotal
+                                                      : empty,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  _taxFmt,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                            if (_proofUrl.isNotEmpty) ...[
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  0,
+                                  20,
+                                  8,
+                                ),
+                                child: Text(
+                                  chrome.receiptSectionProof.isNotEmpty
+                                      ? chrome.receiptSectionProof
+                                      : chrome.receiptProofCaption,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  0,
+                                  20,
+                                  16,
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.network(
+                                    _proofUrl,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, __, ___) => Text(
+                                      chrome.receiptProofCaption.isNotEmpty
+                                          ? chrome.receiptProofCaption
+                                          : _proofUrl,
+                                      style: TextStyle(
+                                        color: tokens.gold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                            if (chrome.receiptFooter.isNotEmpty)
+                              Container(
+                                width: double.infinity,
+                                // Trim/web print:py-7 letterhead band padding.
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  28,
+                                  20,
+                                  28,
+                                ),
+                                color: tokens.surfaceMuted,
+                                child: Column(
+                                  children: [
+                                    // Trim footer order: copy → md mark (22) → brand locality.
+                                    Text(
+                                      chrome.receiptFooter,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: tokens.onSurfaceMuted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Opacity(
+                                      opacity: 0.7,
+                                      child: Image.asset(
+                                        markAsset,
+                                        height: 28,
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      chrome.receiptBrandName,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: tokens.onSurfaceMuted,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              if (chrome.receiptSectionDetails.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    20,
-                                    8,
-                                    20,
-                                    8,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        chrome.receiptSectionDetails,
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      _labeled(
-                                        chrome.receiptLabelReference,
-                                        _reference.isNotEmpty
-                                            ? _reference
-                                            : empty,
-                                        tokens,
-                                      ),
-                                      if (chrome
-                                              .receiptLabelBillingPeriod
-                                              .isNotEmpty &&
-                                          chrome
-                                              .receiptBillingPeriod
-                                              .isNotEmpty)
-                                        _labeled(
-                                          chrome.receiptLabelBillingPeriod,
-                                          chrome.receiptBillingPeriod,
-                                          tokens,
-                                        ),
-                                      _labeled(
-                                        chrome.receiptLabelId,
-                                        widget.id,
-                                        tokens,
-                                      ),
-                                      _labeled(
-                                        chrome.receiptLabelCurrency,
-                                        _currencyCode,
-                                        tokens,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              // Trim always paints transaction + Subtotal/VAT/Total/Amount paid.
-                              ...[
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                  ),
-                                  child: Divider(
-                                    height: 1,
-                                    color: tokens.border,
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    20,
-                                    20,
-                                    20,
-                                    16,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        chrome
-                                                .receiptSectionTransaction
-                                                .isNotEmpty
-                                            ? chrome.receiptSectionTransaction
-                                            : empty,
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 16),
-                                      // Web overflow-x-auto + min-w-[520px] parity.
-                                      SingleChildScrollView(
-                                        scrollDirection: Axis.horizontal,
-                                        child: ConstrainedBox(
-                                          constraints: const BoxConstraints(
-                                            minWidth: 520,
-                                          ),
-                                          child: Column(
-                                            children: [
-                                              Row(
-                                                children: [
-                                                  Expanded(
-                                                    child: Text(
-                                                      _productCol,
-                                                      style: const TextStyle(
-                                                        fontSize: 12,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  SizedBox(
-                                                    width: 36,
-                                                    child: Text(
-                                                      chrome
-                                                              .receiptColQty
-                                                              .isNotEmpty
-                                                          ? chrome.receiptColQty
-                                                          : empty,
-                                                      textAlign:
-                                                          TextAlign.right,
-                                                      style: const TextStyle(
-                                                        fontSize: 12,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  SizedBox(
-                                                    width: 64,
-                                                    child: Text(
-                                                      chrome
-                                                              .receiptColUnit
-                                                              .isNotEmpty
-                                                          ? chrome
-                                                              .receiptColUnit
-                                                          : empty,
-                                                      textAlign:
-                                                          TextAlign.right,
-                                                      style: const TextStyle(
-                                                        fontSize: 12,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  SizedBox(
-                                                    width: 40,
-                                                    child: Text(
-                                                      chrome
-                                                              .receiptColTaxRate
-                                                              .isNotEmpty
-                                                          ? chrome
-                                                              .receiptColTaxRate
-                                                          : empty,
-                                                      textAlign:
-                                                          TextAlign.right,
-                                                      style: const TextStyle(
-                                                        fontSize: 12,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  SizedBox(
-                                                    width: 72,
-                                                    child: Text(
-                                                      chrome
-                                                              .receiptColAmount
-                                                              .isNotEmpty
-                                                          ? chrome
-                                                              .receiptColAmount
-                                                          : empty,
-                                                      textAlign:
-                                                          TextAlign.right,
-                                                      style: const TextStyle(
-                                                        fontSize: 12,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                              const Divider(),
-                                              Row(
-                                                children: [
-                                                  Expanded(
-                                                    child: Text(
-                                                      chrome
-                                                              .receiptLineDescription
-                                                              .isNotEmpty
-                                                          ? chrome
-                                                              .receiptLineDescription
-                                                          : empty,
-                                                      style: const TextStyle(
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  const SizedBox(
-                                                    width: 36,
-                                                    child: Text(
-                                                      '1',
-                                                      textAlign:
-                                                          TextAlign.right,
-                                                      style: TextStyle(
-                                                        fontSize: 13,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  SizedBox(
-                                                    width: 64,
-                                                    child: Text(
-                                                      _amountFmt,
-                                                      textAlign:
-                                                          TextAlign.right,
-                                                      style: TextStyle(
-                                                        fontSize: 13,
-                                                        color:
-                                                            tokens
-                                                                .onSurfaceMuted,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  SizedBox(
-                                                    width: 40,
-                                                    child: Text(
-                                                      chrome
-                                                              .receiptTaxRateDisplay
-                                                              .isNotEmpty
-                                                          ? chrome
-                                                              .receiptTaxRateDisplay
-                                                          : empty,
-                                                      textAlign:
-                                                          TextAlign.right,
-                                                      style: TextStyle(
-                                                        fontSize: 13,
-                                                        color:
-                                                            tokens
-                                                                .onSurfaceMuted,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  SizedBox(
-                                                    width: 72,
-                                                    child: Text(
-                                                      _amountFmt,
-                                                      textAlign:
-                                                          TextAlign.right,
-                                                      style: const TextStyle(
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Align(
-                                        alignment: Alignment.centerRight,
-                                        child: SizedBox(
-                                          width: 240,
-                                          child: Column(
-                                            children: [
-                                              _totalsRow(
-                                                chrome
-                                                        .receiptLabelSubtotal
-                                                        .isNotEmpty
-                                                    ? chrome
-                                                        .receiptLabelSubtotal
-                                                    : empty,
-                                                _amountFmt,
-                                                tokens,
-                                                muted: true,
-                                              ),
-                                              _totalsRow(
-                                                chrome
-                                                        .receiptLabelTax
-                                                        .isNotEmpty
-                                                    ? chrome.receiptLabelTax
-                                                    : empty,
-                                                _taxFmt,
-                                                tokens,
-                                                muted: true,
-                                              ),
-                                              _totalsRow(
-                                                chrome
-                                                        .receiptLabelTotal
-                                                        .isNotEmpty
-                                                    ? chrome.receiptLabelTotal
-                                                    : empty,
-                                                _amountFmt,
-                                                tokens,
-                                              ),
-                                              _totalsRow(
-                                                chrome
-                                                        .receiptLabelAmountPaid
-                                                        .isNotEmpty
-                                                    ? chrome
-                                                        .receiptLabelAmountPaid
-                                                    : empty,
-                                                _amountFmt,
-                                                tokens,
-                                                bold: true,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                      ...[
-                                        const SizedBox(height: 24),
-                                        SizedBox(
-                                          width: 240,
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                chrome
-                                                        .receiptSectionTaxBreakdown
-                                                        .isNotEmpty
-                                                    ? chrome
-                                                        .receiptSectionTaxBreakdown
-                                                    : empty,
-                                                style: const TextStyle(
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 8),
-                                              Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment
-                                                        .spaceBetween,
-                                                children: [
-                                                  Text(
-                                                    chrome
-                                                            .receiptLabelTaxPercent
-                                                            .isNotEmpty
-                                                        ? chrome
-                                                            .receiptLabelTaxPercent
-                                                        : empty,
-                                                    style: const TextStyle(
-                                                      fontSize: 12,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                                  ),
-                                                  Text(
-                                                    chrome
-                                                            .receiptLabelTax
-                                                            .isNotEmpty
-                                                        ? chrome.receiptLabelTax
-                                                        : empty,
-                                                    style: const TextStyle(
-                                                      fontSize: 12,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                              const Divider(height: 12),
-                                              Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment
-                                                        .spaceBetween,
-                                                children: [
-                                                  Text(
-                                                    chrome
-                                                            .receiptTaxRateDisplay
-                                                            .isNotEmpty
-                                                        ? chrome
-                                                            .receiptTaxRateDisplay
-                                                        : empty,
-                                                    style: TextStyle(
-                                                      fontSize: 13,
-                                                      color:
-                                                          tokens.onSurfaceMuted,
-                                                    ),
-                                                  ),
-                                                  Text(
-                                                    _taxFmt,
-                                                    style: TextStyle(
-                                                      fontSize: 13,
-                                                      color:
-                                                          tokens.onSurfaceMuted,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 8),
-                                              Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment
-                                                        .spaceBetween,
-                                                children: [
-                                                  Text(
-                                                    chrome
-                                                            .receiptLabelTaxTotal
-                                                            .isNotEmpty
-                                                        ? chrome
-                                                            .receiptLabelTaxTotal
-                                                        : empty,
-                                                    style: const TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                    ),
-                                                  ),
-                                                  Text(
-                                                    _taxFmt,
-                                                    style: const TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ],
-                              if (_proofUrl.isNotEmpty) ...[
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    20,
-                                    0,
-                                    20,
-                                    8,
-                                  ),
-                                  child: Text(
-                                    chrome.receiptSectionProof.isNotEmpty
-                                        ? chrome.receiptSectionProof
-                                        : chrome.receiptProofCaption,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    20,
-                                    0,
-                                    20,
-                                    16,
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Image.network(
-                                      _proofUrl,
-                                      fit: BoxFit.contain,
-                                      errorBuilder:
-                                          (_, __, ___) => Text(
-                                            chrome
-                                                    .receiptProofCaption
-                                                    .isNotEmpty
-                                                ? chrome.receiptProofCaption
-                                                : _proofUrl,
-                                            style: TextStyle(
-                                              color: tokens.gold,
-                                            ),
-                                          ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              if (chrome.receiptFooter.isNotEmpty)
-                                Container(
-                                  width: double.infinity,
-                                  // Trim/web print:py-7 letterhead band padding.
-                                  padding: const EdgeInsets.fromLTRB(
-                                    20,
-                                    28,
-                                    20,
-                                    28,
-                                  ),
-                                  color: tokens.surfaceMuted,
-                                  child: Column(
-                                    children: [
-                                      // Trim footer order: copy → md mark (22) → brand locality.
-                                      Text(
-                                        chrome.receiptFooter,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: tokens.onSurfaceMuted,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 12),
-                                      Opacity(
-                                        opacity: 0.7,
-                                        child: Image.asset(
-                                          markAsset,
-                                          height: 28,
-                                          fit: BoxFit.contain,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 12),
-                                      Text(
-                                        chrome.receiptBrandName,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: tokens.onSurfaceMuted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
+                          ],
                         ),
                       ),
+                    ),
             ),
           ],
         ),
@@ -1151,13 +1095,13 @@ class _ReceiptLetterheadSkeleton extends StatelessWidget {
   final WalletChrome chrome;
 
   Widget _bar(double h, double w) => Container(
-    height: h,
-    width: w,
-    decoration: BoxDecoration(
-      color: tokens.border.withValues(alpha: 0.45),
-      borderRadius: BorderRadius.circular(4),
-    ),
-  );
+        height: h,
+        width: w,
+        decoration: BoxDecoration(
+          color: tokens.border.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(4),
+        ),
+      );
 
   Widget _headingOrBar(String label, double w) {
     if (label.trim().isNotEmpty) {
@@ -1338,14 +1282,12 @@ class _ReceiptLetterheadSkeleton extends StatelessWidget {
                                       row.$1.trim(),
                                       style: TextStyle(
                                         fontSize: row.$2 ? 15 : 13,
-                                        fontWeight:
-                                            row.$2
-                                                ? FontWeight.w800
-                                                : FontWeight.w500,
-                                        color:
-                                            row.$2
-                                                ? null
-                                                : tokens.onSurfaceMuted,
+                                        fontWeight: row.$2
+                                            ? FontWeight.w800
+                                            : FontWeight.w500,
+                                        color: row.$2
+                                            ? null
+                                            : tokens.onSurfaceMuted,
                                       ),
                                     )
                                   else
