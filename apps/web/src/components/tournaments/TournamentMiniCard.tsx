@@ -153,6 +153,14 @@ export function TournamentMiniCard({
             {(t.format_label || "").trim()}
           </p>
         ) : null}
+        {(t.board_size_label || "").trim() ? (
+          <p
+            className="truncate text-[12px] text-[var(--dama-muted)]"
+            title={(t.board_size_label || "").trim()}
+          >
+            {(t.board_size_label || "").trim()}
+          </p>
+        ) : null}
         {liveLines.map((line) => (
           <p
             key={line}

@@ -102,6 +102,7 @@ export type MatchInviteIncoming = {
   rated?: boolean;
   preferred_color?: string;
   time_control_seconds?: number;
+  board_size?: number;
   expires_at?: string;
 };
 

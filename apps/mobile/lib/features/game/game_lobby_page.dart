@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:dama_mobile/core/board_size_choice.dart';
 import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/features/notifications/notification_app_bar_actions.dart';
@@ -26,6 +28,9 @@ class GameLobbyPage extends StatefulWidget {
 class _GameLobbyPageState extends State<GameLobbyPage> {
   int? _selectedDepth;
   PlayChrome? _chrome;
+  PlayRailChrome? _railChrome;
+  GameRules? _boardRules;
+  int? _boardSize;
   String? _chromeError;
   bool _chromeLoading = true;
 
@@ -33,6 +38,46 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
   void initState() {
     super.initState();
     _loadPlayChrome();
+    unawaited(_loadBoardRules());
+  }
+
+  Future<void> _loadBoardRules() async {
+    try {
+      final results = await Future.wait([
+        http.get(
+            Uri.parse('${ApiConfig.defaults.restUrl}/public/play-rail-chrome')),
+        http.get(Uri.parse('${ApiConfig.defaults.restUrl}/game/rules')),
+      ]);
+      if (!mounted) return;
+      if (results[0].statusCode == 200) {
+        Map<String, dynamic>? map;
+        try {
+          final decoded = jsonDecode(results[0].body);
+          if (decoded is Map<String, dynamic>) map = decoded;
+        } catch (_) {}
+        final rail = PlayRailChrome.fromJson(map);
+        if (rail != null) setState(() => _railChrome = rail);
+      }
+      if (results[1].statusCode == 200) {
+        final rules = GameRules.fromJson(
+          jsonDecode(results[1].body) as Map<String, dynamic>,
+        );
+        QueryCache.write(CacheKeys.boardRulesPayload, rules);
+        setState(() {
+          _boardRules = rules;
+          final def = rules.size;
+          if (def != null && rules.allowedSizes.contains(def)) {
+            _boardSize = def;
+          }
+        });
+      }
+    } catch (_) {}
+  }
+
+  String _boardSizeLabel(int size) {
+    final rail = _railChrome;
+    if (rail == null) return '';
+    return boardSizeChromeLabel(size, rail);
   }
 
   Future<void> _loadPlayChrome() async {
@@ -65,10 +110,9 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
         if (!mounted) return;
         setState(() {
           _chromeLoading = false;
-          _chromeError =
-              fromBody.isNotEmpty
-                  ? fromBody
-                  : ((map?['error'] as String?)?.trim() ?? '');
+          _chromeError = fromBody.isNotEmpty
+              ? fromBody
+              : ((map?['error'] as String?)?.trim() ?? '');
         });
         return;
       }
@@ -109,10 +153,9 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
           leading: PlayerRailMenuLeading.maybe(context),
           actions: const [NotificationAppBarActions()],
         ),
-        body:
-            _chromeError != null
-                ? Center(child: Text(_chromeError!))
-                : const GameLobbySkeleton(),
+        body: _chromeError != null
+            ? Center(child: Text(_chromeError!))
+            : const GameLobbySkeleton(),
       );
     }
 
@@ -172,10 +215,9 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                   if (state.vsAiEnabled) ...[
                     ChromeSelectField(
                       label: chrome.practiceDepthLabel,
-                      valueLabel:
-                          _selectedDepth == null
-                              ? ''
-                              : '${chrome.depthOptionPrefix} $_selectedDepth',
+                      valueLabel: _selectedDepth == null
+                          ? ''
+                          : '${chrome.depthOptionPrefix} $_selectedDepth',
                       enabled: state.aiDepths.isNotEmpty,
                       onTap: () async {
                         final picked = await showChromeOptionSheet<int>(
@@ -196,29 +238,61 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                       },
                     ),
                     const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed:
-                          _selectedDepth == null
-                              ? null
-                              : () async {
-                                final token = await _ensureToken();
-                                if (!context.mounted ||
-                                    token == null ||
-                                    token.isEmpty) {
-                                  return;
-                                }
-                                final depth = _selectedDepth;
-                                if (depth == null) return;
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder:
-                                        (_) => MatchBoardPage(
-                                          accessToken: token,
-                                          aiDepth: depth,
-                                        ),
+                    if (_railChrome != null)
+                      ChromeSelectField(
+                        label: _railChrome!.boardSizeLabel,
+                        valueLabel: _boardSize == null
+                            ? ''
+                            : _boardSizeLabel(_boardSize!),
+                        enabled:
+                            (_boardRules?.allowedSizes.isNotEmpty ?? false),
+                        onTap: () async {
+                          final sizes =
+                              _boardRules?.allowedSizes ?? const <int>[];
+                          final picked = await showChromeOptionSheet<int>(
+                            context: context,
+                            title: _railChrome!.boardSizeLabel,
+                            selected: _boardSize,
+                            options: [
+                              for (final size in sizes)
+                                if (_boardSizeLabel(size).isNotEmpty)
+                                  ChromeSelectOption(
+                                    value: size,
+                                    label: _boardSizeLabel(size),
                                   ),
-                                );
-                              },
+                            ],
+                          );
+                          if (picked != null) {
+                            setState(() => _boardSize = picked);
+                          }
+                        },
+                      ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: _selectedDepth == null ||
+                              _boardSize == null ||
+                              _boardSizeLabel(_boardSize!).isEmpty
+                          ? null
+                          : () async {
+                              final token = await _ensureToken();
+                              if (!context.mounted ||
+                                  token == null ||
+                                  token.isEmpty) {
+                                return;
+                              }
+                              final depth = _selectedDepth;
+                              final boardSize = _boardSize;
+                              if (depth == null || boardSize == null) return;
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => MatchBoardPage(
+                                    accessToken: token,
+                                    aiDepth: depth,
+                                    boardSize: boardSize,
+                                  ),
+                                ),
+                              );
+                            },
                       child: Text(chrome.playComputerAction),
                     ),
                   ] else

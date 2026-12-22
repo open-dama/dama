@@ -22,6 +22,12 @@ class EventsOrganizerChrome {
     required this.titlePlaceholder,
     required this.formatLabel,
     required this.sizeLabel,
+    required this.boardSizeLabel,
+    required this.boardSizeBlurb,
+    required this.boardSize8Label,
+    required this.boardSize10Label,
+    required this.boardSizeRequired,
+    required this.errBoardSizeInvalid,
     required this.maxPlayersLabel,
     required this.unlimitedPlayersLabel,
     required this.entryFeeLabel,
@@ -369,6 +375,10 @@ class EventsOrganizerChrome {
     this.errPrizeGuaranteeAmountInvalid = '',
     this.errFreeFundedPrizeGuaranteeRequired = '',
     this.freeFundedPrizeBlurb = '',
+    this.freeFundedPrizeDisplayBlurb = '',
+    this.freeFundedPrizeGuaranteeLabel = '',
+    this.freeFundedPrizeGuaranteeBlurb = '',
+    this.freeFundedPrizeGuaranteeAmountLabel = '',
     this.arenaDurationLabel = '',
     this.arenaDurationRequired = '',
     this.arenaDurationLengthPlaceholder = '',
@@ -384,6 +394,7 @@ class EventsOrganizerChrome {
     this.arenaDurationEndsAtPlaceholder = '',
     this.arenaDurationEndsAtPast = '',
     this.arenaDurationBlurb = '',
+    this.arenaDurationEndsAtBlurb = '',
     this.arenaFinishAction = '',
     this.arenaFinishPending = '',
     this.toastArenaFinished = '',
@@ -433,6 +444,12 @@ class EventsOrganizerChrome {
   final String titlePlaceholder;
   final String formatLabel;
   final String sizeLabel;
+  final String boardSizeLabel;
+  final String boardSizeBlurb;
+  final String boardSize8Label;
+  final String boardSize10Label;
+  final String boardSizeRequired;
+  final String errBoardSizeInvalid;
   final String maxPlayersLabel;
   final String unlimitedPlayersLabel;
   final String entryFeeLabel;
@@ -788,6 +805,10 @@ class EventsOrganizerChrome {
   final String errPrizeGuaranteeAmountInvalid;
   final String errFreeFundedPrizeGuaranteeRequired;
   final String freeFundedPrizeBlurb;
+  final String freeFundedPrizeDisplayBlurb;
+  final String freeFundedPrizeGuaranteeLabel;
+  final String freeFundedPrizeGuaranteeBlurb;
+  final String freeFundedPrizeGuaranteeAmountLabel;
   final String arenaDurationLabel;
   final String arenaDurationRequired;
   final String arenaDurationLengthPlaceholder;
@@ -803,6 +824,7 @@ class EventsOrganizerChrome {
   final String arenaDurationEndsAtPlaceholder;
   final String arenaDurationEndsAtPast;
   final String arenaDurationBlurb;
+  final String arenaDurationEndsAtBlurb;
   final String arenaFinishAction;
   final String arenaFinishPending;
   final String toastArenaFinished;
@@ -873,6 +895,12 @@ class EventsOrganizerChrome {
       titleLabel.isNotEmpty &&
       formatLabel.isNotEmpty &&
       sizeLabel.isNotEmpty &&
+      boardSizeLabel.isNotEmpty &&
+      boardSizeBlurb.isNotEmpty &&
+      boardSize8Label.isNotEmpty &&
+      boardSize10Label.isNotEmpty &&
+      boardSizeRequired.isNotEmpty &&
+      errBoardSizeInvalid.isNotEmpty &&
       payCreateAction.isNotEmpty &&
       joinCodeLabel.isNotEmpty &&
       joinLinkLabel.isNotEmpty &&
@@ -1128,6 +1156,7 @@ class EventsOrganizerChrome {
       arenaDurationEndsAtPlaceholder.isNotEmpty &&
       arenaDurationEndsAtPast.isNotEmpty &&
       arenaDurationBlurb.isNotEmpty &&
+      arenaDurationEndsAtBlurb.isNotEmpty &&
       arenaFinishAction.isNotEmpty &&
       arenaFinishPending.isNotEmpty &&
       arenaFinishRequiresStarted.isNotEmpty &&
@@ -1155,6 +1184,10 @@ class EventsOrganizerChrome {
       errPrizeGuaranteeAmountInvalid.isNotEmpty &&
       errFreeFundedPrizeGuaranteeRequired.isNotEmpty &&
       freeFundedPrizeBlurb.isNotEmpty &&
+      freeFundedPrizeDisplayBlurb.isNotEmpty &&
+      freeFundedPrizeGuaranteeLabel.isNotEmpty &&
+      freeFundedPrizeGuaranteeBlurb.isNotEmpty &&
+      freeFundedPrizeGuaranteeAmountLabel.isNotEmpty &&
       formatUnavailable.isNotEmpty &&
       sizeUnavailable.isNotEmpty;
 
@@ -1184,6 +1217,12 @@ class EventsOrganizerChrome {
       titlePlaceholder: s('title_placeholder'),
       formatLabel: s('format_label'),
       sizeLabel: s('size_label'),
+      boardSizeLabel: s('board_size_label'),
+      boardSizeBlurb: s('board_size_blurb'),
+      boardSize8Label: s('board_size_8_label'),
+      boardSize10Label: s('board_size_10_label'),
+      boardSizeRequired: s('board_size_required'),
+      errBoardSizeInvalid: s('err_board_size_invalid'),
       maxPlayersLabel: s('max_players_label'),
       unlimitedPlayersLabel: s('unlimited_players_label'),
       entryFeeLabel: s('entry_fee_label'),
@@ -1539,6 +1578,12 @@ class EventsOrganizerChrome {
         'err_free_funded_prize_guarantee_required',
       ),
       freeFundedPrizeBlurb: s('free_funded_prize_blurb'),
+      freeFundedPrizeDisplayBlurb: s('free_funded_prize_display_blurb'),
+      freeFundedPrizeGuaranteeLabel: s('free_funded_prize_guarantee_label'),
+      freeFundedPrizeGuaranteeBlurb: s('free_funded_prize_guarantee_blurb'),
+      freeFundedPrizeGuaranteeAmountLabel: s(
+        'free_funded_prize_guarantee_amount_label',
+      ),
       arenaDurationLabel: s('arena_duration_label'),
       arenaDurationRequired: s('arena_duration_required'),
       arenaDurationLengthPlaceholder: s('arena_duration_length_placeholder'),
@@ -1554,6 +1599,7 @@ class EventsOrganizerChrome {
       arenaDurationEndsAtPlaceholder: s('arena_duration_ends_at_placeholder'),
       arenaDurationEndsAtPast: s('arena_duration_ends_at_past'),
       arenaDurationBlurb: s('arena_duration_blurb'),
+      arenaDurationEndsAtBlurb: s('arena_duration_ends_at_blurb'),
       arenaFinishAction: s('arena_finish_action'),
       arenaFinishPending: s('arena_finish_pending'),
       toastArenaFinished: s('toast_arena_finished'),

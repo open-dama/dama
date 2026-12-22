@@ -35,6 +35,13 @@ export type EventsOrganizerChrome = {
   arena_duration_ends_at_placeholder?: string;
   arena_duration_ends_at_past?: string;
   arena_duration_blurb?: string;
+  arena_duration_ends_at_blurb?: string;
+  board_size_label?: string;
+  board_size_blurb?: string;
+  board_size_8_label?: string;
+  board_size_10_label?: string;
+  board_size_required?: string;
+  err_board_size_invalid?: string;
   toast_arena_start_failed?: string;
   toast_arena_queue_failed?: string;
   arena_finish_action?: string;
@@ -413,6 +420,10 @@ export type EventsOrganizerChrome = {
   err_prize_guarantee_amount_invalid?: string;
   err_free_funded_prize_guarantee_required?: string;
   free_funded_prize_blurb?: string;
+  free_funded_prize_display_blurb?: string;
+  free_funded_prize_guarantee_label?: string;
+  free_funded_prize_guarantee_blurb?: string;
+  free_funded_prize_guarantee_amount_label?: string;
   err_prize_guarantee_settle_failed?: string;
   err_host_guarantee_requires_document_kyc?: string;
   err_host_paid_requires_phone_kyc?: string;
@@ -482,6 +493,13 @@ const EVENTS_ORGANIZER_CHROME_KEYS: (keyof EventsOrganizerChrome)[] = [
   "arena_duration_ends_at_placeholder",
   "arena_duration_ends_at_past",
   "arena_duration_blurb",
+  "arena_duration_ends_at_blurb",
+  "board_size_label",
+  "board_size_blurb",
+  "board_size_8_label",
+  "board_size_10_label",
+  "board_size_required",
+  "err_board_size_invalid",
   "toast_arena_start_failed",
   "toast_arena_queue_failed",
   "arena_finish_action",
@@ -787,6 +805,10 @@ const EVENTS_ORGANIZER_CHROME_KEYS: (keyof EventsOrganizerChrome)[] = [
   "err_prize_guarantee_amount_invalid",
   "err_free_funded_prize_guarantee_required",
   "free_funded_prize_blurb",
+  "free_funded_prize_display_blurb",
+  "free_funded_prize_guarantee_label",
+  "free_funded_prize_guarantee_blurb",
+  "free_funded_prize_guarantee_amount_label",
   "err_prize_guarantee_settle_failed",
   "err_host_guarantee_requires_document_kyc",
   "err_host_paid_requires_phone_kyc",

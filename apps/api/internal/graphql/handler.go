@@ -126,6 +126,22 @@ func gqlAdsChromeErr(deps Deps, key string) error {
 }
 
 // gqlTournamentChromeErr returns tournament_chrome copy for GraphQL mutations (fail closed empty).
+func gqlIntArg(raw any) (int, bool) {
+	switch v := raw.(type) {
+	case int:
+		return v, true
+	case int32:
+		return int(v), true
+	case int64:
+		return int(v), true
+	case float64:
+		if v == float64(int(v)) {
+			return int(v), true
+		}
+	}
+	return 0, false
+}
+
 func gqlTournamentChromeErr(ctx context.Context, deps Deps, key string) error {
 	key = strings.TrimSpace(key)
 	if key == "" || deps.Settings == nil {
@@ -366,6 +382,7 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 			"arenaDurationMinutes":     &gql.Field{Type: gql.Int},
 			"prizePayoutMode":          &gql.Field{Type: gql.String},
 			"prizePlacePercents":       &gql.Field{Type: gql.String},
+			"boardSize":                &gql.Field{Type: gql.Int},
 		},
 	})
 
@@ -711,6 +728,7 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 					"arenaDurationMinutes":    &gql.ArgumentConfig{Type: gql.Int},
 					"prizePayoutMode":         &gql.ArgumentConfig{Type: gql.String},
 					"prizePlacePercents":      &gql.ArgumentConfig{Type: gql.String},
+					"boardSize":               &gql.ArgumentConfig{Type: gql.Int},
 				},
 				Resolve: func(p gql.ResolveParams) (any, error) {
 					claims := auth.ClaimsFromContext(p.Context)
@@ -867,6 +885,24 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 							}
 						}
 					}
+					var boardSizeArg *int
+					if raw, exists := p.Args["boardSize"]; exists && raw != nil {
+						n, ok := gqlIntArg(raw)
+						if !ok {
+							return nil, gqlTournamentChromeErr(p.Context, deps, "err_board_size_invalid")
+						}
+						boardSizeArg = &n
+					}
+					if deps.Settings == nil {
+						return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
+					}
+					boardSize, boardErr := store.ResolveCreateBoardSize(deps.Settings.BoardRules(), boardSizeArg)
+					if boardErr != nil {
+						if boardSizeArg != nil {
+							return nil, gqlTournamentChromeErr(p.Context, deps, "err_board_size_invalid")
+						}
+						return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
+					}
 					uid := claims.UserID
 					t, err := deps.Tournaments.Create(p.Context, store.CreateTournamentInput{
 						Title:                   title,
@@ -883,6 +919,7 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 						ArenaDurationMinutes:    arenaDur,
 						PrizePayoutMode:         payoutMode,
 						PrizePlacePercents:      placePercents,
+						BoardSize:               boardSize,
 					})
 					if err != nil {
 						if strings.Contains(err.Error(), "title required") {
@@ -896,6 +933,9 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 						}
 						if strings.Contains(err.Error(), "format_id required") {
 							return nil, gqlTournamentChromeErr(p.Context, deps, "format_required")
+						}
+						if strings.Contains(err.Error(), "board_size") {
+							return nil, gqlTournamentChromeErr(p.Context, deps, "err_board_size_invalid")
 						}
 						return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
 					}
@@ -1262,6 +1302,9 @@ func tournamentMap(deps Deps, ctx context.Context, t *store.Tournament) map[stri
 	}
 	if t.ArenaDurationMinutes != nil && *t.ArenaDurationMinutes > 0 {
 		out["arenaDurationMinutes"] = *t.ArenaDurationMinutes
+	}
+	if t.BoardSize == 8 || t.BoardSize == 10 {
+		out["boardSize"] = t.BoardSize
 	}
 	// Emit present max even when < 2 (invalid orphan) so clients never treat omit as Unlimited.
 	if t.MaxPlayers != nil {

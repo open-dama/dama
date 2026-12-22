@@ -40,6 +40,7 @@ type Tournament struct {
 	ArenaDurationMinutes    *int           `json:"arena_duration_minutes,omitempty"`
 	PrizePayoutMode         string         `json:"prize_payout_mode,omitempty"`
 	PrizePlacePercents      map[string]any `json:"prize_place_percents,omitempty"`
+	BoardSize               int            `json:"board_size"`
 	CreatedBy               *string        `json:"-"` // console actor id - never public
 	CreatedAt               time.Time      `json:"created_at"`
 	UpdatedAt               time.Time      `json:"-"`
@@ -82,6 +83,7 @@ type CreateTournamentInput struct {
 	ArenaDurationMinutes    *int
 	PrizePayoutMode         string
 	PrizePlacePercents      map[string]any
+	BoardSize               int
 }
 
 const tournamentSelectCols = `
@@ -93,7 +95,7 @@ const tournamentSelectCols = `
 	prize_settled_at, dispute_window_ends_at,
 	arena_ends_at, arena_duration_minutes,
 	COALESCE(prize_payout_mode,''), COALESCE(prize_place_percents,'{}'::jsonb),
-	created_at, updated_at`
+	created_at, updated_at, COALESCE(board_size, 0)`
 
 // tournamentSelectColsAliased is for joins (e.g. mine = INNER JOIN tournament_entries).
 const tournamentSelectColsAliased = `
@@ -105,7 +107,7 @@ const tournamentSelectColsAliased = `
 	t.prize_settled_at, t.dispute_window_ends_at,
 	t.arena_ends_at, t.arena_duration_minutes,
 	COALESCE(t.prize_payout_mode,''), COALESCE(t.prize_place_percents,'{}'::jsonb),
-	t.created_at, t.updated_at`
+	t.created_at, t.updated_at, COALESCE(t.board_size, 0)`
 
 func scanTournament(row interface{ Scan(dest ...any) error }) (*Tournament, error) {
 	var t Tournament
@@ -124,7 +126,7 @@ func scanTournament(row interface{ Scan(dest ...any) error }) (*Tournament, erro
 		&prizeSettled, &disputeEnds,
 		&arenaEnds, &arenaDuration,
 		&t.PrizePayoutMode, &placePercentsRaw,
-		&t.CreatedAt, &t.UpdatedAt,
+		&t.CreatedAt, &t.UpdatedAt, &t.BoardSize,
 	); err != nil {
 		return nil, err
 	}
@@ -185,6 +187,9 @@ func (s *TournamentStore) Create(ctx context.Context, in CreateTournamentInput) 
 	if formatID == "" {
 		return nil, fmt.Errorf("format_id required")
 	}
+	if in.BoardSize != 8 && in.BoardSize != 10 {
+		return nil, fmt.Errorf("board_size must be 8 or 10")
+	}
 	t := &Tournament{
 		ID:                      uuid.NewString(),
 		Title:                   in.Title,
@@ -202,6 +207,7 @@ func (s *TournamentStore) Create(ctx context.Context, in CreateTournamentInput) 
 		ArenaDurationMinutes:    in.ArenaDurationMinutes,
 		PrizePayoutMode:         strings.TrimSpace(in.PrizePayoutMode),
 		PrizePlacePercents:      in.PrizePlacePercents,
+		BoardSize:               in.BoardSize,
 		CreatedBy:               in.CreatedBy,
 		CreatedAt:               now,
 		UpdatedAt:               now,
@@ -234,9 +240,9 @@ func (s *TournamentStore) Create(ctx context.Context, in CreateTournamentInput) 
 				id, title, description, is_free, entry_fee_amount, entry_fee_currency,
 				prize_pool, prize_image_url, gallery, status, format_id, created_by, created_at, updated_at,
 				prize_pool_display_enabled, max_players, arena_duration_minutes,
-				prize_payout_mode, prize_place_percents
-			) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9::jsonb,$10,$11,$12,$13,$13,$14,$15,$16,$17,$18::jsonb)
-		`, t.ID, t.Title, nullIfEmpty(t.Description), t.IsFree, t.EntryFeeAmount, t.EntryFeeCurrency, string(prizeJSON), nullIfEmpty(t.PrizeImageURL), string(galleryJSON), t.Status, t.FormatID, t.CreatedBy, now, t.PrizePoolDisplayEnabled, t.MaxPlayers, t.ArenaDurationMinutes, t.PrizePayoutMode, string(percentsJSON))
+				prize_payout_mode, prize_place_percents, board_size
+			) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9::jsonb,$10,$11,$12,$13,$13,$14,$15,$16,$17,$18::jsonb,$19)
+		`, t.ID, t.Title, nullIfEmpty(t.Description), t.IsFree, t.EntryFeeAmount, t.EntryFeeCurrency, string(prizeJSON), nullIfEmpty(t.PrizeImageURL), string(galleryJSON), t.Status, t.FormatID, t.CreatedBy, now, t.PrizePoolDisplayEnabled, t.MaxPlayers, t.ArenaDurationMinutes, t.PrizePayoutMode, string(percentsJSON), t.BoardSize)
 		if err != nil {
 			return nil, err
 		}

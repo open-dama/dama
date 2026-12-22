@@ -1,6 +1,7 @@
 "use client";
 
 import { SignInLink } from "@/components/auth/SignInLink";
+import { PlayBoardSizeField } from "@/components/play-rail/PlayBoardSizeField";
 import { useMatchmakingRealtime } from "@/components/matchmaking/MatchmakingRealtimeProvider";
 import { PlayerSearchTypeahead } from "@/components/play-rail/PlayerSearchTypeahead";
 import { MatchSeatAvatars } from "@/components/player/MatchSeatAvatars";
@@ -21,6 +22,7 @@ import {
   useMatchmakingLeaveMutation,
   useSendInviteMutation,
 } from "@/hooks/mutation";
+import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
 import { useMatchmakingChromeQuery } from "@/hooks/query/useMatchmakingChromeQuery";
 import { useMatchmakingStatusQuery } from "@/hooks/query/useMatchmakingStatusQuery";
 import {
@@ -29,6 +31,7 @@ import {
 } from "@/hooks/query/usePlayRailChromeQuery";
 import { useProgressionQuery } from "@/hooks/query/useProgressionQuery";
 import { usePublicPlayerQuery } from "@/hooks/query/usePublicPlayerQuery";
+import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { CountryFlag } from "@/lib/country-flag";
 import { cn } from "@/lib/utils";
 import { useAuthHydrated, useAuthStore } from "@/store/auth";
@@ -69,6 +72,14 @@ export default function MatchmakingPage() {
   }, [progressionQuery.data?.match_clock?.presets]);
   const defaultClockSeconds = progressionQuery.data?.match_clock?.initial_seconds ?? 0;
   const [clockSeconds, setClockSeconds] = useState(0);
+  const boardRulesQuery = useBoardRulesQuery();
+  const [boardSize, setBoardSize] = useState<number | null>(null);
+  const boardSizeOptions = allowedBoardSizes(boardRulesQuery.data);
+  const boardSizeReady =
+    Boolean(railChrome) &&
+    boardSize != null &&
+    boardSizeOptions.includes(boardSize) &&
+    Boolean(railChrome && boardSizeChromeLabel(boardSize, railChrome));
   const [rated, setRated] = useState(true);
   const [color, setColor] = useState<"white" | "black" | "random">("random");
   useEffect(() => {
@@ -188,58 +199,79 @@ export default function MatchmakingPage() {
         ) : null}
 
         {signedIn ? (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="gold"
-              disabled={busy || queued || Boolean(realtime.outgoing)}
-              isLoading={joinMutation.isPending}
-              pendingLabel={chrome.join_pending}
-              onClick={() => {
-                joinMutation.mutate(undefined, {
-                  onSuccess: (data) => {
-                    const gid = (data.match?.game_id || "").trim();
-                    if (gid) {
-                      // REST instant match: soft latch + board (Flutter join parity).
-                      realtime.beginEnteringMatch({
-                        gameId: gid,
-                        player1Id: data.match?.player1_id,
-                        player2Id: data.match?.player2_id,
-                      });
-                      router.push(`/?gameId=${encodeURIComponent(gid)}&mode=pvp`);
-                      return;
-                    }
-                    setQueued(true);
-                    if (typeof data.queue_size === "number") setQueueSize(data.queue_size);
-                    else void refetchStatus();
-                    const msg = (chrome.toast_waiting_opponent || "").trim();
-                    if (msg) toast.message(msg);
-                  },
-                  onError: () => {
-                    toast.error(chrome.toast_join_failed);
-                  },
-                });
-              }}
-            >
-              {queued
-                ? `${chrome.find_match_action}${chrome.searching_suffix}`
-                : chrome.find_match_action}
-            </Button>
-            <Button
-              variant="outline"
-              disabled={busy || !queued}
-              isLoading={leaveMutation.isPending}
-              pendingLabel={chrome.leave_pending}
-              onClick={() => {
-                leaveMutation.mutate(undefined, {
-                  onSuccess: (data) => {
-                    setQueued(false);
-                    if (typeof data.queue_size === "number") setQueueSize(data.queue_size);
-                  },
-                });
-              }}
-            >
-              {chrome.leave_queue_action}
-            </Button>
+          <div className="space-y-3">
+            {railChrome ? (
+              <PlayBoardSizeField
+                id="matchmaking-queue-board-size"
+                chrome={railChrome}
+                rules={boardRulesQuery.data}
+                loading={boardRulesQuery.isLoading}
+                value={boardSize}
+                onChange={setBoardSize}
+                disabled={busy || queued || Boolean(realtime.outgoing)}
+              />
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="gold"
+                disabled={busy || queued || Boolean(realtime.outgoing) || !boardSizeReady}
+                isLoading={joinMutation.isPending}
+                pendingLabel={chrome.join_pending}
+                onClick={() => {
+                  if (!boardSizeReady || boardSize == null) {
+                    const msg = (railChrome?.board_size_required || "").trim();
+                    if (msg) toast.error(msg);
+                    return;
+                  }
+                  joinMutation.mutate(
+                    { boardSize },
+                    {
+                      onSuccess: (data) => {
+                        const gid = (data.match?.game_id || "").trim();
+                        if (gid) {
+                          // REST instant match: soft latch + board (Flutter join parity).
+                          realtime.beginEnteringMatch({
+                            gameId: gid,
+                            player1Id: data.match?.player1_id,
+                            player2Id: data.match?.player2_id,
+                          });
+                          router.push(`/?gameId=${encodeURIComponent(gid)}&mode=pvp`);
+                          return;
+                        }
+                        setQueued(true);
+                        if (typeof data.queue_size === "number") setQueueSize(data.queue_size);
+                        else void refetchStatus();
+                        const msg = (chrome.toast_waiting_opponent || "").trim();
+                        if (msg) toast.message(msg);
+                      },
+                      onError: () => {
+                        toast.error(chrome.toast_join_failed);
+                      },
+                    },
+                  );
+                }}
+              >
+                {queued
+                  ? `${chrome.find_match_action}${chrome.searching_suffix}`
+                  : chrome.find_match_action}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy || !queued}
+                isLoading={leaveMutation.isPending}
+                pendingLabel={chrome.leave_pending}
+                onClick={() => {
+                  leaveMutation.mutate(undefined, {
+                    onSuccess: (data) => {
+                      setQueued(false);
+                      if (typeof data.queue_size === "number") setQueueSize(data.queue_size);
+                    },
+                  });
+                }}
+              >
+                {chrome.leave_queue_action}
+              </Button>
+            </div>
           </div>
         ) : hydrated ? (
           <p className="text-sm">
@@ -331,6 +363,16 @@ export default function MatchmakingPage() {
               </p>
             ) : null}
             {railChrome ? (
+              <PlayBoardSizeField
+                id="matchmaking-board-size"
+                chrome={railChrome}
+                rules={boardRulesQuery.data}
+                loading={boardRulesQuery.isLoading}
+                value={boardSize}
+                onChange={setBoardSize}
+              />
+            ) : null}
+            {railChrome ? (
               <>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-sm text-[var(--dama-text)]">{railChrome.label_rated}</span>
@@ -411,7 +453,8 @@ export default function MatchmakingPage() {
                 Boolean(realtime.outgoing) ||
                 !railChrome ||
                 presets.length === 0 ||
-                !(clockSeconds > 0)
+                !(clockSeconds > 0) ||
+                !boardSizeReady
               }
               isLoading={inviteMutation.isPending}
               pendingLabel={chrome.send_invite_pending}
@@ -420,6 +463,10 @@ export default function MatchmakingPage() {
                 if (!railChrome || presets.length === 0 || !(clockSeconds > 0)) {
                   const tcMsg = (railChrome?.toast_time_control_unavailable || "").trim();
                   if (tcMsg) toast.error(tcMsg);
+                  return;
+                }
+                if (!boardSizeReady || boardSize == null) {
+                  toast.error(railChrome.board_size_required);
                   return;
                 }
                 const myName = (user?.username || "").trim().toLowerCase();
@@ -435,6 +482,7 @@ export default function MatchmakingPage() {
                     rated,
                     preferredColor: color,
                     timeControlSeconds: clockSeconds,
+                    boardSize,
                   },
                   {
                     onSuccess: (data) => {

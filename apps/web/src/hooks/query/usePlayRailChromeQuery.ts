@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 
 export function usePlayRailChromeQuery(enabled = true) {
   return useQuery({
-    queryKey: ["chrome", "play-rail"] as const,
+    queryKey: ["chrome", "play-rail", "v2"] as const,
     enabled,
     staleTime: QueryStale.platform,
     queryFn: async () => {

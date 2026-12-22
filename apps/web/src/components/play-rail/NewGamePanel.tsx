@@ -4,6 +4,7 @@ import {
   type ChallengeOpponent,
   CreateChallengeForm,
 } from "@/components/play-rail/CreateChallengeForm";
+import { PlayBoardSizeField } from "@/components/play-rail/PlayBoardSizeField";
 import { PlayRailScrollPort } from "@/components/play-rail/PlayRailScrollPort";
 import { OfficialPauseBanner } from "@/components/play/OfficialPauseBanner";
 import { PlayPauseStopActions } from "@/components/play/PlayPauseStopActions";
@@ -22,6 +23,8 @@ import {
   playRailStickySubClass,
 } from "@/lib/player-shell-ui";
 import { cn } from "@/lib/utils";
+import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
+import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { useShellChromeStore } from "@/store/shell-chrome";
 import type { MatchClockPreset } from "@/types/platform";
 import type { PlayRailChromeReady } from "@/types/play-rail-chrome";
@@ -84,7 +87,7 @@ type Props = {
   depthPrefix?: string;
   onDepthChange: (d: number) => void;
   /** Challenge-parity: selected match_clock.presets seconds. */
-  onStartAi: (timeControlSeconds: number) => void;
+  onStartAi: (timeControlSeconds: number, boardSize: number) => void;
   /** True while guest token / AI start handoff is in flight. */
   startAiBusy?: boolean;
   startAiPendingLabel?: string;
@@ -130,6 +133,13 @@ export function NewGamePanel({
   loginHref,
 }: Props) {
   const router = useRouter();
+  const boardRulesQuery = useBoardRulesQuery();
+  const [boardSize, setBoardSize] = useState<number | null>(null);
+  const boardSizeOptions = allowedBoardSizes(boardRulesQuery.data);
+  const boardSizeReady =
+    boardSize != null &&
+    boardSizeOptions.includes(boardSize) &&
+    Boolean(boardSizeChromeLabel(boardSize, chrome));
   const presets = useMemo(
     () =>
       (timeControlPresets || []).filter(
@@ -326,6 +336,14 @@ export function NewGamePanel({
                     {chrome.toast_time_control_unavailable}
                   </p>
                 )}
+                <PlayBoardSizeField
+                  id="rail-ai-board-size"
+                  chrome={chrome}
+                  rules={boardRulesQuery.data}
+                  loading={boardRulesQuery.isLoading}
+                  value={boardSize}
+                  onChange={setBoardSize}
+                />
                 <Button
                   type="button"
                   variant="play"
@@ -333,13 +351,22 @@ export function NewGamePanel({
                   className="h-12 w-full text-base"
                   isLoading={Boolean(startAiBusy)}
                   pendingLabel={startAiPendingLabel}
-                  disabled={!depths.length || activeDepth == null || !(aiClockSeconds > 0)}
+                  disabled={
+                    !depths.length ||
+                    activeDepth == null ||
+                    !(aiClockSeconds > 0) ||
+                    !boardSizeReady
+                  }
                   onClick={() => {
                     if (presets.length === 0 || !(aiClockSeconds > 0)) {
                       toast.error(chrome.toast_time_control_unavailable);
                       return;
                     }
-                    onStartAi(aiClockSeconds);
+                    if (!boardSizeReady || boardSize == null) {
+                      toast.error(chrome.board_size_required);
+                      return;
+                    }
+                    onStartAi(aiClockSeconds, boardSize);
                   }}
                 >
                   {aiLabel}

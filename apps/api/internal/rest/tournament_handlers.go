@@ -343,6 +343,7 @@ func (a *TournamentAPI) publicTournament(ctx context.Context, t *store.Tournamen
 	if t.ArenaDurationMinutes != nil {
 		out["arena_duration_minutes"] = *t.ArenaDurationMinutes
 	}
+	attachTournamentBoardSize(ctx, a.Settings, out, t.BoardSize)
 	if a.Settings != nil {
 		enums := a.Settings.ClientEnums()
 		if enums.Source == "database" {

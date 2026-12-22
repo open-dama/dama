@@ -301,6 +301,8 @@ class HostedEvent {
     this.formatLabel = '',
     required this.sizeId,
     this.sizeLabel = '',
+    this.boardSize,
+    this.boardSizeLabel = '',
     this.maxPlayers,
     this.seatCapUnlimited = false,
     this.hostFeeAmount,
@@ -370,6 +372,8 @@ class HostedEvent {
   final String formatLabel;
   final String sizeId;
   final String sizeLabel;
+  final int? boardSize;
+  final String boardSizeLabel;
 
   /// Null when API omitted (UI uses chrome empty_value; never invent 0).
   final int? maxPlayers;
@@ -476,6 +480,8 @@ class HostedEvent {
       formatLabel: (json['format_label'] as String?)?.trim() ?? '',
       sizeId: json['size_id']?.toString() ?? '',
       sizeLabel: (json['size_label'] as String?)?.trim() ?? '',
+      boardSize: asInt(json['board_size']),
+      boardSizeLabel: (json['board_size_label'] as String?)?.trim() ?? '',
       maxPlayers: asInt(json['max_players']),
       seatCapUnlimited: json['seat_cap_unlimited'] == true,
       hostFeeAmount: asDouble(json['host_fee_amount']),

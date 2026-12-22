@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -132,8 +133,6 @@ func (s *Store) Update(id string, state *engine.State) error {
 		if err := s.persistMonotonic(id, state); err != nil {
 			return err
 		}
-		s.indexLive(id, state)
-		s.indexClockActive(id, state)
 		s.mu.Lock()
 		s.games[id] = &GameRecord{ID: id, State: state}
 		s.mu.Unlock()
@@ -153,41 +152,109 @@ func (s *Store) Update(id string, state *engine.State) error {
 	return nil
 }
 
-// persistMonotonic SETs only when incoming move_count >= Redis tip (WATCH/MULTI).
+// persistMonotonicScript SETs the tip and refreshes live/clock indexes in one round trip.
+// A lower incoming move_count returns 0 and leaves Redis unchanged.
+var persistMonotonicScript = redis.NewScript(`
+local cur = redis.call('GET', KEYS[1])
+if cur then
+  local ok, decoded = pcall(cjson.decode, cur)
+  if ok and type(decoded) == 'table' and decoded['move_count'] ~= nil then
+    if tonumber(ARGV[3]) < tonumber(decoded['move_count']) then
+      return 0
+    end
+  end
+end
+redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
+local finished = ARGV[5] == '1'
+local isAI = ARGV[6] == '1'
+if finished or isAI then
+  redis.call('ZREM', KEYS[2], ARGV[4])
+  if ARGV[8] == '1' then redis.call('DEL', KEYS[4]) end
+  if ARGV[9] == '1' then
+    if ARGV[8] == '1' then redis.call('DEL', KEYS[5]) else redis.call('DEL', KEYS[4]) end
+  end
+else
+  redis.call('ZADD', KEYS[2], ARGV[7], ARGV[4])
+  redis.call('EXPIRE', KEYS[2], ARGV[2])
+  if ARGV[8] == '1' then redis.call('SET', KEYS[4], ARGV[4], 'EX', ARGV[2]) end
+  if ARGV[9] == '1' then
+    if ARGV[8] == '1' then redis.call('SET', KEYS[5], ARGV[4], 'EX', ARGV[2]) else redis.call('SET', KEYS[4], ARGV[4], 'EX', ARGV[2]) end
+  end
+end
+if ARGV[10] == '1' then
+  redis.call('ZADD', KEYS[3], ARGV[7], ARGV[4])
+  redis.call('EXPIRE', KEYS[3], ARGV[2])
+else
+  redis.call('ZREM', KEYS[3], ARGV[4])
+end
+return 1
+`)
+
+// persistMonotonic SETs only when incoming move_count >= Redis tip.
+// One EVAL replaces the old WATCH/GET/MULTI loop plus separate index writes,
+// so a move or clock debit stays one Redis round trip on remote Redis.
 func (s *Store) persistMonotonic(id string, state *engine.State) error {
 	raw, err := json.Marshal(state)
 	if err != nil {
 		return err
 	}
-	key := gameKeyPrefix + id
-	ctx := context.Background()
-	incomingMC := state.MoveCount
-	for attempt := 0; attempt < 16; attempt++ {
-		err := s.rdb.RDB.Watch(ctx, func(tx *redis.Tx) error {
-			cur, gerr := tx.Get(ctx, key).Bytes()
-			if gerr != nil && gerr != redis.Nil {
-				return gerr
-			}
-			if gerr == nil && len(cur) > 0 {
-				var existing engine.State
-				if uerr := json.Unmarshal(cur, &existing); uerr == nil {
-					if incomingMC < existing.MoveCount {
-						return ErrStaleUpdate
-					}
-				}
-			}
-			_, perr := tx.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
-				pipe.Set(ctx, key, raw, gameTTL)
-				return nil
-			})
-			return perr
-		}, key)
-		if err == redis.TxFailedErr {
-			continue
-		}
+	finished := engine.GameOutcome(state) != nil
+	isAI := state.Mode == "ai" || state.Mode == "practice"
+	armed := !finished && (state.ClockActive || state.Paused)
+	p1 := ""
+	p2 := ""
+	if state.Player1ID != nil {
+		p1 = strings.TrimSpace(*state.Player1ID)
+	}
+	if state.Player2ID != nil {
+		p2 = strings.TrimSpace(*state.Player2ID)
+	}
+	keys := []string{gameKeyPrefix + id, liveSetKey, clockActiveSetKey}
+	p1Flag := "0"
+	p2Flag := "0"
+	if p1 != "" {
+		keys = append(keys, playingKeyPrefix+p1)
+		p1Flag = "1"
+	}
+	if p2 != "" {
+		keys = append(keys, playingKeyPrefix+p2)
+		p2Flag = "1"
+	}
+	finishedFlag := "0"
+	if finished {
+		finishedFlag = "1"
+	}
+	aiFlag := "0"
+	if isAI {
+		aiFlag = "1"
+	}
+	armedFlag := "0"
+	if armed {
+		armedFlag = "1"
+	}
+	ttlSec := int(gameTTL.Seconds())
+	n, err := persistMonotonicScript.Run(
+		context.Background(),
+		s.rdb.RDB,
+		keys,
+		raw,
+		ttlSec,
+		state.MoveCount,
+		id,
+		finishedFlag,
+		aiFlag,
+		time.Now().Unix(),
+		p1Flag,
+		p2Flag,
+		armedFlag,
+	).Int()
+	if err != nil {
 		return err
 	}
-	return fmt.Errorf("game update conflict")
+	if n == 0 {
+		return ErrStaleUpdate
+	}
+	return nil
 }
 
 // LiveGameSummary is a compact row for the Watch rail.

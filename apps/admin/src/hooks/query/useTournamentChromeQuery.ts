@@ -4,8 +4,8 @@ import { type TournamentChrome, isTournamentChromeReady } from "@/types/tourname
 import { useQuery } from "@tanstack/react-query";
 
 export function tournamentChromeQueryKey() {
-  // v7: start toast + Open/Live/Finished lifecycle labels (migration 582).
-  return ["tournament-chrome", "v7"] as const;
+  // v9: per-cup FMJD board size create labels.
+  return ["tournament-chrome", "v9"] as const;
 }
 
 export function useTournamentChromeQuery(enabled = true) {

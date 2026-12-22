@@ -138,14 +138,12 @@ class ActivityHeatmap extends StatelessWidget {
             for (final c in cells)
               Builder(
                 builder: (context) {
-                  final dateLabel =
-                      formatBucketDayLabel(c.day).isNotEmpty
-                          ? formatBucketDayLabel(c.day)
-                          : c.day;
-                  final tip =
-                      c.value > 0
-                          ? '$dateLabel\n${fmt.format(c.value)}'
-                          : dateLabel;
+                  final dateLabel = formatBucketDayLabel(c.day).isNotEmpty
+                      ? formatBucketDayLabel(c.day)
+                      : c.day;
+                  final tip = c.value > 0
+                      ? '$dateLabel\n${fmt.format(c.value)}'
+                      : dateLabel;
                   return Tooltip(
                     message: tip,
                     triggerMode: TooltipTriggerMode.tap,

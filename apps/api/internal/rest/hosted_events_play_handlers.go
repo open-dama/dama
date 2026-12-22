@@ -122,8 +122,8 @@ func (a *HostedEventsAPI) startEventMatchGame(
 	if a.Games == nil || a.Settings == nil {
 		return nil, errors.New("games unavailable")
 	}
-	rules := a.Settings.BoardRules()
-	if rules.Source != "database" || !engine.AllowedBoardSize(rules.Size) || rules.SetupRows <= 0 || rules.Variant == "" {
+	rules, rulesErr := competitionBoardRules(a.Settings, ev.BoardSize)
+	if rulesErr != nil {
 		return nil, errors.New("board rules unavailable")
 	}
 	gameID := uuid.NewString()

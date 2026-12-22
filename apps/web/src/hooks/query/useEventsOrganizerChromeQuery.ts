@@ -8,8 +8,8 @@ import {
 import { useQuery } from "@tanstack/react-query";
 
 export function eventsOrganizerChromeQueryKey() {
-  // v4: Open/Live/Finished lifecycle labels (migration 582).
-  return ["events-organizer-chrome", "v4"] as const;
+  // v6: per-cup FMJD board size create labels.
+  return ["events-organizer-chrome", "v6"] as const;
 }
 
 export function useEventsOrganizerChromeQuery(enabled = true) {

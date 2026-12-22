@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 
 export function tournamentsPlayerChromeQueryKey() {
   // v2: arena countdown unit labels (migration 583).
-  return ["tournaments-player-chrome", "v2"] as const;
+  return ["tournaments-player-chrome", "v3"] as const;
 }
 
 export function useTournamentsPlayerChromeQuery(enabled = true) {

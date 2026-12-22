@@ -642,6 +642,7 @@ export function ManageEventDialog({
                               playersLine,
                               (event.format_label || "").trim(),
                               showSize ? sizeLabel : "",
+                              (event.board_size_label || "").trim(),
                               ...poolLines,
                             ]
                               .filter((part) => (part || "").trim().length > 0)
@@ -1104,7 +1105,6 @@ export function ManageEventDialog({
                       needsPlacePercents && placePercentsSumInvalid(editPct1, editPct2, editPct3);
                     return (
                       <div className="space-y-3 rounded-lg border border-[var(--dama-border)] p-3">
-                        <p className="text-sm font-medium">{chrome.payout_mode_label}</p>
                         <p className="text-xs text-[var(--dama-muted)]">
                           {chrome.payout_mode_blurb}
                         </p>

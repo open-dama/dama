@@ -27,6 +27,8 @@ class RestTournament {
     this.seatCapUnlimited = false,
     this.formatId = '',
     this.formatLabel = '',
+    this.boardSize,
+    this.boardSizeLabel = '',
     this.viewerEnrolled = false,
     this.viewerCheckedIn = false,
     this.viewerCheckedInAt,
@@ -57,6 +59,8 @@ class RestTournament {
 
   /// Catalog format label when API stamps it (never invent from id).
   final String formatLabel;
+  final int? boardSize;
+  final String boardSizeLabel;
 
   /// Null when API omits entry fee amount (never invent 0).
   final double? entryFeeAmount;
@@ -206,6 +210,11 @@ class RestTournament {
       formatLabel:
           (json['format_label'] ?? json['formatLabel'])?.toString().trim() ??
               '',
+      boardSize: asInt(json['board_size'] ?? json['boardSize']),
+      boardSizeLabel: (json['board_size_label'] ?? json['boardSizeLabel'])
+              ?.toString()
+              .trim() ??
+          '',
       viewerEnrolled:
           json['viewer_enrolled'] == true || json['viewerEnrolled'] == true,
       viewerCheckedIn:

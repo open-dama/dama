@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dama_mobile/core/audio/invite_alert.dart';
+import 'package:dama_mobile/core/board_size_choice.dart';
 import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
@@ -26,7 +27,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 class MatchmakingPage extends StatefulWidget {
   MatchmakingPage({super.key, required this.token, String? restBaseUrl})
-    : restBaseUrl = restBaseUrl ?? ApiConfig.defaults.restUrl;
+      : restBaseUrl = restBaseUrl ?? ApiConfig.defaults.restUrl;
 
   final String token;
   final String restBaseUrl;
@@ -70,6 +71,8 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
   List<MatchClockPreset> _tcPresets = const [];
   bool _tcLoading = true;
   int? _selectedTcSeconds;
+  GameRules? _boardRules;
+  int? _boardSize;
   bool _rated = true;
   String _preferredColor = 'random';
   MatchmakingRealtimeController? _rt;
@@ -114,15 +117,14 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
             _persistStatus();
           }
           var sugTouched = false;
-          final nextSug =
-              _inviteSuggestions.map((p) {
-                if (p.id != uid) return p;
-                sugTouched = true;
-                return p.copyWith(
-                  avatarThumbUrl: clear ? null : next,
-                  clearAvatar: clear,
-                );
-              }).toList();
+          final nextSug = _inviteSuggestions.map((p) {
+            if (p.id != uid) return p;
+            sugTouched = true;
+            return p.copyWith(
+              avatarThumbUrl: clear ? null : next,
+              clearAvatar: clear,
+            );
+          }).toList();
           if (sugTouched) _inviteSuggestions = nextSug;
         }
       }
@@ -185,18 +187,17 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
     if (!mounted) return;
     Navigator.of(context)
         .pushReplacement(
-          MaterialPageRoute(
-            builder:
-                (_) => MatchBoardPage(
-                  accessToken: widget.token,
-                  gameId: gameId,
-                  mode: 'pvp',
-                ),
-          ),
-        )
+      MaterialPageRoute(
+        builder: (_) => MatchBoardPage(
+          accessToken: widget.token,
+          gameId: gameId,
+          mode: 'pvp',
+        ),
+      ),
+    )
         .whenComplete(() {
-          MatchmakingRealtimeScope.maybeOf(context)?.clearEnteringMatch();
-        });
+      MatchmakingRealtimeScope.maybeOf(context)?.clearEnteringMatch();
+    });
   }
 
   Future<void> _connectQueueWs() async {
@@ -243,12 +244,11 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
               unawaited(InviteAlert.start());
               setState(() {
                 _incomingInvite = invite;
-                _inviteStatus =
-                    invite.fromUsername != null &&
-                            invite.fromUsername!.isNotEmpty &&
-                            chrome != null
-                        ? '${chrome.inviteFromPrefix} ${invite.fromUsername}'
-                        : (chrome?.toastInviteReceived ?? '');
+                _inviteStatus = invite.fromUsername != null &&
+                        invite.fromUsername!.isNotEmpty &&
+                        chrome != null
+                    ? '${chrome.inviteFromPrefix} ${invite.fromUsername}'
+                    : (chrome?.toastInviteReceived ?? '');
               });
             }
           }
@@ -363,10 +363,12 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
         http.get(
           Uri.parse('${ApiConfig.baseUrl}/api/v1/public/play-rail-chrome'),
         ),
+        http.get(Uri.parse('${ApiConfig.baseUrl}/api/v1/game/rules')),
       ]);
       if (!mounted) return;
       final progRes = results[0];
       final railRes = results[1];
+      final rulesRes = results[2];
       if (progRes.statusCode < 300) {
         final progression = ProgressionConfig.fromJson(
           jsonDecode(progRes.body) as Map<String, dynamic>,
@@ -381,10 +383,9 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
             final cur = _selectedTcSeconds;
             if (cur == null || !presets.any((p) => p.seconds == cur)) {
               final def = progression.matchClock?.initialSeconds ?? 0;
-              _selectedTcSeconds =
-                  presets.any((p) => p.seconds == def)
-                      ? def
-                      : presets.first.seconds;
+              _selectedTcSeconds = presets.any((p) => p.seconds == def)
+                  ? def
+                  : presets.first.seconds;
             }
           } else {
             _selectedTcSeconds = null;
@@ -404,6 +405,26 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
           setState(() => _railChrome = rail);
         }
       }
+      if (rulesRes.statusCode == 200) {
+        try {
+          final rules = GameRules.fromJson(
+            jsonDecode(rulesRes.body) as Map<String, dynamic>,
+          );
+          QueryCache.write(CacheKeys.boardRulesPayload, rules);
+          if (mounted) {
+            setState(() {
+              _boardRules = rules;
+              final def = rules.size;
+              if (def != null && rules.allowedSizes.contains(def)) {
+                if (_boardSize == null ||
+                    !rules.allowedSizes.contains(_boardSize)) {
+                  _boardSize = def;
+                }
+              }
+            });
+          }
+        } catch (_) {}
+      }
     } catch (_) {
       if (mounted) setState(() => _tcLoading = false);
     }
@@ -419,10 +440,17 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
     final tc = _effectiveTcSeconds;
     if (_railChrome == null || tc == null || tc <= 0 || _tcPresets.isEmpty) {
       setState(() {
-        error =
-            _railChrome?.toastTimeControlUnavailable ??
+        error = _railChrome?.toastTimeControlUnavailable ??
             _chrome?.toastInviteFailed ??
             '';
+        busy = false;
+        _busyKind = null;
+      });
+      return;
+    }
+    if (!_boardSizeReady) {
+      setState(() {
+        error = _railChrome?.boardSizeRequired ?? '';
         busy = false;
         _busyKind = null;
       });
@@ -435,8 +463,7 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
     if ((myName.isNotEmpty && toNorm == myName) ||
         (myId.isNotEmpty && toNorm == myId)) {
       setState(() {
-        error =
-            _chrome?.toastInviteYourself ??
+        error = _chrome?.toastInviteYourself ??
             _railChrome?.toastInviteYourself ??
             '';
         busy = false;
@@ -459,6 +486,7 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
           'rated': _rated,
           'preferred_color': _preferredColor,
           'time_control_seconds': tc,
+          'board_size': _boardSize,
         }),
       );
       if (res.statusCode >= 300) {
@@ -559,6 +587,11 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
         }
       }
     }
+    final size = invite.boardSize;
+    if (rail != null && size != null) {
+      final sizeLabel = boardSizeChromeLabel(size, rail);
+      if (sizeLabel.isNotEmpty) parts.add(sizeLabel);
+    }
     return parts.where((s) => s.trim().isNotEmpty).join(chrome.metaSeparator);
   }
 
@@ -599,7 +632,25 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
     // Clear on invite_accepted / invite_declined / error WS ack - do not clear on send.
   }
 
+  String _boardSizeLabel(int size) {
+    final rail = _railChrome;
+    if (rail == null) return '';
+    return boardSizeChromeLabel(size, rail);
+  }
+
+  bool get _boardSizeReady {
+    final size = _boardSize;
+    final allowed = _boardRules?.allowedSizes ?? const <int>[];
+    return size != null &&
+        allowed.contains(size) &&
+        _boardSizeLabel(size).isNotEmpty;
+  }
+
   Future<void> join() async {
+    if (!_boardSizeReady || _boardSize == null) {
+      setState(() => error = _railChrome?.boardSizeRequired ?? '');
+      return;
+    }
     setState(() {
       busy = true;
       _busyKind = 'join';
@@ -609,7 +660,7 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
       final res = await http.post(
         Uri.parse('${widget.restBaseUrl}/matchmaking/join'),
         headers: {..._auth, 'Content-Type': 'application/json'},
-        body: '{}',
+        body: jsonEncode({'board_size': _boardSize}),
       );
       if (res.statusCode >= 300) {
         throw Exception(_chrome?.toastJoinFailed ?? '');
@@ -695,10 +746,9 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
         if (!mounted) return;
         setState(() {
           _chromeLoading = false;
-          _chromeError =
-              fromBody.isNotEmpty
-                  ? fromBody
-                  : ((map?['error'] as String?)?.trim() ?? '');
+          _chromeError = fromBody.isNotEmpty
+              ? fromBody
+              : ((map?['error'] as String?)?.trim() ?? '');
         });
         return;
       }
@@ -816,12 +866,11 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
           return;
         }
         final map = jsonDecode(res.body) as Map<String, dynamic>;
-        final list =
-            (map['players'] as List<dynamic>? ?? const [])
-                .whereType<Map<String, dynamic>>()
-                .map(RailPlayer.fromJson)
-                .whereType<RailPlayer>()
-                .toList();
+        final list = (map['players'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(RailPlayer.fromJson)
+            .whereType<RailPlayer>()
+            .toList();
         for (final p in list) {
           if (seen.contains(p.id)) continue;
           seen.add(p.id);
@@ -944,10 +993,9 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
           leading: PlayerRailMenuLeading.maybe(context),
           actions: const [NotificationAppBarActions()],
         ),
-        body:
-            _chromeError != null
-                ? Center(child: Text(_chromeError!))
-                : const MatchmakingSkeleton(),
+        body: _chromeError != null
+            ? Center(child: Text(_chromeError!))
+            : const MatchmakingSkeleton(),
       );
     }
 
@@ -959,517 +1007,590 @@ class _MatchmakingPageState extends State<MatchmakingPage> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(24),
-        child:
-            _statusLoading && !_statusReady
-                ? const MatchmakingSkeleton()
-                : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(chrome.blurb),
-                    if (_self != null) ...[
-                      const SizedBox(height: 16),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: DamaUserAvatar(
-                          imageUrl: _self!.avatarThumbUrl,
-                          radius: 20,
-                        ),
-                        title: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    _self!.username,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                Text(
-                                  ' (${_self!.rating})',
-                                  style: TextStyle(
-                                    color: tokens.onSurfaceMuted,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                CountryFlag(code: _self!.countryCode),
-                              ],
-                            ),
-                            HostTrustBadge(
-                              label: _self!.hostTrustBadge,
-                              tier: _self!.hostTrustTier,
-                              fontSize: 10,
-                              dense: true,
-                            ),
-                          ],
-                        ),
-                        subtitle: queued ? Text(chrome.searchingSuffix) : null,
-                      ),
-                    ],
-                    if (_matchedP1 != null || _matchedP2 != null) ...[
-                      const SizedBox(height: 8),
-                      Text(chrome.matchedOpening),
-                      MatchSeatAvatars(
-                        player1Id: _matchedP1,
-                        player2Id: _matchedP2,
-                        onChallenge:
-                            (req) => openCreateGameChallenge(context, req),
-                      ),
-                    ],
+        child: _statusLoading && !_statusReady
+            ? const MatchmakingSkeleton()
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(chrome.blurb),
+                  if (_self != null) ...[
                     const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed:
-                          busy || queued || _matchedP1 != null ? null : join,
-                      child: Text(
-                        _busyKind == 'join'
-                            ? chrome.joinPending
-                            : chrome.findMatchAction,
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: DamaUserAvatar(
+                        imageUrl: _self!.avatarThumbUrl,
+                        radius: 20,
                       ),
+                      title: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  _self!.username,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Text(
+                                ' (${_self!.rating})',
+                                style: TextStyle(
+                                  color: tokens.onSurfaceMuted,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              CountryFlag(code: _self!.countryCode),
+                            ],
+                          ),
+                          HostTrustBadge(
+                            label: _self!.hostTrustBadge,
+                            tier: _self!.hostTrustTier,
+                            fontSize: 10,
+                            dense: true,
+                          ),
+                        ],
+                      ),
+                      subtitle: queued ? Text(chrome.searchingSuffix) : null,
                     ),
+                  ],
+                  if (_matchedP1 != null || _matchedP2 != null) ...[
                     const SizedBox(height: 8),
-                    OutlinedButton(
-                      onPressed: busy || !queued ? null : leave,
-                      child: Text(
-                        _busyKind == 'leave'
-                            ? chrome.leavePending
-                            : chrome.leaveQueueAction,
-                      ),
+                    Text(chrome.matchedOpening),
+                    MatchSeatAvatars(
+                      player1Id: _matchedP1,
+                      player2Id: _matchedP2,
+                      onChallenge: (req) =>
+                          openCreateGameChallenge(context, req),
                     ),
-                    if (error != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        error!,
-                        style: TextStyle(color: damaColorsOf(context).danger),
-                      ),
-                    ],
-                    const SizedBox(height: 24),
-                    Text(
-                      chrome.playersWaitingTitle,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '$queueSize',
-                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        color: tokens.gold,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      queued ? chrome.queuedYes : chrome.queuedNo,
-                      style: TextStyle(color: tokens.onSurfaceMuted),
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      chrome.directInviteTitle,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      chrome.directInviteBlurb,
-                      style: TextStyle(color: tokens.onSurfaceMuted),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _inviteToCtrl,
-                      decoration: InputDecoration(
-                        labelText: chrome.invitePlaceholder,
-                        border: const OutlineInputBorder(),
-                        prefixIcon: const Icon(Icons.search, size: 20),
-                        errorText:
-                            _inviteAttempted &&
-                                    _inviteToCtrl.text.trim().isEmpty
-                                ? (_railChrome?.toastEnterUsername ?? '')
-                                        .trim()
-                                        .isNotEmpty
-                                    ? _railChrome!.toastEnterUsername
-                                    : null
-                                : null,
-                      ),
-                      onTapOutside: (_) {},
-                      onChanged: (v) {
-                        _onInviteQueryChanged(v);
-                        if (_inviteAttempted && v.trim().isNotEmpty) {
-                          setState(() => _inviteAttempted = false);
+                  ],
+                  const SizedBox(height: 16),
+                  if (_railChrome != null) ...[
+                    ChromeSelectField(
+                      label: _railChrome!.boardSizeLabel,
+                      valueLabel: _boardSize == null
+                          ? ''
+                          : _boardSizeLabel(_boardSize!),
+                      enabled: !busy &&
+                          !queued &&
+                          (_boardRules?.allowedSizes.isNotEmpty ?? false),
+                      onTap: () async {
+                        final sizes =
+                            _boardRules?.allowedSizes ?? const <int>[];
+                        final picked = await showChromeOptionSheet<int>(
+                          context: context,
+                          title: _railChrome!.boardSizeLabel,
+                          selected: _boardSize,
+                          options: [
+                            for (final size in sizes)
+                              if (_boardSizeLabel(size).isNotEmpty)
+                                ChromeSelectOption(
+                                  value: size,
+                                  label: _boardSizeLabel(size),
+                                ),
+                          ],
+                        );
+                        if (picked != null) {
+                          setState(() => _boardSize = picked);
                         }
                       },
                     ),
-                    if (_railChrome != null &&
-                        _inviteDebounceMs >= 0 &&
-                        _invitePageSize > 0) ...[
-                      if (_inviteSearchLoading &&
-                          _inviteSearchQ.isNotEmpty &&
-                          _inviteSuggestions.isEmpty) ...[
-                        const SizedBox(height: 6),
-                        const SizedBox(
-                          height: 120,
-                          child: PlayRailListSkeleton(
-                            rows: 3,
-                            variant: PlayRailListVariant.player,
-                          ),
+                    if (_railChrome!.boardSizeBlurb.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        _railChrome!.boardSizeBlurb,
+                        style: TextStyle(
+                          color: tokens.onSurfaceMuted,
+                          fontSize: 12,
                         ),
-                      ] else if (_inviteSuggestions.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Material(
-                          elevation: 4,
-                          color: tokens.card,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            side: BorderSide(color: tokens.borderSubtle),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 192),
-                            child: ListView.separated(
-                              shrinkWrap: true,
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              itemCount: _inviteSuggestions.length,
-                              separatorBuilder:
-                                  (_, __) => Divider(
-                                    height: 1,
-                                    color: tokens.borderSubtle,
-                                  ),
-                              itemBuilder: (context, i) {
-                                final rail = _railChrome!;
-                                final p = _inviteSuggestions[i];
-                                final statusLabel =
-                                    p.playing
-                                        ? rail.playingLabel
-                                        : p.online
-                                        ? rail.onlineLabel
-                                        : rail.offlineLabel;
-                                final statusColor =
-                                    p.playing
-                                        ? tokens.playing
-                                        : p.online
-                                        ? tokens.online
-                                        : tokens.offline;
-                                return KeyedSubtree(
-                                  key: ValueKey('invite-typeahead-${p.id}'),
-                                  child: InkWell(
-                                    onTap: () => _pickInviteSuggestion(p),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 10,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Stack(
-                                            clipBehavior: Clip.none,
-                                            children: [
-                                              DamaUserAvatar(
-                                                imageUrl: p.avatarThumbUrl,
-                                                radius: 16,
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                  ],
+                  FilledButton(
+                    onPressed:
+                        busy || queued || _matchedP1 != null || !_boardSizeReady
+                            ? null
+                            : join,
+                    child: Text(
+                      _busyKind == 'join'
+                          ? chrome.joinPending
+                          : chrome.findMatchAction,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: busy || !queued ? null : leave,
+                    child: Text(
+                      _busyKind == 'leave'
+                          ? chrome.leavePending
+                          : chrome.leaveQueueAction,
+                    ),
+                  ),
+                  if (error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      error!,
+                      style: TextStyle(color: damaColorsOf(context).danger),
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  Text(
+                    chrome.playersWaitingTitle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '$queueSize',
+                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                          color: tokens.gold,
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    queued ? chrome.queuedYes : chrome.queuedNo,
+                    style: TextStyle(color: tokens.onSurfaceMuted),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    chrome.directInviteTitle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    chrome.directInviteBlurb,
+                    style: TextStyle(color: tokens.onSurfaceMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _inviteToCtrl,
+                    decoration: InputDecoration(
+                      labelText: chrome.invitePlaceholder,
+                      border: const OutlineInputBorder(),
+                      prefixIcon: const Icon(Icons.search, size: 20),
+                      errorText:
+                          _inviteAttempted && _inviteToCtrl.text.trim().isEmpty
+                              ? (_railChrome?.toastEnterUsername ?? '')
+                                      .trim()
+                                      .isNotEmpty
+                                  ? _railChrome!.toastEnterUsername
+                                  : null
+                              : null,
+                    ),
+                    onTapOutside: (_) {},
+                    onChanged: (v) {
+                      _onInviteQueryChanged(v);
+                      if (_inviteAttempted && v.trim().isNotEmpty) {
+                        setState(() => _inviteAttempted = false);
+                      }
+                    },
+                  ),
+                  if (_railChrome != null &&
+                      _inviteDebounceMs >= 0 &&
+                      _invitePageSize > 0) ...[
+                    if (_inviteSearchLoading &&
+                        _inviteSearchQ.isNotEmpty &&
+                        _inviteSuggestions.isEmpty) ...[
+                      const SizedBox(height: 6),
+                      const SizedBox(
+                        height: 120,
+                        child: PlayRailListSkeleton(
+                          rows: 3,
+                          variant: PlayRailListVariant.player,
+                        ),
+                      ),
+                    ] else if (_inviteSuggestions.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Material(
+                        elevation: 4,
+                        color: tokens.card,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          side: BorderSide(color: tokens.borderSubtle),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 192),
+                          child: ListView.separated(
+                            shrinkWrap: true,
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            itemCount: _inviteSuggestions.length,
+                            separatorBuilder: (_, __) => Divider(
+                              height: 1,
+                              color: tokens.borderSubtle,
+                            ),
+                            itemBuilder: (context, i) {
+                              final rail = _railChrome!;
+                              final p = _inviteSuggestions[i];
+                              final statusLabel = p.playing
+                                  ? rail.playingLabel
+                                  : p.online
+                                      ? rail.onlineLabel
+                                      : rail.offlineLabel;
+                              final statusColor = p.playing
+                                  ? tokens.playing
+                                  : p.online
+                                      ? tokens.online
+                                      : tokens.offline;
+                              return KeyedSubtree(
+                                key: ValueKey('invite-typeahead-${p.id}'),
+                                child: InkWell(
+                                  onTap: () => _pickInviteSuggestion(p),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            DamaUserAvatar(
+                                              imageUrl: p.avatarThumbUrl,
+                                              radius: 16,
+                                            ),
+                                            Positioned(
+                                              right: 0,
+                                              bottom: 0,
+                                              child: Container(
+                                                width: 10,
+                                                height: 10,
+                                                decoration: BoxDecoration(
+                                                  color: statusColor,
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(
+                                                    color: tokens.card,
+                                                    width: 2,
+                                                  ),
+                                                ),
                                               ),
-                                              Positioned(
-                                                right: 0,
-                                                bottom: 0,
-                                                child: Container(
-                                                  width: 10,
-                                                  height: 10,
-                                                  decoration: BoxDecoration(
-                                                    color: statusColor,
-                                                    shape: BoxShape.circle,
-                                                    border: Border.all(
-                                                      color: tokens.card,
-                                                      width: 2,
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Flexible(
+                                                    child: Text(
+                                                      p.username,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
                                                     ),
                                                   ),
+                                                  Text(
+                                                    '${rail.ratingParenOpen}${p.rating}${rail.ratingParenClose}',
+                                                    style: TextStyle(
+                                                      color:
+                                                          tokens.onSurfaceMuted,
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  CountryFlag(
+                                                    code: p.countryCode,
+                                                    imageUrlTemplate: rail
+                                                        .countryFlagImageUrlTemplate,
+                                                  ),
+                                                ],
+                                              ),
+                                              HostTrustBadge(
+                                                label: p.hostTrustBadge,
+                                                tier: p.hostTrustTier,
+                                                fontSize: 10,
+                                                dense: true,
+                                              ),
+                                              Text(
+                                                statusLabel,
+                                                style: TextStyle(
+                                                  color: statusColor,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w600,
                                                 ),
                                               ),
                                             ],
                                           ),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Row(
-                                                  children: [
-                                                    Flexible(
-                                                      child: Text(
-                                                        p.username,
-                                                        overflow:
-                                                            TextOverflow
-                                                                .ellipsis,
-                                                        style: const TextStyle(
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    Text(
-                                                      '${rail.ratingParenOpen}${p.rating}${rail.ratingParenClose}',
-                                                      style: TextStyle(
-                                                        color:
-                                                            tokens
-                                                                .onSurfaceMuted,
-                                                        fontSize: 12,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 6),
-                                                    CountryFlag(
-                                                      code: p.countryCode,
-                                                      imageUrlTemplate:
-                                                          rail.countryFlagImageUrlTemplate,
-                                                    ),
-                                                  ],
-                                                ),
-                                                HostTrustBadge(
-                                                  label: p.hostTrustBadge,
-                                                  tier: p.hostTrustTier,
-                                                  fontSize: 10,
-                                                  dense: true,
-                                                ),
-                                                Text(
-                                                  statusLabel,
-                                                  style: TextStyle(
-                                                    color: statusColor,
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                );
-                              },
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                  const SizedBox(height: 12),
+                  if (_tcPresets.isEmpty && _tcLoading)
+                    const Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ShimmerBox(
+                          height: 12,
+                          width: 64,
+                          borderRadius: BorderRadius.all(Radius.circular(4)),
+                        ),
+                        SizedBox(height: 8),
+                        ShimmerBox(
+                          height: 48,
+                          borderRadius: BorderRadius.all(Radius.circular(8)),
+                        ),
+                      ],
+                    )
+                  else if (_tcPresets.isEmpty &&
+                      (_railChrome?.toastTimeControlUnavailable ?? '')
+                          .isNotEmpty)
+                    Text(
+                      _railChrome!.toastTimeControlUnavailable,
+                      style: TextStyle(
+                        color: tokens.onSurfaceMuted,
+                        fontSize: 13,
+                      ),
+                    )
+                  else if (_tcPresets.isEmpty)
+                    const SizedBox.shrink()
+                  else
+                    ChromeSelectField(
+                      label: _railChrome?.labelTime ?? '',
+                      valueLabel: () {
+                        final secs = _effectiveTcSeconds;
+                        for (final p in _tcPresets) {
+                          if (p.seconds == secs) return p.label;
+                        }
+                        return '';
+                      }(),
+                      enabled: _tcPresets.isNotEmpty,
+                      leading: Icon(
+                        Icons.timer_outlined,
+                        color: tokens.online,
+                        size: 20,
+                      ),
+                      onTap: () async {
+                        final picked = await showChromeOptionSheet<int>(
+                          context: context,
+                          title: _railChrome?.labelTime ?? '',
+                          options: [
+                            for (final p in _tcPresets)
+                              ChromeSelectOption(
+                                value: p.seconds,
+                                label: p.label,
+                              ),
+                          ],
+                          selected: _effectiveTcSeconds,
+                        );
+                        if (picked != null)
+                          setState(() => _selectedTcSeconds = picked);
+                      },
+                    ),
+                  if (_railChrome != null) ...[
+                    const SizedBox(height: 12),
+                    ChromeSelectField(
+                      label: _railChrome!.boardSizeLabel,
+                      valueLabel: _boardSize == null
+                          ? ''
+                          : _boardSizeLabel(_boardSize!),
+                      enabled: (_boardRules?.allowedSizes.isNotEmpty ?? false),
+                      onTap: () async {
+                        final sizes =
+                            _boardRules?.allowedSizes ?? const <int>[];
+                        final picked = await showChromeOptionSheet<int>(
+                          context: context,
+                          title: _railChrome!.boardSizeLabel,
+                          selected: _boardSize,
+                          options: [
+                            for (final size in sizes)
+                              if (_boardSizeLabel(size).isNotEmpty)
+                                ChromeSelectOption(
+                                  value: size,
+                                  label: _boardSizeLabel(size),
+                                ),
+                          ],
+                        );
+                        if (picked != null) {
+                          setState(() => _boardSize = picked);
+                        }
+                      },
+                    ),
+                    if (_railChrome!.boardSizeBlurb.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        _railChrome!.boardSizeBlurb,
+                        style: TextStyle(
+                          color: tokens.onSurfaceMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                  if (_railChrome != null) ...[
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(_railChrome!.labelRated),
+                      value: _rated,
+                      thumbColor: WidgetStateProperty.resolveWith((states) {
+                        if (states.contains(WidgetState.selected)) {
+                          return tokens.onBrand;
+                        }
+                        return null;
+                      }),
+                      trackColor: WidgetStateProperty.resolveWith((states) {
+                        if (states.contains(WidgetState.selected)) {
+                          return tokens.brand;
+                        }
+                        return null;
+                      }),
+                      onChanged: (v) => setState(() => _rated = v),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(child: Text(_railChrome!.labelIPlayAs)),
+                        _matchmakingColorBtn(
+                          'white',
+                          tokens,
+                          _railChrome!.ariaColorWhite,
+                        ),
+                        _matchmakingColorBtn(
+                          'random',
+                          tokens,
+                          _railChrome!.ariaColorRandom,
+                        ),
+                        _matchmakingColorBtn(
+                          'black',
+                          tokens,
+                          _railChrome!.ariaColorBlack,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _railChrome!.colorPrefNote,
+                      style: TextStyle(
+                        color: tokens.onSurfaceMuted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    onPressed: busy ||
+                            _railChrome == null ||
+                            _tcPresets.isEmpty ||
+                            (_effectiveTcSeconds ?? 0) <= 0
+                        ? null
+                        : _sendInvite,
+                    icon: const Icon(
+                      Icons.sports_martial_arts_outlined,
+                      size: 18,
+                    ),
+                    label: Text(
+                      _busyKind == 'invite'
+                          ? chrome.sendInvitePending
+                          : chrome.sendInviteAction,
+                    ),
+                  ),
+                  if (_inviteStatus != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _inviteStatus!,
+                      style: TextStyle(color: tokens.gold),
+                    ),
+                  ],
+                  if (_outgoingInviteId != null &&
+                      !_outgoingDismissed &&
+                      _incomingInvite == null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      chrome.outgoingInviteTitle,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _outgoingToUsername != null &&
+                              _outgoingToUsername!.isNotEmpty
+                          ? '${chrome.outgoingInviteBlurb}${chrome.metaSeparator}$_outgoingToUsername'
+                          : chrome.outgoingInviteBlurb,
+                      style: TextStyle(color: tokens.onSurfaceMuted),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: _inviteCancelBusy
+                                ? null
+                                : () => setState(
+                                      () => _outgoingDismissed = true,
+                                    ),
+                            child: Text(chrome.outgoingKeepWaitingAction),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed:
+                                _inviteCancelBusy ? null : _cancelOutgoing,
+                            child: Text(
+                              _inviteCancelBusy
+                                  ? chrome.outgoingCancelPending
+                                  : chrome.outgoingCancelAction,
                             ),
                           ),
                         ),
                       ],
-                    ],
-                    const SizedBox(height: 12),
-                    if (_tcPresets.isEmpty && _tcLoading)
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ShimmerBox(
-                            height: 12,
-                            width: 64,
-                            borderRadius: BorderRadius.all(Radius.circular(4)),
-                          ),
-                          SizedBox(height: 8),
-                          ShimmerBox(
-                            height: 48,
-                            borderRadius: BorderRadius.all(Radius.circular(8)),
-                          ),
-                        ],
-                      )
-                    else if (_tcPresets.isEmpty &&
-                        (_railChrome?.toastTimeControlUnavailable ?? '')
-                            .isNotEmpty)
-                      Text(
-                        _railChrome!.toastTimeControlUnavailable,
-                        style: TextStyle(
-                          color: tokens.onSurfaceMuted,
-                          fontSize: 13,
-                        ),
-                      )
-                    else if (_tcPresets.isEmpty)
-                      const SizedBox.shrink()
-                    else
-                      ChromeSelectField(
-                        label: _railChrome?.labelTime ?? '',
-                        valueLabel: () {
-                          final secs = _effectiveTcSeconds;
-                          for (final p in _tcPresets) {
-                            if (p.seconds == secs) return p.label;
-                          }
-                          return '';
-                        }(),
-                        enabled: _tcPresets.isNotEmpty,
-                        leading: Icon(
-                          Icons.timer_outlined,
-                          color: tokens.online,
-                          size: 20,
-                        ),
-                        onTap: () async {
-                          final picked = await showChromeOptionSheet<int>(
-                            context: context,
-                            title: _railChrome?.labelTime ?? '',
-                            options: [
-                              for (final p in _tcPresets)
-                                ChromeSelectOption(
-                                  value: p.seconds,
-                                  label: p.label,
-                                ),
-                            ],
-                            selected: _effectiveTcSeconds,
-                          );
-                          if (picked != null)
-                            setState(() => _selectedTcSeconds = picked);
-                        },
-                      ),
-                    if (_railChrome != null) ...[
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(_railChrome!.labelRated),
-                        value: _rated,
-                        thumbColor: WidgetStateProperty.resolveWith((states) {
-                          if (states.contains(WidgetState.selected)) {
-                            return tokens.onBrand;
-                          }
-                          return null;
-                        }),
-                        trackColor: WidgetStateProperty.resolveWith((states) {
-                          if (states.contains(WidgetState.selected)) {
-                            return tokens.brand;
-                          }
-                          return null;
-                        }),
-                        onChanged: (v) => setState(() => _rated = v),
-                      ),
-                      Row(
-                        children: [
-                          Expanded(child: Text(_railChrome!.labelIPlayAs)),
-                          _matchmakingColorBtn(
-                            'white',
-                            tokens,
-                            _railChrome!.ariaColorWhite,
-                          ),
-                          _matchmakingColorBtn(
-                            'random',
-                            tokens,
-                            _railChrome!.ariaColorRandom,
-                          ),
-                          _matchmakingColorBtn(
-                            'black',
-                            tokens,
-                            _railChrome!.ariaColorBlack,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _railChrome!.colorPrefNote,
-                        style: TextStyle(
-                          color: tokens.onSurfaceMuted,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    FilledButton.icon(
-                      onPressed:
-                          busy ||
-                                  _railChrome == null ||
-                                  _tcPresets.isEmpty ||
-                                  (_effectiveTcSeconds ?? 0) <= 0
-                              ? null
-                              : _sendInvite,
-                      icon: const Icon(
-                        Icons.sports_martial_arts_outlined,
-                        size: 18,
-                      ),
-                      label: Text(
-                        _busyKind == 'invite'
-                            ? chrome.sendInvitePending
-                            : chrome.sendInviteAction,
-                      ),
                     ),
-                    if (_inviteStatus != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        _inviteStatus!,
-                        style: TextStyle(color: tokens.gold),
-                      ),
-                    ],
-                    if (_outgoingInviteId != null &&
-                        !_outgoingDismissed &&
-                        _incomingInvite == null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        chrome.outgoingInviteTitle,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _outgoingToUsername != null &&
-                                _outgoingToUsername!.isNotEmpty
-                            ? '${chrome.outgoingInviteBlurb}${chrome.metaSeparator}$_outgoingToUsername'
-                            : chrome.outgoingInviteBlurb,
-                        style: TextStyle(color: tokens.onSurfaceMuted),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed:
-                                  _inviteCancelBusy
-                                      ? null
-                                      : () => setState(
-                                        () => _outgoingDismissed = true,
-                                      ),
-                              child: Text(chrome.outgoingKeepWaitingAction),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: FilledButton(
-                              onPressed:
-                                  _inviteCancelBusy ? null : _cancelOutgoing,
-                              child: Text(
-                                _inviteCancelBusy
-                                    ? chrome.outgoingCancelPending
-                                    : chrome.outgoingCancelAction,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    // Incoming accept/decline: shell MatchmakingRealtimeHost dialog when
-                    // shared realtime is active (avoid duplicate controls + ringtone).
-                    if (_incomingInvite != null && _rt == null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        _formatIncomingInviteLocal(chrome, _incomingInvite!),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton(
-                              onPressed:
-                                  busy
-                                      ? null
-                                      : () => _respondInvite('invite_accept'),
-                              child: Text(
-                                _busyKind == 'accept'
-                                    ? chrome.acceptPending
-                                    : chrome.acceptAction,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed:
-                                  busy
-                                      ? null
-                                      : () => _respondInvite('invite_decline'),
-                              child: Text(
-                                _busyKind == 'decline'
-                                    ? chrome.declinePending
-                                    : chrome.declineAction,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
                   ],
-                ),
+                  // Incoming accept/decline: shell MatchmakingRealtimeHost dialog when
+                  // shared realtime is active (avoid duplicate controls + ringtone).
+                  if (_incomingInvite != null && _rt == null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _formatIncomingInviteLocal(chrome, _incomingInvite!),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: busy
+                                ? null
+                                : () => _respondInvite('invite_accept'),
+                            child: Text(
+                              _busyKind == 'accept'
+                                  ? chrome.acceptPending
+                                  : chrome.acceptAction,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: busy
+                                ? null
+                                : () => _respondInvite('invite_decline'),
+                            child: Text(
+                              _busyKind == 'decline'
+                                  ? chrome.declinePending
+                                  : chrome.declineAction,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
       ),
     );
   }

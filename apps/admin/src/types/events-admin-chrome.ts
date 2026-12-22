@@ -91,6 +91,7 @@ export type EventsAdminChrome = {
   detail_close_label?: string;
   detail_format_label?: string;
   detail_size_label?: string;
+  detail_board_size_label?: string;
   detail_entry_fee_label?: string;
   detail_host_fee_label?: string;
   detail_commission_label?: string;
@@ -297,6 +298,7 @@ const EVENTS_ADMIN_CHROME_KEYS: (keyof EventsAdminChrome)[] = [
   "detail_close_label",
   "detail_format_label",
   "detail_size_label",
+  "detail_board_size_label",
   "detail_entry_fee_label",
   "detail_host_fee_label",
   "detail_commission_label",

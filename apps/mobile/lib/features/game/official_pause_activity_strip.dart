@@ -126,10 +126,9 @@ class _OfficialPauseActivityStripState
     final name = (ev['actor_display_name'] as String?)?.trim() ?? '';
     final reason = (ev['reason_label'] as String?)?.trim() ?? '';
     final note = (ev['note'] as String?)?.trim() ?? '';
-    final fmt =
-        action == 'resume'
-            ? chrome.activityResumeFmt
-            : action == 'meta'
+    final fmt = action == 'resume'
+        ? chrome.activityResumeFmt
+        : action == 'meta'
             ? chrome.activityMetaFmt
             : chrome.activityPauseFmt;
     if (fmt.trim().isEmpty) return '';

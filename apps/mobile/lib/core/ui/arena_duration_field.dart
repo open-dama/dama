@@ -21,6 +21,7 @@ class ArenaDurationFieldChrome {
     required this.lengthPlaceholder,
     this.endsAtPast = '',
     this.blurb = '',
+    this.endsAtBlurb = '',
   });
 
   final String label;
@@ -38,6 +39,7 @@ class ArenaDurationFieldChrome {
   final String endsAtPlaceholder;
   final String endsAtPast;
   final String blurb;
+  final String endsAtBlurb;
 
   bool get isReady =>
       label.trim().isNotEmpty &&
@@ -52,7 +54,9 @@ class ArenaDurationFieldChrome {
       modeEndsAt.trim().isNotEmpty &&
       endsAtLabel.trim().isNotEmpty &&
       endsAtPlaceholder.trim().isNotEmpty &&
-      lengthPlaceholder.trim().isNotEmpty;
+      lengthPlaceholder.trim().isNotEmpty &&
+      blurb.trim().isNotEmpty &&
+      endsAtBlurb.trim().isNotEmpty;
 }
 
 /// Length (amount × unit) or Ends-at calendar → arena_duration_minutes.
@@ -197,6 +201,10 @@ class _ArenaDurationFieldState extends State<ArenaDurationField> {
       });
     }
 
+    final modeBlurb =
+        (_mode == ArenaDurationMode.endsAt ? chrome.endsAtBlurb : chrome.blurb)
+            .trim();
+
     final modeToggle = SegmentedButton<ArenaDurationMode>(
       segments: [
         ButtonSegment(
@@ -216,9 +224,9 @@ class _ArenaDurationFieldState extends State<ArenaDurationField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (chrome.blurb.trim().isNotEmpty) ...[
+        if (modeBlurb.isNotEmpty) ...[
           Text(
-            chrome.blurb,
+            modeBlurb,
             style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
           ),
           const SizedBox(height: 8),
@@ -227,10 +235,9 @@ class _ArenaDurationFieldState extends State<ArenaDurationField> {
         const SizedBox(height: 8),
         if (_mode == ArenaDurationMode.endsAt)
           ChromeDateTimeField(
-            label:
-                chrome.endsAtLabel.trim().isNotEmpty
-                    ? chrome.endsAtLabel
-                    : label,
+            label: chrome.endsAtLabel.trim().isNotEmpty
+                ? chrome.endsAtLabel
+                : label,
             valueText: _endsAt != null ? formatLocalDateTimeMask(_endsAt!) : '',
             hintText: chrome.endsAtPlaceholder,
             helperText: showErr.isNotEmpty ? showErr : null,
@@ -278,23 +285,21 @@ class _ArenaDurationFieldState extends State<ArenaDurationField> {
                       value: _unit,
                       isExpanded: true,
                       isDense: true,
-                      onChanged:
-                          !widget.enabled
-                              ? null
-                              : (v) {
-                                if (v == null) return;
-                                setState(() => _unit = v);
-                                _emitLength();
-                              },
-                      items:
-                          ArenaDurationUnit.values
-                              .map(
-                                (u) => DropdownMenuItem(
-                                  value: u,
-                                  child: Text(_unitLabel(u)),
-                                ),
-                              )
-                              .toList(),
+                      onChanged: !widget.enabled
+                          ? null
+                          : (v) {
+                              if (v == null) return;
+                              setState(() => _unit = v);
+                              _emitLength();
+                            },
+                      items: ArenaDurationUnit.values
+                          .map(
+                            (u) => DropdownMenuItem(
+                              value: u,
+                              child: Text(_unitLabel(u)),
+                            ),
+                          )
+                          .toList(),
                     ),
                   ),
                 ),

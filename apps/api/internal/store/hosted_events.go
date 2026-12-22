@@ -69,6 +69,7 @@ type HostedEvent struct {
 	ArenaDurationMinutes       *int            `json:"arena_duration_minutes,omitempty"`
 	PrizePayoutMode            string          `json:"prize_payout_mode,omitempty"`
 	PrizePlacePercents         map[string]any  `json:"prize_place_percents,omitempty"`
+	BoardSize                  int             `json:"board_size"`
 	CancelledAt                *time.Time      `json:"cancelled_at,omitempty"`
 	Meta                       json.RawMessage `json:"meta,omitempty"`
 	CreatedAt                  time.Time       `json:"created_at"`
@@ -132,6 +133,7 @@ type HostedBracketMatch struct {
 	Status          string     `json:"status"`
 	StatusLabel     string     `json:"status_label,omitempty"` // DB label; not a column
 	IsBye           bool       `json:"is_bye"`
+	EndReason       string     `json:"-"` // from match_history; Stop/resign is not a scored win
 	PlayerAReadyAt  *time.Time `json:"player_a_ready_at,omitempty"`
 	PlayerBReadyAt  *time.Time `json:"player_b_ready_at,omitempty"`
 	StartedAt       *time.Time `json:"started_at,omitempty"`
@@ -200,6 +202,7 @@ type CreateHostedEventInput struct {
 	ArenaDurationMinutes      *int
 	PrizePayoutMode           string
 	PrizePlacePercents        map[string]any
+	BoardSize                 int
 }
 
 type PatchHostedEventInput struct {
@@ -293,7 +296,7 @@ func scanHostedEvent(row pgx.Row) (*HostedEvent, error) {
 		&started, &finished, &cancelled, &meta,
 		&arenaEnds, &arenaDuration,
 		&e.PrizePayoutMode, &placePercentsRaw,
-		&e.CreatedAt, &e.UpdatedAt,
+		&e.CreatedAt, &e.UpdatedAt, &e.BoardSize,
 	)
 	if err != nil {
 		return nil, err
@@ -332,7 +335,7 @@ const hostedEventCols = `
 	started_at, finished_at, cancelled_at, meta,
 	arena_ends_at, arena_duration_minutes,
 	COALESCE(prize_payout_mode,''), COALESCE(prize_place_percents,'{}'::jsonb),
-	created_at, updated_at`
+	created_at, updated_at, COALESCE(board_size, 0)`
 
 func hostedEventColsAliased(alias string) string {
 	alias = strings.TrimSpace(alias)
@@ -389,6 +392,7 @@ func hostedEventColsAliased(alias string) string {
 		"COALESCE("+alias+".prize_place_percents,'{}'::jsonb)",
 		alias+".created_at",
 		alias+".updated_at",
+		"COALESCE("+alias+".board_size, 0)",
 	)
 	return strings.Join(out, ", ")
 }
@@ -416,6 +420,9 @@ func (s *HostedEventStore) createOn(ctx context.Context, q hostedEventQuerier, i
 	if strings.TrimSpace(in.Title) == "" || strings.TrimSpace(in.JoinCode) == "" {
 		return nil, ErrHostedEventInvalidInput
 	}
+	if in.BoardSize != 8 && in.BoardSize != 10 {
+		return nil, ErrHostedEventInvalidInput
+	}
 	vis := strings.TrimSpace(in.Visibility)
 	if vis == "" {
 		return nil, ErrHostedEventInvalidInput
@@ -436,7 +443,7 @@ func (s *HostedEventStore) createOn(ctx context.Context, q hostedEventQuerier, i
 			is_free_entry, auto_approve, visibility,
 			join_code, status, brand_color,
 			prize_pool_display_enabled, prize_pool_guarantee_enabled, prize_pool_guarantee_amount,
-			arena_duration_minutes, prize_payout_mode, prize_place_percents
+			arena_duration_minutes, prize_payout_mode, prize_place_percents, board_size
 		) VALUES (
 			$1,$2,$3,$4,$5,$6,
 			$7,$8,NOW(),
@@ -444,7 +451,7 @@ func (s *HostedEventStore) createOn(ctx context.Context, q hostedEventQuerier, i
 			$12,$13,$14,
 			$15,$16,$17,
 			$18,$19,$20,
-			$21,$22,$23::jsonb
+			$21,$22,$23::jsonb,$24
 		)
 		RETURNING `+hostedEventCols, in.OrganizerID, strings.TrimSpace(in.Title), strings.TrimSpace(in.Description),
 		in.FormatID, in.SizeID, in.MaxPlayers,
@@ -454,6 +461,7 @@ func (s *HostedEventStore) createOn(ctx context.Context, q hostedEventQuerier, i
 		strings.ToUpper(strings.TrimSpace(in.JoinCode)), in.Status, in.BrandColor,
 		in.PrizePoolDisplayEnabled, in.PrizePoolGuaranteeEnabled, in.PrizePoolGuaranteeAmount,
 		in.ArenaDurationMinutes, strings.TrimSpace(in.PrizePayoutMode), string(percentsJSON),
+		in.BoardSize,
 	)
 	return scanHostedEvent(row)
 }
@@ -612,7 +620,7 @@ func scanHostedEventConsole(row hostedEventScanner) (*HostedEventConsoleRow, err
 		&started, &finished, &cancelled, &meta,
 		&arenaEnds, &arenaDuration,
 		&e.PrizePayoutMode, &placePercentsRaw,
-		&e.CreatedAt, &e.UpdatedAt,
+		&e.CreatedAt, &e.UpdatedAt, &e.BoardSize,
 		&orgName,
 	)
 	if err != nil {

@@ -106,6 +106,8 @@ func (s *TournamentStore) AdvanceOnGameFinish(
 	groupsAdvance int,
 	arenaScore ArenaScoreConfig,
 	standingsPointsWin, standingsPointsDraw int,
+	endReason string,
+	moveCount int,
 ) ([]CompetitionPointsAward, error) {
 	if !s.bracketReady() || strings.TrimSpace(gameID) == "" {
 		return nil, nil
@@ -124,7 +126,13 @@ func (s *TournamentStore) AdvanceOnGameFinish(
 	if err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(tour.FormatID) == formatIDs.Arena && m.Phase == phases.Arena {
+	arena := strings.TrimSpace(tour.FormatID) == formatIDs.Arena && m.Phase == phases.Arena
+	// Stop before any move is an abort. Do not award the opponent the match.
+	if UnplayedStop(endReason, moveCount) && !arena {
+		_, err := s.ResetMatchForRematch(ctx, m.ID, bst.Ready)
+		return nil, err
+	}
+	if arena {
 		w := strings.TrimSpace(winnerID)
 		if isDraw {
 			w = ""
@@ -135,7 +143,7 @@ func (s *TournamentStore) AdvanceOnGameFinish(
 		if !isDraw && m.PlayerAID != nil && m.PlayerBID != nil && w != *m.PlayerAID && w != *m.PlayerBID {
 			return nil, fmt.Errorf("winner not in match")
 		}
-		return s.ApplyArenaGameResult(ctx, m.TournamentID, gameID, w, arenaScore, bst, phases.Arena)
+		return s.ApplyArenaGameResult(ctx, m.TournamentID, gameID, w, arenaScore, bst, phases.Arena, !StopResign(endReason))
 	}
 	if isDraw || strings.TrimSpace(winnerID) == "" {
 		_, err := s.ResetMatchForRematch(ctx, m.ID, bst.Ready)
@@ -152,6 +160,10 @@ func (s *TournamentStore) AdvanceOnGameFinish(
 			return nil, nil
 		}
 		return nil, err
+	}
+	// Stop/resign finishes the bracket seat, but it does not earn standings points.
+	if StopResign(endReason) {
+		return nil, nil
 	}
 	return ClassicCupEngagementAwards(tour.FormatID, formatIDs, winnerID, standingsPointsWin), nil
 }
@@ -292,8 +304,11 @@ func (s *TournamentStore) maybeFinishTournamentRoundRobin(
 		}
 		finished = append(finished, HostedBracketMatch{
 			Phase: m.Phase, GroupIndex: m.GroupIndex, PlayerAID: m.PlayerAID, PlayerBID: m.PlayerBID,
-			WinnerID: m.WinnerID, IsBye: m.IsBye, Status: m.Status, FinishedAt: m.FinishedAt,
+			WinnerID: m.WinnerID, GameID: m.GameID, IsBye: m.IsBye, Status: m.Status, FinishedAt: m.FinishedAt,
 		})
+	}
+	if err := annotateResignEndReasons(ctx, s.db, finished); err != nil {
+		return err
 	}
 	standings := computeStandingsFromMatches(finished, usernames, standingsPointsWin, standingsPointsDraw)
 	tx, err := s.db.Pool.Begin(ctx)
@@ -354,9 +369,12 @@ func (s *TournamentStore) maybeAdvanceTournamentSwiss(
 		if matchTerminal(HostedBracketMatch{Status: m.Status}, bst) {
 			finished = append(finished, HostedBracketMatch{
 				Phase: m.Phase, GroupIndex: m.GroupIndex, PlayerAID: m.PlayerAID, PlayerBID: m.PlayerBID,
-				WinnerID: m.WinnerID, IsBye: m.IsBye, Status: m.Status, FinishedAt: m.FinishedAt,
+				WinnerID: m.WinnerID, GameID: m.GameID, IsBye: m.IsBye, Status: m.Status, FinishedAt: m.FinishedAt,
 			})
 		}
+	}
+	if err := annotateResignEndReasons(ctx, s.db, finished); err != nil {
+		return err
 	}
 	standings := computeStandingsFromMatches(finished, usernames, standingsPointsWin, standingsPointsDraw)
 	if cur+1 >= totalRounds {
@@ -423,8 +441,11 @@ func (s *TournamentStore) maybePromoteTournamentGroupsToKnockout(
 		}
 		groupMatches = append(groupMatches, HostedBracketMatch{
 			Phase: m.Phase, GroupIndex: m.GroupIndex, PlayerAID: m.PlayerAID, PlayerBID: m.PlayerBID,
-			WinnerID: m.WinnerID, IsBye: m.IsBye, Status: m.Status, FinishedAt: m.FinishedAt,
+			WinnerID: m.WinnerID, GameID: m.GameID, IsBye: m.IsBye, Status: m.Status, FinishedAt: m.FinishedAt,
 		})
+	}
+	if err := annotateResignEndReasons(ctx, s.db, groupMatches); err != nil {
+		return err
 	}
 	standings := computeStandingsFromMatches(groupMatches, usernames, standingsPointsWin, standingsPointsDraw)
 	byGroup := map[int][]HostedStandingRow{}

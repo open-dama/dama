@@ -78,10 +78,9 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
     final q = _search.text.trim();
     final categories = widget.catalog.categories;
     final cat = categories[_catIndex.clamp(0, categories.length - 1)];
-    final glyphs =
-        q.isNotEmpty
-            ? searchChatEmojis(q, widget.catalog).map((e) => e.glyph).toList()
-            : cat.emojis.map((e) => e.glyph).toList();
+    final glyphs = q.isNotEmpty
+        ? searchChatEmojis(q, widget.catalog).map((e) => e.glyph).toList()
+        : cat.emojis.map((e) => e.glyph).toList();
 
     return SafeArea(
       child: SizedBox(
@@ -122,17 +121,15 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
                         width: 36,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color:
-                              selected
-                                  ? tokens.brand.withValues(alpha: 0.15)
-                                  : null,
+                          color: selected
+                              ? tokens.brand.withValues(alpha: 0.15)
+                              : null,
                           borderRadius: BorderRadius.circular(8),
-                          border:
-                              selected
-                                  ? Border.all(
-                                    color: tokens.brand.withValues(alpha: 0.4),
-                                  )
-                                  : null,
+                          border: selected
+                              ? Border.all(
+                                  color: tokens.brand.withValues(alpha: 0.4),
+                                )
+                              : null,
                         ),
                         child: Text(
                           c.icon,
@@ -156,34 +153,33 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
               ),
             ),
             Expanded(
-              child:
-                  glyphs.isEmpty
-                      ? Center(
-                        child: Text(
-                          widget.searchEmptyLabel,
-                          style: TextStyle(color: tokens.onSurfaceMuted),
-                        ),
-                      )
-                      : GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 8,
-                              mainAxisSpacing: 2,
-                              crossAxisSpacing: 2,
-                            ),
-                        itemCount: glyphs.length,
-                        itemBuilder: (_, i) {
-                          final e = glyphs[i];
-                          return InkWell(
-                            onTap: () => widget.onPick(e),
-                            borderRadius: BorderRadius.circular(8),
-                            child: Center(
-                              child: Text(e, style: chatEmojiTextStyle()),
-                            ),
-                          );
-                        },
+              child: glyphs.isEmpty
+                  ? Center(
+                      child: Text(
+                        widget.searchEmptyLabel,
+                        style: TextStyle(color: tokens.onSurfaceMuted),
                       ),
+                    )
+                  : GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 8,
+                        mainAxisSpacing: 2,
+                        crossAxisSpacing: 2,
+                      ),
+                      itemCount: glyphs.length,
+                      itemBuilder: (_, i) {
+                        final e = glyphs[i];
+                        return InkWell(
+                          onTap: () => widget.onPick(e),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Center(
+                            child: Text(e, style: chatEmojiTextStyle()),
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),

@@ -59,6 +59,7 @@ import { useUrlSkip } from "@/hooks/useUrlSkip";
 import { restClient } from "@/lib/api";
 import { resolveLoginPath } from "@/lib/auth-providers";
 import { pieceSeatNames, usePiecePalette } from "@/lib/board-palette";
+import { allowedBoardSizes } from "@/lib/board-size-choice";
 import { useBoardViewMode } from "@/lib/board-view";
 import { tournamentsHrefFromEventsView } from "@/lib/competition-cup-source";
 import { buildInitialBoard } from "@/lib/initial-board";
@@ -607,6 +608,7 @@ export function HomePlayHub({
   const [aiLive, setAiLive] = useState<{
     depth: number | null;
     timeControlSeconds: number;
+    boardSize: number;
   } | null>(null);
   const [startAiBusy, setStartAiBusy] = useState(false);
   const clearAiLive = useCallback(() => setAiLive(null), []);
@@ -667,6 +669,8 @@ export function HomePlayHub({
     }
     if (gameIdParam) return;
     if (aiDeepLinkLatchRef.current) return;
+    const defaultBoard = typeof rulesQuery.data?.size === "number" ? rulesQuery.data.size : null;
+    if (defaultBoard == null) return;
     aiDeepLinkLatchRef.current = true;
     const d = depthParam != null ? Number(depthParam) : Number.NaN;
     const nextDepth = Number.isFinite(d) && depths.includes(d) ? d : activeDepth;
@@ -679,9 +683,12 @@ export function HomePlayHub({
           ? defTc
           : (timeControlPresets[0]?.seconds ?? 0);
     setAiLive((prev) =>
-      prev && prev.depth === nextDepth && prev.timeControlSeconds === nextTc
+      prev &&
+      prev.depth === nextDepth &&
+      prev.timeControlSeconds === nextTc &&
+      prev.boardSize === defaultBoard
         ? prev
-        : { depth: nextDepth, timeControlSeconds: nextTc },
+        : { depth: nextDepth, timeControlSeconds: nextTc, boardSize: defaultBoard },
     );
     router.replace("/", { scroll: false });
   }, [
@@ -695,6 +702,7 @@ export function HomePlayHub({
     timeControlPresets,
     router,
     gameIdParam,
+    rulesQuery.data?.size,
   ]);
 
   // Full LivePlayHub only for PvP resume - AI stays inside this lobby shell.
@@ -1264,12 +1272,16 @@ export function HomePlayHub({
               onDepthChange={setDepth}
               startAiBusy={startAiBusy}
               startAiPendingLabel={(play.practice_start_pending || "").trim()}
-              onStartAi={(timeControlSeconds) => {
+              onStartAi={(timeControlSeconds, boardSize) => {
                 void (async () => {
                   setStartAiBusy(true);
                   try {
                     if (!(timeControlSeconds > 0)) {
                       toast.error((railChrome.toast_time_control_unavailable || "").trim());
+                      return;
+                    }
+                    if (!allowedBoardSizes(rulesQuery.data).includes(boardSize)) {
+                      toast.error((railChrome.board_size_required || "").trim());
                       return;
                     }
                     if (!token) {
@@ -1291,7 +1303,7 @@ export function HomePlayHub({
                     ) {
                       router.replace("/", { scroll: false });
                     }
-                    setAiLive({ depth: activeDepth, timeControlSeconds });
+                    setAiLive({ depth: activeDepth, timeControlSeconds, boardSize });
                   } finally {
                     setStartAiBusy(false);
                   }
@@ -1602,6 +1614,7 @@ export function HomePlayHub({
               mode: "ai",
               depth: aiLive.depth,
               timeControlSeconds: aiLive.timeControlSeconds,
+              boardSize: aiLive.boardSize,
             }}
             onExitToLobby={clearPlayBoardLatch}
             renderEmbedded={(live) => renderShell(live)}

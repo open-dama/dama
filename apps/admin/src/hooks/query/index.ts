@@ -34,6 +34,7 @@ export * from "./useConsoleFeatureFlagsQuery";
 export * from "./useCashRmgPolicyQuery";
 export * from "./useCashRmgPublicChromeQuery";
 export * from "./useConsoleGameRulesQuery";
+export * from "./usePublicBoardRulesQuery";
 export * from "./useConsoleNavQuery";
 export * from "./useThemeChromeQuery";
 export * from "./useConsoleProgressionQuery";

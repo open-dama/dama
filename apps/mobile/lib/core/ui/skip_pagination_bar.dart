@@ -180,17 +180,16 @@ class _SkipPaginationBarState extends State<SkipPaginationBar> {
           children: [
             SizedBox(
               height: 18,
-              child:
-                  summary.isNotEmpty
-                      ? Text(
-                        summary,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: tokens.onSurfaceMuted,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      )
-                      : const SizedBox.shrink(),
+              child: summary.isNotEmpty
+                  ? Text(
+                      summary,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: tokens.onSurfaceMuted,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    )
+                  : const SizedBox.shrink(),
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -317,10 +316,9 @@ class _SkipPrevNextBarState extends State<SkipPrevNextBar> {
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
     final busy = widget.busy;
-    final summary =
-        (busy && (_frozenSummary?.isNotEmpty ?? false))
-            ? _frozenSummary!
-            : widget.pageSummary;
+    final summary = (busy && (_frozenSummary?.isNotEmpty ?? false))
+        ? _frozenSummary!
+        : widget.pageSummary;
     final prevOk = _frozenPrevOk ?? widget.prevSkip != null;
     final nextOk = _frozenNextOk ?? widget.nextSkip != null;
 
@@ -333,17 +331,16 @@ class _SkipPrevNextBarState extends State<SkipPrevNextBar> {
           children: [
             SizedBox(
               height: 18,
-              child:
-                  summary.isNotEmpty
-                      ? Text(
-                        summary,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: tokens.onSurfaceMuted,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      )
-                      : const SizedBox.shrink(),
+              child: summary.isNotEmpty
+                  ? Text(
+                      summary,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: tokens.onSurfaceMuted,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    )
+                  : const SizedBox.shrink(),
             ),
             const SizedBox(height: 8),
             Row(

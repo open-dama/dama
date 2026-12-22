@@ -33,6 +33,7 @@ type Invite struct {
 	Rated              bool      `json:"rated"`
 	PreferredColor     string    `json:"preferred_color,omitempty"` // white | black | random
 	TimeControlSeconds int       `json:"time_control_seconds,omitempty"`
+	BoardSize          int       `json:"board_size,omitempty"`
 	CreatedAt          time.Time `json:"created_at"`
 	ExpiresAt          time.Time `json:"expires_at"`
 }
@@ -42,6 +43,7 @@ type CreateOptions struct {
 	Rated              bool
 	PreferredColor     string // white | black | random
 	TimeControlSeconds int
+	BoardSize          int
 	OpenLink           bool // create shareable open challenge (no to_user yet)
 }
 
@@ -129,6 +131,7 @@ func (s *Service) Create(ctx context.Context, fromUserID, toUsernameOrID string,
 		Rated:              opt.Rated,
 		PreferredColor:     color,
 		TimeControlSeconds: opt.TimeControlSeconds,
+		BoardSize:          opt.BoardSize,
 		CreatedAt:          now,
 		ExpiresAt:          now.Add(ttl),
 	}
@@ -171,6 +174,7 @@ func (s *Service) Create(ctx context.Context, fromUserID, toUsernameOrID string,
 				"rated":                inv.Rated,
 				"preferred_color":      inv.PreferredColor,
 				"time_control_seconds": inv.TimeControlSeconds,
+				"board_size":           inv.BoardSize,
 			}
 			if from.CountryCode != nil && *from.CountryCode != "" {
 				invitePayload["from_country_code"] = *from.CountryCode
@@ -343,7 +347,7 @@ func (s *Service) Accept(ctx context.Context, inviteID, actorUserID string) (*In
 		p1, p2 = pFrom, pTo
 	}
 	// No match_found broadcast - invite_accepted is the sole client navigate signal.
-	ready, err := s.queue.CreateDirectMatch(p1, p2, inv.TimeControlSeconds, inv.Rated, false)
+	ready, err := s.queue.CreateDirectMatch(p1, p2, inv.TimeControlSeconds, inv.Rated, false, inv.BoardSize)
 	if err != nil {
 		return nil, nil, err
 	}

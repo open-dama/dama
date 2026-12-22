@@ -37,6 +37,58 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
+// repairStopAwardsFromStoredGames restores end reasons still held on finished boards,
+// then removes Stop point awards and recomputes unsettled arena scores without those Stops.
+func repairStopAwardsFromStoredGames(handle *db.Handle, games *gamestore.Store, settings *store.SettingsStore) {
+	if handle == nil || !handle.Ready() || games == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	filled, err := store.BackfillEmptyMatchEndReasons(ctx, handle, func(gameID string) string {
+		rec, ok := games.GetAuthoritative(gameID)
+		if !ok || rec == nil || rec.State == nil {
+			return ""
+		}
+		return strings.TrimSpace(rec.State.EndReason)
+	})
+	if err != nil {
+		log.Printf("stop award repair: end_reason backfill: %v", err)
+		return
+	}
+	dropped, err := store.DropResignCompetitionPointNotifications(ctx, handle)
+	if err != nil {
+		log.Printf("stop award repair: drop resign point notifications: %v", err)
+		return
+	}
+	rebuilt := 0
+	if settings != nil {
+		enums := settings.ClientEnums()
+		if enums.Source == "database" {
+			score, scoreErr := store.ParseArenaScoreConfig(enums)
+			if scoreErr != nil {
+				log.Printf("stop award repair: arena score config: %v", scoreErr)
+			} else {
+				rebuilt, err = store.RebuildUnsettledArenaScoresSkippingResign(
+					ctx, handle,
+					enums.HostedEventArenaFormat,
+					enums.HostedEventBracketDone,
+					enums.TournamentBracketDone,
+					enums.HostedEventPhaseArena,
+					score,
+				)
+				if err != nil {
+					log.Printf("stop award repair: arena score rebuild: %v", err)
+					return
+				}
+			}
+		}
+	}
+	if filled > 0 || dropped > 0 || rebuilt > 0 {
+		log.Printf("stop award repair: end_reason=%d dropped_notifications=%d arena_cups=%d", filled, dropped, rebuilt)
+	}
+}
+
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "-readyz" {
 		os.Exit(runReadyzProbe())
@@ -142,6 +194,7 @@ func main() {
 	hub.AttachRedis(redisClient)
 	hub.StartRedisFanout(workerCtx)
 	gameStore := gamestore.New(redisClient)
+	repairStopAwardsFromStoredGames(handle, gameStore, settings)
 	queue := matchmaking.NewQueue(gameStore, hub, redisClient, settings, handle)
 	queue.OnGameCreated = func(gameID string) {
 		rest.WarmJoinQRPNG(settings, gameID)
@@ -206,7 +259,7 @@ func main() {
 	legal := store.NewLegalStore(handle)
 	legalAPI := &rest.LegalAPI{Legal: legal, Settings: settings}
 	mediaAPI := &rest.MediaAPI{Users: users, Avatars: avatars, Settings: settings, UploadDir: cfg.UploadDir, DB: handle, Hub: hub}
-	mmAPI := &rest.MatchmakingAPI{Queue: queue, Users: users}
+	mmAPI := &rest.MatchmakingAPI{Queue: queue, Users: users, Settings: settings}
 	inviteSvc := invites.New(redisClient, hub, queue, users, settings, handle)
 	inviteAPI := &rest.InviteAPI{Invites: inviteSvc, Settings: settings}
 	notifAPI := &rest.NotificationsAPI{DB: handle, Settings: settings}

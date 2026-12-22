@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 
 export function eventsPlayerChromeQueryKey() {
   // v2: arena countdown unit labels (migration 583).
-  return ["events-player-chrome", "v2"] as const;
+  return ["events-player-chrome", "v3"] as const;
 }
 
 export function useEventsPlayerChromeQuery(enabled = true) {

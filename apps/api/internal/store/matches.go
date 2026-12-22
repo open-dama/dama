@@ -50,6 +50,7 @@ type RecordMatchInput struct {
 	AISearchDepth int
 	IsFree        bool
 	Rated         bool
+	EndReason     string
 }
 
 // Record inserts match_history once per game_id.
@@ -78,9 +79,9 @@ func (s *MatchHistoryStore) Record(ctx context.Context, in RecordMatchInput) (*M
 	}
 	if _, err := s.db.Pool.Exec(ctx, `
 		INSERT INTO match_history (
-			id, game_id, mode, player1_id, player2_id, winner_id, is_draw, move_count, ai_search_depth, is_free, rated, finished_at
-		) VALUES ($1,NULLIF($2,'')::uuid,$3,NULLIF($4,'')::uuid,NULLIF($5,'')::uuid,NULLIF($6,'')::uuid,$7,$8,$9,$10,$11,NOW())
-	`, m.ID, m.GameID, m.Mode, m.Player1ID, m.Player2ID, m.WinnerID, m.IsDraw, m.MoveCount, nullInt(m.AISearchDepth), m.IsFree, m.Rated); err != nil {
+			id, game_id, mode, player1_id, player2_id, winner_id, is_draw, move_count, ai_search_depth, is_free, rated, finished_at, end_reason
+		) VALUES ($1,NULLIF($2,'')::uuid,$3,NULLIF($4,'')::uuid,NULLIF($5,'')::uuid,NULLIF($6,'')::uuid,$7,$8,$9,$10,$11,NOW(),$12)
+	`, m.ID, m.GameID, m.Mode, m.Player1ID, m.Player2ID, m.WinnerID, m.IsDraw, m.MoveCount, nullInt(m.AISearchDepth), m.IsFree, m.Rated, strings.TrimSpace(in.EndReason)); err != nil {
 		// Concurrent insert race: treat existing row as success (not created by this caller).
 		if existing, lookupErr := s.ByGameID(ctx, in.GameID); lookupErr == nil && existing != nil {
 			return existing, false, nil

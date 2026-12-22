@@ -48,6 +48,7 @@ import {
   type OrganizerEventEntryFilter,
   useEventsListQuery,
 } from "@/hooks/query/useEventsListQuery";
+import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
 import { useEventsOrganizerChromeQuery } from "@/hooks/query/useEventsOrganizerChromeQuery";
 import { useFeatureFlagsQuery } from "@/hooks/query/useFeatureFlagsQuery";
 import { useMeQuery } from "@/hooks/query/useMeQuery";
@@ -68,6 +69,7 @@ import {
   payoutModeOptions,
   placePercentsSumInvalid,
 } from "@/lib/competition-payout";
+import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { apiRestUrl } from "@/lib/env";
 import { resolveEventInviteShareUrl } from "@/lib/event-invite-share-url";
 import { eventsDialogShellStyle } from "@/lib/events-dialog-shell-style";
@@ -178,6 +180,7 @@ export default function EventsListPage() {
   const [description, setDescription] = useState("");
   const [formatId, setFormatId] = useState("");
   const [sizeId, setSizeId] = useState("");
+  const [boardSize, setBoardSize] = useState<number | null>(null);
   const [arenaDurationMinutes, setArenaDurationMinutes] = useState("");
   const [visibility, setVisibility] = useState("");
   const [freeEntry, setFreeEntry] = useState(true);
@@ -204,6 +207,7 @@ export default function EventsListPage() {
   // Warm cash chrome so create failures (phone_kyc, etc.) toast DB copy, never API JSON.
   useCashRmgChromeQuery(Boolean(token));
   const catalogQuery = useEventsCatalogQuery(Boolean(token));
+  const boardRulesQuery = useBoardRulesQuery();
   const featureFlagsQuery = useFeatureFlagsQuery();
   const enumsQuery = useClientEnumsQuery(Boolean(token) || !hydrated);
   const listQuery = useEventsListQuery(
@@ -307,6 +311,21 @@ export default function EventsListPage() {
     const next = resolveHostVisibilityAfterCatalog(visibility, catalogQuery.data);
     if (next !== visibility) setVisibility(next);
   }, [createDialog.open, catalogQuery.data, visibility]);
+
+  useEffect(() => {
+    if (createDialog.open) return;
+    setBoardSize(null);
+  }, [createDialog.open]);
+
+  useEffect(() => {
+    if (!createDialog.open) return;
+    const sizes = allowedBoardSizes(boardRulesQuery.data);
+    const currentDefault = boardRulesQuery.data?.size;
+    if (boardSize != null && sizes.includes(boardSize)) return;
+    if (typeof currentDefault === "number" && sizes.includes(currentDefault)) {
+      setBoardSize(currentDefault);
+    }
+  }, [createDialog.open, boardRulesQuery.data, boardSize]);
 
   useEffect(() => {
     if (!createDialog.open || !formatId || sizeId) return;
@@ -772,7 +791,12 @@ export default function EventsListPage() {
     );
   }
 
-  if (chromeQuery.isLoading || catalogQuery.isLoading || featureFlagsQuery.isLoading) {
+  if (
+    chromeQuery.isLoading ||
+    catalogQuery.isLoading ||
+    featureFlagsQuery.isLoading ||
+    boardRulesQuery.isLoading
+  ) {
     return <EventsListSkeleton />;
   }
 
@@ -836,10 +860,16 @@ export default function EventsListPage() {
   const arenaDurationParsed = Number.parseInt(arenaDurationMinutes.trim(), 10);
   const arenaDurationOk =
     !isArenaFormat || (Number.isFinite(arenaDurationParsed) && arenaDurationParsed > 0);
+  const boardSizeOptions = allowedBoardSizes(boardRulesQuery.data);
+  const boardSizeReady =
+    boardSize != null &&
+    boardSizeOptions.includes(boardSize) &&
+    Boolean(boardSizeChromeLabel(boardSize, chrome));
   const canCreate =
     Boolean(title.trim()) &&
     Boolean(formatId) &&
     Boolean(sizeId) &&
+    boardSizeReady &&
     Boolean(visibility) &&
     !(publicVisCode && visibility === publicVisCode && !publicEventsEnabled) &&
     hostFee != null &&
@@ -1231,8 +1261,23 @@ export default function EventsListPage() {
                       chrome.unlimited_players_label || "",
                       empty,
                     );
-                    // Avoid "Unlimited · Unlimited" when catalog label already is the Unlimited chrome.
-                    const showSeat = Boolean(seatText) && seatText !== labelText;
+                    const playersSuffix = (chrome.players_count_suffix || "").trim();
+                    const labelHasPlayers =
+                      Boolean(playersSuffix) &&
+                      labelText.toLowerCase().includes(playersSuffix.toLowerCase());
+                    // Catalog labels already say "8 players". Skip the extra seat count and suffix.
+                    const showSeat =
+                      Boolean(seatText) &&
+                      seatText !== labelText &&
+                      !labelHasPlayers &&
+                      !labelText.startsWith(seatText);
+                    const unlimitedLabel = (chrome.unlimited_players_label || "").trim();
+                    const labelIsUnlimited =
+                      Boolean(unlimitedLabel) &&
+                      labelText.toLowerCase() === unlimitedLabel.toLowerCase();
+                    // Unlimited sizes are not a player count. Do not append "players".
+                    const showPlayersSuffix =
+                      Boolean(playersSuffix) && !labelHasPlayers && !labelIsUnlimited;
                     return (
                       <SelectItem key={s.id} value={s.id}>
                         {labelText}
@@ -1242,8 +1287,12 @@ export default function EventsListPage() {
                             {seatText}
                           </>
                         ) : null}
-                        {chrome.meta_separator}
-                        {chrome.players_count_suffix}
+                        {showPlayersSuffix ? (
+                          <>
+                            {chrome.meta_separator}
+                            {playersSuffix}
+                          </>
+                        ) : null}
                         {chrome.meta_separator}
                         {feeText}
                       </SelectItem>
@@ -1251,6 +1300,38 @@ export default function EventsListPage() {
                   })}
                 </SelectContent>
               </Select>
+            </Field>
+            <Field
+              id="create-board-size"
+              label={chrome.board_size_label}
+              error={
+                createAttempted && !boardSizeReady ? chrome.board_size_required.trim() : undefined
+              }
+            >
+              <Select
+                value={boardSize != null ? String(boardSize) : undefined}
+                onValueChange={(v) => {
+                  const next = Number.parseInt(v, 10);
+                  if (boardSizeOptions.includes(next)) setBoardSize(next);
+                }}
+                disabled={boardSizeOptions.length === 0}
+              >
+                <SelectTrigger id="create-board-size">
+                  <SelectValue placeholder={chrome.board_size_label} />
+                </SelectTrigger>
+                <SelectContent>
+                  {boardSizeOptions.map((size) => {
+                    const label = boardSizeChromeLabel(size, chrome);
+                    if (!label) return null;
+                    return (
+                      <SelectItem key={size} value={String(size)}>
+                        {label}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-xs text-[var(--dama-muted)]">{chrome.board_size_blurb}</p>
             </Field>
             {selectedSize ? (
               <p className="sm:col-span-2 text-sm text-[var(--dama-muted)]">
@@ -1362,7 +1443,9 @@ export default function EventsListPage() {
                         {chrome.prize_pool_display_label}
                       </label>
                       <p className="mt-1 text-xs text-[var(--dama-muted)]">
-                        {chrome.prize_pool_display_blurb}
+                        {freeFundedPrizeFields
+                          ? chrome.free_funded_prize_display_blurb
+                          : chrome.prize_pool_display_blurb}
                       </p>
                       {freeFundedPrizeFields && chrome.free_funded_prize_blurb.trim() ? (
                         <p className="mt-1 text-xs text-[var(--dama-muted)]">
@@ -1392,10 +1475,14 @@ export default function EventsListPage() {
                             htmlFor="create-prize-pool-guarantee"
                             className="text-sm font-medium"
                           >
-                            {chrome.prize_pool_guarantee_label}
+                            {freeFundedPrizeFields
+                              ? chrome.free_funded_prize_guarantee_label
+                              : chrome.prize_pool_guarantee_label}
                           </label>
                           <p className="mt-1 text-xs text-[var(--dama-muted)]">
-                            {chrome.prize_pool_guarantee_blurb}
+                            {freeFundedPrizeFields
+                              ? chrome.free_funded_prize_guarantee_blurb
+                              : chrome.prize_pool_guarantee_blurb}
                           </p>
                         </div>
                       </div>
@@ -1403,7 +1490,11 @@ export default function EventsListPage() {
                     {prizePoolGuarantee || (freeFundedPrizeFields && prizePoolDisplay) ? (
                       <Field
                         id="create-guarantee-amount"
-                        label={chrome.prize_pool_guarantee_amount_label}
+                        label={
+                          freeFundedPrizeFields
+                            ? chrome.free_funded_prize_guarantee_amount_label
+                            : chrome.prize_pool_guarantee_amount_label
+                        }
                         className="sm:col-span-2"
                         error={
                           createAttempted && parsePositiveDecimal(guaranteeAmount) == null
@@ -1426,7 +1517,6 @@ export default function EventsListPage() {
                 ) : null}
                 {prizePoolDisplay && enumsQuery.data ? (
                   <div className="sm:col-span-2 space-y-3 rounded-lg border border-[var(--dama-border)] p-3">
-                    <p className="text-sm font-medium">{chrome.payout_mode_label}</p>
                     <p className="text-xs text-[var(--dama-muted)]">{chrome.payout_mode_blurb}</p>
                     <Field id="create-payout-mode" label={chrome.payout_mode_label}>
                       <Select value={payoutMode || undefined} onValueChange={setPayoutMode}>
@@ -1653,6 +1743,11 @@ export default function EventsListPage() {
                   return;
                 }
                 if (!canCreate) {
+                  if (!boardSizeReady) {
+                    const msg = chrome.board_size_required.trim();
+                    if (msg) chromeOnlyToastError(msg, { id: "host-create-error" });
+                    return;
+                  }
                   if (
                     freeFundedPrizeFields &&
                     prizePoolDisplay &&
@@ -1676,6 +1771,7 @@ export default function EventsListPage() {
                   description: description.trim() || undefined,
                   format_id: formatId,
                   size_id: sizeId,
+                  board_size: boardSize ?? undefined,
                   visibility,
                   is_free_entry: forceFree ? true : freeEntry,
                   entry_fee_amount: forceFree || freeEntry ? undefined : (feeNum ?? undefined),

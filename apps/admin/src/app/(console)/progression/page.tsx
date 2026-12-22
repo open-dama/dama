@@ -47,7 +47,9 @@ import {
   useConsoleGameRulesQuery,
   useConsoleProgressionQuery,
   usePaymentCurrencyQuery,
+  useTournamentChromeQuery,
 } from "@/hooks/query";
+import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useDeferredDialogValue } from "@/hooks/use-deferred-dialog-selection";
 import { useIsConsoleRole } from "@/hooks/useIsConsoleRole";
@@ -228,6 +230,7 @@ export default function ConsoleProgressionPage() {
 
   const { data, isLoading, error } = useConsoleProgressionQuery(token, isAdmin);
   const boardQuery = useConsoleGameRulesQuery(token, isAdmin);
+  const tournamentChromeQuery = useTournamentChromeQuery(isAdmin);
   const currencyQuery = usePaymentCurrencyQuery();
   const save = useSaveProgressionMutation(token);
   const saveBoard = useSaveBoardRulesMutation(token);
@@ -2569,10 +2572,15 @@ export default function ConsoleProgressionPage() {
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <Field id="board-size" label={chrome.board_size_label}>
                       <Select
-                        value={boardSize === 8 || boardSize === 10 ? String(boardSize) : undefined}
+                        value={
+                          boardSize != null &&
+                          allowedBoardSizes(boardQuery.data).includes(boardSize)
+                            ? String(boardSize)
+                            : undefined
+                        }
                         onValueChange={(value) => {
                           const size = Number(value);
-                          if (size !== 8 && size !== 10) return;
+                          if (!allowedBoardSizes(boardQuery.data).includes(size)) return;
                           // Same formula as ValidateBoardRulesConfig: setup_rows=(size/2)-1,
                           // pieces_per_side=setup_rows*(size/2). No invented constants.
                           const setup = size / 2 - 1;
@@ -2586,8 +2594,18 @@ export default function ConsoleProgressionPage() {
                           <SelectValue placeholder={chrome.board_size_label} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="8">8 × 8</SelectItem>
-                          <SelectItem value="10">10 × 10</SelectItem>
+                          {allowedBoardSizes(boardQuery.data).map((size) => {
+                            const label = boardSizeChromeLabel(
+                              size,
+                              tournamentChromeQuery.data ?? {},
+                            );
+                            if (!label) return null;
+                            return (
+                              <SelectItem key={size} value={String(size)}>
+                                {label}
+                              </SelectItem>
+                            );
+                          })}
                         </SelectContent>
                       </Select>
                     </Field>

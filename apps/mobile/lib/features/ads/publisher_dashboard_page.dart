@@ -68,12 +68,11 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
         return (null, '');
       }
       final empty = walletChrome.emptyValue;
-      final pending =
-          walletChrome.balancePending.isNotEmpty
-              ? walletChrome.balancePending
-              : (walletChrome.walletUnavailable.isNotEmpty
-                  ? walletChrome.walletUnavailable
-                  : empty);
+      final pending = walletChrome.balancePending.isNotEmpty
+          ? walletChrome.balancePending
+          : (walletChrome.walletUnavailable.isNotEmpty
+              ? walletChrome.walletUnavailable
+              : empty);
       final located = await locateWithDeviceGps(
         locateUrl: '${ApiConfig.baseUrl}/api/v1/geo/locate',
         headers: {'Authorization': 'Bearer ${widget.accessToken}'},
@@ -162,10 +161,9 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
         return;
       }
       final body = jsonDecode(list.body) as Map<String, dynamic>;
-      final campaigns =
-          (body['campaigns'] as List<dynamic>? ?? [])
-              .whereType<Map<String, dynamic>>()
-              .toList();
+      final campaigns = (body['campaigns'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
       final metaRaw = body['meta'];
       final meta =
           metaRaw is Map<String, dynamic> ? SkipMeta.fromJson(metaRaw) : null;
@@ -285,17 +283,16 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
                       );
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder:
-                              (_) => WalletPage(
-                                token: widget.accessToken,
-                                showOrganizerPayoutBlurb: true,
-                                moneyBasePath: moneyBasePathFromHref(
-                                  _c('publisher_portal_wallet_href'),
-                                ),
-                                focusPayout: focus.focusPayout,
-                                focusTopUp: focus.focusTopUp,
-                                focusPayoutHistoryId: focus.historyId,
-                              ),
+                          builder: (_) => WalletPage(
+                            token: widget.accessToken,
+                            showOrganizerPayoutBlurb: true,
+                            moneyBasePath: moneyBasePathFromHref(
+                              _c('publisher_portal_wallet_href'),
+                            ),
+                            focusPayout: focus.focusPayout,
+                            focusTopUp: focus.focusTopUp,
+                            focusPayoutHistoryId: focus.historyId,
+                          ),
                         ),
                       );
                     },
@@ -310,17 +307,16 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
                       );
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder:
-                              (_) => WalletPage(
-                                token: widget.accessToken,
-                                showOrganizerPayoutBlurb: true,
-                                moneyBasePath: moneyBasePathFromHref(
-                                  _c('publisher_portal_payout_href'),
-                                ),
-                                focusPayout: focus.focusPayout,
-                                focusTopUp: focus.focusTopUp,
-                                focusPayoutHistoryId: focus.historyId,
-                              ),
+                          builder: (_) => WalletPage(
+                            token: widget.accessToken,
+                            showOrganizerPayoutBlurb: true,
+                            moneyBasePath: moneyBasePathFromHref(
+                              _c('publisher_portal_payout_href'),
+                            ),
+                            focusPayout: focus.focusPayout,
+                            focusTopUp: focus.focusTopUp,
+                            focusPayoutHistoryId: focus.historyId,
+                          ),
                         ),
                       );
                     },
@@ -372,18 +368,16 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
               children: [
                 _StatCard(
                   label: _c('publisher_stat_impressions'),
-                  value:
-                      dash.totalImpressions != null
-                          ? '${dash.totalImpressions}'
-                          : empty,
+                  value: dash.totalImpressions != null
+                      ? '${dash.totalImpressions}'
+                      : empty,
                   note: _c('publisher_stat_source_note'),
                 ),
                 _StatCard(
                   label: _c('publisher_stat_reach'),
-                  value:
-                      dash.totalUniqueReach != null
-                          ? '${dash.totalUniqueReach}'
-                          : empty,
+                  value: dash.totalUniqueReach != null
+                      ? '${dash.totalUniqueReach}'
+                      : empty,
                   note: _c('publisher_stat_source_note'),
                 ),
                 _StatCard(
@@ -464,7 +458,7 @@ class _PublisherDashboardPageState extends State<PublisherDashboardPage> {
                         (() {
                           final labeled =
                               (c['creative_type_label'] as String?)?.trim() ??
-                              '';
+                                  '';
                           return labeled.isNotEmpty
                               ? labeled
                               : _c('empty_value');

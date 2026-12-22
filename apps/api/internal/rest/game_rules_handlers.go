@@ -22,12 +22,7 @@ func (a *GameRulesAPI) Public(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "board rules unavailable"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"size":            cfg.Size,
-		"pieces_per_side": cfg.PiecesPerSide,
-		"setup_rows":      cfg.SetupRows,
-		"variant":         cfg.Variant,
-	})
+	writeJSON(w, http.StatusOK, boardRulesPublicPayload(cfg))
 }
 
 // ConsolePut updates board_rules in platform_settings.
@@ -46,10 +41,16 @@ func (a *GameRulesAPI) ConsolePut(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cfg := a.Settings.BoardRules()
-	writeJSON(w, http.StatusOK, map[string]any{
+	writeJSON(w, http.StatusOK, boardRulesPublicPayload(cfg))
+}
+
+func boardRulesPublicPayload(cfg store.BoardRulesConfig) map[string]any {
+	return map[string]any{
 		"size":            cfg.Size,
 		"pieces_per_side": cfg.PiecesPerSide,
 		"setup_rows":      cfg.SetupRows,
 		"variant":         cfg.Variant,
-	})
+		"allowed_sizes":   store.AllowedCupBoardSizes(),
+		"size_options":    store.BoardSizeOptions(cfg),
+	}
 }

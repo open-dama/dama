@@ -65,9 +65,9 @@ func (s *HostedEventStore) ForfeitHostedBracketMatch(
 			gid = strings.TrimSpace(*m.GameID)
 		}
 		if gid != "" {
-			awards, err = s.ApplyArenaGameResult(ctx, eventID, gid, winnerID, arenaScore, bst, phases.Arena)
+			awards, err = s.ApplyArenaGameResult(ctx, eventID, gid, winnerID, arenaScore, bst, phases.Arena, true)
 		} else {
-			awards, err = s.ApplyArenaMatchResult(ctx, eventID, m, winnerID, arenaScore, bst, phases.Arena)
+			awards, err = s.ApplyArenaMatchResult(ctx, eventID, m, winnerID, arenaScore, bst, phases.Arena, true)
 		}
 		if err != nil {
 			return nil, nil, err

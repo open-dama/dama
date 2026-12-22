@@ -4,8 +4,8 @@ import { type EventsAdminChrome, isEventsAdminChromeReady } from "@/types/events
 import { useQuery } from "@tanstack/react-query";
 
 export function eventsAdminChromeQueryKey() {
-  // v2: Open/Live/Finished lifecycle labels (migration 582).
-  return ["events-admin-chrome", "v2"] as const;
+  // v3: community cup board size detail label.
+  return ["events-admin-chrome", "v3"] as const;
 }
 
 export function useEventsAdminChromeQuery(enabled = true) {
