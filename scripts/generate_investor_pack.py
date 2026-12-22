@@ -68,7 +68,8 @@ BUSINESS_MODEL = [
         "Formats include knockout, Swiss, groups→knockout, round robin, and Arena "
         "(including unlimited / high-ceiling seats). Official cups are platform-operated. "
         "Paid cups support place-percent, share-score, and dual-purse prize modes with "
-        "dispute window + settle.",
+        "dispute window + settle. When the admin Free cup cash prizes flag is on, a free "
+        "cup may also lock a real cash prize while players still join free.",
     ),
     (
         "Player engagement & skill play (consumer loop)",
@@ -80,7 +81,8 @@ BUSINESS_MODEL = [
         "Payments & compliance rails",
         "Wallet top-up (provider checkout + manual bank receipt review), KYC (phone / ID), "
         "payouts, dual-actuator Admin + Telegram ops review. Host trust gates for paid / "
-        "guaranteed-prize cups. Cash features fail closed when policy incomplete.",
+        "guaranteed-prize cups, including funded free Community cups that lock a guarantee. "
+        "Cash features fail closed when policy incomplete.",
     ),
 ]
 
@@ -208,7 +210,7 @@ def build_docx(path: Path) -> None:
             "Official tournaments: admin-created cups; enroll/check-in/Ready; brackets or arena.",
             "Community hosting: player organizers create cups, pay host fee, share link/QR, start, manage formats.",
             "Formats: knockout, Swiss, groups→knockout (auto knockout after groups), round robin, Arena.",
-            "Prize settlement: place %, share-score, dual purse; dispute window; host trust for paid/guaranteed prizes.",
+            "Prize settlement: place %, share-score, dual purse; dispute window; host trust for paid/guaranteed prizes. Free join can still pay a locked cash prize when the admin Free cup cash prizes flag is on.",
             "Fairness: clients display; server owns rules, clocks, money transitions; cash fail-closed.",
         ]
     )

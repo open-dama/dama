@@ -12,6 +12,7 @@ Non-technical bible. Who / What / When / Why / Where / How everywhere.
 Host trust / scammer protection (Community cups only, not VS-AI or casual bots):
 - Paid cups: host must verify phone, stay under open-cup limits (new 1 / phone 3 / ID 25), and not be blocked by reports or cancel rate (mig 522 to 529).
 - Guaranteed prize cups: host must verify government ID and lock the promised floor in their wallet at create. Cancel before start unlocks it; start commits it to the pot.
+- Free cup cash prizes (admin Feature flags): when on, a free Community cup may lock a cash prize the same way. Players still join free. When off, new free cups stay showcase with no wallet prize.
 - Players see Unverified host / Phone verified / Verified host on cup cards, hoster pages, profiles, dashboards, inspect, leaderboard / players rail when stamped, Watch seats/spectators, match-history seats.
 - KYC auto-approve (default ON) approves ID right away; OFF means manual Payments → KYC.
 Full human bible: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`.

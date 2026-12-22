@@ -25,7 +25,7 @@ Money protection (escrow) and identity limits (KYC + caps) work together.
 
 | Host state | Badge players see | Plain meaning |
 |------------|-------------------|---------------|
-| Nothing verified | Unverified host | Can still host free cups |
+| Nothing verified | Unverified host | Can still host showcase free cups. A funded free cup that locks a guaranteed prize still needs the guarantee ID and wallet rules. |
 | Phone verified | Phone verified | Can create paid cups (with limits) |
 | Government ID verified | Verified host | Can also promise a guaranteed prize floor |
 
@@ -53,7 +53,7 @@ How:
 4. Fresh location check when policy asks.
 5. Government ID when required for cash-out.
 
-Free cups, free tournament seats, and casual non-cash play skip these money checks.
+Showcase free cups, free tournament seats, and casual non-cash play skip these player money checks. A funded free Community cup still skips player join cash checks, but the host lock uses the guarantee ID and wallet rules.
 
 ---
 
@@ -64,10 +64,26 @@ Where: Hosting create / reopen (web + Flutter).
 When: Creating or reopening a cup.
 
 ### Free cup
-Anyone can create it.
+Anyone can create a showcase free cup.
 No phone check, no ID check, no "how many paid cups are you already running" check for money risk.
 It is community / practice style hosting, not cash entry.
 Hosts may still add a description and reward images (prize thumbnail + gallery, mig **533**; admin list thumb heal **534**) so players see what winners are promised. That is presentation only: the app does not lock or pay those pictured rewards from the wallet.
+
+### Free cup with a cash prize (admin toggle)
+Who: Community host, after admin turns Feature flags **Free cup cash prizes** on.
+What: Players still join free. The host may lock a real cash prize.
+When: Creating a free Community cup while **Free cup cash prizes**, **Prize pool display**, and **Prize pool guarantee** are on.
+Why: Join stays free, but the prize is real because the host locked the money first.
+Where: Hosting create (web + Flutter). Admin Feature flags.
+How:
+1. Host leaves prize display off to keep a showcase free cup. No wallet lock.
+2. Host turns prize display on only if they want a cash prize.
+3. Guarantee is then required. Host enters the amount.
+4. System checks government ID when policy requires it, and checks wallet balance.
+5. Create holds the amount with the host fee, or does neither.
+6. Players join free.
+7. Cancel before start releases the hold. Start captures it into the pot. Finish pays winners after the dispute window.
+If **Free cup cash prizes** is off, this path is hidden. New free cups stay showcase.
 
 ### Paid cup (players pay to join)
 Before the cup is created, the host must:
@@ -109,7 +125,8 @@ Admins toggle auto-approve on Feature Flags and Events admin.
 
 ## 6. Guaranteed prize cup (extra protection)
 
-This is a paid cup where the host promises: "Even if few people join, the prize pot will be at least X."
+This is usually a paid cup where the host promises: "Even if few people join, the prize pot will be at least X."
+When Free cup cash prizes is on, a free Community cup that shows a cash prize must use this same lock, because players paid no entry fee.
 
 That promise is only allowed if:
 
@@ -147,7 +164,8 @@ Display pot uses the larger of (entry fees collected, guaranteed floor). That nu
 
 | Cup type | What host needs | What protects players |
 |----------|-----------------|------------------------|
-| Free | Almost nothing | No entry money at risk |
+| Free showcase | Almost nothing | No entry money at risk |
+| Free + cash prize | ID + wallet lock of the guaranteed prize at create | Join stays free; locked prize is real money held by the system |
 | Paid | Phone + open-cup limits + reputation | Identity + fewer open scams at once |
 | Paid + guaranteed prize | ID + wallet lock at create | Promised floor is real money held by the system |
 
@@ -155,7 +173,7 @@ Display pot uses the larger of (entry fees collected, guaranteed floor). That nu
 
 | Action | What is checked |
 |--------|-----------------|
-| Join free Community cup | Signed in, cup open, seats left |
+| Join free Community cup | Signed in, cup open, seats left. Still true when the cup locked a cash prize. |
 | Join paid Community cup | Above + player cash checks + wallet entry |
 | Enroll free tournament | Seat / window rules |
 | Enroll paid tournament | Cash checks + wallet |
@@ -169,6 +187,7 @@ Display pot uses the larger of (entry fees collected, guaranteed floor). That nu
 |---------|------------|
 | Payments → KYC | Approve / reject ID when auto-approve is off |
 | Feature Flags / Events | Turn KYC auto-approve on or off |
+| Feature flags | Free cup cash prizes on or off. Prize pool display and Prize pool guarantee stay separate. |
 | Sales → Host trust policy | Edit phone/ID gates, open-cup caps, and reputation thresholds |
 | Cash allowlist | Edit allowed countries |
 | Users / Events | See phone / ID status and host badges |
@@ -192,6 +211,13 @@ The numeric caps live in database policy. Admins edit them on Sales → Host tru
 2. Creates a cup with a guaranteed floor and enough wallet balance.
 3. System locks the floor money and creates the cup together (or does neither).
 4. Cancel before start: money unlocked. Start: money becomes the pot floor. Finish: winners paid after dispute window.
+
+### B2) Free Community cup with a locked cash prize
+1. Admin leaves Free cup cash prizes, Prize pool display, and Prize pool guarantee on.
+2. Host verifies government ID if guarantee policy requires it.
+3. Host creates a free cup, turns prize display on, and locks the guarantee amount.
+4. Players join free.
+5. Cancel before start unlocks the hold. Start captures it. Finish pays winners after the dispute window.
 
 ### C) Player joins paid cup
 1. Player passes their own cash checks.
@@ -223,20 +249,23 @@ Cannot: Generate Go Live while completely unverified. Cannot put YouTube/Twitch/
 
 ## 11. What is not blocked on purpose
 
-- Free Community cups and free enroll
+- Showcase free Community cups and free enroll
+- Player cash checks on free join, even when the free cup locked a cash prize
 - Casual non-cash matchmaking
 - Guest practice vs AI
 - Phone save without OTP when Cash phone OTP is off
 - ID auto-approve when KYC auto-approve is on (default)
 - Opening the Go Live tab to read the checklist (Generate still needs verify)
 
-Paid create, paid join, paid enroll, payout, and guaranteed pots always run the real checks.
+Paid create, paid join, paid enroll, payout, and guaranteed pots always run the real checks. A funded free Community cup guarantee is a guaranteed pot, so those guarantee checks still run for the host.
 
 ---
 
 ## 12. Desk card (ops)
 
 - Lock prize money for guarantees; do not trust empty promises
+- Free cup cash prizes on Feature flags: on allows funded free cups; off returns new free cups to showcase
+- Community funded free cups need Prize pool display and Prize pool guarantee on
 - Phone for paid create (default)
 - Government ID for guarantees and often for cash-out
 - Open paid cups: new host 1 / phone 3 / ID 25
@@ -249,6 +278,6 @@ Paid create, paid join, paid enroll, payout, and guaranteed pots always run the 
 
 ## 13. Document control
 
-Update this bible when host trust policy, KYC flags, money lock / unlock / start / finish, badge surfaces, or Go Live verify rules change.
+Update this bible when host trust policy, KYC flags, money lock / unlock / start / finish, free cup cash prize flags, badge surfaces, or Go Live verify rules change.
 Keep Markdown sources and `docs/guides/downloads/` mirrors in sync.
 Regenerate DOCX with `python scripts/build-dama-guide-docx.py` when the download pack should refresh.

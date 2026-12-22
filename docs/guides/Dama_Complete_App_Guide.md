@@ -63,10 +63,11 @@ Where: Community tab or invite link with code.
 Who: Signed-in player who creates and runs Community cups (when Hosting is enabled).
 What: Create cup, pay host fee from wallet, share link/QR, start cup, manage roster tools the product allows, analytics, nested Hosting wallet.
 Host trust / scammer protection (all organizers, platform-wide, mig 522 to 529):
-- Free cups: anyone can create; no paid-host gates.
-- Free and paid Community cups: Manage → Branding can set description and reward images (prize thumbnail + gallery, mig 533). Players see those on cards, detail, join-by-code, and cup lobby (prize→gallery, then logo→sponsor if prize empty). Logo/sponsor branding stays separate. Result cards stay logo/sponsor. Admin list thumb uses prize→gallery (mig 534). This does not auto-deliver physical prizes or change wallet pot rules.
+- Free cups: anyone can create; no paid-host gates for a normal free cup.
+- Free cup cash prizes (Feature flags, mig 584 / 585): when **Free cup cash prizes** is on, a Community host may lock a real cash prize on a free cup. Players still join free. The host must turn prize display on and lock a guaranteed prize from the wallet. That lock uses the same government ID and wallet rules as other guaranteed pots. When the flag is off, new free cups stay join free with no wallet prize.
+- Free and paid Community cups: Manage → Branding can set description and reward images (prize thumbnail + gallery, mig 533). Players see those on cards, detail, join-by-code, and cup lobby (prize→gallery, then logo→sponsor if prize empty). Logo/sponsor branding stays separate. Result cards stay logo/sponsor. Admin list thumb uses prize→gallery (mig 534). Prize photos do not pay wallet money by themselves. A locked cash prize is a separate wallet path.
 - Paid cups: phone verified + not too many open paid cups at once (new 1 / phone 3 / ID 25) + not flagged by reports or cancel rate.
-- Guaranteed prize cups: government ID verified + enough wallet money locked at create (with host fee). Cancel before start unlocks it. Start commits it to the pot. Finish pays winners after the dispute window.
+- Guaranteed prize cups: government ID verified + enough wallet money locked at create (with host fee). Cancel before start unlocks it. Start commits it to the pot. Finish pays winners after the dispute window. This also applies when a free Community cup locks a cash prize.
 - Players see Unverified host / Phone verified / Verified host badges on cards, hoster pages, profiles, dashboards, Watch seats/spectators.
 - KYC auto-approve (default ON) approves government ID right away; when OFF, review at Payments → KYC.
 - Admins edit gates, caps, and reputation on Sales → Host trust policy.
@@ -109,6 +110,9 @@ Where: Telegram DMs; bridge configured in Admin -> Payments -> Telegram ops.
 | Guest practice session | Temporary ticket for VS-AI only. Not a full account |
 | OTP | One-time password / verification code. When enabled, required before some play and money actions |
 | Feature flag | Admin on/off switch for a feature (example: VS-AI on/off) |
+| Free cup cash prizes | Admin Feature flags switch. When on, a free Official or Community cup may lock a real cash prize. Join stays free. When off, new free cups keep today's no-wallet-prize path. |
+| Showcase free cup | A free cup with no cash prize. Players join free. Prize photos may still show. Finish does not credit winner wallets from that cup. |
+| Funded free cup | A free cup that locked a real cash prize while the admin flag was on. Players join free. After finish and the dispute window, winners can receive wallet money like a paid cup. |
 | Chrome (product word) | Database text labels and messages shown in the UI. Apps fail closed if required text is missing |
 | Play home | Main board + New Game / Games / Players rail |
 | VS-AI / Play against computer | Single-player practice vs the engine |
@@ -318,7 +322,7 @@ Both kinds can use the same five formats. Once a match exists, Ready, the live b
 - Queue (arena): waiting line inside an Arena cup for the next opponent.
 - Draw: tied game. Classic cups usually rematch. Arena usually gives points.
 - Bye: automatic advance when there is no opponent for a slot.
-- Payout mode: rule for splitting the prize pool after a paid cup (place percent, share-score, or dual purse).
+- Payout mode: rule for splitting the prize pool after a paid cup, or after a funded free cup that locked a cash prize (place percent, share-score, or dual purse).
 - Place percent: money by finish place envelopes only (example 50/30/20).
 - Share-score: money by points on the scoreboard.
 - Dual purse: pot split into podium money and score money.
@@ -336,7 +340,7 @@ We do not use short forms like QF or SF. For an 8-player knockout we say Round o
 4. Your match appears in the lobby.
 5. Both seats tap Ready -> live board + clocks.
 6. Results move the cup forward until standings or a Final decide the champion.
-7. After any dispute waiting period, prizes can settle to wallets.
+7. After any dispute waiting period, prizes can settle to wallets when the cup locked a cash prize (paid cup, or funded free cup). A showcase free cup pays no wallet prize.
 
 Arena loop: Start opens a timed window -> join the arena waiting line -> get paired -> play -> re-join until time ends -> highest arena points wins.
 
@@ -359,12 +363,15 @@ Arena loop: Start opens a timed window -> join the arena waiting line -> get pai
 | Match clocks on every board | Admin Progression |
 | Pause on/off + max pause length | Admin Progression |
 | Rated match XP + rating deltas + min rating floor + new-player starting rating | Admin Progression (`match_rewards`) |
+| Free cup cash prizes on/off | Admin Feature flags |
+| Prize pool display on/off | Admin Feature flags |
+| Prize pool guarantee on/off | Admin Feature flags |
 
 ### 8.6 Critical groups fact
 Organizers do not pick groups by hand. At Start the server shuffles players into groups. When every group game is finished, knockout starts automatically. Nobody presses a second Start for knockout.
 
 ### 8.7 How prize money is split (payout modes)
-Paid cups need a payout mode. Organizer or admin chooses it at create (or the format default applies).
+Paid cups need a payout mode. A funded free cup that locked a cash prize also needs a payout mode. Organizer or admin chooses it at create (or the format default applies). A showcase free cup has no cash pot to split.
 
 | Mode | Plain meaning | Tiny example (pot 1000) |
 |------|---------------|-------------------------|
@@ -395,6 +402,47 @@ Admin configures both on Events → Host sizes (Unlimited toggle, Arena-only: em
 Full rules: Dama_Competition_Formats_Guide (Unlimited seats).
 
 Full examples and every term spelled out: see Dama_Competition_Formats_Guide.
+
+### 8.10 Free cups and cash prizes (admin toggle)
+Who: Admin turns the switch. Official cups are created by admin. Community cups are created by hosts. Players join.
+What: Free still means players do not pay to join. The new option means a free cup can also pay a real cash prize, but only after the money is locked or declared before the games start.
+When: At Official tournament create/edit, or Community cup create, while the needed Feature flags are on.
+Why: A normal free cup is play for the result and optional prize photos. A funded free cup is play free, with a real wallet prize because the cash was declared or locked first.
+Where: Admin Console -> Feature flags. Official create/edit on Admin Tournaments. Community create on Hosting (web + Flutter).
+How (admin):
+1. Open Admin Console -> Feature flags.
+2. Find **Free cup cash prizes**. The catalog title and description come from the database.
+3. Turn it on to allow funded free cups. Turn it off to return new free cups to today's no-wallet-prize path.
+4. Leave **Prize pool display** on if prize fields should show.
+5. For Community funded free cups, also leave **Prize pool guarantee** on. There is no player entry fee, so the host must lock the prize from the wallet.
+6. These three flags stay separate. Do not treat Prize pool display or Prize pool guarantee as the same switch as Free cup cash prizes. Paid cups also use display and guarantee.
+
+How (Official free tournament, flag on):
+1. Admin creates a free Official tournament.
+2. If prize display stays off, the cup is a showcase free cup: free enroll, photos allowed, no wallet prize.
+3. If prize display is on, admin must enter a prize amount. Empty amount fails with the database message to enter the prize amount for this free cup.
+4. Players enroll free. No wallet debit.
+5. Start freezes the declared prize. Finish opens escrow and the dispute window. After settle, winner wallets can be credited.
+6. Official prizes are declared by admin. They are not taken from a host wallet.
+
+How (Community free cup, flag on):
+1. Host creates a free Community cup. Host fee may still be charged as a create cost. That fee is not the player prize.
+2. If prize display stays off, the cup is a showcase free cup: free join, photos allowed, no wallet prize.
+3. If prize display is on, the host must lock a guaranteed prize amount. The guarantee checkbox stays on. Empty amount fails with the database message to lock a guaranteed prize before creating this free cup.
+4. Create holds that amount from the host wallet, with the same ID and balance checks as other guaranteed pots.
+5. Players join free. No entry fee and no payment modal for a fee.
+6. Start captures the hold into the pot. Cancel before start releases the hold back to the host wallet. After start, the hold is not released to the host.
+7. Finish opens escrow and the dispute window. After settle, winner wallets can be credited. Players later withdraw from the wallet with the normal payout path.
+
+Kill switch:
+- Turning **Free cup cash prizes** off blocks new funded free cups.
+- A free cup that already locked a cash prize keeps that prize path, even if the flag is later turned off.
+- Old showcase free cups with prize display off stay on today's path.
+
+Related flags:
+- Official funded free cups need **Free cup cash prizes** and **Prize pool display**.
+- Community funded free cups need **Free cup cash prizes**, **Prize pool display**, and **Prize pool guarantee**.
+- If a needed related flag is off, prize fields stay hidden and the free cup stays on the showcase path.
 
 ## 9. Ads overview (day-one plain)
 
@@ -455,7 +503,7 @@ Sections typically include:
 - Sales and revenue (Currency, Geo, KYC, Payouts, Receipts, Transactions, Banks, Telegram ops)
 - Competition (Tournaments, Events catalog, Progression / match clock + pause + rated match rewards)
 - Product and growth (Ads, Media pool)
-- Access and security (Feature flags, RBAC, Telemetry)
+- Access and security (Feature flags, including Free cup cash prizes, Prize pool display, and Prize pool guarantee; RBAC; Telemetry)
 
 Permissions gate every sensitive page. Superadmin usually has all; admin usually has all except RBAC manage unless granted.
 
@@ -463,10 +511,10 @@ Permissions gate every sensitive page. Superadmin usually has all; admin usually
 
 ## 11. Master checklists
 
-Player: Google sign-in; VS-AI; queue pair; invite 60s preset; friend+DM; spectate; KYC paths; wallet top-up; join free cup; Ready; portal pages.
-Organizer: Fund wallet; create public and private cups; test each enabled format including Arena Unlimited catalog size (null or high max); Ready and arena; prize path.
+Player: Google sign-in; VS-AI; queue pair; invite 60s preset; friend+DM; spectate; KYC paths; wallet top-up; join free cup (still free even when the cup locked a cash prize); Ready; portal pages.
+Organizer: Fund wallet; create public and private cups; test each enabled format including Arena Unlimited catalog size (null or high max); Ready and arena; prize path. For a funded free Community cup, lock the guaranteed prize from the wallet.
 Publisher: Fund wallet; create campaign (Standard, or Auction/Reservation when marketplace on); schedule; analytics; invoice/receipt.
-Admin: Role+permissions; currency/geo; banks; match_clock (incl. pause); Official cup + catalog; flags; receipt/payout review; Telegram Ready if used.
+Admin: Role+permissions; currency/geo; banks; match_clock (incl. pause); Official cup + catalog; flags (including Free cup cash prizes); receipt/payout review; Telegram Ready if used.
 
 ---
 
@@ -486,6 +534,12 @@ Missed check-in, or cup not started, or you are not enrolled.
 
 Why no knockout yet in groups format?
 Group games still open. Knockout builds automatically when all group matches finish.
+
+Why did a free cup show prize fields?
+Admin turned **Free cup cash prizes** on, and prize display is on. Join is still free. If display stays off, the free cup stays showcase with no cash prize.
+
+Why did a free Community create fail on guarantee?
+A funded free Community cup needs a locked guarantee amount. Check host wallet balance, government ID if policy requires it, and that **Prize pool guarantee** is on.
 
 ---
 
@@ -528,7 +582,7 @@ Menu labels come from database navigation settings.
 5. Joins Find match; gets paired; plays a rated game with dual clocks.
 6. After the game, adds the opponent as a friend and sends a DM.
 7. Opens Wallet, tops up with a provider or uploads a bank receipt.
-8. Browses Official cups and free-joins one for the weekend.
+8. Browses Official cups and free-joins one for the weekend. If that free cup locked a cash prize, join is still free. Wallet prize, if any, comes after finish, dispute window, and settle.
 
 ### Story B - Community organizer weekend cup
 1. Funds wallet enough for host fee.
@@ -537,6 +591,14 @@ Menu labels come from database navigation settings.
 4. Players join and check in.
 5. Organizer Starts; bracket appears; players Ready; boards open with clocks.
 6. After final, cup finishes; prizes settle per payout mode; organizer checks Hosting analytics.
+
+### Story B2 - Free Community cup with a locked cash prize
+1. Admin leaves **Free cup cash prizes**, **Prize pool display**, and **Prize pool guarantee** on.
+2. Host funds the wallet for host fee plus the guaranteed prize.
+3. Host creates a free cup, turns prize display on, and locks the guarantee amount.
+4. Players join free. No entry fee.
+5. Start captures the locked prize into the pot.
+6. After finish and the dispute window, winner wallets are credited. Host does not get the captured prize back.
 
 ### Story C - Groups then knockout cup
 1. Admin already set target group size 4 and advance 2 in Events catalog.
@@ -604,6 +666,7 @@ Almost every button label, empty state, and toast comes from the database (produ
 - Server owns game rules, clocks, and money transitions.
 - Clients display and request; they do not invent remaining time, balances, or permissions.
 - Cash features are fail-closed when policy or KYC is incomplete.
+- Free join stays free. A cash prize on a free cup is allowed only when the admin flag is on and the prize was declared or locked first.
 - Guests are intentionally limited so practice never becomes unpaid ranked abuse.
 - Dual review lanes (Admin + Telegram) prevent a single stuck inbox, but only one review can win.
 

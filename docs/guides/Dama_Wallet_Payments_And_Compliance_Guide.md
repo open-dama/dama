@@ -7,7 +7,7 @@ Non-technical. Who / What / When / Why / Where / How.
 | Audience | What they do |
 |----------|--------------|
 | Player | Top-up, entry fees, prizes, payout |
-| Organizer | Host fee / guarantee holds; nested Hosting wallet |
+| Organizer | Host fee / guarantee holds, including a funded free Community cup guarantee; nested Hosting wallet |
 | Ads publisher | Campaign create fee; nested Ads wallet |
 | Admin | Currency, geo, banks, review receipts/KYC/payouts |
 | Telegram ops | Same money reviews from Telegram |
@@ -65,8 +65,11 @@ Dual-actuator: first successful review wins; second gets conflict
 
 ## 8. Cup and ads money
 - Entry fees debit wallet on paid enroll/join
-- Host fee on Community create (Ethiopia amount + payment_currency.ethiopia, or global amount + payment_currency.global by organizer country; admin Host sizes DataTable)
-- Prize escrow/settle after finish and dispute windows
+- Free join does not debit the player wallet, even when the cup locked a cash prize
+- Host fee on Community create (Ethiopia amount + payment_currency.ethiopia, or global amount + payment_currency.global by organizer country; admin Host sizes DataTable). Host fee is a create cost. It is not the player prize.
+- Official free funded cups declare a prize amount. They do not lock a host wallet.
+- Community free funded cups lock a guaranteed prize from the host wallet at create. Start captures that hold into the pot. Cancel before start releases the hold back to the host wallet.
+- Prize escrow/settle after finish and dispute windows, for paid cups and for funded free cups
 - Ads create fee on campaign create by geo (Ethiopia vs global amounts; same pattern as host fees)
 - Receipts/invoices downloadable as PDF (Flutter uses share sheet)
 
@@ -110,7 +113,7 @@ Paid entry but not in cup: confirm payment success and correct Official vs Commu
 `/wallet` top-up + payout + KYC entry; `/transactions`; `/receipts`; Settings compliance panels.
 
 ## Hosting nested
-Same WalletWorkspace under `/events/wallet`, `/events/transactions`, `/events/receipts` with host fee and entry ledger kinds visible in history.
+Same WalletWorkspace under `/events/wallet`, `/events/transactions`, `/events/receipts` with host fee, entry, and prize guarantee hold / release / capture ledger kinds visible in history.
 
 ## Ads nested
 `/ads/wallet` etc. Campaign create fee and payouts for publishers.
@@ -165,6 +168,19 @@ All three share one balance; moving between shells does not create a second wall
 5. Freeze pot; play; finish; dispute 24h; settle places.
 6. Winners see wallet credits; transactions list kinds for prize.
 
+Funded free Community cup example:
+1. Admin leaves Free cup cash prizes, Prize pool display, and Prize pool guarantee on.
+2. Host pays host fee. Players join free, so entry debit is 0.
+3. Host locks guarantee 60 at create. Wallet holds that 60.
+4. Start captures the 60 into the pot and freezes it.
+5. Finish, dispute window, then settle credits winner wallets.
+6. If the host cancels before start, the held 60 returns to the host wallet.
+
+Showcase free cup example:
+1. Free join. No entry debit.
+2. Prize display stays off. Photos may still show.
+3. Finish does not escrow or credit a wallet prize from that cup.
+
 # 25. Ads Money Timeline Example
 
 1. Publisher create fee 25 debit on create.
@@ -187,7 +203,10 @@ Q: Does approving a receipt twice credit twice?
 A: No. Atomic pending-only update; second review conflicts.
 
 Q: Free cup asked me for payment.
-A: Free uses Join silent enroll. Paid uses Enroll + modal. Confirm the cup fee fields.
+A: Free uses Join silent enroll. Paid uses Enroll + modal. Confirm the cup fee fields. A funded free cup still joins free. The cash prize was locked by admin or the host, not paid by the joining player.
+
+Q: Host created a free cup and wallet money disappeared.
+A: If that free cup locked a guaranteed prize, the guarantee hold is reserved from the host wallet at create. Cancel before start should release it. After start the hold is captured into the pot.
 
 # 27. Compliance Flags Desk Card
 
@@ -200,6 +219,8 @@ Keep this card on the ops wall:
 - kyc_auto_approve (default ON; OFF means Payments → KYC manual government-ID review; platform-wide)
 - require_document_kyc_for_payout (policy)
 - host_paid_create_requires_phone_kyc / host_guarantee_requires_document_kyc (policy; mig 522 to 529)
+- free_cup_funded_prize_enabled (Feature flags title: Free cup cash prizes; mig 584 / 585). On = free cups may lock a cash prize. Off = new free cups stay join free with no wallet prize.
+- prize_pool_display_enabled and prize_pool_guarantee_enabled stay separate flags. Community funded free cups need both.
 - Open paid cups (defaults): new host 1 / phone 3 / ID 25; too many open reports or cancel-heavy hosts blocked (edit on Sales → Host trust policy)
 - Host trust badges: Unverified host / Phone verified / Verified host (API-driven labels on cups, hoster, profiles, inspect, Watch)
 - Go Live Generate also requires phone or document verify (OBS Browser Source links; stream key never enters Dama). Full OBS path: Competition Formats Guide Part P. Trust gate: Host Trust Guide section Go Live.
@@ -208,7 +229,7 @@ Keep this card on the ops wall:
 Human host-trust / scammer-protection bible: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`.
 
 # 28. Document Control (Wallet Bible)
-Update when geo, providers, KYC fields, Telegram bridge, or ledger kinds change.
+Update when geo, providers, KYC fields, Telegram bridge, ledger kinds, or free cup cash prize money rules change.
 
 
 # 29. End-to-End Story - First Paid Player
@@ -230,6 +251,15 @@ Update when geo, providers, KYC fields, Telegram bridge, or ledger kinds change.
 4. Create locks the 200 and takes the fee together, or does neither.
 5. Before Start, organizer cancels; locked money unlocked; entries refunded.
 6. Alternate path: Start commits the locked money to the pot floor; finish holds results, dispute window, then pays winners.
+
+# 30b. End-to-End Story - Funded free Community cup
+
+1. Admin leaves Free cup cash prizes, Prize pool display, and Prize pool guarantee on.
+2. Host verifies government ID if guarantee policy requires it, and funds the wallet.
+3. Host creates a free cup, turns prize display on, and locks guarantee 60 with host fee.
+4. Players join free. No entry debit.
+5. Start captures the 60. Finish, dispute window, then winner wallets are credited.
+6. If the host cancels before start, the held 60 returns to the host wallet.
 
 More host-trust stories: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`.
 
@@ -265,3 +295,5 @@ Never teach producers that localhost equals USD/Paddle.
 - [ ] Document KYC queue staffed
 - [ ] Telegram Ready if used
 - [ ] Sample top-up + payout + cup entry in staging
+- [ ] Free cup cash prizes flag matches the market plan
+- [ ] Sample showcase free cup join, and sample funded free cup prize lock, in staging
