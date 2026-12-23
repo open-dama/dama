@@ -50,10 +50,14 @@ export const PlayRailScrollPort = forwardRef<HTMLDivElement, Props>(function Pla
         ref={ref}
         className={cn(
           playRailChatContainScrollClass,
-          compactClosedFill && "max-lg:h-auto max-lg:min-h-[12rem] max-lg:flex-none",
+          // Closed phone/tablet chat grows with the thread and the aside scrolls.
+          // overflow-hidden here would trap sticky and scroll the composer away.
+          compactClosedFill &&
+            "max-lg:h-auto max-lg:min-h-[12rem] max-lg:flex-none max-lg:overflow-visible",
           className,
         )}
-        // Touch lock allows marked rail/chat ports; nested GameChatPanel owns overflow.
+        // Touch lock allows marked rail/chat ports. Sheet and desktop nest the
+        // message scroller; closed phone/tablet chat scrolls with the aside.
         data-dama-rail-scroll=""
       >
         {children}
