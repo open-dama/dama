@@ -23,7 +23,6 @@ import {
 } from "@/hooks/query/useGameChatQuery";
 import { useChatSenderHover } from "@/hooks/useChatSenderHover";
 import { useChatVisibleMarkRead } from "@/hooks/useChatVisibleMarkRead";
-import { useMaxLg } from "@/hooks/useMaxLg";
 import { isLocalChatId, newChatClientId } from "@/lib/chat-optimistic";
 import {
   type ChatOutboxItem,
@@ -38,7 +37,6 @@ import { CountryFlag } from "@/lib/country-flag";
 import { formatPlayerNameDisplay } from "@/lib/play-rail-display";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
-import { useShellChromeStore } from "@/store/shell-chrome";
 import type { PlayRailChromeReady } from "@/types/play-rail-chrome";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
@@ -66,10 +64,6 @@ type Props = {
 export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
   const router = useRouter();
   const threadChrome = chatThreadChromeFrom(chrome);
-  const maxLg = useMaxLg();
-  const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
-  // Phone/tablet and the full-screen watch sheet share the aside scrollport.
-  const compactChat = maxLg || railComposeSheet;
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
   const myId = user?.id;
@@ -130,8 +124,8 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
     [chatScrollRoot],
   );
 
-  // Rebind scroll-pin listener when the open game chat or sheet/column layout changes.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: gameId and compactChat are the rebind keys
+  // Rebind scroll-pin listener when the open game chat changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: gameId is the rebind key
   useEffect(() => {
     pinToLatestRef.current = true;
     const root = chatScrollRoot();
@@ -142,13 +136,12 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
     root.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => root.removeEventListener("scroll", onScroll);
-  }, [chatScrollRoot, gameId, compactChat]);
+  }, [chatScrollRoot, gameId]);
 
-  // Sheet/column swaps change the real scroller; pin the newest bubble after that paint.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: compactChat is the layout rebind key
+  // Pin the newest bubble after the watch body paints.
   useLayoutEffect(() => {
     stickToLatest(true);
-  }, [compactChat, stickToLatest]);
+  }, [stickToLatest]);
 
   // Viewport changes can swap the live scroller (phone aside vs desktop sheet port).
   useEffect(() => {
@@ -167,10 +160,10 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
   }, [latestMessageId, timeline.length, messages.length, stickToLatest]);
 
   const [markReadRoot, setMarkReadRoot] = useState<HTMLElement | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-resolve when count or compact/sheet layout changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-resolve when message count changes
   useEffect(() => {
     setMarkReadRoot(chatScrollRoot());
-  }, [messages.length, chatScrollRoot, compactChat]);
+  }, [messages.length, chatScrollRoot]);
   const messageKey = messages.map((m) => m?.id ?? "").join(",");
   useChatVisibleMarkRead({
     root: markReadRoot,
@@ -364,9 +357,8 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
     <div
       className={cn(
         "flex w-full flex-col",
-        // Compact / watch sheet: natural height so the rail sheet scrolls.
-        // Desktop column without the sheet: fill + nested message scroll.
-        compactChat ? "min-h-0 flex-none" : "h-full min-h-0 flex-1",
+        // Fill the watch body on every size so only messages scroll; composer stays pinned.
+        "h-full min-h-0 flex-1",
       )}
     >
       <ComposeMessageModal
@@ -424,15 +416,10 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
         </div>
       ) : null}
 
-      {/* max-lg: grow with messages (aside scrolls). lg+: nested overflow scroller. */}
+      {/* Nested message scroller on phone, tablet, and desktop. */}
       <div
         ref={messageScrollRef}
-        className={cn(
-          "dama-chat-wallpaper",
-          compactChat
-            ? "relative w-full flex-none"
-            : "min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]",
-        )}
+        className="dama-chat-wallpaper min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
         data-dama-chat-scroll=""
       >
         <ChatThreadBackdrop>
@@ -475,7 +462,15 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
                     replyActionLabel={chrome.chat_reply_action}
                     formatName={formatPlayerNameDisplay}
                     chrome={threadChrome}
-                    onReply={canPost ? (msg) => setReplyTo(msg as GameChatMessage) : undefined}
+                    onReply={
+                      canPost
+                        ? (msg) => {
+                            setReplyTo(msg as GameChatMessage);
+                            const el = composerInputRef.current;
+                            if (el && !el.disabled) el.focus({ preventScroll: true });
+                          }
+                        : undefined
+                    }
                     onJumpToReply={jumpToReply}
                     canReact={canPost && signedIn}
                     onReact={(msg, emoji) => onReact(msg as GameChatMessage, emoji)}

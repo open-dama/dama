@@ -43,7 +43,7 @@ export function HostTrustBadge({ label, tier, className, onMedia }: Props) {
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center gap-1 truncate rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+        "inline-flex w-fit max-w-full shrink-0 self-start items-center gap-1 truncate rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
         tone,
         className,
       )}

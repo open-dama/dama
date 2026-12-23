@@ -908,7 +908,11 @@ class _GameChatBodyState extends State<_GameChatBody> {
                                       onReply: canPost &&
                                               signedIn &&
                                               !m.isLocalOutbox
-                                          ? () => setState(() => _replyTo = m)
+                                          ? () {
+                                              setState(() => _replyTo = m);
+                                              _requestComposerFocus(
+                                                  force: true);
+                                            }
                                           : null,
                                     ),
                                   );

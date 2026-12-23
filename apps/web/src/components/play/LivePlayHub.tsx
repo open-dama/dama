@@ -59,7 +59,6 @@ import { useProgressionQuery } from "@/hooks/query/useProgressionQuery";
 import { usePublicPlayerQuery } from "@/hooks/query/usePublicPlayerQuery";
 import { useRestFeatureFlagsQuery } from "@/hooks/query/useRestFeatureFlagsQuery";
 import { releaseBodyPointerEvents } from "@/hooks/use-deferred-dialog-selection";
-import { useMaxLg } from "@/hooks/useMaxLg";
 import { authHeaders, resolveWsUrl, restClient } from "@/lib/api";
 import { isApiClientError } from "@/lib/api-client-error";
 import { applyOptimisticDraughtsMove } from "@/lib/applyOptimisticDraughtsMove";
@@ -471,8 +470,6 @@ export function LivePlayHub({
   const [shareCopied, setShareCopied] = useState(false);
   const [resumeBanner, setResumeBanner] = useState("");
   const [watchTab, setWatchTab] = useState<"moves" | "chat" | "info">("moves");
-  const maxLg = useMaxLg();
-  const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
   const gameChatBadgeQuery = useGameChatQuery(gameIdParam, isAccount && Boolean(gameIdParam));
   const chatUnread = gameChatBadgeQuery.data?.unread_count ?? 0;
   const setImmersiveChat = useShellChromeStore((s) => s.setImmersiveChat);
@@ -3180,6 +3177,10 @@ export function LivePlayHub({
     );
   }
 
+  const watchRailTabs = Boolean(
+    (phase === "playing" || phase === "finished") && game && railChrome && game.mode === "pvp",
+  );
+
   return (
     <div
       className={cn(
@@ -3289,8 +3290,8 @@ export function LivePlayHub({
         )}
       </SmartBoardHost>
 
-      {/* lg+: frozen chrome. max-lg: tabs scroll with the rail body. */}
-      <PlayRailAside>
+      {/* Header and Moves/Chat/Info stay put; only the body under the tabs scrolls. */}
+      <PlayRailAside nestedBodyScroll={watchRailTabs}>
         <div className={cn(playRailStickyMainClass, "px-4 py-3.5 sm:px-5")} data-dama-rail-main="">
           <h2 className="text-sm font-semibold text-[var(--dama-text)]">
             {(chrome.setup_title || "").trim()}
@@ -3434,7 +3435,8 @@ export function LivePlayHub({
               ))}
             </div>
             <PlayRailScrollPort
-              chat={watchTab === "chat" && !maxLg && !railComposeSheet ? "contain" : "auto"}
+              fill={watchRailTabs}
+              chat={watchTab === "chat" ? "contain" : "auto"}
             >
               {watchTab === "moves" ? (
                 <div className={cn(playRailInnerListScrollClass, "px-4 pt-2 sm:px-5")}>
@@ -3494,7 +3496,7 @@ export function LivePlayHub({
             </PlayRailScrollPort>
           </>
         ) : (
-          <PlayRailScrollPort>
+          <PlayRailScrollPort fill={watchRailTabs}>
             <div
               className={cn(
                 "flex flex-col",

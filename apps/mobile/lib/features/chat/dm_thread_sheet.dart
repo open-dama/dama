@@ -835,7 +835,10 @@ class _DmThreadBodyState extends State<_DmThreadBody> {
                                             unawaited(_react(m.id, emoji))
                                         : null,
                                     onReply: _canCompose && !m.isLocalOutbox
-                                        ? () => setState(() => _replyTo = m)
+                                        ? () {
+                                            setState(() => _replyTo = m);
+                                            _requestComposerFocus();
+                                          }
                                         : null,
                                   ),
                                 );

@@ -5,6 +5,7 @@ import {
   playRailAsideScrollClass,
   playRailChatContainScrollClass,
   playRailChatMessageScrollClass,
+  playRailNestedBodyScrollClass,
 } from "@/lib/player-shell-ui";
 import { cn } from "@/lib/utils";
 import { type ReactNode, forwardRef } from "react";
@@ -18,16 +19,22 @@ type Props = {
    * `auto` - default list/rail body behavior.
    */
   chat?: "auto" | "messages" | "contain";
+  /**
+   * Live / spectate watch panels: this port scrolls on every breakpoint.
+   * Header and Moves/Chat/Info tabs stay frozen above it.
+   */
+  fill?: boolean;
 };
 
 /**
  * Panel body region.
  * lg+: overflow-y scrollport under frozen rail chrome (`[data-dama-rail-scroll]`).
  * max-lg: content wrapper only - PlayRailAside is always the scrollport (lists + chat/DM).
- * Desktop chat: pass `chat="messages"` or `chat="contain"` for nested message scrolling.
+ * `fill`: live / spectate watch body scrolls under frozen header and tabs on every size.
+ * Chat: pass `chat="messages"` or `chat="contain"` for nested message scrolling.
  */
 export const PlayRailScrollPort = forwardRef<HTMLDivElement, Props>(function PlayRailScrollPort(
-  { children, className, chat = "auto" },
+  { children, className, chat = "auto", fill = false },
   ref,
 ) {
   const maxLg = useMaxLg();
@@ -61,8 +68,8 @@ export const PlayRailScrollPort = forwardRef<HTMLDivElement, Props>(function Pla
   return (
     <div
       ref={ref}
-      className={cn(playRailAsideScrollClass, className)}
-      {...(maxLg ? {} : { "data-dama-rail-scroll": "" })}
+      className={cn(fill ? playRailNestedBodyScrollClass : playRailAsideScrollClass, className)}
+      {...(fill || !maxLg ? { "data-dama-rail-scroll": "" } : {})}
     >
       {children}
     </div>

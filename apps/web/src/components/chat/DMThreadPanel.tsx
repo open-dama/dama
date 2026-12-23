@@ -481,7 +481,15 @@ export function DMThreadPanel({
                     replyActionLabel={chrome.dm_reply_action}
                     formatName={formatPlayerNameDisplay}
                     chrome={threadChrome}
-                    onReply={canCompose ? (msg) => setReplyTo(msg as DMMessage) : undefined}
+                    onReply={
+                      canCompose
+                        ? (msg) => {
+                            setReplyTo(msg as DMMessage);
+                            const el = composerInputRef.current;
+                            if (el && !el.disabled) el.focus({ preventScroll: true });
+                          }
+                        : undefined
+                    }
                     onJumpToReply={jumpToReply}
                     canReact={canCompose && Boolean(token)}
                     onReact={(msg, emoji) => {
