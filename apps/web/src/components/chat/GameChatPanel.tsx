@@ -357,8 +357,9 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
     <div
       className={cn(
         "flex w-full flex-col",
-        // Fill the watch body on every size so only messages scroll; composer stays pinned.
-        "h-full min-h-0 flex-1",
+        // Fill the watch body so only messages scroll; composer stays pinned.
+        // Closed phone/tablet rails keep a usable min height under the tab row.
+        "h-full min-h-0 flex-1 max-lg:min-h-[12rem]",
       )}
     >
       <ComposeMessageModal

@@ -53,23 +53,30 @@ export const playRailAsideClass =
   "order-2 flex min-h-0 min-w-0 flex-1 flex-col isolate overscroll-contain bg-[var(--dama-panel)] max-lg:relative max-lg:min-h-[var(--dama-play-rail-min,13.75rem)] max-lg:overflow-y-auto max-lg:[-webkit-overflow-scrolling:touch] max-md:pb-[calc(var(--dama-bottom-nav-height,5.5rem)+var(--dama-bottom-pad-extra,0.75rem)+env(safe-area-inset-bottom,0px))] lg:h-full lg:max-h-full lg:overflow-hidden lg:pb-0";
 
 /**
- * Live / spectate rail: aside is a frozen column on every size.
- * Header and Moves/Chat/Info stay put; PlayRailScrollPort / GameChatPanel own overflow.
- * overflow-hidden is in the base class so twMerge does not leave max-lg overflow-y-auto.
+ * Live / spectate rail.
+ * max-lg closed: aside scrolls so the tall watch header cannot clip Moves/Chat/Info.
+ * Compose sheet and lg+: frozen column; PlayRailScrollPort / GameChatPanel own overflow.
  */
 export const playRailNestedAsideClass =
-  "order-2 flex min-h-0 min-w-0 flex-1 flex-col isolate overflow-hidden overscroll-contain bg-[var(--dama-panel)] max-lg:relative max-lg:min-h-[var(--dama-play-rail-min,13.75rem)] max-lg:overflow-hidden max-md:pb-[calc(var(--dama-bottom-nav-height,5.5rem)+var(--dama-bottom-pad-extra,0.75rem)+env(safe-area-inset-bottom,0px))] lg:h-full lg:max-h-full lg:overflow-hidden lg:pb-0";
+  "order-2 flex min-h-0 min-w-0 flex-1 flex-col isolate overscroll-contain bg-[var(--dama-panel)] max-lg:relative max-lg:min-h-[var(--dama-play-rail-min,13.75rem)] max-lg:overflow-y-auto max-lg:[-webkit-overflow-scrolling:touch] max-md:pb-[calc(var(--dama-bottom-nav-height,5.5rem)+var(--dama-bottom-pad-extra,0.75rem)+env(safe-area-inset-bottom,0px))] lg:h-full lg:max-h-full lg:overflow-hidden lg:pb-0";
 
 /**
  * max-lg compose sheet: expand the same rail over the board (Colors-style front layer).
  * Full viewport (`!inset-0`) - covers mobile header; no gap above the sheet.
- * Desktop watch tabs stay in the right rail; they must not use this full-screen sheet.
+ * Desktop watch tabs use the right-rail sheet class instead of this full-screen sheet.
  * `!` beats playRailAsideClass `relative` / bottom-nav padding via twMerge.
  * z-[100] sits above shell header (z-50), board pop (z-60), and maximize FAB (z-80).
  * Keeps `data-dama-rail-scroll` / keyboard pad behavior on the same node.
  */
 export const playRailComposeSheetClass =
   "max-lg:!fixed max-lg:!inset-0 max-lg:!z-[100] max-lg:!h-auto max-lg:!max-h-none max-lg:!min-h-0 max-lg:!w-full max-lg:!flex-none max-lg:!overflow-y-auto max-lg:!rounded-none max-lg:!border-0 max-lg:!pt-[env(safe-area-inset-top,0px)] max-lg:!pb-[env(safe-area-inset-bottom,0px)] max-md:!pb-[env(safe-area-inset-bottom,0px)] max-lg:shadow-[var(--dama-float-shadow)]";
+
+/**
+ * Desktop watch-tab sheet: slide up inside the right rail column only.
+ * Position comes from the rail host rect; the board and shell header stay uncovered.
+ */
+export const playRailComposeRailSheetClass =
+  "lg:!fixed lg:!z-[80] lg:!max-h-none lg:!min-h-0 lg:!flex-none lg:!overflow-hidden lg:!rounded-xl lg:!border lg:!border-[var(--dama-border)] lg:shadow-[var(--dama-float-shadow)] lg:animate-in lg:slide-in-from-bottom lg:duration-300 lg:ease-out";
 
 /**
  * Compact tournaments FAB Sheet: fill the Radix dialog (fixed is trapped by its transform).
@@ -93,11 +100,12 @@ export const playRailAsideScrollClass =
   "relative z-0 min-h-0 flex-1 overscroll-contain [-webkit-overflow-scrolling:touch] max-lg:flex-none max-lg:overflow-visible lg:overflow-y-auto";
 
 /**
- * Live / spectate watch body: header and Moves/Chat/Info tabs stay put.
- * This port scrolls on phone, tablet, and desktop.
+ * Live / spectate watch body.
+ * max-lg closed: natural height so the aside can scroll header, tabs, and body.
+ * Compose sheet and lg+: this port scrolls under frozen header and tabs.
  */
 export const playRailNestedBodyScrollClass =
-  "relative z-0 min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]";
+  "relative z-0 min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] max-lg:flex-none max-lg:overflow-visible";
 
 /**
  * Primary rail tab/title bar.

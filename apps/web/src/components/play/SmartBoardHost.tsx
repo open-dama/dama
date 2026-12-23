@@ -223,7 +223,9 @@ export function SmartBoardHost({ active, popSignal = false, className, children 
   const maxLg = useMaxLg();
   const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
   const suppressSmartBoardPop = useShellChromeStore((s) => s.suppressSmartBoardPop);
-  const tuckBoard = railComposeSheet || suppressSmartBoardPop;
+  // Full-bleed compose covers the popped board on phone/tablet only.
+  // Desktop watch tabs open a right-rail sheet and must leave the board in place.
+  const tuckBoard = suppressSmartBoardPop || (railComposeSheet && maxLg);
   const [expanded, setExpanded] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
   const [spacerPx, setSpacerPx] = useState(0);

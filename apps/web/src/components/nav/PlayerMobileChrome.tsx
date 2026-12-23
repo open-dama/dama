@@ -13,6 +13,7 @@ import {
   playerStickyHeaderClass,
 } from "@/lib/player-shell-ui";
 import { cn } from "@/lib/utils";
+import { useMaxLg } from "@/hooks/useMaxLg";
 import { useAuthHydrated, useAuthStore } from "@/store/auth";
 import { useShellChromeStore } from "@/store/shell-chrome";
 import { useRef } from "react";
@@ -30,12 +31,14 @@ export function PlayerMobileChrome({ lockToViewport = false }: { lockToViewport?
   usePublishHeightCssVar(headerRef, DAMA_MOBILE_HEADER_HEIGHT_VAR, true);
   const hydrated = useAuthHydrated();
   const token = useAuthStore((s) => s.token);
-  // Play-rail compose is full-bleed; hide chrome + spacer so no header band remains above.
+  // Play-rail compose is full-bleed on phone/tablet; hide chrome + spacer so no header band remains above.
   const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
+  const maxLg = useMaxLg();
+  const hideForCompose = Boolean(railComposeSheet && maxLg);
 
   return (
     <>
-      {lockToViewport && !railComposeSheet ? (
+      {lockToViewport && !hideForCompose ? (
         // Spacer matches max-lg:fixed so content does not slide under the chrome.
         <div
           className="shrink-0 max-lg:block lg:hidden"
@@ -55,7 +58,7 @@ export function PlayerMobileChrome({ lockToViewport = false }: { lockToViewport?
         )}
         data-dama-shell-header=""
         data-skip-hide-on-scroll=""
-        aria-hidden={railComposeSheet || undefined}
+        aria-hidden={hideForCompose || undefined}
       >
         <div className={playerHeaderInnerClass}>
           <div className="flex min-w-0 items-center gap-2 md:hidden">

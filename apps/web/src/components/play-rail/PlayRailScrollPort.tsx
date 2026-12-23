@@ -8,6 +8,7 @@ import {
   playRailNestedBodyScrollClass,
 } from "@/lib/player-shell-ui";
 import { cn } from "@/lib/utils";
+import { useShellChromeStore } from "@/store/shell-chrome";
 import { type ReactNode, forwardRef } from "react";
 
 type Props = {
@@ -30,7 +31,8 @@ type Props = {
  * Panel body region.
  * lg+: overflow-y scrollport under frozen rail chrome (`[data-dama-rail-scroll]`).
  * max-lg: content wrapper only - PlayRailAside is always the scrollport (lists + chat/DM).
- * `fill`: live / spectate watch body scrolls under frozen header and tabs on every size.
+ * `fill`: live / spectate watch body. Phone/tablet closed rail scrolls as one column;
+ * the compose sheet and desktop freeze header/tabs and scroll this port.
  * Chat: pass `chat="messages"` or `chat="contain"` for nested message scrolling.
  */
 export const PlayRailScrollPort = forwardRef<HTMLDivElement, Props>(function PlayRailScrollPort(
@@ -38,12 +40,19 @@ export const PlayRailScrollPort = forwardRef<HTMLDivElement, Props>(function Pla
   ref,
 ) {
   const maxLg = useMaxLg();
+  const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
+  // Compact closed watch rail: aside is the scrollport. Sheet / desktop: nested body scroll.
+  const compactClosedFill = Boolean(fill && maxLg && !railComposeSheet);
 
   if (chat === "contain") {
     return (
       <div
         ref={ref}
-        className={cn(playRailChatContainScrollClass, className)}
+        className={cn(
+          playRailChatContainScrollClass,
+          compactClosedFill && "max-lg:h-auto max-lg:min-h-[12rem] max-lg:flex-none",
+          className,
+        )}
         // Touch lock allows marked rail/chat ports; nested GameChatPanel owns overflow.
         data-dama-rail-scroll=""
       >
@@ -68,8 +77,12 @@ export const PlayRailScrollPort = forwardRef<HTMLDivElement, Props>(function Pla
   return (
     <div
       ref={ref}
-      className={cn(fill ? playRailNestedBodyScrollClass : playRailAsideScrollClass, className)}
-      {...(fill || !maxLg ? { "data-dama-rail-scroll": "" } : {})}
+      className={cn(
+        fill ? playRailNestedBodyScrollClass : playRailAsideScrollClass,
+        fill && railComposeSheet && "max-lg:flex-1 max-lg:overflow-y-auto",
+        className,
+      )}
+      {...((fill && !compactClosedFill) || !maxLg ? { "data-dama-rail-scroll": "" } : {})}
     >
       {children}
     </div>
