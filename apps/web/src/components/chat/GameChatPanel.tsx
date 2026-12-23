@@ -23,6 +23,7 @@ import {
 } from "@/hooks/query/useGameChatQuery";
 import { useChatSenderHover } from "@/hooks/useChatSenderHover";
 import { useChatVisibleMarkRead } from "@/hooks/useChatVisibleMarkRead";
+import { useMaxLg } from "@/hooks/useMaxLg";
 import { isLocalChatId, newChatClientId } from "@/lib/chat-optimistic";
 import {
   type ChatOutboxItem,
@@ -125,8 +126,14 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
     [chatScrollRoot],
   );
 
-  // Rebind scroll-pin listener when the open game chat changes.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: gameId is the rebind key
+  const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
+  const maxLg = useMaxLg();
+  // Closed phone/tablet watch rail scrolls as one column. A nested scroller that
+  // grows with the thread cannot move and traps the gesture.
+  const closedCompactChat = maxLg && !railComposeSheet;
+
+  // Rebind scroll-pin listener when the open game chat or sheet mode changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: gameId and sheet mode are the rebind keys
   useEffect(() => {
     pinToLatestRef.current = true;
     const root = chatScrollRoot();
@@ -137,9 +144,7 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
     root.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => root.removeEventListener("scroll", onScroll);
-  }, [chatScrollRoot, gameId]);
-
-  const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
+  }, [chatScrollRoot, gameId, railComposeSheet, closedCompactChat]);
 
   // Pin the newest bubble after the watch body paints.
   useLayoutEffect(() => {
@@ -437,7 +442,11 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
       {/* Nested message scroller on phone, tablet, and desktop. */}
       <div
         ref={messageScrollRef}
-        className="dama-chat-wallpaper min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
+        className={
+          closedCompactChat
+            ? "dama-chat-wallpaper overflow-visible"
+            : "dama-chat-wallpaper min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
+        }
         data-dama-chat-scroll=""
       >
         <ChatThreadBackdrop>
