@@ -338,22 +338,35 @@ export default function SpectateHub({
   const setImmersiveChat = useShellChromeStore((s) => s.setImmersiveChat);
   const requestRailCompose = useShellChromeStore((s) => s.requestRailCompose);
   const setRailComposeSheet = useShellChromeStore((s) => s.setRailComposeSheet);
+  const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
   useEffect(() => {
     setImmersiveChat(watchTab === "chat");
     return () => setImmersiveChat(false);
   }, [watchTab, setImmersiveChat]);
   const watchFocusRef = useRef(watchFocus);
+  /** True after the tab sheet has opened for the current focus, so X can restore overview. */
+  const watchSheetSeenRef = useRef(false);
   useEffect(() => {
     if (!surfaceActive) {
       // Hidden keep-alive must not close a live-play or lobby compose sheet.
       if (watchFocusRef.current) setRailComposeSheet(false);
       watchFocusRef.current = watchFocus;
+      watchSheetSeenRef.current = false;
       return;
     }
+    if (railComposeSheet) watchSheetSeenRef.current = true;
     // Close the tab sheet on Back only. Do not clobber Game ID compose before connect.
-    if (watchFocusRef.current && !watchFocus) setRailComposeSheet(false);
+    if (watchFocusRef.current && !watchFocus) {
+      setRailComposeSheet(false);
+      watchSheetSeenRef.current = false;
+    }
+    // X, backdrop, drag, and Escape close the sheet. Restore Game ID and Disconnect.
+    if (watchFocus && watchSheetSeenRef.current && !railComposeSheet) {
+      watchSheetSeenRef.current = false;
+      setWatchFocus(false);
+    }
     watchFocusRef.current = watchFocus;
-  }, [watchFocus, surfaceActive, setRailComposeSheet]);
+  }, [watchFocus, railComposeSheet, surfaceActive, setRailComposeSheet]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset paint gate on view/game flip
   useEffect(() => {
@@ -1207,6 +1220,9 @@ export default function SpectateHub({
     ) : null;
 
   const watchRailTabs = Boolean(game && railChrome);
+  // Tab focus is the watch panel: compact vote, Back, tabs, and the body.
+  // Connect / Game ID stay on the overview rail so the sheet matches phone and tablet.
+  const watchSheetOpen = Boolean(watchRailTabs && (watchFocus || railComposeSheet));
 
   return (
     <div
@@ -1372,218 +1388,226 @@ export default function SpectateHub({
       </SmartBoardHost>
 
       <PlayRailAside nestedBodyScroll={watchRailTabs}>
-        <div
-          className={cn(
-            playRailStickyMainClass,
-            "flex items-center justify-center gap-2 px-3 py-3.5",
-          )}
-          data-dama-rail-main=""
-          role="tablist"
-          aria-label={panelTitle}
-        >
-          <Eye className="h-4 w-4 shrink-0 text-[var(--dama-brand)]" aria-hidden />
-          <span className="truncate text-sm font-semibold text-[var(--dama-text)]">
-            {panelTitle}
-          </span>
-        </div>
+        {watchSheetOpen ? null : (
+          <div
+            className={cn(
+              playRailStickyMainClass,
+              "flex items-center justify-center gap-2 px-3 py-3.5",
+            )}
+            data-dama-rail-main=""
+            role="tablist"
+            aria-label={panelTitle}
+          >
+            <Eye className="h-4 w-4 shrink-0 text-[var(--dama-brand)]" aria-hidden />
+            <span className="truncate text-sm font-semibold text-[var(--dama-text)]">
+              {panelTitle}
+            </span>
+          </div>
+        )}
 
-        <div className="shrink-0 space-y-3 border-b border-[var(--dama-border)]/60 p-4 pb-3 sm:p-5 sm:pb-3">
-          {(chrome.page_blurb_web || chrome.page_blurb || "").trim() ? (
-            <p className="text-sm text-[var(--dama-muted-foreground)]">
-              {(chrome.page_blurb_web || chrome.page_blurb || "").trim()}
-            </p>
-          ) : null}
-
-          {(!livePlaying && statusText) || (game?.paused && statusText) ? (
-            <p
-              className={cn(
-                "text-sm",
-                game?.paused ? "font-medium text-[var(--dama-brand)]" : "text-[var(--dama-muted)]",
-              )}
-              aria-live="polite"
-            >
-              {statusText}
-            </p>
-          ) : null}
-          {spectateOfficialPauseBannerLines.length > 0 ? (
-            <OfficialPauseBanner lines={spectateOfficialPauseBannerLines} />
-          ) : null}
-          {spectatePlayerPauseBlurb ? (
-            <p className="text-sm text-[var(--dama-muted)]" aria-live="polite">
-              {spectatePlayerPauseBlurb}
-            </p>
-          ) : null}
-          {resumeBanner ? (
-            <div className="flex items-start justify-between gap-2 rounded-md border border-[var(--dama-border)] bg-[var(--dama-card)] px-2 py-1.5">
-              <p className="text-sm font-medium text-[var(--dama-brand)]" aria-live="polite">
-                {resumeBanner}
+        {watchSheetOpen ? null : (
+          <div className="shrink-0 space-y-3 border-b border-[var(--dama-border)]/60 p-4 pb-3 sm:p-5 sm:pb-3">
+            {(chrome.page_blurb_web || chrome.page_blurb || "").trim() ? (
+              <p className="text-sm text-[var(--dama-muted-foreground)]">
+                {(chrome.page_blurb_web || chrome.page_blurb || "").trim()}
               </p>
-              {(officialPauseChrome?.confirm_cancel || "").trim() ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setResumeBanner("")}
-                >
-                  {(officialPauseChrome?.confirm_cancel || "").trim()}
+            ) : null}
+
+            {(!livePlaying && statusText) || (game?.paused && statusText) ? (
+              <p
+                className={cn(
+                  "text-sm",
+                  game?.paused
+                    ? "font-medium text-[var(--dama-brand)]"
+                    : "text-[var(--dama-muted)]",
+                )}
+                aria-live="polite"
+              >
+                {statusText}
+              </p>
+            ) : null}
+            {spectateOfficialPauseBannerLines.length > 0 ? (
+              <OfficialPauseBanner lines={spectateOfficialPauseBannerLines} />
+            ) : null}
+            {spectatePlayerPauseBlurb ? (
+              <p className="text-sm text-[var(--dama-muted)]" aria-live="polite">
+                {spectatePlayerPauseBlurb}
+              </p>
+            ) : null}
+            {resumeBanner ? (
+              <div className="flex items-start justify-between gap-2 rounded-md border border-[var(--dama-border)] bg-[var(--dama-card)] px-2 py-1.5">
+                <p className="text-sm font-medium text-[var(--dama-brand)]" aria-live="polite">
+                  {resumeBanner}
+                </p>
+                {(officialPauseChrome?.confirm_cancel || "").trim() ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setResumeBanner("")}
+                  >
+                    {(officialPauseChrome?.confirm_cancel || "").trim()}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+            <OfficialPauseActivityStrip
+              token={token}
+              gameId={game?.id || gameId}
+              chrome={officialPauseChrome}
+              // API authz decides seats vs operators; pure spectators get 403 and strip hides.
+              enabled={Boolean(
+                connected &&
+                  token &&
+                  (game?.paused || Boolean(resumeBanner) || game?.outcome != null || game?.draw),
+              )}
+              refreshKey={[
+                game?.id || "",
+                game?.paused ? "1" : "0",
+                (game?.pause_kind || "").trim(),
+                (game?.pause_reason_key || "").trim(),
+                (game?.pause_note || "").trim(),
+                String(Number(game?.paused_at_unix_ms) || 0),
+              ].join("|")}
+            />
+            {error ? <p className="text-sm text-[var(--dama-danger)]">{error}</p> : null}
+
+            <Field id="spectate-game-id" label={chrome.game_id_label || chrome.game_id_placeholder}>
+              <Input
+                id="spectate-game-id"
+                placeholder={chrome.game_id_placeholder}
+                value={gameId}
+                onChange={(e) => setGameId(e.target.value)}
+                disabled={connected}
+                autoComplete="off"
+                className="h-11"
+              />
+            </Field>
+
+            <div className="flex flex-col gap-2">
+              <Button
+                type="button"
+                variant="play"
+                size="lg"
+                className="h-12 w-full text-base"
+                onClick={connect}
+                disabled={!gameId.trim() || connected}
+                isLoading={connected && !game && !error}
+                pendingLabel={chrome.connecting_status}
+              >
+                {connected ? chrome.listening_action : chrome.connect_action}
+              </Button>
+              {connected ? (
+                <Button type="button" variant="outline" className="w-full" onClick={disconnect}>
+                  {chrome.disconnect_action}
                 </Button>
               ) : null}
             </div>
-          ) : null}
-          <OfficialPauseActivityStrip
-            token={token}
-            gameId={game?.id || gameId}
-            chrome={officialPauseChrome}
-            // API authz decides seats vs operators; pure spectators get 403 and strip hides.
-            enabled={Boolean(
-              connected &&
-                token &&
-                (game?.paused || Boolean(resumeBanner) || game?.outcome != null || game?.draw),
-            )}
-            refreshKey={[
-              game?.id || "",
-              game?.paused ? "1" : "0",
-              (game?.pause_kind || "").trim(),
-              (game?.pause_reason_key || "").trim(),
-              (game?.pause_note || "").trim(),
-              String(Number(game?.paused_at_unix_ms) || 0),
-            ].join("|")}
-          />
-          {error ? <p className="text-sm text-[var(--dama-danger)]">{error}</p> : null}
-
-          <Field id="spectate-game-id" label={chrome.game_id_label || chrome.game_id_placeholder}>
-            <Input
-              id="spectate-game-id"
-              placeholder={chrome.game_id_placeholder}
-              value={gameId}
-              onChange={(e) => setGameId(e.target.value)}
-              disabled={connected}
-              autoComplete="off"
-              className="h-11"
-            />
-          </Field>
-
-          <div className="flex flex-col gap-2">
-            <Button
-              type="button"
-              variant="play"
-              size="lg"
-              className="h-12 w-full text-base"
-              onClick={connect}
-              disabled={!gameId.trim() || connected}
-              isLoading={connected && !game && !error}
-              pendingLabel={chrome.connecting_status}
-            >
-              {connected ? chrome.listening_action : chrome.connect_action}
-            </Button>
-            {connected ? (
-              <Button type="button" variant="outline" className="w-full" onClick={disconnect}>
-                {chrome.disconnect_action}
-              </Button>
-            ) : null}
           </div>
-        </div>
+        )}
 
         {game && railChrome ? (
           <>
-            <div className="shrink-0 space-y-3 border-b border-[var(--dama-border)]/60 px-4 py-3 sm:px-5">
-              {chrome && connected && gameId.trim() && game?.player1_id && game?.player2_id
-                ? (() => {
-                    const p1Id = (game.player1_id || "").trim();
-                    const p2Id = (game.player2_id || "").trim();
-                    if (!p1Id || !p2Id) return null;
-                    const voteP1 = (p1Query.data?.player?.username || "").trim();
-                    const voteP2 = (p2Query.data?.player?.username || "").trim();
-                    const seatIds = [p1Id, p2Id];
-                    const viewerIsSeated = Boolean(
-                      myId && seatIds.some((id) => id === myId.trim()),
-                    );
-                    const canCastSkeleton = signedIn && !viewerIsSeated && livePlaying;
-                    const seatsLoading =
-                      p1Query.isLoading ||
-                      p2Query.isLoading ||
-                      p1Query.isPlaceholderData ||
-                      p2Query.isPlaceholderData;
-                    if (seatsLoading && (!voteP1 || !voteP2)) {
-                      if (watchFocus) {
+            {watchSheetOpen ? null : (
+              <div className="shrink-0 space-y-3 border-b border-[var(--dama-border)]/60 px-4 py-3 sm:px-5">
+                {chrome && connected && gameId.trim() && game?.player1_id && game?.player2_id
+                  ? (() => {
+                      const p1Id = (game.player1_id || "").trim();
+                      const p2Id = (game.player2_id || "").trim();
+                      if (!p1Id || !p2Id) return null;
+                      const voteP1 = (p1Query.data?.player?.username || "").trim();
+                      const voteP2 = (p2Query.data?.player?.username || "").trim();
+                      const seatIds = [p1Id, p2Id];
+                      const viewerIsSeated = Boolean(
+                        myId && seatIds.some((id) => id === myId.trim()),
+                      );
+                      const canCastSkeleton = signedIn && !viewerIsSeated && livePlaying;
+                      const seatsLoading =
+                        p1Query.isLoading ||
+                        p2Query.isLoading ||
+                        p1Query.isPlaceholderData ||
+                        p2Query.isPlaceholderData;
+                      if (seatsLoading && (!voteP1 || !voteP2)) {
+                        if (watchFocus) {
+                          return (
+                            <div className="rounded-lg border border-[var(--dama-border)]/60 bg-[var(--dama-card)] px-3 py-2">
+                              <p className="truncate text-xs font-medium text-[var(--dama-muted)]">
+                                {chrome.vote_section_title}
+                              </p>
+                            </div>
+                          );
+                        }
+                        return <MatchVoteSkeleton showCastButtons={canCastSkeleton} />;
+                      }
+                      if (!voteP1 || !voteP2) {
                         return (
-                          <div className="rounded-lg border border-[var(--dama-border)]/60 bg-[var(--dama-card)] px-3 py-2">
-                            <p className="truncate text-xs font-medium text-[var(--dama-muted)]">
-                              {chrome.vote_section_title}
+                          <section className="rounded-xl border border-[var(--dama-border)] bg-[var(--dama-card)] p-4">
+                            <p className="text-sm text-[var(--dama-danger)]">
+                              {chrome.vote_unavailable}
                             </p>
-                          </div>
+                          </section>
                         );
                       }
-                      return <MatchVoteSkeleton showCastButtons={canCastSkeleton} />;
-                    }
-                    if (!voteP1 || !voteP2) {
                       return (
-                        <section className="rounded-xl border border-[var(--dama-border)] bg-[var(--dama-card)] p-4">
-                          <p className="text-sm text-[var(--dama-danger)]">
-                            {chrome.vote_unavailable}
-                          </p>
-                        </section>
+                        <MatchVotePanel
+                          chrome={chrome}
+                          gameId={gameId.trim()}
+                          railChrome={railChrome}
+                          compact={watchFocus}
+                          player1={{
+                            id: p1Id,
+                            username: voteP1,
+                            avatarThumbUrl: p1Query.data?.player.avatar_thumb_url,
+                            avatarFullUrl: p1Query.data?.player.avatar_full_url,
+                            rating: p1Query.data?.player.rating,
+                            wins: p1Query.data?.player.wins,
+                            losses: p1Query.data?.player.losses,
+                            draws: p1Query.data?.player.draws,
+                            countryCode: p1Query.data?.player.country_code,
+                            online: p1Query.data?.player.online,
+                            playing: p1Query.data?.player.playing,
+                            hostTrustBadge: p1Query.data?.player.host_trust_badge ?? null,
+                            hostTrustTier: p1Query.data?.player.host_trust_tier ?? null,
+                          }}
+                          player2={{
+                            id: p2Id,
+                            username: voteP2,
+                            avatarThumbUrl: p2Query.data?.player.avatar_thumb_url,
+                            avatarFullUrl: p2Query.data?.player.avatar_full_url,
+                            rating: p2Query.data?.player.rating,
+                            wins: p2Query.data?.player.wins,
+                            losses: p2Query.data?.player.losses,
+                            draws: p2Query.data?.player.draws,
+                            countryCode: p2Query.data?.player.country_code,
+                            online: p2Query.data?.player.online,
+                            playing: p2Query.data?.player.playing,
+                            hostTrustBadge: p2Query.data?.player.host_trust_badge ?? null,
+                            hostTrustTier: p2Query.data?.player.host_trust_tier ?? null,
+                          }}
+                          finished={!livePlaying}
+                          paused={Boolean(game?.paused)}
+                        />
                       );
-                    }
-                    return (
-                      <MatchVotePanel
-                        chrome={chrome}
-                        gameId={gameId.trim()}
-                        railChrome={railChrome}
-                        compact={watchFocus}
-                        player1={{
-                          id: p1Id,
-                          username: voteP1,
-                          avatarThumbUrl: p1Query.data?.player.avatar_thumb_url,
-                          avatarFullUrl: p1Query.data?.player.avatar_full_url,
-                          rating: p1Query.data?.player.rating,
-                          wins: p1Query.data?.player.wins,
-                          losses: p1Query.data?.player.losses,
-                          draws: p1Query.data?.player.draws,
-                          countryCode: p1Query.data?.player.country_code,
-                          online: p1Query.data?.player.online,
-                          playing: p1Query.data?.player.playing,
-                          hostTrustBadge: p1Query.data?.player.host_trust_badge ?? null,
-                          hostTrustTier: p1Query.data?.player.host_trust_tier ?? null,
-                        }}
-                        player2={{
-                          id: p2Id,
-                          username: voteP2,
-                          avatarThumbUrl: p2Query.data?.player.avatar_thumb_url,
-                          avatarFullUrl: p2Query.data?.player.avatar_full_url,
-                          rating: p2Query.data?.player.rating,
-                          wins: p2Query.data?.player.wins,
-                          losses: p2Query.data?.player.losses,
-                          draws: p2Query.data?.player.draws,
-                          countryCode: p2Query.data?.player.country_code,
-                          online: p2Query.data?.player.online,
-                          playing: p2Query.data?.player.playing,
-                          hostTrustBadge: p2Query.data?.player.host_trust_badge ?? null,
-                          hostTrustTier: p2Query.data?.player.host_trust_tier ?? null,
-                        }}
-                        finished={!livePlaying}
-                        paused={Boolean(game?.paused)}
-                      />
-                    );
-                  })()
-                : null}
-              {!watchFocus ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 w-full gap-2"
-                  onClick={() => void shareSpectateUrl()}
-                  disabled={!gameId.trim()}
-                >
-                  {shareCopied ? (
-                    <Check className="h-4 w-4 text-[var(--dama-online)]" aria-hidden />
-                  ) : (
-                    <Copy className="h-4 w-4" aria-hidden />
-                  )}
-                  {shareCopied ? railChrome.copied_action : railChrome.share_watch_action}
-                </Button>
-              ) : null}
-            </div>
+                    })()
+                  : null}
+                {!watchFocus ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 w-full gap-2"
+                    onClick={() => void shareSpectateUrl()}
+                    disabled={!gameId.trim()}
+                  >
+                    {shareCopied ? (
+                      <Check className="h-4 w-4 text-[var(--dama-online)]" aria-hidden />
+                    ) : (
+                      <Copy className="h-4 w-4" aria-hidden />
+                    )}
+                    {shareCopied ? railChrome.copied_action : railChrome.share_watch_action}
+                  </Button>
+                ) : null}
+              </div>
+            )}
             <div className={cn(playRailStickySubClass, "flex items-stretch")}>
               {watchFocus ? (
                 <button
