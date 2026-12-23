@@ -12,7 +12,7 @@ import {
   playRailComposeSheetClass,
   playRailNestedAsideClass,
 } from "@/lib/player-shell-ui";
-import { isCharacterTextField } from "@/lib/text-input-keyboard-scroll";
+import { isCharacterTextField, keyboardBottomInset } from "@/lib/text-input-keyboard-scroll";
 import { cn } from "@/lib/utils";
 import { useShellChromeStore } from "@/store/shell-chrome";
 import { X } from "lucide-react";
@@ -108,6 +108,11 @@ export function PlayRailAside({
   const railHostRef = useRef<HTMLDivElement | null>(null);
   const [railRoot, setRailRoot] = useState<HTMLElement | null>(null);
   const [sidebarBox, setSidebarBox] = useState<SidebarBox | null>(null);
+  /** Phone/tablet chat sheet follows the visual viewport while the keyboard covers the docked composer. */
+  const [chatKeyboardFrame, setChatKeyboardFrame] = useState<{
+    top: number;
+    height: number;
+  } | null>(null);
   // sheetOpen means a live max-lg open already succeeded - don't wait on SSR-stuck maxLg.
   useTextInputKeyboardScroll(railRoot, maxLg || sheetOpen);
 
@@ -350,6 +355,69 @@ export function PlayRailAside({
     (maxLg || sheetOpen) && (!nestedBodyScroll || (compactCompose ? false : !composeActive)),
   );
 
+  // Docked chat composer sits on the sheet bottom. When the soft keyboard shrinks
+  // the visual viewport, fit the sheet to that viewport so the field stays visible
+  // without padding the clipped chat port (that padding is the empty band under the input).
+  useEffect(() => {
+    if (!compactCompose || inDialog) {
+      setChatKeyboardFrame(null);
+      return;
+    }
+    const sync = () => {
+      const root = railRootRef.current;
+      const port = root?.querySelector("[data-dama-rail-scroll]");
+      const dockedChat =
+        port instanceof HTMLElement &&
+        port !== root &&
+        (getComputedStyle(port).overflowY === "hidden" ||
+          getComputedStyle(port).overflowY === "clip");
+      const vv = window.visualViewport;
+      const inset = keyboardBottomInset();
+      if (!dockedChat || !vv || inset < 80) {
+        setChatKeyboardFrame((prev) => (prev == null ? prev : null));
+        return;
+      }
+      const next = { top: Math.round(vv.offsetTop), height: Math.round(vv.height) };
+      setChatKeyboardFrame((prev) =>
+        prev && prev.top === next.top && prev.height === next.height ? prev : next,
+      );
+    };
+    sync();
+    window.visualViewport?.addEventListener("resize", sync);
+    window.visualViewport?.addEventListener("scroll", sync);
+    window.addEventListener("resize", sync);
+    window.addEventListener("focusin", sync);
+    window.addEventListener("focusout", sync);
+    return () => {
+      window.visualViewport?.removeEventListener("resize", sync);
+      window.visualViewport?.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+      window.removeEventListener("focusin", sync);
+      window.removeEventListener("focusout", sync);
+      setChatKeyboardFrame(null);
+    };
+  }, [compactCompose, inDialog]);
+
+  // Compose classes force height/inset with !important, so keyboard fit must too.
+  useLayoutEffect(() => {
+    const root = railRootRef.current;
+    if (!root) return;
+    const clearKeyboardFit = () => {
+      if (root.style.getPropertyPriority("height") !== "important") return;
+      root.style.removeProperty("top");
+      root.style.removeProperty("bottom");
+      root.style.removeProperty("height");
+    };
+    if (!compactCompose || inDialog || !chatKeyboardFrame) {
+      clearKeyboardFit();
+      return;
+    }
+    root.style.setProperty("top", `${chatKeyboardFrame.top}px`, "important");
+    root.style.setProperty("bottom", "auto", "important");
+    root.style.setProperty("height", `${chatKeyboardFrame.height}px`, "important");
+    return clearKeyboardFit;
+  }, [chatKeyboardFrame, compactCompose, inDialog]);
+
   // Reclaim focus after board tuck.
   useLayoutEffect(() => {
     if (!composeActive) return;
@@ -470,6 +538,14 @@ export function PlayRailAside({
                 height: "auto",
                 maxHeight: "none",
                 minHeight: 0,
+                // Keyboard open: follow the visual viewport so the docked composer stays above it.
+                ...(chatKeyboardFrame
+                  ? {
+                      top: chatKeyboardFrame.top,
+                      bottom: "auto",
+                      height: chatKeyboardFrame.height,
+                    }
+                  : {}),
                 borderRadius: 0,
                 ...(sheetTransform ? { transform: sheetTransform, transitionDuration: "0ms" } : {}),
               }

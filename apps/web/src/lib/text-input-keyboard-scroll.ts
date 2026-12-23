@@ -63,6 +63,12 @@ export function keyboardBottomInset(): number {
   return Math.max(layoutBased, idleBased);
 }
 
+/** Overflow-hidden chat ports clip a docked composer. Padding them lifts the field and leaves a dead band. */
+function keyboardPadAllowed(port: HTMLElement): boolean {
+  const oy = window.getComputedStyle(port).overflowY;
+  return oy !== "hidden" && oy !== "clip";
+}
+
 function findScrollPort(from: HTMLElement): HTMLElement | null {
   const marked = from.closest("[data-dama-rail-scroll]") || from.closest("[data-dama-kb-scroll]");
   if (marked instanceof HTMLElement) return marked;
@@ -106,11 +112,15 @@ export function ensureTextFieldAboveKeyboard(el: HTMLElement): void {
   const kb = keyboardBottomInset();
   const { top: viewTop, bottom: viewBottom } = visualViewBounds();
   const port = findScrollPort(el);
+  // Chat sheets keep the composer docked inside an overflow-hidden port.
+  // Padding that port shrinks the thread and parks the input above empty wallpaper.
+  const dockedPort = Boolean(port && !keyboardPadAllowed(port));
+  if (dockedPort && port) clearKeyboardPad(port);
   const elRect = el.getBoundingClientRect();
   const targetBottom = elRect.bottom + REVEAL_BELOW_PX;
   const cover = Math.max(0, targetBottom - viewBottom);
 
-  if (port) {
+  if (port && !dockedPort) {
     // Pad even when kb inset reports 0 but the field still needs reveal space.
     // Never clear pad here - a later settle pass can see cover=0 after scroll and
     // would strip padding (trapping CTAs under the keyboard again). Clear on blur only.
@@ -138,6 +148,15 @@ export function ensureTextFieldAboveKeyboard(el: HTMLElement): void {
     delta = after.top - top2;
   }
   if (delta === 0) return;
+
+  // Docked chat: move the message list only. Never pad or window-scroll the clipped sheet.
+  if (dockedPort) {
+    const chat = port?.querySelector("[data-dama-chat-scroll]");
+    if (chat instanceof HTMLElement && chat.scrollHeight > chat.clientHeight + 1) {
+      chat.scrollTop += delta;
+    }
+    return;
+  }
 
   // Prefer the scrollport when it actually overflows; otherwise window scroll
   // (admin console main is marked but often not overflow:auto).
