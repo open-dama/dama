@@ -1108,6 +1108,22 @@ func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInp
 			}
 			applySeat(p1)
 			applySeat(p2)
+			// Career rating/XP lands after the board is already terminal. Ping seats
+			// so clients refresh `me` immediately instead of waiting on the 60s cache.
+			if a.Hub != nil {
+				ids := make([]string, 0, 2)
+				if p1 != "" {
+					ids = append(ids, p1)
+				}
+				if p2 != "" {
+					ids = append(ids, p2)
+				}
+				if len(ids) > 0 {
+					payload := map[string]any{"type": "notifications_refresh"}
+					a.Hub.BroadcastToUsers(ids, payload)
+					a.Hub.BroadcastGame(id, payload)
+				}
+			}
 		}
 	}
 	if !isAI {

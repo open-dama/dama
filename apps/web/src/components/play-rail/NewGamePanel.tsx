@@ -17,14 +17,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ShimmerBlock } from "@/components/ui/shimmer-skeletons";
+import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
+import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import {
   playRailInnerListScrollClass,
   playRailPanelClass,
   playRailStickySubClass,
 } from "@/lib/player-shell-ui";
 import { cn } from "@/lib/utils";
-import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
-import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { useShellChromeStore } from "@/store/shell-chrome";
 import type { MatchClockPreset } from "@/types/platform";
 import type { PlayRailChromeReady } from "@/types/play-rail-chrome";

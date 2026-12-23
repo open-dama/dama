@@ -125,6 +125,7 @@ class _DmThreadBodyState extends State<_DmThreadBody> {
     _liveSub = DmThreadLive.stream.listen((tid) {
       if (tid == widget.threadId.trim()) unawaited(_load());
     });
+    unawaited(_refreshPendingRequest());
     final pollMs = int.tryParse(widget.chrome.dmPollIntervalMs.trim()) ?? 0;
     if (pollMs > 0) {
       _poll = Timer.periodic(
@@ -415,7 +416,30 @@ class _DmThreadBodyState extends State<_DmThreadBody> {
     );
   }
 
+  Future<void> _refreshPendingRequest() async {
+    if (_canCompose) return;
+    final requestId = (widget.requestId ?? '').trim();
+    if (requestId.isEmpty) return;
+    // First compose can open before requestStatus is painted; still poll accept.
+    if (_status.isNotEmpty && _status != 'pending') return;
+    final myId = context.read<AuthCubit>().state.userId;
+    final row = await fetchDmRequestById(
+      widget.accessToken,
+      requestId,
+      myUserId: myId,
+    );
+    if (!mounted || row == null) return;
+    final next = row.status.trim();
+    if (next.isEmpty || next == _status) return;
+    setState(() {
+      _status = next;
+      if (next == 'accepted') _canCompose = true;
+    });
+    if (next == 'accepted') _requestComposerFocus();
+  }
+
   Future<void> _load({bool forceStick = false}) async {
+    unawaited(_refreshPendingRequest());
     try {
       final result = await fetchDmMessages(widget.accessToken, widget.threadId);
       if (!mounted) return;

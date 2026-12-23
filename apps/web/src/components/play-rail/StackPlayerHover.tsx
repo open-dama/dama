@@ -8,6 +8,7 @@ import { DamaUserAvatar } from "@/components/ui/DamaUserAvatar";
 import { Button } from "@/components/ui/button";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { dmOpenedThreadHref } from "@/hooks/query/useDMsQuery";
 import { usePublicPlayerQuery } from "@/hooks/query/usePublicPlayerQuery";
 import { CountryFlag } from "@/lib/country-flag";
 import { formatPlayerNameDisplay } from "@/lib/play-rail-display";
@@ -389,12 +390,12 @@ export function StackPlayerHover({
         setOpen(false);
         router.push("/?rail=players&sub=dms");
       }}
-      onOpenedThread={({ threadId }) => {
+      onOpenedThread={({ threadId, requestId }) => {
         setMessageTarget(null);
         setOpen(false);
         const tid = threadId.trim();
         if (!tid) return;
-        router.push(`/?rail=players&sub=dms&thread=${encodeURIComponent(tid)}`);
+        router.push(dmOpenedThreadHref({ threadId: tid, requestId }));
       }}
     />
   );

@@ -168,6 +168,9 @@ Future<void> followComposeMessageResult(
     threadId: tid,
     peerName: composed.peerName,
     canCompose: opened.canCompose,
+    requestId: opened.requestId,
+    requestSide: opened.requestSide,
+    requestStatus: opened.requestStatus,
   );
   if (uid.isNotEmpty && context.mounted) {
     await resumeComposeOutboxIfNeeded(
@@ -303,6 +306,9 @@ Future<void> resumeComposeOutboxIfNeeded(
     threadId: tid,
     peerName: peerName,
     canCompose: opened.canCompose,
+    requestId: opened.requestId,
+    requestSide: opened.requestSide,
+    requestStatus: opened.requestStatus,
   );
   // Drain next durable compose-new draft (ordered offline queue).
   if (context.mounted) {

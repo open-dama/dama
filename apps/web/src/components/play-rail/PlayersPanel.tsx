@@ -20,6 +20,7 @@ import { PlayRailListSkeleton } from "@/components/ui/shimmer-skeletons";
 import {
   type DMRequestRow,
   fetchDMRequest,
+  fetchDMRequests,
   probeDMThreadAccess,
   useAcceptDMMutation,
   useCancelDMMutation,
@@ -310,6 +311,65 @@ export function PlayersPanel({
   // One-shot deep-link key so poll/refetch of DM requests cannot re-toast / re-open.
   const dmDeepLinkKeyRef = useRef("");
 
+  // Requester stays on the pending thread after send. Accept arrives on the
+  // request list / WS, but openThread is local - unlock compose in place.
+  useEffect(() => {
+    const requestId = (openThread?.requestId || "").trim();
+    if (!requestId || !openThread) return;
+    const rows = [
+      ...(dmRequestsQuery.data?.incoming ?? []),
+      ...(dmRequestsQuery.data?.outgoing ?? []),
+    ];
+    const applyRow = (row: {
+      status: string;
+      thread_id?: string | null;
+      side?: "in" | "out";
+      player?: { username?: string };
+    }) => {
+      const nextCompose = row.status === "accepted";
+      const nextThread = (row.thread_id || "").trim() || openThread.threadId;
+      if (
+        row.status === openThread.status &&
+        nextCompose === openThread.canCompose &&
+        nextThread === openThread.threadId
+      ) {
+        return;
+      }
+      setOpenThread((prev) =>
+        prev && prev.requestId === requestId
+          ? {
+              ...prev,
+              threadId: nextThread,
+              peerName: row.player?.username || prev.peerName,
+              canCompose: nextCompose,
+              status: row.status,
+              side: row.side || prev.side,
+            }
+          : prev,
+      );
+    };
+    const row = rows.find((r) => r.id === requestId);
+    if (row) {
+      applyRow(row);
+      return;
+    }
+    // Accept can land before the list row is back; unlock from the request itself.
+    if (!token || openThread.canCompose) return;
+    let cancelled = false;
+    void fetchDMRequest(token, requestId).then((got) => {
+      if (cancelled || !got?.request) return;
+      applyRow({
+        status: got.request.status,
+        thread_id: got.request.thread_id,
+        side: openThread.side,
+        player: got.player,
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [dmRequestsQuery.data, openThread, token]);
+
   useEffect(() => {
     const dmId = (initialDmRequestId || "").trim();
     const threadId = (initialDmThreadId || "").trim();
@@ -384,17 +444,32 @@ export function PlayersPanel({
       if (!token) return;
       if (dmDeepLinkKeyRef.current === `${key}:inflight`) return;
       dmDeepLinkKeyRef.current = `${key}:inflight`;
-      void probeDMThreadAccess(token, threadId).then((ok) => {
-        if (!ok) {
+      void fetchDMRequests(token).then((fresh) => {
+        const hit = fresh.find((r) => (r.thread_id || "") === threadId);
+        if (hit) {
           markDone();
-          toast.error(chrome.dm_open_failed);
+          setOpenThread({
+            threadId,
+            peerName: hit.player?.username || "",
+            canCompose: hit.status === "accepted",
+            requestId: hit.id,
+            side: hit.side,
+            status: hit.status,
+          });
           return;
         }
-        markDone();
-        setOpenThread({
-          threadId,
-          peerName: "",
-          canCompose: true,
+        void probeDMThreadAccess(token, threadId).then((ok) => {
+          if (!ok) {
+            markDone();
+            toast.error(chrome.dm_open_failed);
+            return;
+          }
+          markDone();
+          setOpenThread({
+            threadId,
+            peerName: "",
+            canCompose: true,
+          });
         });
       });
     }

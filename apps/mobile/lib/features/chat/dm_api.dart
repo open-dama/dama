@@ -198,10 +198,19 @@ Future<DmRequestRow?> fetchDmRequestById(
 }
 
 class SendDmRequestResult {
-  const SendDmRequestResult({required this.threadId, required this.canCompose});
+  const SendDmRequestResult({
+    required this.threadId,
+    required this.canCompose,
+    this.requestId,
+    this.requestStatus,
+    this.requestSide,
+  });
 
   final String threadId;
   final bool canCompose;
+  final String? requestId;
+  final String? requestStatus;
+  final String? requestSide;
 }
 
 /// First message / reopen path. Returns [threadId] so the caller can open the thread.
@@ -244,10 +253,19 @@ Future<SendDmRequestResult?> sendDmRequest({
     final requestStatus = request is Map<String, dynamic>
         ? ((request['status'] as String?)?.trim() ?? '')
         : '';
+    final requestId = request is Map<String, dynamic>
+        ? ((request['id'] as String?)?.trim() ?? '')
+        : '';
     // Pending DM request still locks compose until accept (message echo ≠ accepted).
     final canCompose =
         request is! Map<String, dynamic> || requestStatus == 'accepted';
-    return SendDmRequestResult(threadId: threadId, canCompose: canCompose);
+    return SendDmRequestResult(
+      threadId: threadId,
+      canCompose: canCompose,
+      requestId: requestId.isEmpty ? null : requestId,
+      requestStatus: requestStatus.isEmpty ? null : requestStatus,
+      requestSide: request is Map<String, dynamic> ? 'out' : null,
+    );
   } catch (_) {
     return null;
   }

@@ -678,6 +678,14 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     return _moveHistory[idx].boardAfter ?? _board;
   }
 
+  void _invalidateSeatPlayerCache() {
+    final p1 = (_player1Id ?? '').trim();
+    final p2 = (_player2Id ?? '').trim();
+    if (p1.isNotEmpty) QueryCache.invalidate(CacheKeys.player(p1));
+    if (p2.isNotEmpty) QueryCache.invalidate(CacheKeys.player(p2));
+    unawaited(_hydrateSeatPlayers());
+  }
+
   /// Drop the cached profile so the next dashboard/profile open shows the new rating and XP.
   void _clearCareerProfileCache() {
     if (_careerProfileCleared) return;
@@ -686,6 +694,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     if (token.isEmpty) return;
     _careerProfileCleared = true;
     QueryCache.invalidate(CacheKeys.me(token));
+    _invalidateSeatPlayerCache();
   }
 
   void _applyBoardPayload(
@@ -1420,16 +1429,36 @@ class _MatchBoardPageState extends State<MatchBoardPage>
 
   void _scheduleGameOverIfNeeded() {
     if (_outcome == null && !_draw) return;
-    _gameOverGrace?.cancel();
     if (_terminalBoardSynced()) {
+      _gameOverGrace?.cancel();
+      _gameOverGrace = null;
       // Never nest setState; reveal on the next frame.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _revealGameOver();
       });
       return;
     }
-    // Align with BoardPlyFlight.idleTimeout - 2200ms snapped tip under multi-capture
-    // fly (web PLY_IDLE_FAIL_OPEN_MS / sticky ply-safety parity).
+    if (!BoardPlyFlight.isActive) {
+      _gameOverGrace?.cancel();
+      _gameOverGrace = null;
+      if (_moveHistory.isNotEmpty &&
+          _moveHistory.last.boardAfter != null &&
+          _moveHistory.last.boardAfter!.isNotEmpty) {
+        final snap = _moveHistory.last.boardAfter!;
+        setState(() {
+          _board = snap;
+          _liveBoard = snap;
+        });
+        _cachePaintedBoard(snap);
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _revealGameOver();
+      });
+      return;
+    }
+    // Clock / WS ticks must not cancel and restart the grace. Arm once while
+    // the last ply is still airborne (web PLY_IDLE_FAIL_OPEN_MS parity).
+    if (_gameOverGrace != null) return;
     final armedAt = DateTime.now();
     void arm() {
       _gameOverGrace = Timer(BoardPlyFlight.idleTimeout, () {
@@ -1440,6 +1469,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
           arm();
           return;
         }
+        _gameOverGrace = null;
         if (_moveHistory.isNotEmpty &&
             _moveHistory.last.boardAfter != null &&
             _moveHistory.last.boardAfter!.isNotEmpty) {
@@ -1471,6 +1501,25 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       _selectedCol = null;
       _matchIntroVisible = false;
       // Defer replay latch until pick→put lands (LAND_PHASE can fire before put-down).
+    });
+    // Cup / rated awards land just after the board is terminal. Refresh inbox
+    // and profile now and again after finalize, without waiting for a later poll.
+    NotificationInboxLive.notify();
+    _careerProfileCleared = false;
+    _clearCareerProfileCache();
+    Future<void>.delayed(const Duration(milliseconds: 1200), () {
+      if (!mounted) return;
+      NotificationInboxLive.notify();
+      final token = widget.accessToken.trim();
+      if (token.isNotEmpty) QueryCache.invalidate(CacheKeys.me(token));
+      _invalidateSeatPlayerCache();
+    });
+    Future<void>.delayed(const Duration(milliseconds: 3500), () {
+      if (!mounted) return;
+      NotificationInboxLive.notify();
+      final token = widget.accessToken.trim();
+      if (token.isNotEmpty) QueryCache.invalidate(CacheKeys.me(token));
+      _invalidateSeatPlayerCache();
     });
     unawaited(_latchTerminalReplayWhenIdle());
     _playGameEndFxOnce();
@@ -2453,6 +2502,12 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     }
     if (msg['type'] == 'notifications_refresh') {
       NotificationInboxLive.notify();
+      final token = widget.accessToken.trim();
+      if (token.isNotEmpty) {
+        _careerProfileCleared = false;
+        QueryCache.invalidate(CacheKeys.me(token));
+      }
+      _invalidateSeatPlayerCache();
       return;
     }
     if (msg['type'] == 'error') {
@@ -2968,6 +3023,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                                       await BoardPlyFlight.waitUntilIdle();
                                       if (!mounted) return;
                                       _plyLandEpoch++;
+                                      _gameOverGrace?.cancel();
+                                      _gameOverGrace = null;
                                       setState(() {
                                         _outcome = null;
                                         _draw = false;
@@ -3527,7 +3584,10 @@ class _MatchBoardPageState extends State<MatchBoardPage>
           }
           return (rail?.matchResultLossAria ?? '').trim();
         }(),
-        durationMs: int.tryParse(rail?.matchResultDurationMs ?? '') ?? 0,
+        durationMs: () {
+          final parsed = int.tryParse(rail?.matchResultDurationMs ?? '') ?? 0;
+          return parsed > 0 ? parsed : 3500;
+        }(),
         onDone: () {
           if (mounted) setState(() => _matchResultVisible = false);
         },

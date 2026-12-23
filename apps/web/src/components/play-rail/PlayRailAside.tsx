@@ -123,15 +123,13 @@ export function PlayRailAside({ children, className, "aria-label": ariaLabel }: 
       if (root.closest("[aria-hidden='true']") || root.getClientRects().length === 0) return;
       if (allowDesktop) desktopComposeAllowedRef.current = true;
       const alreadyOpen = sheetOpenRef.current || useShellChromeStore.getState().railComposeSheet;
+      // Watch-tab opens run from useEffect. flushSync there nests updates and can
+      // trip "Maximum update depth exceeded" after the next chat paint.
       if (!alreadyOpen) {
-        flushSync(() => {
-          setSheetOpen(true);
-          setStoreCompose(true);
-        });
+        setSheetOpen(true);
+        setStoreCompose(true);
       } else if (!sheetOpenRef.current) {
-        flushSync(() => {
-          setSheetOpen(true);
-        });
+        setSheetOpen(true);
       }
     },
     [setStoreCompose],
@@ -231,11 +229,12 @@ export function PlayRailAside({ children, className, "aria-label": ariaLabel }: 
   }, [compose, closeCompose]);
 
   // Field-focus compose stays phone/tablet. Chat-tab sheets may remain on desktop.
+  // Gate on local sheetOpen so a hidden keep-alive rail cannot close the visible sheet.
   // `maxLg` is listed so useMaxLg subscription re-runs this check; gate uses live mq.
   useEffect(() => {
     void maxLg;
-    if (!isCompactViewport() && compose && !desktopComposeAllowedRef.current) closeCompose();
-  }, [maxLg, compose, closeCompose]);
+    if (!isCompactViewport() && sheetOpen && !desktopComposeAllowedRef.current) closeCompose();
+  }, [maxLg, sheetOpen, closeCompose]);
 
   // Watch tabs: open the same slide-up rail sheet on phone, tablet, and desktop.
   useEffect(() => {
@@ -251,6 +250,8 @@ export function PlayRailAside({ children, className, "aria-label": ariaLabel }: 
 
   useEffect(() => {
     return () => {
+      // Hidden keep-alive rails never owned the sheet; do not drop the visible one.
+      if (!sheetOpenRef.current) return;
       setStoreCompose(false);
     };
   }, [setStoreCompose]);

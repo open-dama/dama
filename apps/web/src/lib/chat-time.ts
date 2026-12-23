@@ -80,6 +80,7 @@ export function buildChatTimeline<T extends { id: string; created_at?: string }>
   const out: ChatTimelineItem<T>[] = [];
   let prevDay = "";
   for (const msg of messages) {
+    if (!msg?.id) continue;
     const day = chatDayKey(msg.created_at);
     if (day && day !== prevDay) {
       const label = formatChatDateSeparator(msg.created_at, chrome);

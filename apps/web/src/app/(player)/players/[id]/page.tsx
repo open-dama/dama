@@ -7,6 +7,7 @@ import { DamaUserAvatar } from "@/components/ui/DamaUserAvatar";
 import { Button } from "@/components/ui/button";
 import { OpsDataTableSkeleton, ProfilePageSkeleton } from "@/components/ui/shimmer-skeletons";
 import { SkipPagination } from "@/components/ui/skip-pagination";
+import { dmOpenedThreadHref } from "@/hooks/query/useDMsQuery";
 import { useAddFriendMutation } from "@/hooks/query/useFriendsQuery";
 import { usePlayRailChromeQuery } from "@/hooks/query/usePlayRailChromeQuery";
 import { useProfileInspectChromeQuery } from "@/hooks/query/useProfileInspectChromeQuery";
@@ -330,11 +331,11 @@ export default function PublicPlayerPage() {
           setMessageOpen(false);
           router.push("/?rail=players&sub=dms");
         }}
-        onOpenedThread={({ threadId }) => {
+        onOpenedThread={({ threadId, requestId }) => {
           setMessageOpen(false);
           const tid = threadId.trim();
           if (!tid) return;
-          router.push(`/?rail=players&sub=dms&thread=${encodeURIComponent(tid)}`);
+          router.push(dmOpenedThreadHref({ threadId: tid, requestId }));
         }}
       />
       <header className="flex flex-col gap-4 rounded-2xl border border-[var(--dama-border)] bg-[var(--dama-card)] p-4 shadow-[var(--dama-card-shadow)] sm:flex-row sm:items-start sm:justify-between sm:p-5">

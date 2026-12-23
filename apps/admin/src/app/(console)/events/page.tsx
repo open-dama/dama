@@ -61,15 +61,15 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useDeferredDialogValue } from "@/hooks/use-deferred-dialog-selection";
 import { useIsConsoleRole } from "@/hooks/useIsConsoleRole";
 import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
-import { hostedEventDisplayStatus } from "@/lib/cupLifecycle";
-import { formatCupInstant } from "@/lib/format-cup-instant";
 import { useUrlSkip } from "@/hooks/useUrlSkip";
 import { restClient } from "@/lib/api";
+import { hostedEventDisplayStatus } from "@/lib/cupLifecycle";
 import {
   eventsCatalogFieldError,
   firstEventsCatalogFieldIssue,
   focusEventsCatalogField,
 } from "@/lib/events-catalog-field-validation";
+import { formatCupInstant } from "@/lib/format-cup-instant";
 import { hostReputationLine } from "@/lib/host-reputation-line";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { resolvePublicMediaUrl } from "@/lib/resolve-public-media-url";

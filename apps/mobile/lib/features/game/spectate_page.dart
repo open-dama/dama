@@ -954,6 +954,13 @@ class _SpectatePageState extends State<SpectatePage> {
         if (msg['type'] == 'welcome' && msg['feature_flags'] is Map) {
           // Snapshot only; UI menus hydrate from REST/GraphQL.
         }
+        if (msg['type'] == 'notifications_refresh') {
+          final p1 = (_player1Id ?? '').trim();
+          final p2 = (_player2Id ?? '').trim();
+          if (p1.isNotEmpty) QueryCache.invalidate(CacheKeys.player(p1));
+          if (p2.isNotEmpty) QueryCache.invalidate(CacheKeys.player(p2));
+          unawaited(_refreshSeatCards());
+        }
         if (msg['type'] == 'vote_update' && msg['votes'] is Map) {
           setState(() {
             _liveVotes = Map<String, dynamic>.from(msg['votes'] as Map);

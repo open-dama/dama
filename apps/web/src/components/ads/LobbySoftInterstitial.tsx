@@ -11,9 +11,9 @@ import {
 import { useAdPlaybackQuery } from "@/hooks/query/useAdPlaybackQuery";
 import { usePlayerGeoQuery } from "@/hooks/query/usePlayerGeoQuery";
 import { releaseBodyPointerEvents } from "@/hooks/use-deferred-dialog-selection";
-import { armAudioGestureResume, resumeGameAudio } from "@/lib/audio-notify";
 import { adSessionKey, adViewerKey } from "@/lib/ad-viewer-session";
 import { restClient } from "@/lib/api";
+import { armAudioGestureResume, resumeGameAudio } from "@/lib/audio-notify";
 import {
   parseViewportBreakpoints,
   pickCampaignCreative,

@@ -11,6 +11,7 @@ import {
 } from "@/components/chat/ChatThreadUI";
 import { ComposeMessageModal } from "@/components/chat/ComposeMessageModal";
 import { Button } from "@/components/ui/button";
+import { dmOpenedThreadHref } from "@/hooks/query/useDMsQuery";
 import {
   type GameChatMessage,
   uploadChatImage,
@@ -23,7 +24,7 @@ import {
 import { useChatSenderHover } from "@/hooks/useChatSenderHover";
 import { useChatVisibleMarkRead } from "@/hooks/useChatVisibleMarkRead";
 import { useMaxLg } from "@/hooks/useMaxLg";
-import { newChatClientId } from "@/lib/chat-optimistic";
+import { isLocalChatId, newChatClientId } from "@/lib/chat-optimistic";
 import {
   type ChatOutboxItem,
   drainChatOutbox,
@@ -37,6 +38,7 @@ import { CountryFlag } from "@/lib/country-flag";
 import { formatPlayerNameDisplay } from "@/lib/play-rail-display";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
+import { useShellChromeStore } from "@/store/shell-chrome";
 import type { PlayRailChromeReady } from "@/types/play-rail-chrome";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
@@ -65,6 +67,9 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
   const router = useRouter();
   const threadChrome = chatThreadChromeFrom(chrome);
   const maxLg = useMaxLg();
+  const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
+  // Phone/tablet and the full-screen watch sheet share the aside scrollport.
+  const compactChat = maxLg || railComposeSheet;
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
   const myId = user?.id;
@@ -90,7 +95,9 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
   const enabled = chatQuery.data?.enabled === true;
   const canToggle = Boolean(chatQuery.data?.can_toggle);
   const canPost = Boolean(chatQuery.data?.can_post) && enabled;
-  const messages = Array.isArray(chatQuery.data?.messages) ? chatQuery.data.messages : [];
+  const messages = (Array.isArray(chatQuery.data?.messages) ? chatQuery.data.messages : []).filter(
+    (m) => Boolean(m?.id),
+  );
   const timeline = useMemo(
     () =>
       threadChrome
@@ -123,8 +130,8 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
     [chatScrollRoot],
   );
 
-  // Rebind scroll-pin listener when the open game chat changes.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: gameId is the rebind key
+  // Rebind scroll-pin listener when the open game chat or sheet/column layout changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: gameId and compactChat are the rebind keys
   useEffect(() => {
     pinToLatestRef.current = true;
     const root = chatScrollRoot();
@@ -135,7 +142,24 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
     root.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => root.removeEventListener("scroll", onScroll);
-  }, [chatScrollRoot, gameId]);
+  }, [chatScrollRoot, gameId, compactChat]);
+
+  // Sheet/column swaps change the real scroller; pin the newest bubble after that paint.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: compactChat is the layout rebind key
+  useLayoutEffect(() => {
+    stickToLatest(true);
+  }, [compactChat, stickToLatest]);
+
+  // Viewport changes can swap the live scroller (phone aside vs desktop sheet port).
+  useEffect(() => {
+    const onResize = () => stickToLatest(false);
+    window.addEventListener("resize", onResize);
+    window.visualViewport?.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.visualViewport?.removeEventListener("resize", onResize);
+    };
+  }, [stickToLatest]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: stick when latest message / timeline changes
   useLayoutEffect(() => {
@@ -143,17 +167,19 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
   }, [latestMessageId, timeline.length, messages.length, stickToLatest]);
 
   const [markReadRoot, setMarkReadRoot] = useState<HTMLElement | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-resolve scroll root when message count changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-resolve when count or compact/sheet layout changes
   useEffect(() => {
     setMarkReadRoot(chatScrollRoot());
-  }, [messages.length, chatScrollRoot]);
-  const messageKey = messages.map((m) => m.id).join(",");
+  }, [messages.length, chatScrollRoot, compactChat]);
+  const messageKey = messages.map((m) => m?.id ?? "").join(",");
   useChatVisibleMarkRead({
     root: markReadRoot,
     messageKey,
     enabled: signedIn && Boolean(token) && messages.length > 0,
     onMarkRead: (messageId) => {
-      if (!token || messageId === lastMarkedRef.current) return;
+      if (!token || !messageId || isLocalChatId(messageId) || messageId === lastMarkedRef.current) {
+        return;
+      }
       lastMarkedRef.current = messageId;
       markRead.mutate(
         { messageId },
@@ -176,10 +202,11 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
     jumpToChatMessage(replyToId, chatScrollRoot());
   };
 
+  const postMessage = post.mutateAsync;
   const sendOutboxItem = useCallback(
     async (item: ChatOutboxItem) => {
       if (!token) throw new Error("");
-      await post.mutateAsync({
+      await postMessage({
         clientId: item.clientId,
         body: item.body || undefined,
         image_url: item.imageUrl || undefined,
@@ -188,7 +215,7 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
       });
       stickToLatest(true);
     },
-    [post, stickToLatest, token],
+    [postMessage, stickToLatest, token],
   );
 
   const drainGameOutbox = useCallback(() => {
@@ -223,7 +250,7 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
       gameId,
     });
     drainGameOutbox();
-  }, [drainGameOutbox, gameId, myId, qc, token, user]);
+  }, [drainGameOutbox, gameId, myId, qc, token, user?.avatarThumbUrl, user?.id, user?.username]);
 
   const onRetryFailed = useCallback(
     (msg: {
@@ -337,8 +364,9 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
     <div
       className={cn(
         "flex w-full flex-col",
-        // max-lg: natural height so PlayRailAside scrolls; lg+: fill + nested message scroll.
-        maxLg ? "min-h-0 flex-none" : "h-full min-h-0 flex-1",
+        // Compact / watch sheet: natural height so the rail sheet scrolls.
+        // Desktop column without the sheet: fill + nested message scroll.
+        compactChat ? "min-h-0 flex-none" : "h-full min-h-0 flex-1",
       )}
     >
       <ComposeMessageModal
@@ -353,11 +381,11 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
           setMessageTarget(null);
           router.push("/?rail=players&sub=dms");
         }}
-        onOpenedThread={({ threadId }) => {
+        onOpenedThread={({ threadId, requestId }) => {
           setMessageTarget(null);
           const tid = threadId.trim();
           if (!tid) return;
-          router.push(`/?rail=players&sub=dms&thread=${encodeURIComponent(tid)}`);
+          router.push(dmOpenedThreadHref({ threadId: tid, requestId }));
         }}
       />
       {observing ? (
@@ -401,7 +429,7 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
         ref={messageScrollRef}
         className={cn(
           "dama-chat-wallpaper",
-          maxLg
+          compactChat
             ? "relative w-full flex-none"
             : "min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]",
         )}
@@ -452,7 +480,7 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
                     canReact={canPost && signedIn}
                     onReact={(msg, emoji) => onReact(msg as GameChatMessage, emoji)}
                     showSeenCount
-                    senderHover={hoverFor(item.msg.user_id)}
+                    senderHover={hoverFor(item.msg.user_id || "")}
                     onRetryFailed={onRetryFailed}
                   />
                 ),

@@ -60,8 +60,8 @@ import {
   softGoLiveYoutubeStep3,
   softGoLiveYoutubeStep4,
 } from "@/lib/go-live-chrome-soft";
-import type { EventsOrganizerChrome } from "@/types/events-organizer-chrome";
 import type { HostedBracketMatch } from "@/types/events";
+import type { EventsOrganizerChrome } from "@/types/events-organizer-chrome";
 import { Check, Copy } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";

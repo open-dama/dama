@@ -3,6 +3,7 @@
 import { useOptionalSignInModal } from "@/components/auth/SignInModal";
 import { useOptionalMatchmakingRealtime } from "@/components/matchmaking/MatchmakingRealtimeProvider";
 import { OnlineStatusDot } from "@/components/play-rail/OnlineStatusDot";
+import { PlayBoardSizeField } from "@/components/play-rail/PlayBoardSizeField";
 import {
   type PlayerSearchSuggestion,
   PlayerSearchTypeahead,
@@ -19,11 +20,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ShimmerBlock } from "@/components/ui/shimmer-skeletons";
-import { PlayBoardSizeField } from "@/components/play-rail/PlayBoardSizeField";
 import { useSendInviteMutation } from "@/hooks/mutation/useSendInviteMutation";
 import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
-import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { usePublicPlayerQuery } from "@/hooks/query/usePublicPlayerQuery";
+import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { CountryFlag } from "@/lib/country-flag";
 import { formatPlayerNameDisplay } from "@/lib/play-rail-display";
 import { cn } from "@/lib/utils";

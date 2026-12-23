@@ -39,6 +39,7 @@ import {
   useCreateHostedEventMutation,
 } from "@/hooks/mutation/useCreateHostedEventMutation";
 import { useReopenHostedEventMutation } from "@/hooks/mutation/useReopenHostedEventMutation";
+import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
 import { useCashRmgChromeQuery } from "@/hooks/query/useCashRmgChromeQuery";
 import { useClientEnumsQuery } from "@/hooks/query/useClientEnumsQuery";
 import { useDetectBrowserCountryQuery } from "@/hooks/query/useDetectBrowserCountryQuery";
@@ -48,7 +49,6 @@ import {
   type OrganizerEventEntryFilter,
   useEventsListQuery,
 } from "@/hooks/query/useEventsListQuery";
-import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
 import { useEventsOrganizerChromeQuery } from "@/hooks/query/useEventsOrganizerChromeQuery";
 import { useFeatureFlagsQuery } from "@/hooks/query/useFeatureFlagsQuery";
 import { useMeQuery } from "@/hooks/query/useMeQuery";
@@ -61,6 +61,7 @@ import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
 import { useUrlSkip } from "@/hooks/useUrlSkip";
 import { restClient } from "@/lib/api";
 import { chromeOnlyToastError } from "@/lib/api-toast-message";
+import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { chromeSeparator, chromeSeparatorPresent } from "@/lib/chrome-separator";
 import { parseDefaultArenaDurationMinutes, tournamentFormatIsArena } from "@/lib/competition-arena";
 import {
@@ -69,7 +70,6 @@ import {
   payoutModeOptions,
   placePercentsSumInvalid,
 } from "@/lib/competition-payout";
-import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { apiRestUrl } from "@/lib/env";
 import { resolveEventInviteShareUrl } from "@/lib/event-invite-share-url";
 import { eventsDialogShellStyle } from "@/lib/events-dialog-shell-style";
@@ -79,6 +79,7 @@ import {
   resolveHostVisibilityAfterCatalog,
 } from "@/lib/host-create-visibility";
 import { hostReputationLine } from "@/lib/host-reputation-line";
+import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import {
   softHostingCloseAction,
   softHostingEmptyList,
@@ -91,7 +92,6 @@ import {
 } from "@/lib/hosting-organizer-chrome-soft";
 import { resolvePublicMediaUrl } from "@/lib/resolve-public-media-url";
 import { parsePositiveDecimal, sanitizeDecimalInput } from "@/lib/sanitize-decimal-input";
-import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { formatSeatCapDisplay } from "@/lib/seat-cap-display";
 import { withWalletFocusParam } from "@/lib/wallet-focus-href";
 import { useAuthHydrated, useAuthStore } from "@/store/auth";
