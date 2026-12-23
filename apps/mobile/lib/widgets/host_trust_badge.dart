@@ -71,22 +71,27 @@ class HostTrustBadge extends StatelessWidget {
     final padV = dense ? 2.0 : 2.0;
     final iconSize = fontSize + 1;
 
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
-      decoration: BoxDecoration(
-        color: bg,
-        border: Border.all(color: border),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (showIcon) ...[
-            Icon(Icons.verified, size: iconSize, color: fg),
-            const SizedBox(width: 3),
-          ],
-          Flexible(
-            child: Text(
+    // Shrink-wrap: a stretching parent must not paint the chip across the row.
+    // Avoid LayoutBuilder/Flexible here: this badge also sits in unbounded Rows.
+    return Align(
+      alignment: Alignment.centerLeft,
+      widthFactor: 1,
+      heightFactor: 1,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
+        decoration: BoxDecoration(
+          color: bg,
+          border: Border.all(color: border),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showIcon) ...[
+              Icon(Icons.verified, size: iconSize, color: fg),
+              const SizedBox(width: 3),
+            ],
+            Text(
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -98,8 +103,8 @@ class HostTrustBadge extends StatelessWidget {
                 height: 1.1,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

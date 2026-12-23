@@ -9,6 +9,7 @@ import {
   playRailComposeInDialogBackdropClass,
   playRailComposeInDialogClass,
   playRailComposeSheetClass,
+  playRailNestedAsideClass,
 } from "@/lib/player-shell-ui";
 import { isCharacterTextField } from "@/lib/text-input-keyboard-scroll";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,11 @@ type Props = {
   className?: string;
   /** Forwarded to the aside (e.g. aria-label). */
   "aria-label"?: string;
+  /**
+   * Live / spectate watch panels: freeze the header and Moves/Chat/Info tabs.
+   * Only the body under those tabs scrolls, on phone, tablet, and desktop.
+   */
+  nestedBodyScroll?: boolean;
 };
 
 const DRAG_DISMISS_PX = 88;
@@ -67,14 +73,17 @@ function isCompactViewport(): boolean {
  * (Colors-style front layer); dismiss via X / backdrop / drag-down only - not blur.
  * Works over SmartBoardHost pop (z above board) and inside tournaments FAB Sheet.
  */
-export function PlayRailAside({ children, className, "aria-label": ariaLabel }: Props) {
+export function PlayRailAside({
+  children,
+  className,
+  "aria-label": ariaLabel,
+  nestedBodyScroll = false,
+}: Props) {
   const maxLg = useMaxLg();
   const immersiveChat = useShellChromeStore((s) => s.immersiveChat);
   const storeCompose = useShellChromeStore((s) => s.railComposeSheet);
   const setStoreCompose = useShellChromeStore((s) => s.setRailComposeSheet);
   const railComposeNonce = useShellChromeStore((s) => s.railComposeNonce);
-  /** Chat-tab sheet may stay open on desktop; field-focus compose remains compact-only. */
-  const desktopComposeAllowedRef = useRef(false);
   /**
    * Local sheet flag so flushSync can commit fixed layout before focus.
    * Zustand alone is not flushed by flushSync (store updates schedule later),
@@ -103,7 +112,6 @@ export function PlayRailAside({ children, className, "aria-label": ariaLabel }: 
 
   const closeCompose = useCallback(() => {
     pendingFocusRef.current = null;
-    desktopComposeAllowedRef.current = false;
     setSheetOpen(false);
     setStoreCompose(false);
     setDragOffset(0);
@@ -115,25 +123,23 @@ export function PlayRailAside({ children, className, "aria-label": ariaLabel }: 
     }
   }, [setStoreCompose]);
 
-  const openComposeSheet = useCallback(
-    (allowDesktop: boolean) => {
-      const root = railRootRef.current;
-      if (!root) return;
-      // Keep-alive lobby / spectate / play rails stay mounted while hidden.
-      if (root.closest("[aria-hidden='true']") || root.getClientRects().length === 0) return;
-      if (allowDesktop) desktopComposeAllowedRef.current = true;
-      const alreadyOpen = sheetOpenRef.current || useShellChromeStore.getState().railComposeSheet;
-      // Watch-tab opens run from useEffect. flushSync there nests updates and can
-      // trip "Maximum update depth exceeded" after the next chat paint.
-      if (!alreadyOpen) {
-        setSheetOpen(true);
-        setStoreCompose(true);
-      } else if (!sheetOpenRef.current) {
-        setSheetOpen(true);
-      }
-    },
-    [setStoreCompose],
-  );
+  const openComposeSheet = useCallback(() => {
+    const root = railRootRef.current;
+    if (!root) return;
+    // Keep-alive lobby / spectate / play rails stay mounted while hidden.
+    if (root.closest("[aria-hidden='true']") || root.getClientRects().length === 0) return;
+    // Watch-tab slide-up is the phone/tablet sheet. Desktop keeps the right rail.
+    if (!isCompactViewport()) return;
+    const alreadyOpen = sheetOpenRef.current || useShellChromeStore.getState().railComposeSheet;
+    // Watch-tab opens run from useEffect. flushSync there nests updates and can
+    // trip "Maximum update depth exceeded" after the next chat paint.
+    if (!alreadyOpen) {
+      setSheetOpen(true);
+      setStoreCompose(true);
+    } else if (!sheetOpenRef.current) {
+      setSheetOpen(true);
+    }
+  }, [setStoreCompose]);
 
   const restorePendingFocus = useCallback(() => {
     const field = pendingFocusRef.current;
@@ -228,18 +234,17 @@ export function PlayRailAside({ children, className, "aria-label": ariaLabel }: 
     return () => window.removeEventListener("keydown", onKey);
   }, [compose, closeCompose]);
 
-  // Field-focus compose stays phone/tablet. Chat-tab sheets may remain on desktop.
-  // Gate on local sheetOpen so a hidden keep-alive rail cannot close the visible sheet.
+  // Close only when the live viewport is desktop - never because SSR maxLg stuck false.
   // `maxLg` is listed so useMaxLg subscription re-runs this check; gate uses live mq.
   useEffect(() => {
     void maxLg;
-    if (!isCompactViewport() && sheetOpen && !desktopComposeAllowedRef.current) closeCompose();
+    if (!isCompactViewport() && sheetOpen) closeCompose();
   }, [maxLg, sheetOpen, closeCompose]);
 
-  // Watch tabs: open the same slide-up rail sheet on phone, tablet, and desktop.
+  // Watch tabs: open the slide-up rail sheet on phone and tablet only.
   useEffect(() => {
     if (!railComposeNonce) return;
-    openComposeSheet(true);
+    openComposeSheet();
   }, [railComposeNonce, openComposeSheet]);
 
   // Parent can drop the store flag (Back / Disconnect / leave Chat). Keep local sheet in sync.
@@ -257,7 +262,6 @@ export function PlayRailAside({ children, className, "aria-label": ariaLabel }: 
   }, [setStoreCompose]);
 
   // Prefer maxLg; if SSR hook is stuck false, sheetOpen alone still shows the sheet.
-  // Desktop Chat sets sheetOpen through requestRailCompose.
   const composeActive = Boolean(compose && (maxLg || sheetOpen));
 
   // Reclaim focus after board tuck.
@@ -343,19 +347,22 @@ export function PlayRailAside({ children, className, "aria-label": ariaLabel }: 
       <aside
         ref={setAsideRef}
         className={cn(
-          playRailAsideClass,
+          nestedBodyScroll ? playRailNestedAsideClass : playRailAsideClass,
           composeActive && (inDialog ? playRailComposeInDialogClass : playRailComposeSheetClass),
+          // Sheet class sets max-lg overflow-y-auto; keep nested watch chrome frozen.
+          nestedBodyScroll && composeActive && "max-lg:!overflow-hidden",
           className,
         )}
         aria-label={ariaLabel}
         data-dama-rail-aside=""
+        data-dama-nested-body-scroll={nestedBodyScroll ? "" : undefined}
         data-dama-immersive-chat={immersiveChat ? "" : undefined}
         data-dama-rail-compose={composeActive ? "" : undefined}
         data-skip-hide-on-scroll=""
         onPointerDownCapture={onRailPointerDownCapture}
         onFocusCapture={onRailFocusCapture}
         style={
-          composeActive && !inDialog
+          composeActive && !inDialog && (maxLg || isCompactViewport())
             ? {
                 // Inset-only full bleed (no explicit height - 100dvh+bottom can fight and leave gaps).
                 position: "fixed",
@@ -378,7 +385,7 @@ export function PlayRailAside({ children, className, "aria-label": ariaLabel }: 
                 }
               : undefined
         }
-        {...(maxLg || sheetOpen || composeActive ? { "data-dama-rail-scroll": "" } : {})}
+        {...((maxLg || sheetOpen) && !nestedBodyScroll ? { "data-dama-rail-scroll": "" } : {})}
       >
         {/* Always mount + keep layout size (invisible, not display:none) so opening
             compose does not push the focused field and drop the mobile keyboard. */}

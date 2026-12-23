@@ -42,9 +42,8 @@ export function resolveChatScrollRoot(from: HTMLElement | null | undefined): HTM
       : from.querySelector("[data-dama-chat-scroll]") instanceof HTMLElement
         ? (from.querySelector("[data-dama-chat-scroll]") as HTMLElement)
         : null;
-  // Phone/tablet and the full-screen watch sheet scroll the aside. A desktop
-  // column keeps the nested message scroller. Skip a marked rail wrapper that
-  // is not the live overflow port (sheet open on lg+ still marks the inner port).
+  // Watch chat keeps a nested message scroller on phone, tablet, and desktop.
+  // Skip a marked rail wrapper that is not the live overflow port.
   const live = nearestLiveScroller(chat ?? from);
   if (live) return live;
   if (chat) return chat;

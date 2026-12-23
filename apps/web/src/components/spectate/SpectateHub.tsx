@@ -40,7 +40,6 @@ import { usePlayRailChromeQuery } from "@/hooks/query/usePlayRailChromeQuery";
 import { useProgressionQuery } from "@/hooks/query/useProgressionQuery";
 import { usePublicPlayerQuery } from "@/hooks/query/usePublicPlayerQuery";
 import { useSpectateChromeQuery } from "@/hooks/query/useSpectateChromeQuery";
-import { useMaxLg } from "@/hooks/useMaxLg";
 import { playGameNotify } from "@/lib/audio-notify";
 import { patchAvatarEverywhere } from "@/lib/avatar-cache-patch";
 import { pieceSeatNames, usePiecePalette } from "@/lib/board-palette";
@@ -315,8 +314,6 @@ export default function SpectateHub({
   const [watchTab, setWatchTab] = useState<"moves" | "chat" | "info">("moves");
   /** Focus: collapse vote/share so Moves/Chat/Info use the rail; Back restores overview. */
   const [watchFocus, setWatchFocus] = useState(false);
-  const maxLg = useMaxLg();
-  const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
   const [piecePalette] = usePiecePalette();
   const [colorsOpen, setColorsOpen] = useState(false);
   const [flipBoard, setFlipBoard] = useState(false);
@@ -922,7 +919,7 @@ export default function SpectateHub({
   const enterWatchFocus = (tab: "moves" | "chat" | "info") => {
     setWatchTab(tab);
     setWatchFocus(true);
-    // Same slide-up rail sheet phone/tablet already use for focused play panels.
+    // Phone/tablet: slide-up sheet. Desktop keeps the right rail.
     requestRailCompose();
   };
 
@@ -1209,6 +1206,8 @@ export default function SpectateHub({
       />
     ) : null;
 
+  const watchRailTabs = Boolean(game && railChrome);
+
   return (
     <div
       className={cn(
@@ -1372,7 +1371,7 @@ export default function SpectateHub({
         )}
       </SmartBoardHost>
 
-      <PlayRailAside>
+      <PlayRailAside nestedBodyScroll={watchRailTabs}>
         <div
           className={cn(
             playRailStickyMainClass,
@@ -1640,7 +1639,8 @@ export default function SpectateHub({
               </div>
             </div>
             <PlayRailScrollPort
-              chat={watchTab === "chat" && !maxLg && !railComposeSheet ? "contain" : "auto"}
+              fill={watchRailTabs}
+              chat={watchTab === "chat" ? "contain" : "auto"}
             >
               {watchTab === "moves" && history.length > 0 ? (
                 <GameMoveHistory
@@ -1738,7 +1738,7 @@ export default function SpectateHub({
             </PlayRailScrollPort>
           </>
         ) : (
-          <PlayRailScrollPort>
+          <PlayRailScrollPort fill={watchRailTabs}>
             <div className="flex flex-col gap-3 p-4 pb-6 sm:p-5">
               <Button
                 type="button"

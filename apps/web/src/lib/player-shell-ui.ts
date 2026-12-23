@@ -53,15 +53,23 @@ export const playRailAsideClass =
   "order-2 flex min-h-0 min-w-0 flex-1 flex-col isolate overscroll-contain bg-[var(--dama-panel)] max-lg:relative max-lg:min-h-[var(--dama-play-rail-min,13.75rem)] max-lg:overflow-y-auto max-lg:[-webkit-overflow-scrolling:touch] max-md:pb-[calc(var(--dama-bottom-nav-height,5.5rem)+var(--dama-bottom-pad-extra,0.75rem)+env(safe-area-inset-bottom,0px))] lg:h-full lg:max-h-full lg:overflow-hidden lg:pb-0";
 
 /**
- * Compose sheet: expand the same rail over the board (Colors-style front layer).
- * Full viewport (`!inset-0`) - covers header; no gap above the sheet.
- * Applied only while compose is active, including desktop Chat.
+ * Live / spectate rail: aside is a frozen column on every size.
+ * Header and Moves/Chat/Info stay put; PlayRailScrollPort / GameChatPanel own overflow.
+ * overflow-hidden is in the base class so twMerge does not leave max-lg overflow-y-auto.
+ */
+export const playRailNestedAsideClass =
+  "order-2 flex min-h-0 min-w-0 flex-1 flex-col isolate overflow-hidden overscroll-contain bg-[var(--dama-panel)] max-lg:relative max-lg:min-h-[var(--dama-play-rail-min,13.75rem)] max-lg:overflow-hidden max-md:pb-[calc(var(--dama-bottom-nav-height,5.5rem)+var(--dama-bottom-pad-extra,0.75rem)+env(safe-area-inset-bottom,0px))] lg:h-full lg:max-h-full lg:overflow-hidden lg:pb-0";
+
+/**
+ * max-lg compose sheet: expand the same rail over the board (Colors-style front layer).
+ * Full viewport (`!inset-0`) - covers mobile header; no gap above the sheet.
+ * Desktop watch tabs stay in the right rail; they must not use this full-screen sheet.
  * `!` beats playRailAsideClass `relative` / bottom-nav padding via twMerge.
  * z-[100] sits above shell header (z-50), board pop (z-60), and maximize FAB (z-80).
  * Keeps `data-dama-rail-scroll` / keyboard pad behavior on the same node.
  */
 export const playRailComposeSheetClass =
-  "!fixed !inset-0 !z-[100] !h-auto !max-h-none !min-h-0 !w-full !flex-none !overflow-y-auto !rounded-none !border-0 !pt-[env(safe-area-inset-top,0px)] !pb-[env(safe-area-inset-bottom,0px)] shadow-[var(--dama-float-shadow)]";
+  "max-lg:!fixed max-lg:!inset-0 max-lg:!z-[100] max-lg:!h-auto max-lg:!max-h-none max-lg:!min-h-0 max-lg:!w-full max-lg:!flex-none max-lg:!overflow-y-auto max-lg:!rounded-none max-lg:!border-0 max-lg:!pt-[env(safe-area-inset-top,0px)] max-lg:!pb-[env(safe-area-inset-bottom,0px)] max-md:!pb-[env(safe-area-inset-bottom,0px)] max-lg:shadow-[var(--dama-float-shadow)]";
 
 /**
  * Compact tournaments FAB Sheet: fill the Radix dialog (fixed is trapped by its transform).
@@ -69,13 +77,13 @@ export const playRailComposeSheetClass =
 export const playRailComposeInDialogClass =
   "max-lg:absolute max-lg:inset-0 max-lg:z-20 max-lg:max-h-none max-lg:flex-none max-lg:rounded-none max-lg:border-0 max-lg:pb-[env(safe-area-inset-bottom,0px)] max-lg:shadow-none";
 
-/** Dimmed board layer under the compose sheet. Above board pop, below sheet. */
+/** Dimmed board layer under the compose sheet (max-lg only). Above board pop, below sheet. */
 export const playRailComposeBackdropClass =
-  "fixed inset-0 z-[99] bg-[var(--dama-overlay)] animate-in fade-in duration-300 ease-out";
+  "fixed inset-0 z-[99] bg-[var(--dama-overlay)] max-lg:block lg:hidden animate-in fade-in duration-300 ease-out";
 
 /** In-dialog dimmer (relative to SheetContent). */
 export const playRailComposeInDialogBackdropClass =
-  "absolute inset-0 z-10 bg-[var(--dama-overlay)] animate-in fade-in duration-300 ease-out";
+  "absolute inset-0 z-10 bg-[var(--dama-overlay)] max-lg:block lg:hidden animate-in fade-in duration-300 ease-out";
 /**
  * Panel body scroll region.
  * max-lg: not a nested scroller (aside scrolls tabs + body together).
@@ -83,6 +91,13 @@ export const playRailComposeInDialogBackdropClass =
  */
 export const playRailAsideScrollClass =
   "relative z-0 min-h-0 flex-1 overscroll-contain [-webkit-overflow-scrolling:touch] max-lg:flex-none max-lg:overflow-visible lg:overflow-y-auto";
+
+/**
+ * Live / spectate watch body: header and Moves/Chat/Info tabs stay put.
+ * This port scrolls on phone, tablet, and desktop.
+ */
+export const playRailNestedBodyScrollClass =
+  "relative z-0 min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]";
 
 /**
  * Primary rail tab/title bar.
@@ -126,9 +141,9 @@ export const playRailImmersiveChatFillClass = "lg:min-h-0 lg:flex-1";
 export const playRailChatMessageScrollClass =
   "dama-chat-wallpaper relative z-0 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]";
 
-/** Outer port that only contains GameChatPanel (panel scrolls internally) - lg+ / desktop. */
+/** Outer port that only contains GameChatPanel (panel scrolls internally) on every size. */
 export const playRailChatContainScrollClass =
-  "dama-chat-wallpaper relative z-0 flex min-h-0 flex-1 flex-col overflow-hidden";
+  "dama-chat-wallpaper relative z-0 flex h-full min-h-0 flex-1 flex-col overflow-hidden";
 
 /**
  * List/body inside the panel scrollport - grows with content (NO nested scroll).

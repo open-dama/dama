@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import type { PlayRailChromeReady } from "@/types/play-rail-chrome";
 import { ImagePlus, Loader2, Reply, Send, SmilePlus, X } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export type ChatSenderHoverActions = {
   chrome: PlayRailChromeReady;
@@ -478,6 +478,10 @@ export function ChatBubble({
             <button
               type="button"
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-semibold text-[var(--dama-brand)] hover:bg-[var(--dama-hover)]"
+              onMouseDown={(e) => {
+                // Keep the composer from losing the caret before the reply bar mounts.
+                e.preventDefault();
+              }}
               onClick={() => onReply(msg)}
             >
               <Reply className="h-3.5 w-3.5" aria-hidden />
@@ -640,6 +644,34 @@ export function ChatComposer({
       for (const id of timers) window.clearTimeout(id);
     };
   }, [autoFocus, autoFocusKey, disabled, inputRef]);
+
+  // Reply click leaves focus on the Reply button. Put the caret back in the input.
+  const replyFocusKey = (replyTo?.id || "").trim();
+  useLayoutEffect(() => {
+    if (!replyFocusKey || disabled) return;
+    const el = inputRef.current;
+    if (!el || el.disabled) return;
+    if (document.activeElement !== el) el.focus({ preventScroll: true });
+  }, [replyFocusKey, disabled, inputRef]);
+  useEffect(() => {
+    if (!replyFocusKey || disabled) return;
+    let cancelled = false;
+    const focusInput = () => {
+      if (cancelled) return;
+      const el = inputRef.current;
+      if (!el || el.disabled) return;
+      if (document.activeElement !== el) el.focus({ preventScroll: true });
+    };
+    const raf = requestAnimationFrame(() => {
+      requestAnimationFrame(focusInput);
+    });
+    const timers = [50, 150, 300].map((ms) => window.setTimeout(focusInput, ms));
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      for (const id of timers) window.clearTimeout(id);
+    };
+  }, [replyFocusKey, disabled, inputRef]);
 
   const keepFocusSend = () => {
     onSend();
