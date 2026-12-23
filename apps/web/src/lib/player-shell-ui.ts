@@ -149,7 +149,12 @@ export const playRailImmersiveChatFillClass = "lg:min-h-0 lg:flex-1";
 export const playRailChatMessageScrollClass =
   "dama-chat-wallpaper relative z-0 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]";
 
-/** Outer port that only contains GameChatPanel (panel scrolls internally) on every size. */
+/**
+ * Outer port that contains GameChatPanel.
+ * Sheet and desktop clip the nested message scroller. Closed phone/tablet
+ * watch chat overrides this to overflow-visible so the composer can stick
+ * to the aside scrollport, matching DMs.
+ */
 export const playRailChatContainScrollClass =
   "dama-chat-wallpaper relative z-0 flex h-full min-h-0 flex-1 flex-col overflow-hidden";
 
