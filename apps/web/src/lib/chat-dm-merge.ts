@@ -32,7 +32,10 @@ export function mergeDmPageWithOutbox<T extends DmMergeMessage>(serverMsgs: T[],
     serverMsgs.map((m) => (m.client_id || "").trim()).filter((id) => id.length > 0),
   );
   const byId = new Map<string, T>();
-  for (const m of serverMsgs) byId.set(m.id, { ...m, local_status: null });
+  for (const m of serverMsgs) {
+    if (!m?.id) continue;
+    byId.set(m.id, { ...m, local_status: null });
+  }
   for (const m of outbox) {
     if (serverClientIds.has(m.id)) continue;
     if (!byId.has(m.id)) byId.set(m.id, m);

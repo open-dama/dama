@@ -236,7 +236,7 @@ export function ChatBubble({
 }: BubbleProps) {
   const replyId = (msg.reply_to_id || "").trim();
   const [lightbox, setLightbox] = useState<string | null>(null);
-  const reactions = msg.reactions ?? [];
+  const reactions = Array.isArray(msg.reactions) ? msg.reactions : [];
 
   const sender: ChatSenderInfo = {
     id: msg.user_id,
@@ -439,6 +439,7 @@ export function ChatBubble({
             className={cn("flex flex-wrap gap-1 px-0.5", mine ? "justify-start" : "justify-end")}
           >
             {reactions.map((r) => {
+              if (!r?.emoji) return null;
               // Own reaction: click deletes anytime. Peer chips are display-only
               // (add/replace only via React → full emoji picker; one per user).
               const canRemoveOwn = Boolean(canReact && onReact && r.reacted);
@@ -530,7 +531,7 @@ export function ChatThreadBackdrop({
 /** Docked bottom chrome: disable toggle + composer (sibling of the message scroller). */
 export function ChatStickyFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="relative z-20 shrink-0 border-t border-[var(--dama-border)] bg-[var(--dama-chat-composer-bg)]/95 backdrop-blur-md supports-[backdrop-filter]:bg-[var(--dama-chat-composer-bg)]/85 max-lg:sticky max-lg:bottom-0">
+    <div className="sticky bottom-0 z-20 shrink-0 border-t border-[var(--dama-border)] bg-[var(--dama-chat-composer-bg)]/95 backdrop-blur-md supports-[backdrop-filter]:bg-[var(--dama-chat-composer-bg)]/85">
       {children}
     </div>
   );

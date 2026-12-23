@@ -26,7 +26,12 @@ import {
   PlayHubSkeleton,
 } from "@/components/ui/shimmer-skeletons";
 import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
-import { useGameChatQuery } from "@/hooks/query/useGameChatQuery";
+import {
+  type GameChatMessage,
+  applyIncomingGameChatMessage,
+  hasGameChatCache,
+  useGameChatQuery,
+} from "@/hooks/query/useGameChatQuery";
 import { gameStateQueryKey, useGameStateQuery } from "@/hooks/query/useGameStateQuery";
 import { type MatchVotesPayload, matchVotesQueryKey } from "@/hooks/query/useMatchVotesQuery";
 import { useOfficialPauseChromeQuery } from "@/hooks/query/useOfficialPauseChromeQuery";
@@ -63,7 +68,7 @@ import {
   lastBoardAfter,
 } from "@/lib/gameOutcome";
 import { buildInitialBoard } from "@/lib/initial-board";
-import { invalidateAvatarSurfaces } from "@/lib/invalidate";
+import { invalidateAvatarSurfaces, invalidatePublicPlayer } from "@/lib/invalidate";
 import {
   applyOfficialPauseFmt,
   buildOfficialPausedBannerLines,
@@ -311,6 +316,7 @@ export default function SpectateHub({
   /** Focus: collapse vote/share so Moves/Chat/Info use the rail; Back restores overview. */
   const [watchFocus, setWatchFocus] = useState(false);
   const maxLg = useMaxLg();
+  const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
   const [piecePalette] = usePiecePalette();
   const [colorsOpen, setColorsOpen] = useState(false);
   const [flipBoard, setFlipBoard] = useState(false);
@@ -684,6 +690,10 @@ export default function SpectateHub({
         try {
           const msg = JSON.parse(String(ev.data)) as GameWsMessage;
           setEvents((prev) => [msg, ...prev].slice(0, 40));
+          if (msg.type === "notifications_refresh") {
+            void invalidatePublicPlayer(queryClient);
+            return;
+          }
           if (msg.type === "game_state" && msg.game) {
             const incoming = msg.game;
             const moves = incoming.move_count ?? 0;
@@ -787,6 +797,31 @@ export default function SpectateHub({
               });
             }
             const gid = (msg.game_id || gameId || "").trim();
+            const chatToken = token ?? "";
+            const incoming = (msg as { message?: GameChatMessage }).message;
+            if (
+              msg.type === "game_chat_message" &&
+              gid &&
+              chatToken.trim() &&
+              incoming?.id &&
+              applyIncomingGameChatMessage(
+                queryClient,
+                gid,
+                chatToken,
+                incoming,
+                useAuthStore.getState().user?.id,
+              )
+            ) {
+              return;
+            }
+            if (
+              msg.type === "game_chat_read" &&
+              gid &&
+              chatToken.trim() &&
+              hasGameChatCache(queryClient, gid, chatToken)
+            ) {
+              return;
+            }
             if (gid) void queryClient.invalidateQueries({ queryKey: ["game-chat", gid] });
           }
           if (
@@ -1604,7 +1639,9 @@ export default function SpectateHub({
                 ))}
               </div>
             </div>
-            <PlayRailScrollPort chat={watchTab === "chat" && !maxLg ? "contain" : "auto"}>
+            <PlayRailScrollPort
+              chat={watchTab === "chat" && !maxLg && !railComposeSheet ? "contain" : "auto"}
+            >
               {watchTab === "moves" && history.length > 0 ? (
                 <GameMoveHistory
                   layout="sidebar"

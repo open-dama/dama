@@ -8,8 +8,6 @@ import { ArenaDurationField } from "@/components/tournaments/ArenaDurationField"
 import { OfficialPauseDialog } from "@/components/tournaments/OfficialPauseDialog";
 import { OfficialPauseLiveBoards } from "@/components/tournaments/OfficialPauseLiveBoards";
 import { TournamentReportsPanel } from "@/components/tournaments/TournamentReportsPanel";
-import { officialTournamentDisplayStatus } from "@/lib/cupLifecycle";
-import { formatCupInstant } from "@/lib/format-cup-instant";
 import {
   ArenaSettingsCard,
   PayoutDefaultsCard,
@@ -106,6 +104,8 @@ import {
   payoutModeOptions,
   placePercentsSumInvalid,
 } from "@/lib/competition-payout";
+import { officialTournamentDisplayStatus } from "@/lib/cupLifecycle";
+import { formatCupInstant } from "@/lib/format-cup-instant";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { QueryStale } from "@/lib/query-policy";
 import { resolvePublicMediaUrl } from "@/lib/resolve-public-media-url";

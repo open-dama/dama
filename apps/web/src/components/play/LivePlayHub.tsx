@@ -44,7 +44,12 @@ import { usePauseGameMutation } from "@/hooks/mutation/usePauseGameMutation";
 import { useResumeGameMutation } from "@/hooks/mutation/useResumeGameMutation";
 import { useStartGameMutation } from "@/hooks/mutation/useStartGameMutation";
 import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
-import { useGameChatQuery } from "@/hooks/query/useGameChatQuery";
+import {
+  type GameChatMessage,
+  applyIncomingGameChatMessage,
+  hasGameChatCache,
+  useGameChatQuery,
+} from "@/hooks/query/useGameChatQuery";
 import { gameStateQueryKey, useGameStateQuery } from "@/hooks/query/useGameStateQuery";
 import { refreshPlayerNotifications } from "@/hooks/query/useNotificationsQuery";
 import { useOfficialPauseChromeQuery } from "@/hooks/query/useOfficialPauseChromeQuery";
@@ -92,7 +97,12 @@ import {
   syncTerminalBoard,
   withResolvedOutcome,
 } from "@/lib/gameOutcome";
-import { invalidateAvatarSurfaces, invalidateFeatureFlags, invalidateMe } from "@/lib/invalidate";
+import {
+  invalidateAvatarSurfaces,
+  invalidateFeatureFlags,
+  invalidateMe,
+  invalidatePublicPlayer,
+} from "@/lib/invalidate";
 import {
   applyOfficialPauseFmt,
   buildOfficialPausedBannerLines,
@@ -462,6 +472,7 @@ export function LivePlayHub({
   const [resumeBanner, setResumeBanner] = useState("");
   const [watchTab, setWatchTab] = useState<"moves" | "chat" | "info">("moves");
   const maxLg = useMaxLg();
+  const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
   const gameChatBadgeQuery = useGameChatQuery(gameIdParam, isAccount && Boolean(gameIdParam));
   const chatUnread = gameChatBadgeQuery.data?.unread_count ?? 0;
   const setImmersiveChat = useShellChromeStore((s) => s.setImmersiveChat);
@@ -821,9 +832,29 @@ export function LivePlayHub({
   // Enter finished only after the last ply board is visible (or after a chain-safe grace).
   // Avoids killing the land animation / hiding the result card on a stale grid.
   // 2200ms snapped tip under multi-capture fly (~0.82s×5) → pick→put flicker.
+  const terminalGameId = game?.id ?? "";
+  const terminalOutcome = game?.outcome ?? null;
+  const terminalDraw = Boolean(game?.draw);
+  const terminalBoardSynced = Boolean(game && isTerminalBoardSynced(game));
   useEffect(() => {
-    if (!game || (game.outcome == null && !game.draw)) return;
-    if (isTerminalBoardSynced(game)) {
+    if (!terminalGameId || (terminalOutcome == null && !terminalDraw)) return;
+    const plyInflight =
+      typeof document !== "undefined" &&
+      Boolean(document.querySelector("[data-dama-ply-inflight]"));
+    // Clock / poll identity churn must not restart the 5.5s grace. Finish as soon
+    // as the terminal board is painted or no ply is in flight.
+    if (terminalBoardSynced) {
+      setPhase("finished");
+      return;
+    }
+    if (!plyInflight) {
+      setGame((prev) => {
+        if (!prev) return prev;
+        const next = syncTerminalBoard(withResolvedOutcome(prev));
+        gameRef.current = next;
+        if (next.id) qc.setQueryData(gameStateQueryKey(next.id), next);
+        return next;
+      });
       setPhase("finished");
       return;
     }
@@ -857,19 +888,52 @@ export function LivePlayHub({
     return () => {
       if (grace != null) window.clearTimeout(grace);
     };
-  }, [game, qc]);
+  }, [terminalGameId, terminalOutcome, terminalDraw, terminalBoardSynced, qc]);
 
   // Cup lobby cache stays warm for 60s. Mark scores stale as soon as the board ends
   // so reopening the lobby does not wait for the 8s lobby poll.
+  const finishRefreshGameRef = useRef("");
   useEffect(() => {
-    if (phase !== "finished" || !game?.id) return;
+    if (!game?.id) return;
     if (game.outcome == null && !game.draw) return;
-    void refreshPlayerNotifications(qc);
-    if (token) {
-      void invalidateMe(qc, token);
-      void qc.invalidateQueries({ queryKey: ["matches", "me"] });
+    if (finishRefreshGameRef.current !== game.id) {
+      finishRefreshGameRef.current = game.id;
+      void refreshPlayerNotifications(qc);
+      void invalidatePublicPlayer(qc);
+      if (token) {
+        void invalidateMe(qc, token);
+        void qc.invalidateQueries({ queryKey: ["matches", "me"] });
+      }
     }
-  }, [phase, game?.id, game?.outcome, game?.draw, qc, token]);
+    // Finalize writes career + cup points after the board is terminal. Retry so a
+    // late goroutine still updates rating/XP/inbox without waiting for the 60s poll.
+    const retrySoon = window.setTimeout(() => {
+      void refreshPlayerNotifications(qc);
+      void invalidatePublicPlayer(qc);
+      if (token) void invalidateMe(qc, token);
+    }, 1200);
+    const retryLate = window.setTimeout(() => {
+      void refreshPlayerNotifications(qc);
+      void invalidatePublicPlayer(qc);
+      if (token) void invalidateMe(qc, token);
+    }, 3500);
+    return () => {
+      window.clearTimeout(retrySoon);
+      window.clearTimeout(retryLate);
+    };
+  }, [game?.id, game?.outcome, game?.draw, qc, token]);
+
+  // Keep resume cache terminal without writing from setState updaters (that
+  // re-enters hydrate and can hit Maximum update depth). Session staleTime is 60s,
+  // so a non-terminal cache would otherwise hide the result until the next GET.
+  useEffect(() => {
+    if (!game?.id) return;
+    if (game.outcome == null && !game.draw) return;
+    const key = gameStateQueryKey(game.id);
+    const cached = qc.getQueryData<GamePayload>(key);
+    if (cached && (cached.outcome != null || Boolean(cached.draw))) return;
+    qc.setQueryData(key, game);
+  }, [game, qc]);
 
   const clockFlagToastGameRef = useRef<string | null>(null);
 
@@ -1209,7 +1273,10 @@ export function LivePlayHub({
         (gameRef.current?.move_count ?? 0) !== (next.move_count ?? 0) ||
         gameRef.current?.turn !== next.turn;
       if (plyChanged) setSelected(null);
-      setPhase(next.outcome != null || next.draw ? "finished" : "playing");
+      const painted = gameRef.current;
+      const paintedTerminal =
+        painted?.id === next.id && (painted.outcome != null || Boolean(painted.draw));
+      setPhase(next.outcome != null || next.draw || paintedTerminal ? "finished" : "playing");
       setBusy(false);
       return;
     }
@@ -1266,6 +1333,9 @@ export function LivePlayHub({
           if (msg.type === "pong") return;
           if (msg.type === "notifications_refresh") {
             void refreshPlayerNotifications(qc);
+            void invalidatePublicPlayer(qc);
+            const sessionToken = useAuthStore.getState().token;
+            if (sessionToken) void invalidateMe(qc, sessionToken);
             return;
           }
           if (msg.type === "feature_flags") {
@@ -1361,6 +1431,33 @@ export function LivePlayHub({
               });
             }
             const gid = (msg.game_id || activeId || "").trim();
+            const chatToken = useAuthStore.getState().token ?? "";
+            const incoming = (msg as { message?: GameChatMessage }).message;
+            if (
+              msg.type === "game_chat_message" &&
+              gid &&
+              chatToken.trim() &&
+              incoming?.id &&
+              applyIncomingGameChatMessage(
+                qc,
+                gid,
+                chatToken,
+                incoming,
+                useAuthStore.getState().user?.id,
+              )
+            ) {
+              return;
+            }
+            // Open thread already painted: do not refetch on read receipts.
+            // Mark-read + WS read used to storm GET /chat and crash after send.
+            if (
+              msg.type === "game_chat_read" &&
+              gid &&
+              chatToken.trim() &&
+              hasGameChatCache(qc, gid, chatToken)
+            ) {
+              return;
+            }
             if (gid) void qc.invalidateQueries({ queryKey: ["game-chat", gid] });
             return;
           }
@@ -1437,11 +1534,6 @@ export function LivePlayHub({
               moveWaitRef.current = null;
             }
             pendingLocalMoveRef.current = false;
-            // Store freeze-merged state (not raw board_after) so leave→back /
-            // RQ hydrate cannot seed a mid pick→put snap from cache.
-            if (gameRef.current?.id) {
-              qc.setQueryData(gameStateQueryKey(gameRef.current.id), gameRef.current);
-            }
             setSelected(null);
           }
         } catch {
@@ -2238,14 +2330,11 @@ export function LivePlayHub({
           gameRef.current = merged;
           return merged;
         });
-        if (gameRef.current?.id) {
-          qc.setQueryData(gameStateQueryKey(gameRef.current.id), gameRef.current);
-        }
       })
       .catch(() => {
         /* fail closed; next tick / hydrate retries */
       });
-  }, [qc]);
+  }, []);
   const { p1Label, p2Label } = useServerMatchClocks({
     gameKey: game?.id || "",
     enabled: clockEnabled,
@@ -2605,10 +2694,12 @@ export function LivePlayHub({
     Number.isFinite(introDurationRaw) && introDurationRaw > 0
       ? Math.min(introDurationRaw, 5000)
       : 3500;
-  const resultDurationMs = Number.parseInt(
+  const resultDurationRaw = Number.parseInt(
     (railChrome?.match_result_duration_ms || chrome.match_result_duration_ms || "").trim(),
     10,
   );
+  const resultDurationMs =
+    Number.isFinite(resultDurationRaw) && resultDurationRaw > 0 ? resultDurationRaw : 3500;
   const resultTone = game?.draw ? "draw" : youWon ? "win" : youLost ? "loss" : "draw";
   // Clock endings: on-time aria only (never generic You won / You lost aria).
   const resultAria =
@@ -3342,7 +3433,9 @@ export function LivePlayHub({
                 </button>
               ))}
             </div>
-            <PlayRailScrollPort chat={watchTab === "chat" && !maxLg ? "contain" : "auto"}>
+            <PlayRailScrollPort
+              chat={watchTab === "chat" && !maxLg && !railComposeSheet ? "contain" : "auto"}
+            >
               {watchTab === "moves" ? (
                 <div className={cn(playRailInnerListScrollClass, "px-4 pt-2 sm:px-5")}>
                   {historyNode}

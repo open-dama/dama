@@ -340,6 +340,9 @@ class MatchmakingRealtimeController extends ChangeNotifier {
       switch (type) {
         case 'notifications_refresh':
           NotificationInboxLive.notify();
+          final meToken = (_token ?? '').trim();
+          if (meToken.isNotEmpty) QueryCache.invalidate(CacheKeys.me(meToken));
+          QueryCache.invalidatePrefix('session:player');
         case 'invite_received':
           final inv = msg['invite'];
           if (inv is Map<String, dynamic> && inv['id'] != null) {
@@ -452,6 +455,16 @@ class MatchmakingRealtimeController extends ChangeNotifier {
         case 'dm_request':
         case 'dm_request_updated':
           QueryCache.invalidatePrefix('session:dms');
+          // Open requester sheet stays mounted; notify so accept unlocks in place.
+          final req = msg['request'];
+          var reqThread = '';
+          if (req is Map) {
+            reqThread = (req['thread_id']?.toString() ?? '').trim();
+          }
+          if (reqThread.isEmpty) {
+            reqThread = (msg['thread_id']?.toString() ?? '').trim();
+          }
+          if (reqThread.isNotEmpty) DmThreadLive.notify(reqThread);
         default:
           break;
       }

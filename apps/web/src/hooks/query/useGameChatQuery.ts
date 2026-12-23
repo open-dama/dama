@@ -4,6 +4,7 @@ import { mergeGameChatOutbox } from "@/lib/chat-dm-merge";
 import {
   commitOptimisticGameChatMessage,
   failOptimisticGameChatMessage,
+  gameChatWriteToken,
   upsertOptimisticGameChatMessage,
 } from "@/lib/chat-optimistic";
 import { dropChatOutboxMatchingServer } from "@/lib/chat-outbox";
@@ -14,6 +15,7 @@ import { isPlayRailChromeReady } from "@/types/play-rail-chrome";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export { mergeGameChatOutbox } from "@/lib/chat-dm-merge";
+export { applyIncomingGameChatMessage, hasGameChatCache } from "@/lib/chat-optimistic";
 
 export type ChatReactionAgg = {
   emoji: string;
@@ -74,17 +76,21 @@ export function useGameChatQuery(gameId: string | null | undefined, enabled = tr
       const { data } = await restClient.get<GameChatPayload>(`/games/${id}/chat`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const prev = qc.getQueryData<GameChatPayload>(["game-chat", id, token ?? ""]);
-      const serverMsgs = Array.isArray(data.messages) ? data.messages : [];
+      const cacheToken = gameChatWriteToken(qc, id, token ?? "");
+      const prev = qc.getQueryData<GameChatPayload>(["game-chat", id, cacheToken]);
+      const serverMsgs = (Array.isArray(data?.messages) ? data.messages : []).filter((m) =>
+        Boolean(m?.id),
+      );
       const userId = useAuthStore.getState().user?.id || "";
       if (userId) dropChatOutboxMatchingServer(userId, serverMsgs);
+      const prevMsgs = Array.isArray(prev?.messages) ? prev.messages : [];
       return {
-        enabled: data.enabled === true,
-        can_toggle: Boolean(data.can_toggle),
-        can_post: Boolean(data.can_post),
-        unread_count: typeof data.unread_count === "number" ? data.unread_count : 0,
+        enabled: data?.enabled === true,
+        can_toggle: Boolean(data?.can_toggle),
+        can_post: Boolean(data?.can_post),
+        unread_count: typeof data?.unread_count === "number" ? data.unread_count : 0,
         // Preserve in-flight optimistic bubbles across poll / WS invalidate.
-        messages: mergeGameChatOutbox(serverMsgs, prev?.messages),
+        messages: mergeGameChatOutbox(serverMsgs, prevMsgs),
       };
     },
   });
@@ -115,6 +121,7 @@ export function usePostGameChatMutation(token: string | null | undefined, gameId
         payload,
         { headers: { Authorization: `Bearer ${token}` } },
       );
+      if (!data?.message?.id) throw new Error("");
       return data.message;
     },
     onMutate: async (vars) => {
@@ -125,8 +132,14 @@ export function usePostGameChatMutation(token: string | null | undefined, gameId
       if (!clientId) return;
       // Preserve outbox bubble timestamp on retry / drain.
       let createdAt = new Date().toISOString();
-      const prev = qc.getQueryData<GameChatPayload>(["game-chat", gid, token]);
-      const hit = prev?.messages?.find((m) => m.id === clientId);
+      const prev = qc.getQueryData<GameChatPayload>([
+        "game-chat",
+        gid,
+        gameChatWriteToken(qc, gid, token),
+      ]);
+      const hit = (Array.isArray(prev?.messages) ? prev.messages : []).find(
+        (m) => m.id === clientId,
+      );
       if (hit?.created_at) createdAt = hit.created_at;
       const optimistic: GameChatMessage = {
         id: clientId,
@@ -211,7 +224,20 @@ export function useMarkGameChatReadMutation(token: string | null | undefined, ga
       );
       return data;
     },
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["game-chat", gameId] }),
+    onSuccess: () => {
+      // Patch the open thread in place. Invalidating here refetch-races the
+      // just-committed bubble and storms GET /chat after every visible mark.
+      const gid = gameId.trim();
+      if (!token || !gid) return;
+      const cacheTokens = token.trim() === token ? [token] : [token, token.trim()];
+      for (const cacheToken of cacheTokens) {
+        qc.setQueryData<GameChatPayload>(["game-chat", gid, cacheToken], (old) => {
+          if (!old) return old;
+          if (old.unread_count === 0) return old;
+          return { ...old, unread_count: 0 };
+        });
+      }
+    },
   });
 }
 

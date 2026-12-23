@@ -1,8 +1,8 @@
 "use client";
 
 import { SignInLink } from "@/components/auth/SignInLink";
-import { PlayBoardSizeField } from "@/components/play-rail/PlayBoardSizeField";
 import { useMatchmakingRealtime } from "@/components/matchmaking/MatchmakingRealtimeProvider";
+import { PlayBoardSizeField } from "@/components/play-rail/PlayBoardSizeField";
 import { PlayerSearchTypeahead } from "@/components/play-rail/PlayerSearchTypeahead";
 import { MatchSeatAvatars } from "@/components/player/MatchSeatAvatars";
 import { HostTrustBadge } from "@/components/trust/HostTrustBadge";

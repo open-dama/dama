@@ -24,9 +24,31 @@ type DmInfiniteData = {
 };
 
 function sortByCreatedAt<T extends { created_at: string }>(rows: T[]): T[] {
-  return [...rows].sort(
-    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
-  );
+  return [...rows]
+    .filter((row) => Boolean(row))
+    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+}
+
+/** Query cache token: same string `useGameChatQuery` stores (`token ?? ""`). */
+function gameChatCacheTokens(token: string): string[] {
+  const raw = token ?? "";
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  return raw === trimmed ? [raw] : [raw, trimmed];
+}
+
+function findGameChatCacheToken(qc: QueryClient, gameId: string, token: string): string | null {
+  const gid = gameId.trim();
+  if (!gid) return null;
+  for (const cacheToken of gameChatCacheTokens(token)) {
+    if (qc.getQueryData(["game-chat", gid, cacheToken])) return cacheToken;
+  }
+  return null;
+}
+
+/** Painted query token when present; otherwise the same key `useGameChatQuery` uses. */
+export function gameChatWriteToken(qc: QueryClient, gameId: string, token: string): string {
+  return findGameChatCacheToken(qc, gameId, token) ?? token ?? "";
 }
 
 /** Append / upsert an optimistic DM into every matching infinite-messages cache. */
@@ -115,7 +137,8 @@ export function upsertOptimisticGameChatMessage(
 ): void {
   const gid = gameId.trim();
   if (!gid || !msg.id) return;
-  qc.setQueryData<GameChatPayload>(["game-chat", gid, token], (old) => {
+  const cacheToken = gameChatWriteToken(qc, gid, token);
+  qc.setQueryData<GameChatPayload>(["game-chat", gid, cacheToken], (old) => {
     if (!old) {
       return {
         enabled: true,
@@ -125,9 +148,57 @@ export function upsertOptimisticGameChatMessage(
         messages: [msg],
       };
     }
-    const rest = old.messages.filter((m) => m.id !== msg.id);
+    const prev = Array.isArray(old.messages) ? old.messages : [];
+    const rest = prev.filter((m) => m?.id && m.id !== msg.id);
     return { ...old, messages: sortByCreatedAt([...rest, msg]) };
   });
+}
+
+/** Merge a live WS / POST message into the open game-chat cache without a refetch race. */
+export function applyIncomingGameChatMessage(
+  qc: QueryClient,
+  gameId: string,
+  token: string,
+  msg: GameChatMessage,
+  myUserId?: string | null,
+): boolean {
+  const gid = gameId.trim();
+  const cacheToken = findGameChatCacheToken(qc, gid, token);
+  if (!gid || !cacheToken || !msg?.id) return false;
+  let applied = false;
+  qc.setQueryData<GameChatPayload>(["game-chat", gid, cacheToken], (old) => {
+    if (!old) return old;
+    applied = true;
+    const prev = Array.isArray(old.messages) ? old.messages : [];
+    const clientId = (msg.client_id || "").trim();
+    const rest = prev.filter(
+      (m) =>
+        Boolean(m?.id) &&
+        m.id !== msg.id &&
+        (!clientId || (m.id !== clientId && m.client_id !== clientId)),
+    );
+    const mine = Boolean(myUserId) && msg.user_id === myUserId;
+    const already = prev.some(
+      (m) =>
+        Boolean(m?.id) &&
+        (m.id === msg.id || (clientId && (m.id === clientId || m.client_id === clientId))),
+    );
+    const unread =
+      mine || already
+        ? old.unread_count
+        : (typeof old.unread_count === "number" ? old.unread_count : 0) + 1;
+    return {
+      ...old,
+      unread_count: unread,
+      messages: sortByCreatedAt([...rest, { ...msg, local_status: null }]),
+    };
+  });
+  return applied;
+}
+
+/** True when the open game-chat query already has a painted payload. */
+export function hasGameChatCache(qc: QueryClient, gameId: string, token: string): boolean {
+  return Boolean(findGameChatCacheToken(qc, gameId, token));
 }
 
 export function commitOptimisticGameChatMessage(
@@ -139,7 +210,8 @@ export function commitOptimisticGameChatMessage(
 ): void {
   const gid = gameId.trim();
   if (!gid || !clientId || !serverMsg?.id) return;
-  qc.setQueryData<GameChatPayload>(["game-chat", gid, token], (old) => {
+  const cacheToken = gameChatWriteToken(qc, gid, token);
+  qc.setQueryData<GameChatPayload>(["game-chat", gid, cacheToken], (old) => {
     if (!old) {
       return {
         enabled: true,
@@ -149,7 +221,8 @@ export function commitOptimisticGameChatMessage(
         messages: [serverMsg],
       };
     }
-    const rest = old.messages.filter((m) => m.id !== clientId && m.id !== serverMsg.id);
+    const prev = Array.isArray(old.messages) ? old.messages : [];
+    const rest = prev.filter((m) => m?.id && m.id !== clientId && m.id !== serverMsg.id);
     return { ...old, messages: sortByCreatedAt([...rest, serverMsg]) };
   });
 }
@@ -162,12 +235,14 @@ export function failOptimisticGameChatMessage(
 ): void {
   const gid = gameId.trim();
   if (!gid || !clientId) return;
-  qc.setQueryData<GameChatPayload>(["game-chat", gid, token], (old) => {
+  const cacheToken = gameChatWriteToken(qc, gid, token);
+  qc.setQueryData<GameChatPayload>(["game-chat", gid, cacheToken], (old) => {
     if (!old) return old;
+    const prev = Array.isArray(old.messages) ? old.messages : [];
     return {
       ...old,
-      messages: old.messages.map((m) =>
-        m.id === clientId ? { ...m, local_status: "failed" as const } : m,
+      messages: prev.map((m) =>
+        m?.id === clientId ? { ...m, local_status: "failed" as const } : m,
       ),
     };
   });

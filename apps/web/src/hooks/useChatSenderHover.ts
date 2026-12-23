@@ -72,7 +72,7 @@ export function useChatSenderHover(chrome: PlayRailChromeReady, enabled: boolean
 
   const hoverFor = useCallback(
     (userId: string): ChatSenderHoverActions | null => {
-      const id = userId.trim();
+      const id = (userId || "").trim();
       if (!id) return null;
       const isFriend = friendsReady ? friendIds.has(id) : undefined;
       const outgoingPending = outgoingPendingIds.has(id);

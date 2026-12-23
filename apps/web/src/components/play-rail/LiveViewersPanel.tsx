@@ -11,6 +11,7 @@ import { PlayerProfileModal } from "@/components/player/PlayerProfileModal";
 import { InfiniteListEnd } from "@/components/ui/InfiniteListEnd";
 import { Button } from "@/components/ui/button";
 import { PlayRailListSkeleton } from "@/components/ui/shimmer-skeletons";
+import { dmOpenedThreadHref } from "@/hooks/query/useDMsQuery";
 import {
   useAddFriendMutation,
   useFriendRequestsQuery,
@@ -200,11 +201,11 @@ export function LiveViewersPanel({
           setMessageTarget(null);
           router.push("/?rail=players&sub=dms");
         }}
-        onOpenedThread={({ threadId }) => {
+        onOpenedThread={({ threadId, requestId }) => {
           setMessageTarget(null);
           const tid = threadId.trim();
           if (!tid) return;
-          router.push(`/?rail=players&sub=dms&thread=${encodeURIComponent(tid)}`);
+          router.push(dmOpenedThreadHref({ threadId: tid, requestId }));
         }}
       />
       <PlayerProfileModal

@@ -1,6 +1,6 @@
 import { adPlaybackQueryKey } from "@/hooks/query/useAdPlaybackQuery";
-import { restClient } from "@/lib/api";
 import { adsChromeErrorMessage } from "@/lib/ads-chrome-error";
+import { restClient } from "@/lib/api";
 import { invalidateAdPublisher } from "@/lib/invalidate";
 import type { AdPlayback } from "@/types/ad-playback";
 import { useMutation, useQueryClient } from "@tanstack/react-query";

@@ -49,10 +49,10 @@ import {
   usePaymentCurrencyQuery,
   useTournamentChromeQuery,
 } from "@/hooks/query";
-import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useDeferredDialogValue } from "@/hooks/use-deferred-dialog-selection";
 import { useIsConsoleRole } from "@/hooks/useIsConsoleRole";
+import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { adminConsoleChromeUnavailable } from "@/lib/chrome-unavailable";
 import { sanitizeIntegerInput } from "@/lib/sanitize-integer-input";
 import { cn } from "@/lib/utils";

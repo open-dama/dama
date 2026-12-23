@@ -7,9 +7,14 @@ import { refreshPlayerNotifications } from "@/hooks/query/useNotificationsQuery"
 import { usePlayRailChromeQuery } from "@/hooks/query/usePlayRailChromeQuery";
 import { useProgressionQuery } from "@/hooks/query/useProgressionQuery";
 import { patchAvatarEverywhere } from "@/lib/avatar-cache-patch";
+import { boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { notifyIncomingChatMessage } from "@/lib/chat-message-notify";
 import { apiRestUrl, apiWsUrl } from "@/lib/env";
-import { invalidateAvatarSurfaces, invalidateFeatureFlags } from "@/lib/invalidate";
+import {
+  invalidateAvatarSurfaces,
+  invalidateFeatureFlags,
+  invalidatePublicPlayer,
+} from "@/lib/invalidate";
 import {
   playInviteResolvedChime,
   playInviteSentAlert,
@@ -17,7 +22,6 @@ import {
   stopInviteAlert,
 } from "@/lib/invite-alert";
 import { useAuthStore } from "@/store/auth";
-import { boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { isMatchmakingChromeReady } from "@/types/matchmaking-chrome";
 import { isPlayRailChromeReady } from "@/types/play-rail-chrome";
 import type { MatchInviteIncoming, MatchmakingWsMessage, MeProfile } from "@/types/player";
@@ -405,6 +409,9 @@ export function MatchmakingRealtimeProvider({ children }: { children: ReactNode 
         }
         if (msg.type === "notifications_refresh") {
           void refreshPlayerNotifications(qc);
+          void invalidatePublicPlayer(qc);
+          const sessionToken = useAuthStore.getState().token;
+          if (sessionToken) void qc.invalidateQueries({ queryKey: ["me", sessionToken] });
           return;
         }
         if (msg.type === "avatar_updated") {

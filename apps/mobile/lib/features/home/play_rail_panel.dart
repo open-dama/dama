@@ -4375,7 +4375,7 @@ class _PlayRailPanelState extends State<PlayRailPanel>
         }
       }
     } else {
-      for (final r in _dmRequests) {
+      for (final r in [..._dmMembershipRows, ..._dmRequests]) {
         if ((r.threadId ?? '') == threadId) {
           row = r;
           break;
@@ -4428,9 +4428,25 @@ class _PlayRailPanelState extends State<PlayRailPanel>
       }());
       return;
     }
-    // thread= without a list row: probe membership before opening.
+    // thread= without a list row: resolve the request first so a pending
+    // first DM keeps requestId and can unlock after accept.
     if (tid.isEmpty) return;
     unawaited(() async {
+      final payload = await fetchDmRequests(token);
+      if (!mounted) return;
+      DmRequestRow? hit;
+      if (payload != null) {
+        for (final r in [...payload.incoming, ...payload.outgoing]) {
+          if ((r.threadId ?? '').trim() == tid) {
+            hit = r;
+            break;
+          }
+        }
+      }
+      if (hit != null) {
+        open(hit, tid);
+        return;
+      }
       final ok = await probeDmThreadAccess(token, tid);
       if (!mounted) return;
       if (!ok) {

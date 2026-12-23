@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { PlayerInspectSkeleton } from "@/components/ui/shimmer-skeletons";
 import { SkipPagination } from "@/components/ui/skip-pagination";
+import { dmOpenedThreadHref } from "@/hooks/query/useDMsQuery";
 import {
   useAddFriendMutation,
   useFriendRequestsQuery,
@@ -168,11 +169,11 @@ export function PlayerProfileModal({ open, onOpenChange, player, onChallenge }: 
             setMessageTarget(null);
             router.push("/?rail=players&sub=dms");
           }}
-          onOpenedThread={({ threadId }) => {
+          onOpenedThread={({ threadId, requestId }) => {
             setMessageTarget(null);
             const tid = threadId.trim();
             if (!tid) return;
-            router.push(`/?rail=players&sub=dms&thread=${encodeURIComponent(tid)}`);
+            router.push(dmOpenedThreadHref({ threadId: tid, requestId }));
           }}
         />
       ) : null}

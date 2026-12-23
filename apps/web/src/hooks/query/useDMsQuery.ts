@@ -70,6 +70,34 @@ function parsePollMs(raw: string | undefined): number | false {
   return n;
 }
 
+/** Players-rail DM deep link. Pending first requests must keep `dm=` so compose can unlock. */
+export function dmOpenedThreadHref(opts: { threadId: string; requestId?: string }): string {
+  const requestId = (opts.requestId || "").trim();
+  if (requestId) {
+    return `/?rail=players&sub=dms&dm=${encodeURIComponent(requestId)}`;
+  }
+  const threadId = opts.threadId.trim();
+  return `/?rail=players&sub=dms&thread=${encodeURIComponent(threadId)}`;
+}
+
+export async function fetchDMRequests(token: string): Promise<DMRequestRow[]> {
+  if (!token) return [];
+  try {
+    const { data } = await restClient.get<{
+      incoming?: DMRequestRow[];
+      outgoing?: DMRequestRow[];
+    }>("/dms/requests", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return [
+      ...(Array.isArray(data.incoming) ? data.incoming : []),
+      ...(Array.isArray(data.outgoing) ? data.outgoing : []),
+    ];
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchDMRequest(
   token: string,
   requestId: string,
