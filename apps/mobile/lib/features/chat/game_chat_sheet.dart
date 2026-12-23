@@ -35,6 +35,13 @@ Future<void> showGameChatSheet(
     isScrollControlled: true,
     useSafeArea: false,
     backgroundColor: damaColorsOf(context).card,
+    // Match the web watch sheet: 300ms ease-out slide-up.
+    sheetAnimationStyle: AnimationStyle(
+      duration: const Duration(milliseconds: 300),
+      reverseDuration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+      reverseCurve: Curves.easeOut,
+    ),
     builder: (_) => BlocProvider.value(
       value: auth,
       child: _GameChatBody(
@@ -688,6 +695,12 @@ class _GameChatBodyState extends State<_GameChatBody> {
               ),
               child: Row(
                 children: [
+                  IconButton(
+                    tooltip: c.watchPanelBackAria,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
                   Expanded(
                     child: Text(
                       c.watchTabChat,

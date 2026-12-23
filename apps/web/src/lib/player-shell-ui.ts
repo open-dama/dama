@@ -72,6 +72,13 @@ export const playRailComposeSheetClass =
   "max-lg:!fixed max-lg:!inset-0 max-lg:!z-[100] max-lg:!h-auto max-lg:!max-h-none max-lg:!min-h-0 max-lg:!w-full max-lg:!flex-none max-lg:!overflow-y-auto max-lg:!rounded-none max-lg:!border-0 max-lg:!pt-[env(safe-area-inset-top,0px)] max-lg:!pb-[env(safe-area-inset-bottom,0px)] max-md:!pb-[env(safe-area-inset-bottom,0px)] max-lg:shadow-[var(--dama-float-shadow)]";
 
 /**
+ * Phone/tablet watch-tab sheet enter. Same 300ms ease-out slide-up as the
+ * desktop rail sheet. Transform only so the mobile keyboard stays open.
+ */
+export const playRailComposeSheetEnterClass =
+  "max-lg:animate-in max-lg:slide-in-from-bottom max-lg:duration-300 max-lg:ease-out";
+
+/**
  * Desktop watch-tab sheet: slide up inside the right rail column only.
  * Position comes from the rail host rect; the board and shell header stay uncovered.
  */

@@ -10,6 +10,7 @@ import {
   playRailComposeInDialogClass,
   playRailComposeRailSheetClass,
   playRailComposeSheetClass,
+  playRailComposeSheetEnterClass,
   playRailNestedAsideClass,
 } from "@/lib/player-shell-ui";
 import { isCharacterTextField, keyboardBottomInset } from "@/lib/text-input-keyboard-scroll";
@@ -511,6 +512,7 @@ export function PlayRailAside({
         className={cn(
           nestedBodyScroll ? playRailNestedAsideClass : playRailAsideClass,
           compactCompose && (inDialog ? playRailComposeInDialogClass : playRailComposeSheetClass),
+          compactCompose && nestedBodyScroll && !inDialog && playRailComposeSheetEnterClass,
           desktopRailCompose && playRailComposeRailSheetClass,
           // Sheet class sets max-lg overflow-y-auto; keep nested watch chrome frozen.
           nestedBodyScroll && composeActive && "max-lg:!overflow-hidden lg:!overflow-hidden",
