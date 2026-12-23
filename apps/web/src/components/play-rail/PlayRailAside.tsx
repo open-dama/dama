@@ -123,11 +123,40 @@ export function PlayRailAside({
     setRailRoot(node);
   }, []);
 
+  const measureSidebarBox = useCallback((): SidebarBox | null => {
+    const host = railHostRef.current;
+    if (!host) return null;
+    const rect = host.getBoundingClientRect();
+    if (rect.width < 8 || rect.height < 8) return null;
+    return {
+      top: Math.round(rect.top),
+      left: Math.round(rect.left),
+      width: Math.round(rect.width),
+      height: Math.round(rect.height),
+    };
+  }, []);
+
+  const commitSidebarBox = useCallback((box: SidebarBox | null) => {
+    setSidebarBox((prev) => {
+      if (!box) return prev == null ? prev : null;
+      if (
+        prev &&
+        prev.top === box.top &&
+        prev.left === box.left &&
+        prev.width === box.width &&
+        prev.height === box.height
+      ) {
+        return prev;
+      }
+      return box;
+    });
+  }, []);
+
   const closeCompose = useCallback(() => {
     pendingFocusRef.current = null;
     setSheetOpen(false);
     setStoreCompose(false);
-    setSidebarBox(null);
+    commitSidebarBox(null);
     setDragOffset(0);
     dragStartY.current = null;
     releaseBodyPointerEvents();
@@ -135,15 +164,7 @@ export function PlayRailAside({
     if (ae instanceof HTMLElement && isCharacterTextField(ae)) {
       ae.blur();
     }
-  }, [setStoreCompose]);
-
-  const measureSidebarBox = useCallback((): SidebarBox | null => {
-    const host = railHostRef.current;
-    if (!host) return null;
-    const rect = host.getBoundingClientRect();
-    if (rect.width < 8 || rect.height < 8) return null;
-    return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
-  }, []);
+  }, [commitSidebarBox, setStoreCompose]);
 
   const openComposeSheet = useCallback(() => {
     const root = railRootRef.current;
@@ -157,9 +178,9 @@ export function PlayRailAside({
     if (!compact) {
       const box = measureSidebarBox();
       if (!box) return;
-      setSidebarBox(box);
+      commitSidebarBox(box);
     } else {
-      setSidebarBox(null);
+      commitSidebarBox(null);
     }
     const alreadyOpen = sheetOpenRef.current || useShellChromeStore.getState().railComposeSheet;
     // Watch-tab opens run from useEffect. flushSync there nests updates and can
@@ -170,7 +191,7 @@ export function PlayRailAside({
     } else if (!sheetOpenRef.current) {
       setSheetOpen(true);
     }
-  }, [measureSidebarBox, nestedBodyScroll, setStoreCompose]);
+  }, [commitSidebarBox, measureSidebarBox, nestedBodyScroll, setStoreCompose]);
 
   const restorePendingFocus = useCallback(() => {
     const field = pendingFocusRef.current;
@@ -271,11 +292,11 @@ export function PlayRailAside({
     void maxLg;
     if (!sheetOpen) return;
     if (isCompactViewport()) {
-      setSidebarBox(null);
+      commitSidebarBox(null);
       return;
     }
     if (!nestedBodyScroll) closeCompose();
-  }, [maxLg, sheetOpen, nestedBodyScroll, closeCompose]);
+  }, [maxLg, sheetOpen, nestedBodyScroll, closeCompose, commitSidebarBox]);
 
   // Watch tabs: open the slide-up sheet on phone, tablet, and the desktop right rail.
   useEffect(() => {
@@ -288,16 +309,21 @@ export function PlayRailAside({
     if (!sheetOpen || !nestedBodyScroll || isCompactViewport()) return;
     const sync = () => {
       const box = measureSidebarBox();
-      if (box) setSidebarBox(box);
+      if (box) commitSidebarBox(box);
+    };
+    const onScroll = (e: Event) => {
+      // Chat / moves scrolling inside the sheet must not remeasure and flicker the rail.
+      if (e.target instanceof Node && railRootRef.current?.contains(e.target)) return;
+      sync();
     };
     sync();
     window.addEventListener("resize", sync);
-    window.addEventListener("scroll", sync, true);
+    window.addEventListener("scroll", onScroll, true);
     return () => {
       window.removeEventListener("resize", sync);
-      window.removeEventListener("scroll", sync, true);
+      window.removeEventListener("scroll", onScroll, true);
     };
-  }, [sheetOpen, nestedBodyScroll, measureSidebarBox]);
+  }, [sheetOpen, nestedBodyScroll, measureSidebarBox, commitSidebarBox]);
 
   // Parent can drop the store flag (Back / Disconnect / leave Chat). Keep local sheet in sync.
   useEffect(() => {

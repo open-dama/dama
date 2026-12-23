@@ -475,6 +475,7 @@ export function LivePlayHub({
   const setImmersiveChat = useShellChromeStore((s) => s.setImmersiveChat);
   const requestRailCompose = useShellChromeStore((s) => s.requestRailCompose);
   const setRailComposeSheet = useShellChromeStore((s) => s.setRailComposeSheet);
+  const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
   // Hide bottom nav on chat; max-lg aside stays the scrollport (do not freeze overflow).
   useEffect(() => {
     setImmersiveChat(watchTab === "chat");
@@ -3180,6 +3181,7 @@ export function LivePlayHub({
   const watchRailTabs = Boolean(
     (phase === "playing" || phase === "finished") && game && railChrome && game.mode === "pvp",
   );
+  const watchSheetOpen = Boolean(watchRailTabs && railComposeSheet);
 
   return (
     <div
@@ -3292,106 +3294,113 @@ export function LivePlayHub({
 
       {/* Header and Moves/Chat/Info stay put; only the body under the tabs scrolls. */}
       <PlayRailAside nestedBodyScroll={watchRailTabs}>
-        <div className={cn(playRailStickyMainClass, "px-4 py-3.5 sm:px-5")} data-dama-rail-main="">
-          <h2 className="text-sm font-semibold text-[var(--dama-text)]">
-            {(chrome.setup_title || "").trim()}
-          </h2>
-        </div>
+        {watchSheetOpen ? null : (
+          <div
+            className={cn(playRailStickyMainClass, "px-4 py-3.5 sm:px-5")}
+            data-dama-rail-main=""
+          >
+            <h2 className="text-sm font-semibold text-[var(--dama-text)]">
+              {(chrome.setup_title || "").trim()}
+            </h2>
+          </div>
+        )}
         {(phase === "playing" || phase === "finished") &&
         game &&
         railChrome &&
         game.mode === "pvp" ? (
           <>
-            <div className="shrink-0 space-y-3 border-b border-[var(--dama-border)]/60 p-4 pb-3 sm:px-5">
-              <p className="text-sm text-[var(--dama-muted-foreground)]">{chrome.pvp_blurb}</p>
-              {phase === "finished" && (game.outcome != null || game.draw) ? (
-                <div className="space-y-3">
-                  <div>
-                    <h3 className="text-sm font-semibold">{chrome.game_over_title}</h3>
-                    {outcomeMessage ? (
-                      <p className="mt-1 text-xs text-[var(--dama-muted)]">{outcomeMessage}</p>
-                    ) : null}
-                  </div>
-                  <MatchScoreLine
-                    yourLabel={yourName}
-                    opponentLabel={opponentName}
-                    yourCaptures={yourCaptures}
-                    opponentCaptures={opponentCaptures}
-                    yourCapturesLabel={chrome.captures_your_label}
-                    opponentCapturesLabel={chrome.captures_opponent_label}
-                    vsSeparator={chrome.seat_meta_separator || ""}
-                  />
-                  <OfficialPauseActivityStrip
-                    token={token}
-                    gameId={game.id}
-                    chrome={officialPauseChrome}
-                    enabled
-                    refreshKey={pauseActivityRefreshKey}
-                  />
-                </div>
-              ) : null}
-              {phase === "playing" && game ? (
-                <div className="space-y-2">
-                  {resumeBanner ? (
-                    <div className="flex items-start justify-between gap-2 rounded-md border border-[var(--dama-border)] bg-[var(--dama-card)] px-2 py-1.5">
-                      <p
-                        className="text-sm font-medium text-[var(--dama-brand)]"
-                        aria-live="polite"
-                      >
-                        {resumeBanner}
-                      </p>
-                      {(officialPauseChrome?.confirm_cancel || "").trim() ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setResumeBanner("")}
-                        >
-                          {(officialPauseChrome?.confirm_cancel || "").trim()}
-                        </Button>
+            {watchSheetOpen ? null : (
+              <div className="shrink-0 space-y-3 border-b border-[var(--dama-border)]/60 p-4 pb-3 sm:px-5">
+                <p className="text-sm text-[var(--dama-muted-foreground)]">{chrome.pvp_blurb}</p>
+                {phase === "finished" && (game.outcome != null || game.draw) ? (
+                  <div className="space-y-3">
+                    <div>
+                      <h3 className="text-sm font-semibold">{chrome.game_over_title}</h3>
+                      {outcomeMessage ? (
+                        <p className="mt-1 text-xs text-[var(--dama-muted)]">{outcomeMessage}</p>
                       ) : null}
                     </div>
-                  ) : null}
-                  {/* Overlay owns official copy when MatchPauseOverlay is active. */}
-                  <OfficialPauseBanner lines={pauseOverlayCopy ? [] : officialPauseBannerLines} />
-                  <OfficialPauseActivityStrip
-                    token={token}
-                    gameId={game.id}
-                    chrome={officialPauseChrome}
-                    enabled={Boolean(
-                      game.paused || Boolean(resumeBanner) || game.outcome != null || game.draw,
-                    )}
-                    refreshKey={pauseActivityRefreshKey}
-                  />
-                  <PlayPauseStopActions
-                    paused={Boolean(game.paused)}
-                    pauseLabel={chrome.pause_game_action}
-                    pausePending={pauseGameMutation.isPending}
-                    pausePendingLabel={chrome.pause_game_pending}
-                    onPause={
-                      playerPauseControlsEnabled &&
-                      progressionQuery.data?.match_clock?.pause_enabled === true
-                        ? handlePauseGame
-                        : undefined
-                    }
-                    resumeLabel={gameOfficiallyPaused ? undefined : chrome.resume_game_action}
-                    resumePending={resumeGameMutation.isPending}
-                    resumePendingLabel={chrome.resume_game_pending}
-                    onResume={gameOfficiallyPaused ? undefined : handleResumeGame}
-                    stopLabel={gameOfficiallyPaused ? undefined : chrome.stop_game_action}
-                    stopPending={abandonGameMutation.isPending}
-                    stopPendingLabel={chrome.stop_game_pending}
-                    onStop={gameOfficiallyPaused ? undefined : () => setStopConfirmOpen(true)}
-                    pausedBlurb={pauseOverlayCopy ? undefined : chrome.game_paused_blurb}
-                    pauseRemainingMs={pauseOverlayCopy ? 0 : Number(game.pause_remaining_ms) || 0}
-                    pauseExpiresAtUnixMs={
-                      pauseOverlayCopy ? 0 : Number(game.pause_expires_at_unix_ms) || 0
-                    }
-                    pauseRemainingFmt={pauseOverlayCopy ? undefined : chrome.pause_remaining_fmt}
-                  />
-                </div>
-              ) : null}
-            </div>
+                    <MatchScoreLine
+                      yourLabel={yourName}
+                      opponentLabel={opponentName}
+                      yourCaptures={yourCaptures}
+                      opponentCaptures={opponentCaptures}
+                      yourCapturesLabel={chrome.captures_your_label}
+                      opponentCapturesLabel={chrome.captures_opponent_label}
+                      vsSeparator={chrome.seat_meta_separator || ""}
+                    />
+                    <OfficialPauseActivityStrip
+                      token={token}
+                      gameId={game.id}
+                      chrome={officialPauseChrome}
+                      enabled
+                      refreshKey={pauseActivityRefreshKey}
+                    />
+                  </div>
+                ) : null}
+                {phase === "playing" && game ? (
+                  <div className="space-y-2">
+                    {resumeBanner ? (
+                      <div className="flex items-start justify-between gap-2 rounded-md border border-[var(--dama-border)] bg-[var(--dama-card)] px-2 py-1.5">
+                        <p
+                          className="text-sm font-medium text-[var(--dama-brand)]"
+                          aria-live="polite"
+                        >
+                          {resumeBanner}
+                        </p>
+                        {(officialPauseChrome?.confirm_cancel || "").trim() ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setResumeBanner("")}
+                          >
+                            {(officialPauseChrome?.confirm_cancel || "").trim()}
+                          </Button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    {/* Overlay owns official copy when MatchPauseOverlay is active. */}
+                    <OfficialPauseBanner lines={pauseOverlayCopy ? [] : officialPauseBannerLines} />
+                    <OfficialPauseActivityStrip
+                      token={token}
+                      gameId={game.id}
+                      chrome={officialPauseChrome}
+                      enabled={Boolean(
+                        game.paused || Boolean(resumeBanner) || game.outcome != null || game.draw,
+                      )}
+                      refreshKey={pauseActivityRefreshKey}
+                    />
+                    <PlayPauseStopActions
+                      paused={Boolean(game.paused)}
+                      pauseLabel={chrome.pause_game_action}
+                      pausePending={pauseGameMutation.isPending}
+                      pausePendingLabel={chrome.pause_game_pending}
+                      onPause={
+                        playerPauseControlsEnabled &&
+                        progressionQuery.data?.match_clock?.pause_enabled === true
+                          ? handlePauseGame
+                          : undefined
+                      }
+                      resumeLabel={gameOfficiallyPaused ? undefined : chrome.resume_game_action}
+                      resumePending={resumeGameMutation.isPending}
+                      resumePendingLabel={chrome.resume_game_pending}
+                      onResume={gameOfficiallyPaused ? undefined : handleResumeGame}
+                      stopLabel={gameOfficiallyPaused ? undefined : chrome.stop_game_action}
+                      stopPending={abandonGameMutation.isPending}
+                      stopPendingLabel={chrome.stop_game_pending}
+                      onStop={gameOfficiallyPaused ? undefined : () => setStopConfirmOpen(true)}
+                      pausedBlurb={pauseOverlayCopy ? undefined : chrome.game_paused_blurb}
+                      pauseRemainingMs={pauseOverlayCopy ? 0 : Number(game.pause_remaining_ms) || 0}
+                      pauseExpiresAtUnixMs={
+                        pauseOverlayCopy ? 0 : Number(game.pause_expires_at_unix_ms) || 0
+                      }
+                      pauseRemainingFmt={pauseOverlayCopy ? undefined : chrome.pause_remaining_fmt}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            )}
             <div className={cn(playRailStickySubClass, "grid grid-cols-3")} role="tablist">
               {(
                 [

@@ -37,6 +37,7 @@ import { CountryFlag } from "@/lib/country-flag";
 import { formatPlayerNameDisplay } from "@/lib/play-rail-display";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
+import { useShellChromeStore } from "@/store/shell-chrome";
 import type { PlayRailChromeReady } from "@/types/play-rail-chrome";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
@@ -138,19 +139,35 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
     return () => root.removeEventListener("scroll", onScroll);
   }, [chatScrollRoot, gameId]);
 
+  const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
+
   // Pin the newest bubble after the watch body paints.
   useLayoutEffect(() => {
     stickToLatest(true);
   }, [stickToLatest]);
 
-  // Viewport changes can swap the live scroller (phone aside vs desktop sheet port).
+  // Opening the tab sheet resizes the message port without a window resize.
+  // Re-pin so the thread opens on the latest messages, like DMs.
+  useLayoutEffect(() => {
+    if (!railComposeSheet) return;
+    stickToLatest(true);
+  }, [railComposeSheet, stickToLatest]);
+
+  // Viewport and sheet layout changes can swap or resize the live scroller.
   useEffect(() => {
     const onResize = () => stickToLatest(false);
     window.addEventListener("resize", onResize);
     window.visualViewport?.addEventListener("resize", onResize);
+    const root = messageScrollRef.current;
+    const observer =
+      root && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => stickToLatest(false))
+        : null;
+    if (root && observer) observer.observe(root);
     return () => {
       window.removeEventListener("resize", onResize);
       window.visualViewport?.removeEventListener("resize", onResize);
+      observer?.disconnect();
     };
   }, [stickToLatest]);
 
