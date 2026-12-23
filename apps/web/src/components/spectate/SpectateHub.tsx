@@ -346,13 +346,22 @@ export default function SpectateHub({
   const watchFocusRef = useRef(watchFocus);
   /** True after the tab sheet has opened for the current focus, so X can restore overview. */
   const watchSheetSeenRef = useRef(false);
+  const railComposeSheetRef = useRef(railComposeSheet);
   useEffect(() => {
     if (!surfaceActive) {
       // Hidden keep-alive must not close a live-play or lobby compose sheet.
       if (watchFocusRef.current) setRailComposeSheet(false);
       watchFocusRef.current = watchFocus;
       watchSheetSeenRef.current = false;
+      railComposeSheetRef.current = railComposeSheet;
       return;
+    }
+    const sheetOpened = railComposeSheet && !railComposeSheetRef.current;
+    railComposeSheetRef.current = railComposeSheet;
+    // Chat input focus reopens the same watch sheet after Back. Restore focus so
+    // Back returns with the tabs, matching a Chat-tab open.
+    if (sheetOpened && connected && railChrome && !watchFocus) {
+      setWatchFocus(true);
     }
     if (railComposeSheet) watchSheetSeenRef.current = true;
     // Close the tab sheet on Back only. Do not clobber Game ID compose before connect.
@@ -366,7 +375,7 @@ export default function SpectateHub({
       setWatchFocus(false);
     }
     watchFocusRef.current = watchFocus;
-  }, [watchFocus, railComposeSheet, surfaceActive, setRailComposeSheet]);
+  }, [watchFocus, railComposeSheet, surfaceActive, setRailComposeSheet, connected, railChrome]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset paint gate on view/game flip
   useEffect(() => {
@@ -936,7 +945,11 @@ export default function SpectateHub({
     requestRailCompose();
   };
 
-  const leaveWatchFocus = () => setWatchFocus(false);
+  const leaveWatchFocus = () => {
+    setWatchFocus(false);
+    // Input focus can reopen the sheet after Back without watchFocus. Close it here too.
+    setRailComposeSheet(false);
+  };
 
   // Cache-first: only skeleton when there is no chrome yet (soft refetch must not remount).
   if (
@@ -1609,7 +1622,7 @@ export default function SpectateHub({
               </div>
             )}
             <div className={cn(playRailStickySubClass, "flex items-stretch")}>
-              {watchFocus ? (
+              {watchSheetOpen ? (
                 <button
                   type="button"
                   className="inline-flex shrink-0 items-center gap-0.5 border-b-2 border-transparent px-2 py-2.5 text-xs font-semibold text-[var(--dama-muted)] hover:text-[var(--dama-text)]"
