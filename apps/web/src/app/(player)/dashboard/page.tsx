@@ -279,61 +279,80 @@ export default function PlayerDashboardPage() {
           </div>
         ) : matchesQuery.isError ? (
           <p className="text-sm text-[var(--dama-danger)]">{historyUnavailable}</p>
-        ) : matches.length === 0 ? (
-          <div className="rounded-lg border border-[var(--dama-border)] bg-[var(--dama-card)] px-4 py-8 text-center shadow-[var(--dama-card-shadow)]">
-            <p className="text-sm text-[var(--dama-muted)]">{historyEmpty}</p>
-            <Button asChild variant="gold" size="sm" className="mt-4">
-              <Link href={(nav.dashboard_play_href || "").trim()}>
-                {(nav.dashboard_find_match_action || "").trim()}
-              </Link>
-            </Button>
-          </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-[var(--dama-border)] bg-[var(--dama-card)] shadow-[var(--dama-card-shadow)]">
-            <table className="w-full min-w-[36rem] text-left text-sm">
-              <thead className="border-b border-[var(--dama-border)] text-xs uppercase tracking-wide text-[var(--dama-muted)]">
-                <tr>
-                  <th className="px-4 py-3 font-medium">
-                    {(nav.dashboard_col_result || "").trim()}
-                  </th>
-                  <th className="px-4 py-3 font-medium">{(nav.dashboard_col_mode || "").trim()}</th>
-                  <th className="px-4 py-3 font-medium">
-                    {(nav.dashboard_col_moves || "").trim()}
-                  </th>
-                  <th className="px-4 py-3 font-medium">{(nav.dashboard_col_date || "").trim()}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--dama-border)]">
-                {matches.map((m) => {
-                  const draw = Boolean(m.is_draw);
-                  const won = !draw && m.winner_id && userId && m.winner_id === userId;
-                  const lost = !draw && m.winner_id && userId && m.winner_id !== userId;
-                  const outcome = draw
-                    ? outcomeDraw || emptyValue
-                    : won
-                      ? outcomeWin || emptyValue
-                      : lost
-                        ? outcomeLoss || emptyValue
-                        : emptyValue;
-                  const when = (m.finished_at || "").trim();
-                  return (
-                    <tr key={m.id} className="hover:bg-[var(--dama-surface)]/60">
-                      <td className="px-4 py-3 font-medium text-[var(--dama-text)]">{outcome}</td>
-                      <td className="px-4 py-3 text-[var(--dama-muted)]">
-                        {(m.mode || "").trim() || emptyValue}
-                      </td>
-                      <td className="px-4 py-3 tabular-nums text-[var(--dama-muted)]">
-                        {typeof m.move_count === "number" ? m.move_count : emptyValue}
-                      </td>
-                      <td className="px-4 py-3 text-[var(--dama-muted)]">
-                        {when ? when.slice(0, 10) : emptyValue}
+          <>
+            <div className="overflow-x-auto rounded-lg border border-[var(--dama-border)] bg-[var(--dama-card)] shadow-[var(--dama-card-shadow)]">
+              <table className="w-full min-w-[36rem] text-left text-sm">
+                <thead className="border-b border-[var(--dama-border)] text-xs uppercase tracking-wide text-[var(--dama-muted)]">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">
+                      {(nav.dashboard_col_result || "").trim()}
+                    </th>
+                    <th className="px-4 py-3 font-medium">
+                      {(nav.dashboard_col_mode || "").trim()}
+                    </th>
+                    <th className="px-4 py-3 font-medium">
+                      {(nav.dashboard_col_moves || "").trim()}
+                    </th>
+                    <th className="px-4 py-3 font-medium">
+                      {(nav.dashboard_col_date || "").trim()}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--dama-border)]">
+                  {matches.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={4}
+                        className="px-4 py-8 text-center text-sm text-[var(--dama-muted)]"
+                      >
+                        {historyEmpty}
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    matches.map((m) => {
+                      const draw = Boolean(m.is_draw);
+                      const won = !draw && m.winner_id && userId && m.winner_id === userId;
+                      const lost = !draw && m.winner_id && userId && m.winner_id !== userId;
+                      const outcome = draw
+                        ? outcomeDraw || emptyValue
+                        : won
+                          ? outcomeWin || emptyValue
+                          : lost
+                            ? outcomeLoss || emptyValue
+                            : emptyValue;
+                      const when = (m.finished_at || "").trim();
+                      return (
+                        <tr key={m.id} className="hover:bg-[var(--dama-surface)]/60">
+                          <td className="px-4 py-3 font-medium text-[var(--dama-text)]">
+                            {outcome}
+                          </td>
+                          <td className="px-4 py-3 text-[var(--dama-muted)]">
+                            {(m.mode || "").trim() || emptyValue}
+                          </td>
+                          <td className="px-4 py-3 tabular-nums text-[var(--dama-muted)]">
+                            {typeof m.move_count === "number" ? m.move_count : emptyValue}
+                          </td>
+                          <td className="px-4 py-3 text-[var(--dama-muted)]">
+                            {when ? when.slice(0, 10) : emptyValue}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {matches.length === 0 && (nav.dashboard_find_match_action || "").trim() ? (
+              <div className="flex justify-center">
+                <Button asChild variant="gold" size="sm">
+                  <Link href={(nav.dashboard_play_href || "").trim()}>
+                    {(nav.dashboard_find_match_action || "").trim()}
+                  </Link>
+                </Button>
+              </div>
+            ) : null}
+          </>
         )}
       </section>
     </div>

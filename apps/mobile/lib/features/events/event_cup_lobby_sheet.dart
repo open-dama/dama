@@ -1410,8 +1410,7 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
                                 ),
                               ),
                             ],
-                            if (_usesStandingsTable &&
-                                _standings.isNotEmpty) ...[
+                            if (_usesStandingsTable) ...[
                               const SizedBox(height: 16),
                               EventStandingsView(
                                 standings: _standings,

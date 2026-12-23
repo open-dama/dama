@@ -1361,8 +1361,7 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
                                 ),
                               ),
                             ],
-                            if (_usesStandingsTable &&
-                                _standings.isNotEmpty) ...[
+                            if (_usesStandingsTable) ...[
                               const SizedBox(height: 16),
                               EventStandingsView(
                                 standings: _standings,

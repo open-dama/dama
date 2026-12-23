@@ -333,10 +333,24 @@ export default function SpectateHub({
   const gameChatBadgeQuery = useGameChatQuery(gameId, signedIn && Boolean(gameId) && connected);
   const chatUnread = gameChatBadgeQuery.data?.unread_count ?? 0;
   const setImmersiveChat = useShellChromeStore((s) => s.setImmersiveChat);
+  const requestRailCompose = useShellChromeStore((s) => s.requestRailCompose);
+  const setRailComposeSheet = useShellChromeStore((s) => s.setRailComposeSheet);
   useEffect(() => {
     setImmersiveChat(watchTab === "chat");
     return () => setImmersiveChat(false);
   }, [watchTab, setImmersiveChat]);
+  const watchFocusRef = useRef(watchFocus);
+  useEffect(() => {
+    if (!surfaceActive) {
+      // Hidden keep-alive must not close a live-play or lobby compose sheet.
+      if (watchFocusRef.current) setRailComposeSheet(false);
+      watchFocusRef.current = watchFocus;
+      return;
+    }
+    // Close the tab sheet on Back only. Do not clobber Game ID compose before connect.
+    if (watchFocusRef.current && !watchFocus) setRailComposeSheet(false);
+    watchFocusRef.current = watchFocus;
+  }, [watchFocus, surfaceActive, setRailComposeSheet]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset paint gate on view/game flip
   useEffect(() => {
@@ -863,6 +877,7 @@ export default function SpectateHub({
   const disconnect = () => {
     setConnected(false);
     setWatchFocus(false);
+    setRailComposeSheet(false);
     setReplayIndex(null);
     // Fail-closed: drop board/vote seats so a gameId edit cannot pair new votes with stale seats.
     setGame(null);
@@ -872,6 +887,8 @@ export default function SpectateHub({
   const enterWatchFocus = (tab: "moves" | "chat" | "info") => {
     setWatchTab(tab);
     setWatchFocus(true);
+    // Same slide-up rail sheet phone/tablet already use for focused play panels.
+    requestRailCompose();
   };
 
   const leaveWatchFocus = () => setWatchFocus(false);

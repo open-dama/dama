@@ -82,49 +82,69 @@ class EventStandingsView extends StatelessWidget {
               ),
             ],
           ),
-          for (var i = 0; i < rows.length; i++)
+          if (rows.isEmpty)
             TableRow(
               children: [
                 Padding(
                   padding: const EdgeInsets.all(4),
                   child: Text(
-                    '${rows[i].placement ?? (i + 1)}',
-                    style: TextStyle(
-                      color: tokens.gold,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    emptyValue,
+                    style: TextStyle(color: tokens.onSurfaceMuted),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Text(
-                    rows[i].username.isNotEmpty ? rows[i].username : emptyValue,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Text('${rows[i].played}'),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Text('${rows[i].wins}'),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Text('${rows[i].losses}'),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Text(
-                    '${rows[i].points}',
-                    style: TextStyle(
-                      color: tokens.gold,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+                const Padding(padding: EdgeInsets.all(4), child: Text('')),
+                const Padding(padding: EdgeInsets.all(4), child: Text('')),
+                const Padding(padding: EdgeInsets.all(4), child: Text('')),
+                const Padding(padding: EdgeInsets.all(4), child: Text('')),
+                const Padding(padding: EdgeInsets.all(4), child: Text('')),
               ],
-            ),
+            )
+          else
+            for (var i = 0; i < rows.length; i++)
+              TableRow(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Text(
+                      '${rows[i].placement ?? (i + 1)}',
+                      style: TextStyle(
+                        color: tokens.gold,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Text(
+                      rows[i].username.isNotEmpty
+                          ? rows[i].username
+                          : emptyValue,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Text('${rows[i].played}'),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Text('${rows[i].wins}'),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Text('${rows[i].losses}'),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Text(
+                      '${rows[i].points}',
+                      style: TextStyle(
+                        color: tokens.gold,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
         ],
       );
     }
@@ -137,9 +157,7 @@ class EventStandingsView extends StatelessWidget {
           style: TextStyle(color: tokens.gold, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
-        if (standings.isEmpty)
-          Text(emptyValue, style: TextStyle(color: tokens.onSurfaceMuted))
-        else if (multiGroup)
+        if (multiGroup)
           for (final gi in groups.where((g) => g >= 0)) ...[
             if (_groupLabel(gi).isNotEmpty)
               Padding(

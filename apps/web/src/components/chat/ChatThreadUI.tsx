@@ -308,7 +308,7 @@ export function ChatBubble({
           <span className="truncate">
             {mine
               ? chrome.chat_you_label
-              : formatName(msg.username, nameMaxChars, nameTruncateSuffix)}
+              : formatName(msg.username || "", nameMaxChars, nameTruncateSuffix)}
           </span>
           {!mine ? <CountryFlag code={msg.country_code} /> : null}
         </p>

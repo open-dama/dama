@@ -6,15 +6,25 @@ const NEAR_BOTTOM_PX = 96;
  * Prefer the dedicated chat message scroller (`[data-dama-chat-scroll]`), then the
  * rail scrollport. Never fall through to a page/aside that also contains the composer.
  */
+function isOverflowScroller(el: HTMLElement): boolean {
+  const oy = getComputedStyle(el).overflowY;
+  return oy === "auto" || oy === "scroll" || oy === "overlay";
+}
+
 export function resolveChatScrollRoot(from: HTMLElement | null | undefined): HTMLElement | null {
   if (!from) return null;
-  if (from.hasAttribute("data-dama-chat-scroll")) return from;
-  const chat = from.closest("[data-dama-chat-scroll]");
-  if (chat instanceof HTMLElement) return chat;
-  const nested = from.querySelector("[data-dama-chat-scroll]");
-  if (nested instanceof HTMLElement) return nested;
-  const marked = from.closest("[data-dama-rail-scroll]");
+  const chat = from.hasAttribute("data-dama-chat-scroll")
+    ? from
+    : from.closest("[data-dama-chat-scroll]") instanceof HTMLElement
+      ? (from.closest("[data-dama-chat-scroll]") as HTMLElement)
+      : from.querySelector("[data-dama-chat-scroll]") instanceof HTMLElement
+        ? (from.querySelector("[data-dama-chat-scroll]") as HTMLElement)
+        : null;
+  // max-lg marks the thread for stick-to-latest, but the aside is the real scroller.
+  if (chat && isOverflowScroller(chat)) return chat;
+  const marked = (chat ?? from).closest("[data-dama-rail-scroll]");
   if (marked instanceof HTMLElement) return marked;
+  if (chat) return chat;
   return from;
 }
 
