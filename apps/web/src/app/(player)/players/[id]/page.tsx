@@ -5,7 +5,7 @@ import { OnlineStatusDot } from "@/components/play-rail/OnlineStatusDot";
 import { HostTrustBadge } from "@/components/trust/HostTrustBadge";
 import { DamaUserAvatar } from "@/components/ui/DamaUserAvatar";
 import { Button } from "@/components/ui/button";
-import { ProfilePageSkeleton } from "@/components/ui/shimmer-skeletons";
+import { OpsDataTableSkeleton, ProfilePageSkeleton } from "@/components/ui/shimmer-skeletons";
 import { SkipPagination } from "@/components/ui/skip-pagination";
 import { useAddFriendMutation } from "@/hooks/query/useFriendsQuery";
 import { usePlayRailChromeQuery } from "@/hooks/query/usePlayRailChromeQuery";
@@ -212,63 +212,74 @@ export default function PublicPlayerPage() {
           </tr>
         </thead>
         <tbody>
-          {matches.map((m) => {
-            const outcome = m.is_draw
-              ? chrome.outcome_draw
-              : m.winner_id === player.id
-                ? chrome.outcome_win
-                : chrome.outcome_loss;
-            return (
-              <tr
-                key={m.id}
-                className="border-b border-[var(--dama-border)]/60 last:border-0 odd:bg-[var(--dama-surface)]/30"
+          {matches.length === 0 ? (
+            <tr>
+              <td
+                colSpan={4}
+                className="px-3 py-8 text-center text-sm text-[var(--dama-muted)] sm:px-4"
               >
-                <td className="px-3 py-2.5 sm:px-4">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <span className="text-[10px] font-medium uppercase tracking-wide text-[var(--dama-muted)]">
-                      {(m.mode || "").trim()}
+                {chrome.no_matches}
+              </td>
+            </tr>
+          ) : (
+            matches.map((m) => {
+              const outcome = m.is_draw
+                ? chrome.outcome_draw
+                : m.winner_id === player.id
+                  ? chrome.outcome_win
+                  : chrome.outcome_loss;
+              return (
+                <tr
+                  key={m.id}
+                  className="border-b border-[var(--dama-border)]/60 last:border-0 odd:bg-[var(--dama-surface)]/30"
+                >
+                  <td className="px-3 py-2.5 sm:px-4">
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <span className="text-[10px] font-medium uppercase tracking-wide text-[var(--dama-muted)]">
+                        {(m.mode || "").trim()}
+                      </span>
+                      <MatchPlayerCell card={m.player1} nameMax={nameMax} truncateSuffix={trunc} />
+                      <MatchPlayerCell card={m.player2} nameMax={nameMax} truncateSuffix={trunc} />
+                    </div>
+                  </td>
+                  <td className="px-3 py-2.5 align-middle sm:px-4">
+                    <span className="inline-flex items-center gap-2 font-semibold">
+                      <span
+                        className={cn(
+                          "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-xs font-bold text-white",
+                          m.is_draw
+                            ? "bg-[var(--dama-muted)]"
+                            : m.winner_id === player.id
+                              ? "bg-[var(--dama-online)]"
+                              : "bg-[var(--dama-danger)]",
+                        )}
+                        aria-hidden
+                      >
+                        {m.is_draw ? "=" : m.winner_id === player.id ? "+" : "−"}
+                      </span>
+                      <span
+                        className={cn(
+                          m.is_draw
+                            ? "text-[var(--dama-muted)]"
+                            : m.winner_id === player.id
+                              ? "text-[var(--dama-online)]"
+                              : "text-[var(--dama-danger)]",
+                        )}
+                      >
+                        {outcome}
+                      </span>
                     </span>
-                    <MatchPlayerCell card={m.player1} nameMax={nameMax} truncateSuffix={trunc} />
-                    <MatchPlayerCell card={m.player2} nameMax={nameMax} truncateSuffix={trunc} />
-                  </div>
-                </td>
-                <td className="px-3 py-2.5 align-middle sm:px-4">
-                  <span className="inline-flex items-center gap-2 font-semibold">
-                    <span
-                      className={cn(
-                        "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-xs font-bold text-white",
-                        m.is_draw
-                          ? "bg-[var(--dama-muted)]"
-                          : m.winner_id === player.id
-                            ? "bg-[var(--dama-online)]"
-                            : "bg-[var(--dama-danger)]",
-                      )}
-                      aria-hidden
-                    >
-                      {m.is_draw ? "=" : m.winner_id === player.id ? "+" : "−"}
-                    </span>
-                    <span
-                      className={cn(
-                        m.is_draw
-                          ? "text-[var(--dama-muted)]"
-                          : m.winner_id === player.id
-                            ? "text-[var(--dama-online)]"
-                            : "text-[var(--dama-danger)]",
-                      )}
-                    >
-                      {outcome}
-                    </span>
-                  </span>
-                </td>
-                <td className="px-3 py-2.5 align-middle tabular-nums text-[var(--dama-text)] sm:px-4">
-                  {typeof m.move_count === "number" ? m.move_count : chrome.empty_value}
-                </td>
-                <td className="px-3 py-2.5 align-middle whitespace-nowrap text-[var(--dama-muted)] sm:px-4">
-                  {formatMatchDate(m.finished_at) || chrome.empty_value}
-                </td>
-              </tr>
-            );
-          })}
+                  </td>
+                  <td className="px-3 py-2.5 align-middle tabular-nums text-[var(--dama-text)] sm:px-4">
+                    {typeof m.move_count === "number" ? m.move_count : chrome.empty_value}
+                  </td>
+                  <td className="px-3 py-2.5 align-middle whitespace-nowrap text-[var(--dama-muted)] sm:px-4">
+                    {formatMatchDate(m.finished_at) || chrome.empty_value}
+                  </td>
+                </tr>
+              );
+            })
+          )}
         </tbody>
       </table>
     </div>
@@ -282,8 +293,12 @@ export default function PublicPlayerPage() {
           <span className="ml-1 font-normal text-[var(--dama-muted)]">({matchesTotal})</span>
         ) : null}
       </h2>
-      {matches.length === 0 && !matchesQuery.isFetching ? (
-        <p className="text-sm text-[var(--dama-muted)]">{chrome.no_matches}</p>
+      {matchesQuery.isLoading ? (
+        <div className="overflow-x-auto rounded-xl border border-[var(--dama-border)] bg-[var(--dama-card)] shadow-[var(--dama-card-shadow)]">
+          <OpsDataTableSkeleton columns={4} rows={5} showPagination={false} embedded />
+        </div>
+      ) : matchesQuery.isError ? (
+        <p className="text-sm text-[var(--dama-danger)]">{chrome.load_failed}</p>
       ) : (
         <>
           {historyTable}

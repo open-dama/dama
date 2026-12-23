@@ -34,7 +34,12 @@ export const PlayRailScrollPort = forwardRef<HTMLDivElement, Props>(function Pla
 
   if (chat === "contain") {
     return (
-      <div ref={ref} className={cn(playRailChatContainScrollClass, className)}>
+      <div
+        ref={ref}
+        className={cn(playRailChatContainScrollClass, className)}
+        // Touch lock allows marked rail/chat ports; nested GameChatPanel owns overflow.
+        data-dama-rail-scroll=""
+      >
         {children}
       </div>
     );

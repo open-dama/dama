@@ -21,7 +21,7 @@ type Props = {
   loading?: boolean;
 };
 
-export function ArenaStandingsTable({ standings, chrome, loading }: Props) {
+export function ArenaStandingsTable({ standings, chrome }: Props) {
   const title = softCompetitionArenaStandingsTitle(chrome.arena_standings_title);
   const pointsL = softCompetitionPointsLabel(chrome.arena_points_label);
   const streakL = softCompetitionArenaStreakLabel(chrome.arena_streak_label);
@@ -33,21 +33,25 @@ export function ArenaStandingsTable({ standings, chrome, loading }: Props) {
   return (
     <div className="space-y-3">
       <h3 className="text-sm font-semibold text-[var(--dama-gold)]">{title}</h3>
-      {loading && standings.length === 0 ? (
-        <p className="text-sm text-[var(--dama-muted)]">{empty}</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm" style={{ minWidth: minW }}>
-            <thead>
-              <tr className="text-[var(--dama-muted)]">
-                <th className="px-2 py-1 font-medium" />
-                <th className="px-2 py-1 font-medium" />
-                <th className="px-2 py-1 font-medium tabular-nums">{pointsL}</th>
-                <th className="px-2 py-1 font-medium tabular-nums">{streakL}</th>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm" style={{ minWidth: minW }}>
+          <thead>
+            <tr className="text-[var(--dama-muted)]">
+              <th className="px-2 py-1 font-medium" />
+              <th className="px-2 py-1 font-medium" />
+              <th className="px-2 py-1 font-medium tabular-nums">{pointsL}</th>
+              <th className="px-2 py-1 font-medium tabular-nums">{streakL}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {standings.length === 0 ? (
+              <tr className="border-t border-[var(--dama-border)]">
+                <td colSpan={4} className="px-2 py-4 text-sm text-[var(--dama-muted)]">
+                  {empty}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {standings.map((r, i) => (
+            ) : (
+              standings.map((r, i) => (
                 <tr key={r.user_id} className="border-t border-[var(--dama-border)]">
                   <td className="px-2 py-1.5 tabular-nums text-[var(--dama-gold)]">
                     {typeof r.placement === "number" ? r.placement : i + 1}
@@ -58,11 +62,11 @@ export function ArenaStandingsTable({ standings, chrome, loading }: Props) {
                   </td>
                   <td className="px-2 py-1.5 tabular-nums">{r.arena_streak}</td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

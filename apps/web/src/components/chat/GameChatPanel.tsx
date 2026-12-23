@@ -90,7 +90,7 @@ export function GameChatPanel({ chrome, gameId, signedIn, observing }: Props) {
   const enabled = chatQuery.data?.enabled === true;
   const canToggle = Boolean(chatQuery.data?.can_toggle);
   const canPost = Boolean(chatQuery.data?.can_post) && enabled;
-  const messages = chatQuery.data?.messages ?? [];
+  const messages = Array.isArray(chatQuery.data?.messages) ? chatQuery.data.messages : [];
   const timeline = useMemo(
     () =>
       threadChrome

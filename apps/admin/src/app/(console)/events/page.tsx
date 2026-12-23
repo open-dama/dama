@@ -157,6 +157,7 @@ export default function ConsoleEventsCatalogPage() {
   const chrome = isEventsAdminChromeReady(chromeQuery.data) ? chromeQuery.data : undefined;
   const enumsQuery = useClientEnumsQuery(isAdmin);
   const reportStatusLabels = enumsQuery.data?.hosted_event_report_status_labels ?? {};
+  const reportStatuses = enumsQuery.data?.hosted_event_report_statuses ?? [];
   const pageSize = parseListPageSize(chrome?.list_page_size);
   const searchDebounceMs = parseSearchDebounceMs(chrome?.search_debounce_ms);
   const [hostedSkip, setHostedSkip] = useUrlSkip("hosted_skip");
@@ -172,10 +173,13 @@ export default function ConsoleEventsCatalogPage() {
   const [detailEntriesStatus, setDetailEntriesStatus] = useState("");
   const [detailEntriesCheckedIn, setDetailEntriesCheckedIn] = useState("");
   const [reportsSkip, setReportsSkip] = useUrlSkip("reports_skip");
+  /** null = unset (wait for enums); "" = All; otherwise a status code. */
+  const [reportsStatusFilter, setReportsStatusFilter] = useState<string | null>(null);
   const [reportsRowSelection, setReportsRowSelection] = useState<OpsRowSelectionState>({});
   const [reportsBulkPending, setReportsBulkPending] = useState(false);
   const [pinnedFocusEvent, setPinnedFocusEvent] = useState<HostedEventConsoleRow | null>(null);
   useResetSkipOnChange(setHostedSkip, [hostedEntryFilter, hostedSearchQ]);
+  useResetSkipOnChange(setReportsSkip, [reportsStatusFilter]);
   useResetSkipOnChange(setDetailEntriesSkip, [
     detailEvent?.id || "",
     detailEntriesStatus,
@@ -240,10 +244,15 @@ export default function ConsoleEventsCatalogPage() {
   const flagsQuery = useConsoleFeatureFlagsQuery(token);
   const setFlag = useSetFeatureFlagMutation(token);
   const reportOpenStatus = (enumsQuery.data?.hosted_event_report_open_status || "").trim();
+  useEffect(() => {
+    if (reportsStatusFilter !== null) return;
+    if (!enumsQuery.isFetched) return;
+    setReportsStatusFilter(reportOpenStatus || "");
+  }, [enumsQuery.isFetched, reportOpenStatus, reportsStatusFilter]);
   const reportsQuery = useEventReportsQuery(
     token,
-    isAdmin && canManageReports && Boolean(reportOpenStatus),
-    reportOpenStatus,
+    isAdmin && canManageReports && reportsStatusFilter !== null && pageSize > 0,
+    reportsStatusFilter ?? "",
     reportsSkip,
     pageSize,
   );
@@ -260,7 +269,7 @@ export default function ConsoleEventsCatalogPage() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: clear selection when reports page/data changes
   useEffect(() => {
     setReportsRowSelection({});
-  }, [reportsSkip, reportsQuery.data?.reports]);
+  }, [reportsStatusFilter, reportsSkip, reportsQuery.data?.reports]);
 
   async function bulkEventReports(kind: "dismiss" | "deactivate") {
     const ids = selectedRowIds(reportsRowSelection);
@@ -817,13 +826,12 @@ export default function ConsoleEventsCatalogPage() {
             <OpsDataTableSkeleton columns={9} rows={5} showSelection />
           ) : hostedEventsQuery.error ? (
             <p className="text-sm text-[var(--dama-danger)]">{chrome.load_failed}</p>
-          ) : hostedDisplayRows.length === 0 ? (
-            <p className="text-sm text-[var(--dama-muted)]">{chrome.hosted_events_empty}</p>
           ) : (
             <OpsDataTable
               columns={hostedColumns}
               data={hostedDisplayRows}
               getRowId={(row) => row.id}
+              isFetching={hostedEventsQuery.isFetching && !hostedEventsQuery.isLoading}
               bodyRowClassName={(row) =>
                 focusEventId && row.id === focusEventId
                   ? "bg-[var(--dama-gold)]/10 ring-1 ring-inset ring-[var(--dama-gold)]"
@@ -832,6 +840,7 @@ export default function ConsoleEventsCatalogPage() {
               meta={hostedEventsQuery.data?.meta ?? null}
               onPage={setHostedSkip}
               pageInputId="console-hosted-events-skip"
+              pageDisabled={hostedEventsQuery.isFetching && !hostedEventsQuery.isLoading}
               empty={
                 <p className="p-4 text-sm text-[var(--dama-muted)]">{chrome.hosted_events_empty}</p>
               }
@@ -1043,12 +1052,33 @@ export default function ConsoleEventsCatalogPage() {
             </h2>
             <p className="mt-1 text-sm text-[var(--dama-muted)]">{chrome.reports_blurb}</p>
           </div>
-          {reportsQuery.isLoading ? (
+          {reportsStatusFilter !== null &&
+          (chrome.report_status_col || "").trim() &&
+          reportStatuses.length > 0 ? (
+            <AdminFilterBar
+              filters={[
+                {
+                  kind: "select",
+                  id: "console-event-reports-status",
+                  label: (chrome.report_status_col || "").trim(),
+                  value: reportsStatusFilter,
+                  onChange: setReportsStatusFilter,
+                  allLabel: (chrome.filter_all_label || "").trim() || undefined,
+                  options: reportStatuses
+                    .map((code) => {
+                      const value = (code || "").trim();
+                      const label = (reportStatusLabels[value] || "").trim();
+                      return { value, label };
+                    })
+                    .filter((o) => Boolean(o.value) && Boolean(o.label)),
+                },
+              ]}
+            />
+          ) : null}
+          {reportsStatusFilter === null || reportsQuery.isLoading ? (
             <OpsDataTableSkeleton columns={5} rows={5} showSelection />
           ) : reportsQuery.error ? (
             <p className="text-sm text-[var(--dama-danger)]">{chrome.load_failed}</p>
-          ) : (reportsQuery.data?.reports.length ?? 0) === 0 ? (
-            <p className="text-sm text-[var(--dama-muted)]">{chrome.reports_empty}</p>
           ) : (
             <OpsDataTable
               columns={reportsColumns}
@@ -1526,10 +1556,8 @@ export default function ConsoleEventsCatalogPage() {
                 ) : null}
                 {detailEntriesQuery.isLoading ? (
                   <OpsDataTableSkeleton columns={5} rows={4} />
-                ) : detailEntries.length === 0 ? (
-                  <p className="text-sm text-[var(--dama-muted)]">
-                    {(chrome.detail_players_empty || "").trim() || chrome.empty_value}
-                  </p>
+                ) : detailEntriesQuery.isError ? (
+                  <p className="text-sm text-[var(--dama-danger)]">{chrome.load_failed}</p>
                 ) : (
                   <div className="space-y-3">
                     <div className="overflow-x-auto">
@@ -1569,56 +1597,76 @@ export default function ConsoleEventsCatalogPage() {
                           </tr>
                         </thead>
                         <tbody>
-                          {detailEntries.map((en) => (
-                            <tr
-                              key={en.id}
-                              className="border-b border-[var(--dama-border)] text-[var(--dama-text)]"
-                            >
-                              {(chrome.detail_players_col_user || "").trim() ? (
-                                <td className="py-2 pr-2 font-medium">
-                                  {(en.username || "").trim() || chrome.empty_value}
-                                </td>
-                              ) : null}
-                              {(chrome.detail_players_col_status || "").trim() ? (
-                                <td className="py-2 pr-2">
-                                  {(en.status_label || en.status || "").trim() ||
-                                    chrome.empty_value}
-                                </td>
-                              ) : null}
-                              {(chrome.detail_players_col_checked_in || "").trim() ? (
-                                <td className="py-2 pr-2">
-                                  {(en.checked_in_at || "").trim()
-                                    ? chrome.detail_yes
-                                    : chrome.detail_no}
-                                </td>
-                              ) : null}
-                              {(chrome.detail_players_col_placement || "").trim() ? (
-                                <td className="py-2 pr-2">
-                                  {typeof en.placement === "number"
-                                    ? String(en.placement)
-                                    : chrome.empty_value}
-                                </td>
-                              ) : null}
-                              {(chrome.detail_players_col_rating || "").trim() ? (
-                                <td className="py-2 pr-2">
-                                  {typeof en.rating === "number"
-                                    ? String(en.rating)
-                                    : chrome.empty_value}
-                                </td>
-                              ) : null}
-                              {(chrome.detail_players_open_user || "").trim() &&
-                              (en.user_id || "").trim() ? (
-                                <td className="py-2">
-                                  <a
-                                    href={`/users/${encodeURIComponent(en.user_id)}`}
-                                    className="text-[var(--dama-gold)] underline-offset-2 hover:underline"
-                                  >
-                                    {(chrome.detail_players_open_user || "").trim()}
-                                  </a>
-                                </td>
-                              ) : null}
+                          {detailEntries.length === 0 ? (
+                            <tr>
+                              <td
+                                colSpan={
+                                  [
+                                    chrome.detail_players_col_user,
+                                    chrome.detail_players_col_status,
+                                    chrome.detail_players_col_checked_in,
+                                    chrome.detail_players_col_placement,
+                                    chrome.detail_players_col_rating,
+                                    chrome.detail_players_open_user,
+                                  ].filter((label) => Boolean((label || "").trim())).length || 1
+                                }
+                                className="py-4 text-sm text-[var(--dama-muted)]"
+                              >
+                                {(chrome.detail_players_empty || "").trim() || chrome.empty_value}
+                              </td>
                             </tr>
-                          ))}
+                          ) : (
+                            detailEntries.map((en) => (
+                              <tr
+                                key={en.id}
+                                className="border-b border-[var(--dama-border)] text-[var(--dama-text)]"
+                              >
+                                {(chrome.detail_players_col_user || "").trim() ? (
+                                  <td className="py-2 pr-2 font-medium">
+                                    {(en.username || "").trim() || chrome.empty_value}
+                                  </td>
+                                ) : null}
+                                {(chrome.detail_players_col_status || "").trim() ? (
+                                  <td className="py-2 pr-2">
+                                    {(en.status_label || en.status || "").trim() ||
+                                      chrome.empty_value}
+                                  </td>
+                                ) : null}
+                                {(chrome.detail_players_col_checked_in || "").trim() ? (
+                                  <td className="py-2 pr-2">
+                                    {(en.checked_in_at || "").trim()
+                                      ? chrome.detail_yes
+                                      : chrome.detail_no}
+                                  </td>
+                                ) : null}
+                                {(chrome.detail_players_col_placement || "").trim() ? (
+                                  <td className="py-2 pr-2">
+                                    {typeof en.placement === "number"
+                                      ? String(en.placement)
+                                      : chrome.empty_value}
+                                  </td>
+                                ) : null}
+                                {(chrome.detail_players_col_rating || "").trim() ? (
+                                  <td className="py-2 pr-2">
+                                    {typeof en.rating === "number"
+                                      ? String(en.rating)
+                                      : chrome.empty_value}
+                                  </td>
+                                ) : null}
+                                {(chrome.detail_players_open_user || "").trim() &&
+                                (en.user_id || "").trim() ? (
+                                  <td className="py-2">
+                                    <a
+                                      href={`/users/${encodeURIComponent(en.user_id)}`}
+                                      className="text-[var(--dama-gold)] underline-offset-2 hover:underline"
+                                    >
+                                      {(chrome.detail_players_open_user || "").trim()}
+                                    </a>
+                                  </td>
+                                ) : null}
+                              </tr>
+                            ))
+                          )}
                         </tbody>
                       </table>
                     </div>

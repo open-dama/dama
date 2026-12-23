@@ -20,6 +20,12 @@ type ShellChromeState = {
   /** performance.now() when compose last opened - ghost-click guards for in-rail links. */
   railComposeOpenedAt: number;
   /**
+   * Bumps when a watch Chat tab asks the visible play rail to open the compose sheet.
+   * Desktop uses this because character-field compose stays phone/tablet only.
+   */
+  railComposeNonce: number;
+  requestRailCompose: () => void;
+  /**
    * Tuck SmartBoardHost pop (e.g. tournaments FAB play-rail Sheet open)
    * so the rail is not trapped under the maximized board (z-60).
    */
@@ -44,6 +50,7 @@ export const useShellChromeStore = create<ShellChromeState>((set, get) => ({
   },
   railComposeSheet: false,
   railComposeOpenedAt: 0,
+  railComposeNonce: 0,
   setRailComposeSheet: (railComposeSheet) => {
     if (get().railComposeSheet === railComposeSheet) return;
     set({
@@ -54,6 +61,9 @@ export const useShellChromeStore = create<ShellChromeState>((set, get) => ({
           : Date.now()
         : 0,
     });
+  },
+  requestRailCompose: () => {
+    set({ railComposeNonce: get().railComposeNonce + 1 });
   },
   suppressSmartBoardPop: false,
   setSuppressSmartBoardPop: (suppressSmartBoardPop) => {

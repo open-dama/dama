@@ -27,7 +27,7 @@ function groupLabel(template: string | undefined, groupIndex: number): string {
 }
 
 /** Fail closed: hide when standings title or column labels missing. */
-export function EventStandingsTable({ standings, chrome, loading }: Props) {
+export function EventStandingsTable({ standings, chrome }: Props) {
   const title = (chrome.standings_title || "").trim();
   const playedL = (chrome.standings_played_label || "").trim();
   const winsL = (chrome.standings_wins_label || "").trim();
@@ -57,20 +57,28 @@ export function EventStandingsTable({ standings, chrome, loading }: Props) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.user_id} className="border-t border-[var(--dama-border)]">
-              <td className="px-2 py-1.5 tabular-nums text-[var(--dama-gold)]">
-                {typeof r.placement === "number" ? r.placement : i + 1}
-              </td>
-              <td className="px-2 py-1.5">{(r.username || "").trim() || empty}</td>
-              <td className="px-2 py-1.5 tabular-nums">{r.played}</td>
-              <td className="px-2 py-1.5 tabular-nums">{r.wins}</td>
-              <td className="px-2 py-1.5 tabular-nums">{r.losses}</td>
-              <td className="px-2 py-1.5 tabular-nums font-medium text-[var(--dama-gold)]">
-                {r.points}
+          {rows.length === 0 ? (
+            <tr className="border-t border-[var(--dama-border)]">
+              <td colSpan={6} className="px-2 py-4 text-sm text-[var(--dama-muted)]">
+                {empty}
               </td>
             </tr>
-          ))}
+          ) : (
+            rows.map((r, i) => (
+              <tr key={r.user_id} className="border-t border-[var(--dama-border)]">
+                <td className="px-2 py-1.5 tabular-nums text-[var(--dama-gold)]">
+                  {typeof r.placement === "number" ? r.placement : i + 1}
+                </td>
+                <td className="px-2 py-1.5">{(r.username || "").trim() || empty}</td>
+                <td className="px-2 py-1.5 tabular-nums">{r.played}</td>
+                <td className="px-2 py-1.5 tabular-nums">{r.wins}</td>
+                <td className="px-2 py-1.5 tabular-nums">{r.losses}</td>
+                <td className="px-2 py-1.5 tabular-nums font-medium text-[var(--dama-gold)]">
+                  {r.points}
+                </td>
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </div>
@@ -79,11 +87,7 @@ export function EventStandingsTable({ standings, chrome, loading }: Props) {
   return (
     <div className="space-y-3">
       <h3 className="text-sm font-semibold text-[var(--dama-gold)]">{title}</h3>
-      {loading ? <p className="text-sm text-[var(--dama-muted)]">{empty}</p> : null}
-      {!loading && standings.length === 0 ? (
-        <p className="text-sm text-[var(--dama-muted)]">{empty}</p>
-      ) : null}
-      {!loading && multiGroup
+      {multiGroup
         ? groups
             .filter((g) => g >= 0)
             .map((gi) => {
@@ -98,9 +102,7 @@ export function EventStandingsTable({ standings, chrome, loading }: Props) {
                 </div>
               );
             })
-        : !loading && standings.length > 0
-          ? renderRows(standings)
-          : null}
+        : renderRows(standings)}
     </div>
   );
 }

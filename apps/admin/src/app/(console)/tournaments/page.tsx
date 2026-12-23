@@ -3175,10 +3175,6 @@ export default function AdminTournamentsPage() {
                   ) : null}
                   {detailEntriesQuery.isLoading ? (
                     <OpsDataTableSkeleton columns={5} rows={4} />
-                  ) : detailEntries.length === 0 ? (
-                    <p className="text-sm text-[var(--dama-muted)]">
-                      {(chrome.detail_players_empty || "").trim() || empty}
-                    </p>
                   ) : (
                     <div className="space-y-3">
                       <div className="overflow-x-auto">
@@ -3213,46 +3209,67 @@ export default function AdminTournamentsPage() {
                             </tr>
                           </thead>
                           <tbody>
-                            {detailEntries.map((en) => (
-                              <tr
-                                key={en.user_id}
-                                className="border-b border-[var(--dama-border)] text-[var(--dama-text)]"
-                              >
-                                {(chrome.detail_players_col_user || "").trim() ? (
-                                  <td className="py-2 pr-2 font-medium">
-                                    {(en.username || "").trim() || empty}
-                                  </td>
-                                ) : null}
-                                {(chrome.detail_players_col_status || "").trim() ? (
-                                  <td className="py-2 pr-2">{(en.status || "").trim() || empty}</td>
-                                ) : null}
-                                {(chrome.detail_players_col_checked_in || "").trim() ? (
-                                  <td className="py-2 pr-2">
-                                    {(en.checked_in_at || "").trim()
-                                      ? (chrome.detail_yes || "").trim() || empty
-                                      : (chrome.detail_no || "").trim() || empty}
-                                  </td>
-                                ) : null}
-                                {(chrome.detail_players_col_placement || "").trim() ? (
-                                  <td className="py-2 pr-2">
-                                    {typeof en.placement === "number"
-                                      ? String(en.placement)
-                                      : empty}
-                                  </td>
-                                ) : null}
-                                {(chrome.detail_players_open_user || "").trim() &&
-                                (en.user_id || "").trim() ? (
-                                  <td className="py-2">
-                                    <a
-                                      href={`/users/${encodeURIComponent(en.user_id)}`}
-                                      className="text-[var(--dama-gold)] underline-offset-2 hover:underline"
-                                    >
-                                      {(chrome.detail_players_open_user || "").trim()}
-                                    </a>
-                                  </td>
-                                ) : null}
+                            {detailEntries.length === 0 ? (
+                              <tr>
+                                <td
+                                  colSpan={
+                                    [
+                                      chrome.detail_players_col_user,
+                                      chrome.detail_players_col_status,
+                                      chrome.detail_players_col_checked_in,
+                                      chrome.detail_players_col_placement,
+                                      chrome.detail_players_open_user,
+                                    ].filter((label) => Boolean((label || "").trim())).length || 1
+                                  }
+                                  className="py-4 text-sm text-[var(--dama-muted)]"
+                                >
+                                  {(chrome.detail_players_empty || "").trim() || empty}
+                                </td>
                               </tr>
-                            ))}
+                            ) : (
+                              detailEntries.map((en) => (
+                                <tr
+                                  key={en.user_id}
+                                  className="border-b border-[var(--dama-border)] text-[var(--dama-text)]"
+                                >
+                                  {(chrome.detail_players_col_user || "").trim() ? (
+                                    <td className="py-2 pr-2 font-medium">
+                                      {(en.username || "").trim() || empty}
+                                    </td>
+                                  ) : null}
+                                  {(chrome.detail_players_col_status || "").trim() ? (
+                                    <td className="py-2 pr-2">
+                                      {(en.status || "").trim() || empty}
+                                    </td>
+                                  ) : null}
+                                  {(chrome.detail_players_col_checked_in || "").trim() ? (
+                                    <td className="py-2 pr-2">
+                                      {(en.checked_in_at || "").trim()
+                                        ? (chrome.detail_yes || "").trim() || empty
+                                        : (chrome.detail_no || "").trim() || empty}
+                                    </td>
+                                  ) : null}
+                                  {(chrome.detail_players_col_placement || "").trim() ? (
+                                    <td className="py-2 pr-2">
+                                      {typeof en.placement === "number"
+                                        ? String(en.placement)
+                                        : empty}
+                                    </td>
+                                  ) : null}
+                                  {(chrome.detail_players_open_user || "").trim() &&
+                                  (en.user_id || "").trim() ? (
+                                    <td className="py-2">
+                                      <a
+                                        href={`/users/${encodeURIComponent(en.user_id)}`}
+                                        className="text-[var(--dama-gold)] underline-offset-2 hover:underline"
+                                      >
+                                        {(chrome.detail_players_open_user || "").trim()}
+                                      </a>
+                                    </td>
+                                  ) : null}
+                                </tr>
+                              ))
+                            )}
                           </tbody>
                         </table>
                       </div>

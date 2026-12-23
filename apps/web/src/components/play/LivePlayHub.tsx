@@ -8,6 +8,7 @@ import { MatchResultOverlay } from "@/components/chat/MatchResultOverlay";
 import { GameMoveHistory } from "@/components/game/GameMoveHistory";
 import { MatchScoreLine } from "@/components/game/MatchScoreLine";
 import { OnlineStatusDot } from "@/components/play-rail/OnlineStatusDot";
+import { PlayBoardSizeField } from "@/components/play-rail/PlayBoardSizeField";
 import { PlayRailAside } from "@/components/play-rail/PlayRailAside";
 import { PlayRailScrollPort } from "@/components/play-rail/PlayRailScrollPort";
 import type { RailPlayer } from "@/components/play-rail/PlayerListRow";
@@ -42,9 +43,7 @@ import { useAbandonGameMutation } from "@/hooks/mutation/useAbandonGameMutation"
 import { usePauseGameMutation } from "@/hooks/mutation/usePauseGameMutation";
 import { useResumeGameMutation } from "@/hooks/mutation/useResumeGameMutation";
 import { useStartGameMutation } from "@/hooks/mutation/useStartGameMutation";
-import { PlayBoardSizeField } from "@/components/play-rail/PlayBoardSizeField";
 import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
-import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import { useGameChatQuery } from "@/hooks/query/useGameChatQuery";
 import { gameStateQueryKey, useGameStateQuery } from "@/hooks/query/useGameStateQuery";
 import { refreshPlayerNotifications } from "@/hooks/query/useNotificationsQuery";
@@ -67,6 +66,7 @@ import {
 } from "@/lib/audio-notify";
 import { patchAvatarEverywhere } from "@/lib/avatar-cache-patch";
 import { pieceSeatNames, usePiecePalette } from "@/lib/board-palette";
+import { allowedBoardSizes, boardSizeChromeLabel } from "@/lib/board-size-choice";
 import {
   PLY_IDLE_FAIL_OPEN_MS,
   PLY_SYNC_IDLE_GRACE_MS,
@@ -465,11 +465,17 @@ export function LivePlayHub({
   const gameChatBadgeQuery = useGameChatQuery(gameIdParam, isAccount && Boolean(gameIdParam));
   const chatUnread = gameChatBadgeQuery.data?.unread_count ?? 0;
   const setImmersiveChat = useShellChromeStore((s) => s.setImmersiveChat);
+  const requestRailCompose = useShellChromeStore((s) => s.requestRailCompose);
+  const setRailComposeSheet = useShellChromeStore((s) => s.setRailComposeSheet);
   // Hide bottom nav on chat; max-lg aside stays the scrollport (do not freeze overflow).
   useEffect(() => {
     setImmersiveChat(watchTab === "chat");
     return () => setImmersiveChat(false);
   }, [watchTab, setImmersiveChat]);
+  useEffect(() => {
+    if (surfaceActive === false) return;
+    return () => setRailComposeSheet(false);
+  }, [surfaceActive, setRailComposeSheet]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset paint gate on view/game flip
   useEffect(() => {
@@ -3313,7 +3319,10 @@ export function LivePlayHub({
                       ? "border-b-2 border-[var(--dama-text)] text-[var(--dama-text)]"
                       : "border-b-2 border-transparent text-[var(--dama-muted)] hover:text-[var(--dama-text)]",
                   )}
-                  onClick={() => setWatchTab(t.id)}
+                  onClick={() => {
+                    setWatchTab(t.id);
+                    requestRailCompose();
+                  }}
                 >
                   <span className="inline-flex items-center justify-center gap-1">
                     {t.label}
