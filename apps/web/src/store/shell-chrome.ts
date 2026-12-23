@@ -20,8 +20,9 @@ type ShellChromeState = {
   /** performance.now() when compose last opened - ghost-click guards for in-rail links. */
   railComposeOpenedAt: number;
   /**
-   * Bumps when a watch Chat tab asks the visible play rail to open the compose sheet.
-   * Desktop uses this because character-field compose stays phone/tablet only.
+   * Bumps when a watch tab asks the visible play rail to open the compose sheet.
+   * Phone/tablet opens the full sheet; desktop opens the right-rail sheet only.
+   * Character-field compose stays phone/tablet only.
    */
   railComposeNonce: number;
   requestRailCompose: () => void;

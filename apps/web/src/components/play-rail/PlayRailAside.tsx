@@ -8,6 +8,7 @@ import {
   playRailComposeBackdropClass,
   playRailComposeInDialogBackdropClass,
   playRailComposeInDialogClass,
+  playRailComposeRailSheetClass,
   playRailComposeSheetClass,
   playRailNestedAsideClass,
 } from "@/lib/player-shell-ui";
@@ -33,10 +34,18 @@ type Props = {
   /** Forwarded to the aside (e.g. aria-label). */
   "aria-label"?: string;
   /**
-   * Live / spectate watch panels: freeze the header and Moves/Chat/Info tabs.
-   * Only the body under those tabs scrolls, on phone, tablet, and desktop.
+   * Live / spectate watch panels: freeze the header and Moves/Chat/Info tabs
+   * on desktop and inside the compose sheet. Closed phone/tablet rails scroll
+   * as one column so the tab row stays reachable.
    */
   nestedBodyScroll?: boolean;
+};
+
+type SidebarBox = {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
 };
 
 const DRAG_DISMISS_PX = 88;
@@ -72,6 +81,8 @@ function isCompactViewport(): boolean {
  * Character-field focus expands the same rail into a compose sheet over the board
  * (Colors-style front layer); dismiss via X / backdrop / drag-down only - not blur.
  * Works over SmartBoardHost pop (z above board) and inside tournaments FAB Sheet.
+ * Watch tabs open that sheet on phone/tablet, and a matching slide-up on the
+ * desktop right rail only.
  */
 export function PlayRailAside({
   children,
@@ -94,7 +105,9 @@ export function PlayRailAside({
   sheetOpenRef.current = sheetOpen;
   const compose = sheetOpen || storeCompose;
   const railRootRef = useRef<HTMLElement | null>(null);
+  const railHostRef = useRef<HTMLDivElement | null>(null);
   const [railRoot, setRailRoot] = useState<HTMLElement | null>(null);
+  const [sidebarBox, setSidebarBox] = useState<SidebarBox | null>(null);
   // sheetOpen means a live max-lg open already succeeded - don't wait on SSR-stuck maxLg.
   useTextInputKeyboardScroll(railRoot, maxLg || sheetOpen);
 
@@ -114,6 +127,7 @@ export function PlayRailAside({
     pendingFocusRef.current = null;
     setSheetOpen(false);
     setStoreCompose(false);
+    setSidebarBox(null);
     setDragOffset(0);
     dragStartY.current = null;
     releaseBodyPointerEvents();
@@ -123,13 +137,30 @@ export function PlayRailAside({
     }
   }, [setStoreCompose]);
 
+  const measureSidebarBox = useCallback((): SidebarBox | null => {
+    const host = railHostRef.current;
+    if (!host) return null;
+    const rect = host.getBoundingClientRect();
+    if (rect.width < 8 || rect.height < 8) return null;
+    return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
+  }, []);
+
   const openComposeSheet = useCallback(() => {
     const root = railRootRef.current;
-    if (!root) return;
+    const host = railHostRef.current ?? root;
+    if (!root || !host) return;
     // Keep-alive lobby / spectate / play rails stay mounted while hidden.
-    if (root.closest("[aria-hidden='true']") || root.getClientRects().length === 0) return;
-    // Watch-tab slide-up is the phone/tablet sheet. Desktop keeps the right rail.
-    if (!isCompactViewport()) return;
+    if (host.closest("[aria-hidden='true']") || host.getClientRects().length === 0) return;
+    const compact = isCompactViewport();
+    // Character-field compose stays phone/tablet. Watch tabs may open the desktop rail sheet.
+    if (!compact && !nestedBodyScroll) return;
+    if (!compact) {
+      const box = measureSidebarBox();
+      if (!box) return;
+      setSidebarBox(box);
+    } else {
+      setSidebarBox(null);
+    }
     const alreadyOpen = sheetOpenRef.current || useShellChromeStore.getState().railComposeSheet;
     // Watch-tab opens run from useEffect. flushSync there nests updates and can
     // trip "Maximum update depth exceeded" after the next chat paint.
@@ -139,7 +170,7 @@ export function PlayRailAside({
     } else if (!sheetOpenRef.current) {
       setSheetOpen(true);
     }
-  }, [setStoreCompose]);
+  }, [measureSidebarBox, nestedBodyScroll, setStoreCompose]);
 
   const restorePendingFocus = useCallback(() => {
     const field = pendingFocusRef.current;
@@ -234,18 +265,39 @@ export function PlayRailAside({
     return () => window.removeEventListener("keydown", onKey);
   }, [compose, closeCompose]);
 
-  // Close only when the live viewport is desktop - never because SSR maxLg stuck false.
+  // Field-focus compose stays phone/tablet. Watch-tab sheets may stay open on desktop.
   // `maxLg` is listed so useMaxLg subscription re-runs this check; gate uses live mq.
   useEffect(() => {
     void maxLg;
-    if (!isCompactViewport() && sheetOpen) closeCompose();
-  }, [maxLg, sheetOpen, closeCompose]);
+    if (!sheetOpen) return;
+    if (isCompactViewport()) {
+      setSidebarBox(null);
+      return;
+    }
+    if (!nestedBodyScroll) closeCompose();
+  }, [maxLg, sheetOpen, nestedBodyScroll, closeCompose]);
 
-  // Watch tabs: open the slide-up rail sheet on phone and tablet only.
+  // Watch tabs: open the slide-up sheet on phone, tablet, and the desktop right rail.
   useEffect(() => {
     if (!railComposeNonce) return;
     openComposeSheet();
   }, [railComposeNonce, openComposeSheet]);
+
+  // Keep the desktop rail sheet pinned to the sidebar column while it is open.
+  useEffect(() => {
+    if (!sheetOpen || !nestedBodyScroll || isCompactViewport()) return;
+    const sync = () => {
+      const box = measureSidebarBox();
+      if (box) setSidebarBox(box);
+    };
+    sync();
+    window.addEventListener("resize", sync);
+    window.addEventListener("scroll", sync, true);
+    return () => {
+      window.removeEventListener("resize", sync);
+      window.removeEventListener("scroll", sync, true);
+    };
+  }, [sheetOpen, nestedBodyScroll, measureSidebarBox]);
 
   // Parent can drop the store flag (Back / Disconnect / leave Chat). Keep local sheet in sync.
   useEffect(() => {
@@ -263,6 +315,14 @@ export function PlayRailAside({
 
   // Prefer maxLg; if SSR hook is stuck false, sheetOpen alone still shows the sheet.
   const composeActive = Boolean(compose && (maxLg || sheetOpen));
+  const compactCompose = Boolean(composeActive && (maxLg || isCompactViewport()));
+  const desktopRailCompose = Boolean(
+    composeActive && nestedBodyScroll && sidebarBox && !compactCompose && !inDialog,
+  );
+  // Closed compact watch rails scroll as one column so Moves/Chat/Info stay reachable.
+  const asideOwnsScroll = Boolean(
+    (maxLg || sheetOpen) && (!nestedBodyScroll || (compactCompose ? false : !composeActive)),
+  );
 
   // Reclaim focus after board tuck.
   useLayoutEffect(() => {
@@ -321,17 +381,25 @@ export function PlayRailAside({
     composeActive && dragOffset > 0 ? `translateY(${dragOffset}px)` : undefined;
 
   return (
-    <>
+    <div
+      ref={railHostRef}
+      className={cn(
+        "order-2 flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--dama-panel)]",
+        "max-lg:min-h-[var(--dama-play-rail-min,13.75rem)] lg:h-full lg:max-h-full",
+        className,
+      )}
+      style={desktopRailCompose && sidebarBox ? { minHeight: sidebarBox.height } : undefined}
+    >
       {/* Always mount backdrop first so `<aside>` keeps a stable React sibling index
           (inserting it only when compose opens remounted the rail and dropped focus). */}
       <button
         type="button"
         tabIndex={-1}
         aria-label="Close play panel"
-        aria-hidden={!composeActive}
-        disabled={!composeActive}
+        aria-hidden={!compactCompose}
+        disabled={!compactCompose}
         className={
-          composeActive
+          compactCompose
             ? inDialog
               ? playRailComposeInDialogBackdropClass
               : playRailComposeBackdropClass
@@ -342,15 +410,16 @@ export function PlayRailAside({
           e.preventDefault();
         }}
         onClick={closeCompose}
-        style={composeActive && !inDialog ? { transitionDuration: `${ENTER_MS}ms` } : undefined}
+        style={compactCompose && !inDialog ? { transitionDuration: `${ENTER_MS}ms` } : undefined}
       />
       <aside
         ref={setAsideRef}
         className={cn(
           nestedBodyScroll ? playRailNestedAsideClass : playRailAsideClass,
-          composeActive && (inDialog ? playRailComposeInDialogClass : playRailComposeSheetClass),
+          compactCompose && (inDialog ? playRailComposeInDialogClass : playRailComposeSheetClass),
+          desktopRailCompose && playRailComposeRailSheetClass,
           // Sheet class sets max-lg overflow-y-auto; keep nested watch chrome frozen.
-          nestedBodyScroll && composeActive && "max-lg:!overflow-hidden",
+          nestedBodyScroll && composeActive && "max-lg:!overflow-hidden lg:!overflow-hidden",
           className,
         )}
         aria-label={ariaLabel}
@@ -362,7 +431,7 @@ export function PlayRailAside({
         onPointerDownCapture={onRailPointerDownCapture}
         onFocusCapture={onRailFocusCapture}
         style={
-          composeActive && !inDialog && (maxLg || isCompactViewport())
+          compactCompose && !inDialog
             ? {
                 // Inset-only full bleed (no explicit height - 100dvh+bottom can fight and leave gaps).
                 position: "fixed",
@@ -378,14 +447,30 @@ export function PlayRailAside({
                 borderRadius: 0,
                 ...(sheetTransform ? { transform: sheetTransform, transitionDuration: "0ms" } : {}),
               }
-            : sheetTransform
+            : desktopRailCompose && sidebarBox
               ? {
-                  transform: sheetTransform,
-                  transitionDuration: "0ms",
+                  position: "fixed",
+                  top: sidebarBox.top,
+                  left: sidebarBox.left,
+                  width: sidebarBox.width,
+                  height: sidebarBox.height,
+                  right: "auto",
+                  bottom: "auto",
+                  zIndex: 80,
+                  maxHeight: "none",
+                  minHeight: 0,
+                  ...(sheetTransform
+                    ? { transform: sheetTransform, transitionDuration: "0ms" }
+                    : {}),
                 }
-              : undefined
+              : sheetTransform
+                ? {
+                    transform: sheetTransform,
+                    transitionDuration: "0ms",
+                  }
+                : undefined
         }
-        {...((maxLg || sheetOpen) && !nestedBodyScroll ? { "data-dama-rail-scroll": "" } : {})}
+        {...(asideOwnsScroll ? { "data-dama-rail-scroll": "" } : {})}
       >
         {/* Always mount + keep layout size (invisible, not display:none) so opening
             compose does not push the focused field and drop the mobile keyboard. */}
@@ -423,6 +508,6 @@ export function PlayRailAside({
         </div>
         {children}
       </aside>
-    </>
+    </div>
   );
 }

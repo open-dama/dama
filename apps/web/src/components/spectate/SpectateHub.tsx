@@ -919,7 +919,7 @@ export default function SpectateHub({
   const enterWatchFocus = (tab: "moves" | "chat" | "info") => {
     setWatchTab(tab);
     setWatchFocus(true);
-    // Phone/tablet: slide-up sheet. Desktop keeps the right rail.
+    // Phone/tablet: full slide-up sheet. Desktop: slide-up inside the right rail only.
     requestRailCompose();
   };
 
