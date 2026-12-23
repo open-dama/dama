@@ -1088,7 +1088,7 @@ func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInp
 	// Stop before any move is an abort. It must not change XP, rating, wins, or losses.
 	unplayedStop := store.UnplayedStop(endReason, in.MoveCount)
 	if !isAI && !unplayedStop && a.shouldApplyCareerForGame(ctx, id, rated) && a.Users != nil && a.Settings != nil {
-		rewards := a.Settings.MatchRewards()
+		rewards := a.Settings.FreshMatchRewards(ctx)
 		if rewards.Source == "database" {
 			applySeat := func(uid string) {
 				if uid == "" {

@@ -2202,6 +2202,25 @@ func (s *SettingsStore) ReloadProgression(ctx context.Context) error {
 }
 
 func (s *SettingsStore) MatchRewards() MatchRewardsConfig {
+	if s == nil {
+		return MatchRewardsConfig{Source: "unavailable"}
+	}
+	// Admin reward edits must reach the next finished game and new-account rating.
+	s.refreshMatchClockIfStale()
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.rewards
+}
+
+// FreshMatchRewards reloads match_rewards from the database, then returns them.
+// Career awards use this so a just-saved admin value is not held by the process cache.
+func (s *SettingsStore) FreshMatchRewards(ctx context.Context) MatchRewardsConfig {
+	if s == nil {
+		return MatchRewardsConfig{Source: "unavailable"}
+	}
+	if err := s.ReloadProgression(ctx); err != nil {
+		return MatchRewardsConfig{Source: "unavailable"}
+	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.rewards

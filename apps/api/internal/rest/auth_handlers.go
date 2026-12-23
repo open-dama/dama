@@ -114,7 +114,7 @@ func (a *AuthAPI) E2ESession(w http.ResponseWriter, r *http.Request) {
 	}
 	startingRating := -1
 	if a.Settings != nil {
-		rewards := a.Settings.MatchRewards()
+		rewards := a.Settings.FreshMatchRewards(r.Context())
 		if rewards.Source == "database" && rewards.StartingRating >= rewards.RatingFloor && rewards.RatingFloor >= 0 {
 			startingRating = rewards.StartingRating
 		}
