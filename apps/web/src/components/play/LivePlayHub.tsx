@@ -92,7 +92,7 @@ import {
   syncTerminalBoard,
   withResolvedOutcome,
 } from "@/lib/gameOutcome";
-import { invalidateAvatarSurfaces, invalidateFeatureFlags } from "@/lib/invalidate";
+import { invalidateAvatarSurfaces, invalidateFeatureFlags, invalidateMe } from "@/lib/invalidate";
 import {
   applyOfficialPauseFmt,
   buildOfficialPausedBannerLines,
@@ -859,7 +859,11 @@ export function LivePlayHub({
     if (phase !== "finished" || !game?.id) return;
     if (game.outcome == null && !game.draw) return;
     void refreshPlayerNotifications(qc);
-  }, [phase, game?.id, game?.outcome, game?.draw, qc]);
+    if (token) {
+      void invalidateMe(qc, token);
+      void qc.invalidateQueries({ queryKey: ["matches", "me"] });
+    }
+  }, [phase, game?.id, game?.outcome, game?.draw, qc, token]);
 
   const clockFlagToastGameRef = useRef<string | null>(null);
 

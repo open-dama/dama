@@ -203,6 +203,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
   String? _pendingAutoResumeToast;
   int? _outcome;
   bool _draw = false;
+  bool _careerProfileCleared = false;
   String? _endReason;
   bool _gameOverVisible = false;
   bool _gameEndFxPlayed = false;
@@ -677,6 +678,16 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     return _moveHistory[idx].boardAfter ?? _board;
   }
 
+  /// Drop the cached profile so the next dashboard/profile open shows the new rating and XP.
+  void _clearCareerProfileCache() {
+    if (_careerProfileCleared) return;
+    if (_outcome == null && !_draw) return;
+    final token = widget.accessToken.trim();
+    if (token.isEmpty) return;
+    _careerProfileCleared = true;
+    QueryCache.invalidate(CacheKeys.me(token));
+  }
+
   void _applyBoardPayload(
     GameStatePayload payload, {
     bool authoritative = false,
@@ -696,6 +707,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       if (incomingOutcome != null) _outcome = incomingOutcome;
       final endReason = (payload.endReason ?? '').trim();
       if (endReason.isNotEmpty) _endReason = endReason;
+      _clearCareerProfileCache();
       return;
     }
     final histGrew = incomingHist.length > _moveHistory.length;
@@ -817,6 +829,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     if (incomingOutcome != null) _outcome = incomingOutcome;
     final endReason = (payload.endReason ?? '').trim();
     if (endReason.isNotEmpty) _endReason = endReason;
+    _clearCareerProfileCache();
     final clockEnded = _endReason == 'clock_flag' || _endReason == 'clock_draw';
     if (clockEnded &&
         (_outcome != null || payload.draw || _draw) &&
