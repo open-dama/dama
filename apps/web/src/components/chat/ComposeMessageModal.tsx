@@ -4,7 +4,7 @@ import { ChatComposer, chatThreadChromeFrom } from "@/components/chat/ChatThread
 import { HostTrustBadge } from "@/components/trust/HostTrustBadge";
 import { DamaUserAvatar } from "@/components/ui/DamaUserAvatar";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { useSendDMMutation } from "@/hooks/query/useDMsQuery";
+import { fetchDMRequests, useSendDMMutation } from "@/hooks/query/useDMsQuery";
 import { uploadChatImage } from "@/hooks/query/useGameChatQuery";
 import { usePublicPlayerQuery } from "@/hooks/query/usePublicPlayerQuery";
 import { newChatClientId } from "@/lib/chat-optimistic";
@@ -13,6 +13,7 @@ import {
   enqueueChatOutbox,
   updateChatOutboxItem,
 } from "@/lib/chat-outbox";
+import { dmThreadFromSendResponse } from "@/lib/dm-send-open";
 import { useAuthStore } from "@/store/auth";
 import type { PlayRailChromeReady } from "@/types/play-rail-chrome";
 import { Mail } from "lucide-react";
@@ -127,44 +128,59 @@ export function ComposeMessageModal({
       body: body || undefined,
       imageUrl: image,
     });
-    send.mutate(
-      {
+    // mutateAsync, not mutate(..., { onSuccess }): the opening shell unmounts this
+    // modal, and TanStack Query skips per-call mutate callbacks with no listeners.
+    void send
+      .mutateAsync({
         clientId,
         to_user_id: toUserId,
         body: body || undefined,
         image_url: image || undefined,
-      },
-      {
-        onSuccess: (data) => {
-          dropChatOutboxMatchingServer(userId, [{ client_id: clientId }]);
-          const tid = (data.thread_id || data.message?.thread_id || "").trim();
-          if (tid && onOpenedThread) {
-            const reqStatus = (data.request?.status || "").trim();
-            const reqId = (data.request?.id || "").trim();
-            // Pending DM request still locks compose until accept (message echo ≠ accepted).
-            const canCompose = !data.request || reqStatus === "accepted";
+      })
+      .then((data) => {
+        dropChatOutboxMatchingServer(userId, [{ client_id: clientId }]);
+        const opened = dmThreadFromSendResponse(data);
+        if (opened && onOpenedThread) {
+          onOpenedThread({
+            threadId: opened.threadId,
+            peerName,
+            canCompose: opened.canCompose,
+            requestId: opened.requestId,
+            side: data.request ? "out" : undefined,
+            status: opened.status,
+          });
+          return;
+        }
+        updateChatOutboxItem(userId, clientId, { status: "failed" });
+        onComposeFailed?.({ clientId });
+        toast.error(chrome.dm_toast_failed);
+      })
+      .catch(() => {
+        void (async () => {
+          // A retry can 400 after the first request already landed. Open that thread.
+          const rows = await fetchDMRequests(token);
+          const hit = rows.find(
+            (row) =>
+              (row.player?.id || "").trim() === toUserId && Boolean((row.thread_id || "").trim()),
+          );
+          const tid = (hit?.thread_id || "").trim();
+          if (hit && tid && onOpenedThread) {
+            dropChatOutboxMatchingServer(userId, [{ client_id: clientId }]);
             onOpenedThread({
               threadId: tid,
-              peerName,
-              canCompose,
-              requestId: reqId || undefined,
-              side: data.request ? "out" : undefined,
-              status: reqStatus || undefined,
+              peerName: hit.player?.username || peerName,
+              canCompose: hit.status === "accepted",
+              requestId: hit.id,
+              side: hit.side,
+              status: hit.status,
             });
             return;
           }
-          // No thread_id - keep shell, mark failed for tap-to-retry (same client_id).
           updateChatOutboxItem(userId, clientId, { status: "failed" });
           onComposeFailed?.({ clientId });
           toast.error(chrome.dm_toast_failed);
-        },
-        onError: () => {
-          updateChatOutboxItem(userId, clientId, { status: "failed" });
-          onComposeFailed?.({ clientId });
-          toast.error(chrome.dm_toast_failed);
-        },
-      },
-    );
+        })();
+      });
   };
 
   const onPickFile = (file: File | null) => {

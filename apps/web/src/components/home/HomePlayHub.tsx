@@ -1193,13 +1193,13 @@ export function HomePlayHub({
               type="button"
               role="tab"
               aria-selected={railTab === t.id}
-              disabled={liveActive && t.id !== "new"}
+              disabled={liveActive && t.id === "games"}
               className={cn(
                 "flex min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-2.5 text-center text-[10px] font-semibold sm:gap-1 sm:px-2 sm:text-xs",
                 railTab === t.id
                   ? "bg-[var(--dama-surface)]/80 text-[var(--dama-text)] shadow-[inset_0_-2px_0_0_var(--dama-text)]"
                   : "text-[var(--dama-muted-foreground)] hover:text-[var(--dama-text)]",
-                liveActive && t.id !== "new" && "pointer-events-none opacity-40",
+                liveActive && t.id === "games" && "pointer-events-none opacity-40",
               )}
               onClick={() => setRail(t.id)}
             >
@@ -1217,10 +1217,12 @@ export function HomePlayHub({
           <div
             className={cn(
               playRailPanelSlotClass,
-              immersiveChat && (railTab === "new" || liveActive) && playRailImmersiveChatFillClass,
-              railTab === "new" || liveActive ? "z-10" : "hidden",
+              immersiveChat &&
+                (railTab === "new" || (liveActive && railTab !== "players")) &&
+                playRailImmersiveChatFillClass,
+              railTab === "new" || (liveActive && railTab !== "players") ? "z-10" : "hidden",
             )}
-            aria-hidden={!(railTab === "new" || liveActive)}
+            aria-hidden={!(railTab === "new" || (liveActive && railTab !== "players"))}
           >
             <NewGamePanel
               chrome={railChrome}
@@ -1361,18 +1363,15 @@ export function HomePlayHub({
           <div
             className={cn(
               playRailPanelSlotClass,
-              immersiveChat &&
-                railTab === "players" &&
-                !liveActive &&
-                playRailImmersiveChatFillClass,
-              railTab === "players" && !liveActive ? "z-10" : "hidden",
+              immersiveChat && railTab === "players" && playRailImmersiveChatFillClass,
+              railTab === "players" ? "z-10" : "hidden",
             )}
-            aria-hidden={railTab !== "players" || liveActive}
+            aria-hidden={railTab !== "players"}
           >
             <PlayersPanel
               chrome={railChrome}
               signedIn={signedIn}
-              active={railTab === "players" && !liveActive}
+              active={railTab === "players"}
               onChallenge={openChallenge}
               onWatch={openWatch}
               initialSub={playersSub}

@@ -52,6 +52,7 @@ import {
   updateChatOutboxItem,
 } from "@/lib/chat-outbox";
 import { CountryFlag } from "@/lib/country-flag";
+import { dmThreadFromSendResponse } from "@/lib/dm-send-open";
 import { formatDmUnreadBadge } from "@/lib/dm-unread-badge";
 import { formatPlayerNameDisplay, parseSearchDebounceMs } from "@/lib/play-rail-display";
 import { playerProfileHref } from "@/lib/player-profile-href";
@@ -64,6 +65,7 @@ import { shouldToastFriendsMembershipFailure } from "@/lib/query-errors";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
 import type { PlayRailChromeReady } from "@/types/play-rail-chrome";
+import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -155,6 +157,8 @@ export function PlayersPanel({
   const token = useAuthStore((s) => s.token);
   const userId = useAuthStore((s) => s.user?.id);
   const sendDm = useSendDMMutation(token);
+  const sendDmMutateRef = useRef(sendDm.mutate);
+  sendDmMutateRef.current = sendDm.mutate;
   const bootSub = parsePlayersSub(initialSub) ?? "all";
   const [sub, setSub] = useState<PlayersSub>(bootSub);
   useEffect(() => {
@@ -218,7 +222,7 @@ export function PlayersPanel({
     if (draft.status === "failed") return;
     const toUserId = (draft.toUserId || "").trim();
     if (!toUserId) return;
-    sendDm.mutate(
+    sendDmMutateRef.current(
       {
         clientId: draft.clientId,
         to_user_id: toUserId,
@@ -228,8 +232,8 @@ export function PlayersPanel({
       {
         onSuccess: (data) => {
           dropChatOutboxMatchingServer(uid, [{ client_id: draft.clientId }]);
-          const tid = (data.thread_id || data.message?.thread_id || "").trim();
-          if (!tid) {
+          const opened = dmThreadFromSendResponse(data);
+          if (!opened) {
             updateChatOutboxItem(uid, draft.clientId, { status: "failed" });
             setComposeOpening((prev) =>
               prev && prev.clientId === draft.clientId ? { ...prev, localStatus: "failed" } : prev,
@@ -237,28 +241,48 @@ export function PlayersPanel({
             toast.error(failToast);
             return;
           }
-          const reqStatus = (data.request?.status || "").trim();
-          const reqId = (data.request?.id || "").trim();
           setComposeOpening(null);
           setOpenThread({
-            threadId: tid,
+            threadId: opened.threadId,
             peerName,
-            canCompose: !data.request || reqStatus === "accepted",
-            requestId: reqId || undefined,
+            canCompose: opened.canCompose,
+            requestId: opened.requestId,
             side: data.request ? "out" : undefined,
-            status: reqStatus || undefined,
+            status: opened.status,
           });
         },
         onError: () => {
-          updateChatOutboxItem(uid, draft.clientId, { status: "failed" });
-          setComposeOpening((prev) =>
-            prev && prev.clientId === draft.clientId ? { ...prev, localStatus: "failed" } : prev,
-          );
-          toast.error(failToast);
+          void (async () => {
+            const rows = token ? await fetchDMRequests(token) : [];
+            const hit = rows.find((row) => {
+              if (!(row.thread_id || "").trim()) return false;
+              const rowPeerId = (row.player?.id || "").trim();
+              return Boolean(toUserId) && rowPeerId === toUserId;
+            });
+            const tid = (hit?.thread_id || "").trim();
+            if (hit && tid) {
+              dropChatOutboxMatchingServer(uid, [{ client_id: draft.clientId }]);
+              setComposeOpening(null);
+              setOpenThread({
+                threadId: tid,
+                peerName: hit.player?.username || peerName,
+                canCompose: hit.status === "accepted",
+                requestId: hit.id,
+                side: hit.side,
+                status: hit.status,
+              });
+              return;
+            }
+            updateChatOutboxItem(uid, draft.clientId, { status: "failed" });
+            setComposeOpening((prev) =>
+              prev && prev.clientId === draft.clientId ? { ...prev, localStatus: "failed" } : prev,
+            );
+            toast.error(failToast);
+          })();
         },
       },
     );
-  }, [active, chrome.dm_toast_failed, composeOpening, openThread, sendDm, signedIn, token, userId]);
+  }, [active, chrome.dm_toast_failed, composeOpening, openThread, signedIn, token, userId]);
   const debouncedQ = useDebouncedValue(q, parseSearchDebounceMs(chrome.search_debounce_ms));
   const pageSize = parseListPageSize(chrome.list_page_size);
   const playersQuery = usePlayersSearchInfinite(debouncedQ, pageSize, active && sub === "all");
@@ -392,6 +416,7 @@ export function PlayersPanel({
       const row = rows.find((r) => r.id === dmId);
       if (row?.thread_id) {
         markDone();
+        setComposeOpening(null);
         setOpenThread({
           threadId: row.thread_id,
           peerName: row.player?.username || "",
@@ -416,6 +441,7 @@ export function PlayersPanel({
         }
         markDone();
         const side: "in" | "out" = got.request.to_user_id === myId ? "in" : "out";
+        setComposeOpening(null);
         setOpenThread({
           threadId: tid,
           peerName: got.player?.username || "",
@@ -431,6 +457,7 @@ export function PlayersPanel({
       const row = rows.find((r) => (r.thread_id || "") === threadId);
       if (row) {
         markDone();
+        setComposeOpening(null);
         setOpenThread({
           threadId,
           peerName: row.player?.username || "",
@@ -448,6 +475,7 @@ export function PlayersPanel({
         const hit = fresh.find((r) => (r.thread_id || "") === threadId);
         if (hit) {
           markDone();
+          setComposeOpening(null);
           setOpenThread({
             threadId,
             peerName: hit.player?.username || "",
@@ -465,6 +493,7 @@ export function PlayersPanel({
             return;
           }
           markDone();
+          setComposeOpening(null);
           setOpenThread({
             threadId,
             peerName: "",
@@ -474,6 +503,40 @@ export function PlayersPanel({
       });
     }
   }, [initialDmRequestId, initialDmThreadId, dmRequestsQuery.data, token, chrome.dm_open_failed]);
+
+  // If the compose POST lands but the opening shell never received onOpenedThread,
+  // the requests list still has the new thread - open it instead of leaving the clock.
+  useEffect(() => {
+    if (!composeOpening || openThread) return;
+    const toUserId = (composeOpening.toUserId || "").trim();
+    const peerName = composeOpening.peerName.trim().toLowerCase();
+    if (!toUserId && !peerName) return;
+    const rows = [
+      ...(dmRequestsQuery.data?.incoming ?? []),
+      ...(dmRequestsQuery.data?.outgoing ?? []),
+    ];
+    const hit = rows.find((row) => {
+      if (!(row.thread_id || "").trim()) return false;
+      const rowPeerId = (row.player?.id || "").trim();
+      const rowPeerName = (row.player?.username || "").trim().toLowerCase();
+      if (toUserId && rowPeerId) return rowPeerId === toUserId;
+      return Boolean(peerName) && rowPeerName === peerName;
+    });
+    const tid = (hit?.thread_id || "").trim();
+    if (!hit || !tid) return;
+    const uid = (userId || "").trim();
+    if (uid) dropChatOutboxMatchingServer(uid, [{ client_id: composeOpening.clientId }]);
+    setComposeOpening(null);
+    setSub("dms");
+    setOpenThread({
+      threadId: tid,
+      peerName: hit.player?.username || composeOpening.peerName,
+      canCompose: hit.status === "accepted",
+      requestId: hit.id,
+      side: hit.side,
+      status: hit.status,
+    });
+  }, [composeOpening, dmRequestsQuery.data, openThread, userId]);
 
   const friendIds = useMemo(
     () => new Set((friendsQuery.data ?? []).map((f) => f.id)),
@@ -783,7 +846,58 @@ export function PlayersPanel({
     const me = useAuthStore.getState().user;
     return (
       <div className={playRailPanelClass}>
+        <ComposeMessageModal
+          chrome={chrome}
+          open={Boolean(messageTarget)}
+          onOpenChange={(v) => {
+            if (!v) setMessageTarget(null);
+          }}
+          target={messageTarget}
+          onComposeStarted={(draft) => {
+            setMessageTarget(null);
+            setSub("dms");
+            setComposeOpening({
+              peerName: draft.peerName,
+              clientId: draft.clientId,
+              toUserId: draft.toUserId,
+              body: draft.body,
+              imageUrl: draft.imageUrl,
+              localStatus: "pending",
+            });
+          }}
+          onComposeFailed={({ clientId }) => {
+            setComposeOpening((prev) =>
+              prev && prev.clientId === clientId ? { ...prev, localStatus: "failed" } : prev,
+            );
+          }}
+          onOpenedThread={({ threadId, peerName, canCompose, requestId, side, status }) => {
+            setComposeOpening(null);
+            setMessageTarget(null);
+            setSub("dms");
+            setOpenThread({
+              threadId,
+              peerName,
+              canCompose,
+              requestId,
+              side,
+              status,
+            });
+          }}
+        />
         <div className={cn(playRailStickySubClass, "flex shrink-0 items-center gap-2 px-3 py-2")}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 px-0"
+            onClick={() => {
+              setComposeOpening(null);
+              void dmRequestsQuery.refetch();
+              void dmRequestsListQuery.refetch();
+            }}
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
           <p className="truncate text-sm font-semibold text-[var(--dama-text)]">
             {composeOpening.peerName}
           </p>
@@ -829,8 +943,8 @@ export function PlayersPanel({
                             dropChatOutboxMatchingServer(uid, [
                               { client_id: composeOpening.clientId },
                             ]);
-                            const tid = (data.thread_id || data.message?.thread_id || "").trim();
-                            if (!tid) {
+                            const opened = dmThreadFromSendResponse(data);
+                            if (!opened) {
                               updateChatOutboxItem(uid, composeOpening.clientId, {
                                 status: "failed",
                               });
@@ -838,24 +952,45 @@ export function PlayersPanel({
                               toast.error(chrome.dm_toast_failed);
                               return;
                             }
-                            const reqStatus = (data.request?.status || "").trim();
-                            const reqId = (data.request?.id || "").trim();
                             setComposeOpening(null);
                             setOpenThread({
-                              threadId: tid,
+                              threadId: opened.threadId,
                               peerName: composeOpening.peerName,
-                              canCompose: !data.request || reqStatus === "accepted",
-                              requestId: reqId || undefined,
+                              canCompose: opened.canCompose,
+                              requestId: opened.requestId,
                               side: data.request ? "out" : undefined,
-                              status: reqStatus || undefined,
+                              status: opened.status,
                             });
                           },
                           onError: () => {
-                            updateChatOutboxItem(uid, composeOpening.clientId, {
-                              status: "failed",
-                            });
-                            setComposeOpening({ ...composeOpening, localStatus: "failed" });
-                            toast.error(chrome.dm_toast_failed);
+                            void (async () => {
+                              const rows = token ? await fetchDMRequests(token) : [];
+                              const hit = rows.find((row) => {
+                                if (!(row.thread_id || "").trim()) return false;
+                                return (row.player?.id || "").trim() === toUserId;
+                              });
+                              const tid = (hit?.thread_id || "").trim();
+                              if (hit && tid) {
+                                dropChatOutboxMatchingServer(uid, [
+                                  { client_id: composeOpening.clientId },
+                                ]);
+                                setComposeOpening(null);
+                                setOpenThread({
+                                  threadId: tid,
+                                  peerName: hit.player?.username || composeOpening.peerName,
+                                  canCompose: hit.status === "accepted",
+                                  requestId: hit.id,
+                                  side: hit.side,
+                                  status: hit.status,
+                                });
+                                return;
+                              }
+                              updateChatOutboxItem(uid, composeOpening.clientId, {
+                                status: "failed",
+                              });
+                              setComposeOpening({ ...composeOpening, localStatus: "failed" });
+                              toast.error(chrome.dm_toast_failed);
+                            })();
                           },
                         },
                       );
