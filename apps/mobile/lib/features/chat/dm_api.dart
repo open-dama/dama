@@ -237,7 +237,9 @@ Future<SendDmRequestResult?> sendDmRequest({
           'client_id': clientId.trim(),
       }),
     );
-    if (res.statusCode < 200 || res.statusCode >= 300) return null;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      return recoverExistingDmThread(token: token, toUserId: toUserId);
+    }
     final decoded = jsonDecode(res.body);
     if (decoded is! Map<String, dynamic>) return null;
     var threadId = (decoded['thread_id'] as String?)?.trim() ?? '';
@@ -267,8 +269,36 @@ Future<SendDmRequestResult?> sendDmRequest({
       requestSide: request is Map<String, dynamic> ? 'out' : null,
     );
   } catch (_) {
+    return recoverExistingDmThread(token: token, toUserId: toUserId);
+  }
+}
+
+/// After a first-DM retry races an already-created request, open that thread.
+Future<SendDmRequestResult?> recoverExistingDmThread({
+  required String token,
+  required String toUserId,
+}) async {
+  final peer = toUserId.trim();
+  if (token.trim().isEmpty || peer.isEmpty) return null;
+  try {
+    final payload = await fetchDmRequests(token);
+    if (payload == null) return null;
+    for (final row in [...payload.outgoing, ...payload.incoming]) {
+      final tid = (row.threadId ?? '').trim();
+      final rowPeer = (row.player?.id ?? '').trim();
+      if (tid.isEmpty || rowPeer != peer) continue;
+      return SendDmRequestResult(
+        threadId: tid,
+        canCompose: row.status == 'accepted',
+        requestId: row.id,
+        requestStatus: row.status,
+        requestSide: row.side,
+      );
+    }
+  } catch (_) {
     return null;
   }
+  return null;
 }
 
 Future<bool> acceptDm(String token, String id) async {
