@@ -21,6 +21,7 @@ import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/events/hosting_organizer_chrome_soft.dart';
 import 'package:dama_mobile/features/events/event_report_dialog.dart';
 import 'package:dama_mobile/features/events/event_standings.dart';
+import 'package:dama_mobile/features/home/arena_win_rewards_card.dart';
 import 'package:dama_mobile/features/game/match_board_page.dart';
 import 'package:dama_mobile/features/game/spectate_page.dart';
 import 'package:flutter/material.dart';
@@ -256,7 +257,7 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
       var isArena = false;
       EventsCatalog? catalog = _catalog;
       Map<String, dynamic>? enums;
-      if (_cupStarted(ev)) {
+      {
         final enumRes = await http.get(
           Uri.parse('${widget.config.restUrl}/platform/enums'),
           headers: _headers,
@@ -265,6 +266,8 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
           enums = jsonDecode(enumRes.body) as Map<String, dynamic>? ?? {};
         }
         isArena = tournamentFormatIsArena(ev.formatId, enums);
+      }
+      if (_cupStarted(ev)) {
         if (isArena) {
           final arRes = await http.get(
             Uri.parse('${widget.config.restUrl}/events/$id/arena/standings'),
@@ -1087,6 +1090,14 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
                                 ),
                               ),
                             ],
+                            if (isArena)
+                              ArenaWinRewardsCard(
+                                accessToken: widget.accessToken,
+                                config: widget.config,
+                                compact: true,
+                                entityKind: 'event',
+                                entityId: widget.eventId,
+                              ),
                             // Escrow opened (paid pot). Free/no-escrow finishes omit disputeWindowEndsAt.
                             if ((ev?.prizeSettledAt ?? '')
                                 .trim()

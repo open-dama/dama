@@ -16,6 +16,7 @@ type CompetitionPrizesAPI struct {
 	// Optional: used to retry freeze+escrow when finish committed before escrow.
 	TourAPI   *TournamentAPI
 	EventsAPI *HostedEventsAPI
+	Rewards   *ArenaWinRewardsAPI
 }
 
 // ConsoleSettleDue credits wallets for all pending competition prizes past the dispute window.
@@ -30,6 +31,7 @@ func (a *CompetitionPrizesAPI) ConsoleSettleDue(w http.ResponseWriter, r *http.R
 		return
 	}
 	res := a.SettleDuePrizes(r.Context())
+	rewardDue, rewardSettled, rewardFailed := res.RewardDue, res.RewardSettled, res.RewardFailed
 	if res.Skipped {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "service unavailable"})
 		return
@@ -43,5 +45,8 @@ func (a *CompetitionPrizesAPI) ConsoleSettleDue(w http.ResponseWriter, r *http.R
 		"failed":          res.Failed,
 		"due":             res.Due,
 		"escrow_repaired": res.EscrowRepaired,
+		"reward_due":      rewardDue,
+		"reward_settled":  rewardSettled,
+		"reward_failed":   rewardFailed,
 	})
 }

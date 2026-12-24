@@ -20,8 +20,10 @@ import 'package:dama_mobile/core/errors/api_user_message.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/events/hosting_organizer_chrome_soft.dart';
 import 'package:dama_mobile/features/events/event_standings.dart';
+import 'package:dama_mobile/features/tournaments/official_join_code.dart';
 import 'package:dama_mobile/features/tournaments/tournament_report_dialog.dart';
 import 'package:dama_mobile/features/auth/auth_cubit.dart';
+import 'package:dama_mobile/features/home/arena_win_rewards_card.dart';
 import 'package:dama_mobile/features/game/match_board_page.dart';
 import 'package:dama_mobile/features/game/spectate_page.dart';
 import 'package:flutter/material.dart';
@@ -225,8 +227,17 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
       final base = widget.config.restUrl;
       final id = widget.tournamentId;
       final results = await Future.wait([
-        http.get(Uri.parse('$base/tournaments/$id'), headers: _headers),
-        http.get(Uri.parse('$base/tournaments/$id/bracket'), headers: _headers),
+        http.get(
+          OfficialJoinCodes.withCode(Uri.parse('$base/tournaments/$id'), id),
+          headers: _headers,
+        ),
+        http.get(
+          OfficialJoinCodes.withCode(
+            Uri.parse('$base/tournaments/$id/bracket'),
+            id,
+          ),
+          headers: _headers,
+        ),
       ]);
       if (!mounted || _closing) return;
       if (results[0].statusCode >= 300) {
@@ -259,7 +270,7 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
       Map<String, dynamic>? enums;
       var arenaStandings = const <ArenaStandingRow>[];
       var isArena = false;
-      if (t != null && _cupStarted(t)) {
+      if (t != null) {
         final enumRes = await http.get(
           Uri.parse('${widget.config.restUrl}/platform/enums'),
           headers: _headers,
@@ -268,10 +279,15 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
           enums = jsonDecode(enumRes.body) as Map<String, dynamic>? ?? {};
         }
         isArena = tournamentFormatIsArena(t.formatId, enums);
+      }
+      if (t != null && _cupStarted(t)) {
         if (isArena) {
           final arRes = await http.get(
-            Uri.parse(
-              '${widget.config.restUrl}/tournaments/$id/arena/standings',
+            OfficialJoinCodes.withCode(
+              Uri.parse(
+                '${widget.config.restUrl}/tournaments/$id/arena/standings',
+              ),
+              id,
             ),
             headers: _headers,
           );
@@ -313,7 +329,10 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
                   (dualMode.isNotEmpty && mode == dualMode);
           if (usesTable || needsStandingsPts) {
             final stRes = await http.get(
-              Uri.parse('${widget.config.restUrl}/tournaments/$id/standings'),
+              OfficialJoinCodes.withCode(
+                Uri.parse('${widget.config.restUrl}/tournaments/$id/standings'),
+                id,
+              ),
               headers: _headers,
             );
             if (stRes.statusCode < 300) {
@@ -369,9 +388,12 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
     if (!silent && mounted) setState(() => _rosterSoftFetching = true);
     try {
       final res = await http.get(
-        Uri.parse(
-          '${widget.config.restUrl}/tournaments/${widget.tournamentId}/entries',
-        ).replace(queryParameters: {'skip': '$nextSkip', 'limit': '$limit'}),
+        OfficialJoinCodes.withCode(
+          Uri.parse(
+            '${widget.config.restUrl}/tournaments/${widget.tournamentId}/entries',
+          ).replace(queryParameters: {'skip': '$nextSkip', 'limit': '$limit'}),
+          widget.tournamentId,
+        ),
         headers: _headers,
       );
       if (!mounted || _closing) return;
@@ -414,14 +436,17 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
     if (!silent && mounted) setState(() => _placedSoftFetching = true);
     try {
       final res = await http.get(
-        Uri.parse(
-          '${widget.config.restUrl}/tournaments/${widget.tournamentId}/entries',
-        ).replace(
-          queryParameters: {
-            'skip': '$nextSkip',
-            'limit': '$limit',
-            'placed': '1',
-          },
+        OfficialJoinCodes.withCode(
+          Uri.parse(
+            '${widget.config.restUrl}/tournaments/${widget.tournamentId}/entries',
+          ).replace(
+            queryParameters: {
+              'skip': '$nextSkip',
+              'limit': '$limit',
+              'placed': '1',
+            },
+          ),
+          widget.tournamentId,
         ),
         headers: _headers,
       );
@@ -1033,6 +1058,14 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
                                 ),
                               ),
                             ],
+                            if (isArena)
+                              ArenaWinRewardsCard(
+                                accessToken: widget.accessToken,
+                                config: widget.config,
+                                compact: true,
+                                entityKind: 'tournament',
+                                entityId: widget.tournamentId,
+                              ),
                             // Escrow opened (paid pot). Free/no-escrow finishes omit disputeWindowEndsAt.
                             if ((t?.prizeSettledAt ?? '')
                                 .trim()

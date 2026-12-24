@@ -660,6 +660,7 @@ This FAQ = short answers. Cheat sheet = shortest memory list.
 |------|-------|
 | Creatives, schedule, pause, auto-close | `Dama_Ads_And_Admin_Ops_Guide` |
 | Wallet, KYC, receipts | `Dama_Wallet_Payments_And_Compliance_Guide` |
+| Arena win rewards | `Dama_Competition_Formats_Guide` and `Dama_Wallet_Payments_And_Compliance_Guide` |
 | Whole app roles | `Dama_Complete_App_Guide` |
 | Cup Go Live / OBS Browser Sources | `Dama_Competition_Formats_Guide` Part P |
 

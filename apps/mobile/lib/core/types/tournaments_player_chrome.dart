@@ -36,6 +36,7 @@ class TournamentsPlayerChrome {
     required this.myTournamentsPointsLabel,
     required this.myTournamentsStreakLabel,
     required this.myTournamentsPrizeLabel,
+    this.myTournamentsArenaRewardLabel = '',
     this.filterSourceLabel = '',
     this.filterSourceAllLabel = '',
     this.filterSourceOfficialLabel = '',
@@ -141,6 +142,10 @@ class TournamentsPlayerChrome {
     this.toastArenaQueueFailed = '',
     this.estPrizeShareLabel = '',
     this.estPrizeShareBlurb = '',
+    this.officialJoinCodeLabel = '',
+    this.officialJoinCodePlaceholder = '',
+    this.officialJoinCodeAction = '',
+    this.officialJoinCodeNotFound = '',
   });
 
   final String source;
@@ -178,6 +183,7 @@ class TournamentsPlayerChrome {
   final String myTournamentsPointsLabel;
   final String myTournamentsStreakLabel;
   final String myTournamentsPrizeLabel;
+  final String myTournamentsArenaRewardLabel;
   final String filterSourceLabel;
   final String filterSourceAllLabel;
   final String filterSourceOfficialLabel;
@@ -285,6 +291,10 @@ class TournamentsPlayerChrome {
   final String toastArenaQueueFailed;
   final String estPrizeShareLabel;
   final String estPrizeShareBlurb;
+  final String officialJoinCodeLabel;
+  final String officialJoinCodePlaceholder;
+  final String officialJoinCodeAction;
+  final String officialJoinCodeNotFound;
 
   bool get isArenaLobbyReady =>
       arenaLobbyTitle.isNotEmpty &&
@@ -358,6 +368,7 @@ class TournamentsPlayerChrome {
       myTournamentsPointsLabel.isNotEmpty &&
       myTournamentsStreakLabel.isNotEmpty &&
       myTournamentsPrizeLabel.isNotEmpty &&
+      myTournamentsArenaRewardLabel.isNotEmpty &&
       // Official | Community | All + Host CTA (mig 376+) - fail closed.
       filterSourceLabel.isNotEmpty &&
       filterSourceAllLabel.isNotEmpty &&
@@ -425,7 +436,11 @@ class TournamentsPlayerChrome {
       prizePendingBlurb.isNotEmpty &&
       disputeWindowBlurb.isNotEmpty &&
       estPrizeShareLabel.isNotEmpty &&
-      estPrizeShareBlurb.isNotEmpty;
+      estPrizeShareBlurb.isNotEmpty &&
+      officialJoinCodeLabel.isNotEmpty &&
+      officialJoinCodePlaceholder.isNotEmpty &&
+      officialJoinCodeAction.isNotEmpty &&
+      officialJoinCodeNotFound.isNotEmpty;
 
   bool get isReportReady =>
       reportAction.isNotEmpty &&
@@ -477,6 +492,7 @@ class TournamentsPlayerChrome {
       myTournamentsPointsLabel: s('my_tournaments_points_label'),
       myTournamentsStreakLabel: s('my_tournaments_streak_label'),
       myTournamentsPrizeLabel: s('my_tournaments_prize_label'),
+      myTournamentsArenaRewardLabel: s('my_tournaments_arena_reward_label'),
       filterSourceLabel: s('filter_source_label'),
       filterSourceAllLabel: s('filter_source_all_label'),
       filterSourceOfficialLabel: s('filter_source_official_label'),
@@ -488,6 +504,10 @@ class TournamentsPlayerChrome {
       hostTournamentBlurb: s('host_tournament_blurb'),
       emptyCommunity: s('empty_community'),
       emptyOfficial: s('empty_official'),
+      officialJoinCodeLabel: s('official_join_code_label'),
+      officialJoinCodePlaceholder: s('official_join_code_placeholder'),
+      officialJoinCodeAction: s('official_join_code_action'),
+      officialJoinCodeNotFound: s('official_join_code_not_found'),
       searchLabel: s('search_label'),
       searchPlaceholder: s('search_placeholder'),
       filtersToggleLabel: s('filters_toggle_label'),

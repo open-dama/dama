@@ -212,6 +212,8 @@ func main() {
 	hostedEvents := store.NewHostedEventStore(handle)
 	goLiveStore := store.NewGoLiveStore(handle)
 	competitionPrizes := store.NewCompetitionPrizeStore(handle, settings)
+	arenaWinRewards := store.NewArenaWinRewardStore(handle, settings)
+	arenaWinRewardsAPI := &rest.ArenaWinRewardsAPI{Rewards: arenaWinRewards, Payments: paySvc, Settings: settings, DB: handle}
 	rbacStore := store.NewRBACStore(handle)
 	officialPauseStore := store.NewOfficialPauseStore(handle)
 	api := &rest.API{
@@ -225,11 +227,13 @@ func main() {
 		DB:                handle,
 		HostedEvents:      hostedEvents,
 		Tournaments:       tournaments,
+		Entries:           entries,
 		CompetitionPrizes: competitionPrizes,
 		Payments:          paySvc,
 		RBAC:              rbacStore,
 		OfficialPause:     officialPauseStore,
 		Audit:             audit,
+		ArenaWinRewards:   arenaWinRewardsAPI,
 	}
 	hub.SetMoveHandler(api.ApplyMoveCore)
 	hub.SetClockFlagHandler(api.ClaimClockFlagCore)
@@ -318,7 +322,7 @@ func main() {
 		Payments: paySvc, Payouts: payouts, Users: users, Settings: settings, Cash: cashRmg, DB: handle,
 	}
 	emailPolicyAPI := &rest.EmailPolicyAPI{DB: handle}
-	payoutAPI := &rest.PayoutAPI{Payouts: payouts, Payments: paySvc, Cash: cashRmg, Docs: kycDocs, Users: users, Settings: settings, Flags: flags, Locate: geoResolver, DB: handle}
+	payoutAPI := &rest.PayoutAPI{Payouts: payouts, Payments: paySvc, Cash: cashRmg, Docs: kycDocs, Users: users, Settings: settings, Flags: flags, Locate: geoResolver, DB: handle, ArenaWinRewards: arenaWinRewards}
 	cashAPI := &rest.CashRmgAPI{Cash: cashRmg, Users: users, OTP: otpStore, Flags: flags, Settings: settings, Locate: geoResolver, Docs: kycDocs}
 	kycAPI := &rest.KycAPI{Cash: cashRmg, Docs: kycDocs, Avatars: avatars, Settings: settings, Flags: flags, DB: handle, Users: users}
 	ytAPI := &rest.YouTubeAPI{Pool: ytPool, Worker: ytWorker, Settings: settings}
@@ -331,10 +335,13 @@ func main() {
 		Avatars: avatars, Cash: cashRmg, Users: users, Locate: geoResolver, Games: gameStore,
 		OfficialPause: officialPauseStore, Hub: hub, DB: handle,
 		CompetitionPrizes: competitionPrizes,
+		ArenaWinRewards:   arenaWinRewardsAPI,
+		RBAC:              rbacStore,
 	}
 	competitionPrizesAPI := &rest.CompetitionPrizesAPI{
 		Prizes: competitionPrizes, Payments: paySvc, Settings: settings, DB: handle,
 		TourAPI: tourAPI,
+		Rewards: arenaWinRewardsAPI,
 	}
 	eventsAPI := &rest.HostedEventsAPI{
 		OfficialPause:     officialPauseStore,
@@ -352,6 +359,7 @@ func main() {
 		DB:                handle,
 		Locate:            geoResolver,
 		CompetitionPrizes: competitionPrizes,
+		ArenaWinRewards:   arenaWinRewardsAPI,
 	}
 	competitionPrizesAPI.EventsAPI = eventsAPI
 	// Chat/Votes stores are constructed below; wire onto eventsAPI before serving.
@@ -477,6 +485,7 @@ func main() {
 		r.With(auth.RequireAuth).Post("/me/notifications/read-all", notifAPI.MarkAllReadMine)
 		r.With(auth.RequireAuth).Post("/me/notifications/{id}/read", notifAPI.MarkReadMine)
 		r.With(auth.RequireAuth).Get("/me/cash-eligibility", cashAPI.Eligibility)
+		r.With(auth.RequireAuth).Get("/me/arena-win-rewards", arenaWinRewardsAPI.PlayerSummary)
 		r.With(auth.RequireAuth).Put("/me/age-gate", cashAPI.SubmitAgeGate)
 		r.With(auth.RequireAuth).Put("/me/phone-kyc", cashAPI.SavePhone)
 		r.With(auth.RequireAuth).Post("/me/phone-kyc/otp/start", cashAPI.StartPhoneOTP)
@@ -692,6 +701,7 @@ func main() {
 
 		r.Route("/tournaments", func(r chi.Router) {
 			r.Get("/", tourAPI.List)
+			r.Get("/by-code/{code}", tourAPI.GetByCode)
 			r.Get("/{id}", tourAPI.Get)
 			r.Get("/{id}/bracket", tourAPI.GetBracket)
 			r.Get("/{id}/standings", tourAPI.GetStandings)
@@ -777,6 +787,12 @@ func main() {
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Put("/competition/prize-settle-settings", adminAPI.PutCompetitionPrizeSettleSettings)
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Get("/competition/points-toast-settings", adminAPI.GetCompetitionPointsToastSettings)
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Put("/competition/points-toast-settings", adminAPI.PutCompetitionPointsToastSettings)
+			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Get("/arena-win-rewards", arenaWinRewardsAPI.ConsoleGet)
+			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Put("/arena-win-rewards", arenaWinRewardsAPI.ConsolePut)
+			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Put("/arena-win-rewards/chrome", arenaWinRewardsAPI.ConsolePutChrome)
+			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Get("/arena-win-rewards/payouts", arenaWinRewardsAPI.ConsolePayouts)
+			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Get("/arena-win-rewards/progress", arenaWinRewardsAPI.ConsoleProgress)
+			r.With(auth.RequireAnyPermission(rbacStore, "payments.review", "tournaments.write")).Post("/arena-win-rewards/settle", arenaWinRewardsAPI.ConsoleSettle)
 			r.With(auth.RequirePermission(rbacStore, "games.official_pause")).Get("/official-pause/live", api.ConsoleListOfficialPauseLive)
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Get("/tournaments", tourAPI.ConsoleList)
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Put("/tournaments/{id}", tourAPI.Update)

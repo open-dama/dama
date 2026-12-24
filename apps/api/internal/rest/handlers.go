@@ -39,11 +39,13 @@ type API struct {
 	DB                *db.Handle
 	HostedEvents      *store.HostedEventStore
 	Tournaments       *store.TournamentStore
+	Entries           *store.EntryStore
 	CompetitionPrizes *store.CompetitionPrizeStore
 	Payments          *payments.Service
 	RBAC              *store.RBACStore
 	OfficialPause     *store.OfficialPauseStore
 	Audit             *store.AuditStore
+	ArenaWinRewards   *ArenaWinRewardsAPI
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -249,7 +251,7 @@ func (a *API) GetGameState(w http.ResponseWriter, r *http.Request) {
 }
 
 // ListLiveGames returns unfinished public PvP games for the Watch rail.
-// Private hosted-event bracket games are excluded (members use event manage/live board).
+// Private hosted-event and private Official bracket games are excluded.
 // Optional q matches game id or either player's username (case-insensitive substring).
 func (a *API) ListLiveGames(w http.ResponseWriter, r *http.Request) {
 	params, labels, skipCap, ok := parseListPagination(w, r, a.Settings)
@@ -265,7 +267,7 @@ func (a *API) ListLiveGames(w http.ResponseWriter, r *http.Request) {
 	all := a.Store.AllListableLiveIDsNewestFirst()
 	filtered := make([]string, 0, len(all))
 	for _, id := range all {
-		if a.isPrivateHostedEventGame(r.Context(), id) {
+		if a.isPrivateHostedEventGame(r.Context(), id) || a.isPrivateOfficialTournamentGame(r.Context(), id) {
 			continue
 		}
 		rec, ok := a.Store.Get(id)
@@ -982,14 +984,23 @@ func (a *API) scheduleMatchFinalize(gameID string, state *engine.State, outcome 
 	isAI := state.Mode == "ai"
 	rated := state.Rated
 	endReason := strings.TrimSpace(state.EndReason)
+	boardEndedAt := time.Now().UTC()
+	persistWinner := winnerID
+	if store.UnplayedStop(endReason, state.MoveCount) {
+		persistWinner = ""
+	}
+	persistArenaBoardEnd(a.ArenaWinRewards, store.ArenaWinRewardBoardEnd{
+		GameID: gameID, EndedAt: boardEndedAt, WinnerID: persistWinner, IsDraw: isDraw,
+		MoveCount: state.MoveCount, EndReason: endReason, Forfeit: false,
+	})
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 		defer cancel()
-		a.finalizeRecordedMatch(ctx, in, isAI, rated, endReason)
+		a.finalizeRecordedMatch(ctx, in, isAI, rated, endReason, boardEndedAt)
 	}()
 }
 
-func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInput, isAI bool, rated bool, endReason string) {
+func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInput, isAI bool, rated bool, endReason string, boardEndedAt time.Time) {
 	if a.Matches == nil {
 		return
 	}
@@ -1017,6 +1028,14 @@ func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInp
 		in.WinnerID = ""
 		in.IsDraw = false
 	}
+	persistWinner := boardWinnerID
+	if store.UnplayedStop(endReason, in.MoveCount) {
+		persistWinner = ""
+	}
+	persistArenaBoardEnd(a.ArenaWinRewards, store.ArenaWinRewardBoardEnd{
+		GameID: in.GameID, EndedAt: boardEndedAt, WinnerID: persistWinner, IsDraw: in.IsDraw,
+		MoveCount: in.MoveCount, EndReason: endReason, Forfeit: false,
+	})
 	_, created, err := a.Matches.Record(ctx, in)
 	if err != nil {
 		log.Printf("match finalize: Record game=%s: %v", in.GameID, err)
@@ -1131,7 +1150,7 @@ func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInp
 		if store.UnplayedStop(endReason, in.MoveCount) {
 			bracketWinner = boardWinnerID
 		}
-		a.AdvanceBracketFromGame(ctx, id, bracketWinner, isDraw, endReason, in.MoveCount)
+		a.AdvanceBracketFromGame(ctx, id, bracketWinner, isDraw, endReason, in.MoveCount, boardEndedAt)
 	}
 }
 

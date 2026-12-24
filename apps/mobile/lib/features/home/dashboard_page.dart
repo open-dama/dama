@@ -8,6 +8,7 @@ import 'package:dama_mobile/core/ui/country_flag.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
 import 'package:dama_mobile/features/auth/auth_cubit.dart';
 import 'package:dama_mobile/features/game/matchmaking_realtime.dart';
+import 'package:dama_mobile/features/home/arena_win_rewards_card.dart';
 import 'package:dama_mobile/features/notifications/notification_bell.dart';
 import 'package:dama_mobile/features/notifications/notification_href_nav.dart';
 import 'package:dama_mobile/features/profile/my_tournaments_panel.dart';
@@ -51,6 +52,7 @@ class _DashboardPageState extends State<DashboardPage> {
   String? _hostTrustTier;
   String? _walletBalance;
   String? _walletBalLabel;
+  String? _walletCurrency;
   String? _userId;
   MatchmakingRealtimeController? _avatarRt;
   int _seenAvatarSeq = 0;
@@ -257,6 +259,7 @@ class _DashboardPageState extends State<DashboardPage> {
       setState(() {
         _walletBalLabel = balLabel;
         _walletBalance = '$bal$sep$cur';
+        _walletCurrency = cur;
       });
     } catch (_) {}
   }
@@ -625,6 +628,11 @@ class _DashboardPageState extends State<DashboardPage> {
             ],
           ),
           const SizedBox(height: 20),
+          ArenaWinRewardsCard(
+            accessToken: widget.accessToken,
+            config: widget.config,
+            currency: (_walletCurrency ?? '').trim(),
+          ),
           MyTournamentsPanel(
             accessToken: widget.accessToken,
             config: widget.config,

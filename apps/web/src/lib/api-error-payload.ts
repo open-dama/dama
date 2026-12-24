@@ -3,6 +3,8 @@
 export type ApiErrorPayload = {
   error: string;
   errorKey: string;
+  remaining?: number;
+  currency?: string;
 };
 
 export function normalizeApiErrorPayload(data: unknown): ApiErrorPayload {
@@ -24,7 +26,13 @@ export function normalizeApiErrorPayload(data: unknown): ApiErrorPayload {
     const o = data as Record<string, unknown>;
     const error = typeof o.error === "string" ? o.error.trim() : "";
     const errorKey = typeof o.error_key === "string" ? o.error_key.trim() : "";
-    return { error, errorKey };
+    const remaining =
+      typeof o.remaining === "number" && Number.isFinite(o.remaining) ? o.remaining : undefined;
+    const currency = typeof o.currency === "string" ? o.currency.trim() : "";
+    const out: ApiErrorPayload = { error, errorKey };
+    if (remaining != null) out.remaining = remaining;
+    if (currency) out.currency = currency;
+    return out;
   }
   return { error: "", errorKey: "" };
 }

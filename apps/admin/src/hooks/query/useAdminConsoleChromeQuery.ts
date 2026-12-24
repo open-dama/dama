@@ -5,8 +5,12 @@ import { type AdminConsoleChrome, isAdminConsoleChromeReady } from "@/types/admi
 import { useQuery } from "@tanstack/react-query";
 
 export function adminConsoleChromeQueryKey() {
-  // v11: media_pool CRUD chrome heal (migration 495).
-  return ["admin-console-chrome", "v11"] as const;
+  // v16: Arena win rewards no-reward dashboard status (migration 601).
+  // v17: prize-settle tab link (migration 602).
+  // v18: admin labels for reward row status and skip reason (migration 603).
+  // v19: Continue this Arena href copy labels (migration 606).
+  // v20: every Arena win reward player-copy field label is required.
+  return ["admin-console-chrome", "v20"] as const;
 }
 
 export function useAdminConsoleChromeQuery(enabled = true) {

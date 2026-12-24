@@ -2,8 +2,10 @@ package store
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"strings"
 	"sync"
 	"time"
@@ -41,6 +43,8 @@ type Tournament struct {
 	PrizePayoutMode         string         `json:"prize_payout_mode,omitempty"`
 	PrizePlacePercents      map[string]any `json:"prize_place_percents,omitempty"`
 	BoardSize               int            `json:"board_size"`
+	Visibility              string         `json:"visibility,omitempty"`
+	JoinCode                string         `json:"join_code,omitempty"`
 	CreatedBy               *string        `json:"-"` // console actor id - never public
 	CreatedAt               time.Time      `json:"created_at"`
 	UpdatedAt               time.Time      `json:"-"`
@@ -84,6 +88,8 @@ type CreateTournamentInput struct {
 	PrizePayoutMode         string
 	PrizePlacePercents      map[string]any
 	BoardSize               int
+	Visibility              string
+	JoinCode                string
 }
 
 const tournamentSelectCols = `
@@ -95,7 +101,8 @@ const tournamentSelectCols = `
 	prize_settled_at, dispute_window_ends_at,
 	arena_ends_at, arena_duration_minutes,
 	COALESCE(prize_payout_mode,''), COALESCE(prize_place_percents,'{}'::jsonb),
-	created_at, updated_at, COALESCE(board_size, 0)`
+	created_at, updated_at, COALESCE(board_size, 0),
+	COALESCE(NULLIF(trim(visibility), ''), 'public'), COALESCE(join_code, '')`
 
 // tournamentSelectColsAliased is for joins (e.g. mine = INNER JOIN tournament_entries).
 const tournamentSelectColsAliased = `
@@ -107,7 +114,8 @@ const tournamentSelectColsAliased = `
 	t.prize_settled_at, t.dispute_window_ends_at,
 	t.arena_ends_at, t.arena_duration_minutes,
 	COALESCE(t.prize_payout_mode,''), COALESCE(t.prize_place_percents,'{}'::jsonb),
-	t.created_at, t.updated_at, COALESCE(t.board_size, 0)`
+	t.created_at, t.updated_at, COALESCE(t.board_size, 0),
+	COALESCE(NULLIF(trim(t.visibility), ''), 'public'), COALESCE(t.join_code, '')`
 
 func scanTournament(row interface{ Scan(dest ...any) error }) (*Tournament, error) {
 	var t Tournament
@@ -127,6 +135,7 @@ func scanTournament(row interface{ Scan(dest ...any) error }) (*Tournament, erro
 		&arenaEnds, &arenaDuration,
 		&t.PrizePayoutMode, &placePercentsRaw,
 		&t.CreatedAt, &t.UpdatedAt, &t.BoardSize,
+		&t.Visibility, &t.JoinCode,
 	); err != nil {
 		return nil, err
 	}
@@ -208,9 +217,17 @@ func (s *TournamentStore) Create(ctx context.Context, in CreateTournamentInput) 
 		PrizePayoutMode:         strings.TrimSpace(in.PrizePayoutMode),
 		PrizePlacePercents:      in.PrizePlacePercents,
 		BoardSize:               in.BoardSize,
+		Visibility:              strings.TrimSpace(in.Visibility),
+		JoinCode:                strings.ToUpper(strings.TrimSpace(in.JoinCode)),
 		CreatedBy:               in.CreatedBy,
 		CreatedAt:               now,
 		UpdatedAt:               now,
+	}
+	if t.Visibility == "" {
+		t.Visibility = "public"
+	}
+	if t.JoinCode == "" {
+		return nil, fmt.Errorf("join_code required")
 	}
 	if t.PrizePlacePercents == nil {
 		t.PrizePlacePercents = map[string]any{}
@@ -240,9 +257,9 @@ func (s *TournamentStore) Create(ctx context.Context, in CreateTournamentInput) 
 				id, title, description, is_free, entry_fee_amount, entry_fee_currency,
 				prize_pool, prize_image_url, gallery, status, format_id, created_by, created_at, updated_at,
 				prize_pool_display_enabled, max_players, arena_duration_minutes,
-				prize_payout_mode, prize_place_percents, board_size
-			) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9::jsonb,$10,$11,$12,$13,$13,$14,$15,$16,$17,$18::jsonb,$19)
-		`, t.ID, t.Title, nullIfEmpty(t.Description), t.IsFree, t.EntryFeeAmount, t.EntryFeeCurrency, string(prizeJSON), nullIfEmpty(t.PrizeImageURL), string(galleryJSON), t.Status, t.FormatID, t.CreatedBy, now, t.PrizePoolDisplayEnabled, t.MaxPlayers, t.ArenaDurationMinutes, t.PrizePayoutMode, string(percentsJSON), t.BoardSize)
+				prize_payout_mode, prize_place_percents, board_size, visibility, join_code
+			) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9::jsonb,$10,$11,$12,$13,$13,$14,$15,$16,$17,$18::jsonb,$19,$20,$21)
+		`, t.ID, t.Title, nullIfEmpty(t.Description), t.IsFree, t.EntryFeeAmount, t.EntryFeeCurrency, string(prizeJSON), nullIfEmpty(t.PrizeImageURL), string(galleryJSON), t.Status, t.FormatID, t.CreatedBy, now, t.PrizePoolDisplayEnabled, t.MaxPlayers, t.ArenaDurationMinutes, t.PrizePayoutMode, string(percentsJSON), t.BoardSize, t.Visibility, t.JoinCode)
 		if err != nil {
 			return nil, err
 		}
@@ -273,6 +290,10 @@ type TournamentListFilter struct {
 	IncludeLiveJoinableArena bool
 	// ArenaFormatID: catalog arena format id from client_enums. Required when IncludeLiveJoinableArena.
 	ArenaFormatID string
+	// PublicOnly hides private Official cups from player browse. Console list leaves this false.
+	PublicOnly bool
+	// PublicVisibility is the DB public visibility code. Required when PublicOnly.
+	PublicVisibility string
 }
 
 // List returns tournaments. When statuses is non-empty, only matching rows are returned.
@@ -338,6 +359,15 @@ func (s *TournamentStore) ListPaged(ctx context.Context, skip, limit int, filter
 			args = append(args, "%"+q+"%")
 			argN++
 		}
+		if filter.PublicOnly {
+			pub := strings.TrimSpace(filter.PublicVisibility)
+			if pub == "" {
+				return nil, 0, fmt.Errorf("public visibility unavailable")
+			}
+			where = append(where, fmt.Sprintf("COALESCE(NULLIF(trim(t.visibility), ''), $%d) = $%d", argN, argN))
+			args = append(args, pub)
+			argN++
+		}
 		whereSQL := ""
 		if len(where) > 0 {
 			whereSQL = " WHERE " + strings.Join(where, " AND ")
@@ -401,6 +431,16 @@ func (s *TournamentStore) ListPaged(ctx context.Context, skip, limit int, filter
 		if qlower != "" && !strings.Contains(strings.ToLower(t.Title), qlower) {
 			continue
 		}
+		if filter.PublicOnly {
+			pub := strings.TrimSpace(filter.PublicVisibility)
+			vis := strings.TrimSpace(t.Visibility)
+			if vis == "" {
+				vis = pub
+			}
+			if pub == "" || !strings.EqualFold(vis, pub) {
+				continue
+			}
+		}
 		// Mine filter requires DB join; mem path skips mine (production uses Postgres).
 		if mineUID != "" {
 			continue
@@ -440,6 +480,94 @@ func (s *TournamentStore) Get(ctx context.Context, id string) (*Tournament, erro
 	}
 	cp := *t
 	return &cp, nil
+}
+
+func (s *TournamentStore) GetByJoinCode(ctx context.Context, code string) (*Tournament, error) {
+	code = strings.ToUpper(strings.TrimSpace(code))
+	if code == "" {
+		return nil, fmt.Errorf("tournament not found")
+	}
+	if s.db != nil && s.db.Ready() {
+		t, err := scanTournament(s.db.Pool.QueryRow(ctx, `
+			SELECT `+tournamentSelectCols+`
+			FROM tournaments WHERE upper(trim(join_code)) = $1
+		`, code))
+		if err != nil {
+			return nil, fmt.Errorf("tournament not found")
+		}
+		return t, nil
+	}
+	if err := s.requireDB(); err != nil {
+		return nil, err
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, t := range s.mem {
+		if strings.EqualFold(strings.TrimSpace(t.JoinCode), code) {
+			cp := *t
+			return &cp, nil
+		}
+	}
+	return nil, fmt.Errorf("tournament not found")
+}
+
+func GenerateOfficialJoinCode(alphabet string, length int) (string, error) {
+	alphabet = strings.TrimSpace(alphabet)
+	if length < 1 || alphabet == "" {
+		return "", fmt.Errorf("invalid join code alphabet")
+	}
+	var b strings.Builder
+	max := big.NewInt(int64(len(alphabet)))
+	for i := 0; i < length; i++ {
+		n, err := rand.Int(rand.Reader, max)
+		if err != nil {
+			return "", err
+		}
+		b.WriteByte(alphabet[n.Int64()])
+	}
+	return b.String(), nil
+}
+
+func (s *TournamentStore) AllocateJoinCode(ctx context.Context, alphabet string, length int) (string, error) {
+	for i := 0; i < 24; i++ {
+		code, err := GenerateOfficialJoinCode(alphabet, length)
+		if err != nil {
+			return "", err
+		}
+		exists, err := s.JoinCodeExists(ctx, code)
+		if err != nil {
+			return "", err
+		}
+		if !exists {
+			return code, nil
+		}
+	}
+	return "", fmt.Errorf("join_code required")
+}
+
+func (s *TournamentStore) JoinCodeExists(ctx context.Context, code string) (bool, error) {
+	code = strings.ToUpper(strings.TrimSpace(code))
+	if code == "" {
+		return false, nil
+	}
+	if s.db != nil && s.db.Ready() {
+		var n int
+		err := s.db.Pool.QueryRow(ctx, `
+			SELECT COUNT(1) FROM tournaments WHERE upper(trim(join_code)) = $1
+		`, code).Scan(&n)
+		return n > 0, err
+	}
+	if err := s.requireDB(); err != nil {
+		return false, err
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, t := range s.mem {
+		if strings.EqualFold(strings.TrimSpace(t.JoinCode), code) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // SetPrizeImage sets tournaments.prize_image_url from an uploaded media URL.
@@ -743,6 +871,7 @@ type UpdateTournamentInput struct {
 	ArenaDurationMinutes    *int
 	PrizePayoutMode         string
 	PrizePlacePercents      map[string]any
+	Visibility              string
 }
 
 // Update applies console edit fields. Prize image / gallery unchanged.
@@ -803,11 +932,12 @@ func (s *TournamentStore) Update(ctx context.Context, id string, in UpdateTourna
 			UPDATE tournaments SET
 				title=$2, description=$3, is_free=$4, entry_fee_amount=$5, entry_fee_currency=$6,
 				prize_pool=$7::jsonb, prize_pool_display_enabled=$8, max_players=$9, format_id=$10,
-				arena_duration_minutes=$11, prize_payout_mode=$12, prize_place_percents=$13::jsonb, updated_at=$14
+				arena_duration_minutes=$11, prize_payout_mode=$12, prize_place_percents=$13::jsonb, updated_at=$14,
+				visibility=COALESCE(NULLIF(trim($15), ''), visibility)
 			WHERE id=$1
 		`, id, strings.TrimSpace(in.Title), nullIfEmpty(strings.TrimSpace(in.Description)), in.IsFree,
 			amount, currency, string(prizeJSON), display, maxPlayers, formatID, in.ArenaDurationMinutes,
-			payoutMode, string(percentsJSON), now)
+			payoutMode, string(percentsJSON), now, strings.TrimSpace(in.Visibility))
 		if err != nil {
 			return nil, err
 		}
@@ -837,6 +967,9 @@ func (s *TournamentStore) Update(ctx context.Context, id string, in UpdateTourna
 	t.ArenaDurationMinutes = in.ArenaDurationMinutes
 	t.PrizePayoutMode = payoutMode
 	t.PrizePlacePercents = placePercents
+	if vis := strings.TrimSpace(in.Visibility); vis != "" {
+		t.Visibility = vis
+	}
 	t.UpdatedAt = now
 	cp := *t
 	if cp.Gallery != nil {

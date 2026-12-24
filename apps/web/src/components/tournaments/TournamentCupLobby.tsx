@@ -1,5 +1,6 @@
 "use client";
 
+import { ArenaWinRewardsLobbyStrip } from "@/components/tournaments/ArenaWinRewardsLobbyStrip";
 import { ArenaClock } from "@/components/competition/ArenaClock";
 import { ArenaStandingsTable } from "@/components/competition/ArenaStandingsTable";
 import { EventStandingsTable } from "@/components/events/EventStandingsTable";
@@ -654,6 +655,13 @@ export function TournamentCupLobby({
                   ) : null}
                 </div>
 
+                {isArenaFormat ? (
+                  <ArenaWinRewardsLobbyStrip
+                    token={token}
+                    entityId={t?.id}
+                    entityKind="tournament"
+                  />
+                ) : null}
                 {(t?.prize_settled_at || "").trim() ? (
                   <p className="text-sm text-[var(--dama-gold)]">
                     {softCommunityJoinStatusMessage(lobbyChrome.prize_settled_blurb)}

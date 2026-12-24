@@ -42,6 +42,7 @@ export type TournamentsPlayerChrome = {
   my_tournaments_points_label?: string;
   my_tournaments_streak_label?: string;
   my_tournaments_prize_label?: string;
+  my_tournaments_arena_reward_label?: string;
   badge_official_label?: string;
   badge_community_label?: string;
   host_tournament_action?: string;
@@ -49,6 +50,10 @@ export type TournamentsPlayerChrome = {
   host_tournament_blurb?: string;
   empty_community?: string;
   empty_official?: string;
+  official_join_code_label?: string;
+  official_join_code_placeholder?: string;
+  official_join_code_action?: string;
+  official_join_code_not_found?: string;
   search_label?: string;
   search_placeholder?: string;
   /** Mobile/tablet: expand/collapse filter panel. */
@@ -205,6 +210,7 @@ const TOURNAMENTS_PLAYER_CHROME_KEYS: (keyof TournamentsPlayerChrome)[] = [
   "my_tournaments_points_label",
   "my_tournaments_streak_label",
   "my_tournaments_prize_label",
+  "my_tournaments_arena_reward_label",
   "badge_official_label",
   "badge_community_label",
   "host_tournament_action",
@@ -276,6 +282,10 @@ const TOURNAMENTS_PLAYER_CHROME_KEYS: (keyof TournamentsPlayerChrome)[] = [
   "prize_pending_blurb",
   "dispute_window_blurb",
   "toast_points_awarded_fmt",
+  "official_join_code_label",
+  "official_join_code_placeholder",
+  "official_join_code_action",
+  "official_join_code_not_found",
 ];
 
 function chromeFieldReady(key: string, v: unknown): boolean {

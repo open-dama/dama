@@ -5,9 +5,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 export function useTournamentEnrollMutation(token: string | null | undefined) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (vars: { id: string; countryCode?: string }) => {
+    mutationFn: async (vars: { id: string; countryCode?: string; joinCode?: string }) => {
       const countryCode = vars.countryCode?.trim();
-      const body = countryCode ? { country_code: countryCode.toUpperCase() } : {};
+      const joinCode = (vars.joinCode || "").trim();
+      const body: { country_code?: string; join_code?: string } = {};
+      if (countryCode) body.country_code = countryCode.toUpperCase();
+      if (joinCode) body.join_code = joinCode;
       const { data } = await restClient.post(`/tournaments/${vars.id}/enroll`, body, {
         headers: { Authorization: `Bearer ${token}` },
       });

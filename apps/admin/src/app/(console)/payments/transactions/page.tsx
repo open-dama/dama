@@ -66,6 +66,7 @@ const TXN_KIND_CODES = [
   "topup",
   "payout",
   "competition_prize_payout",
+  "arena_win_reward_payout",
   "campaign_create_fee",
   "event_host_fee",
   "event_entry_paid",

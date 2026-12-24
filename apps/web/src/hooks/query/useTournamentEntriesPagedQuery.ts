@@ -1,7 +1,9 @@
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
-import { restClient } from "@/lib/api";
+import { authHeaders, restClient } from "@/lib/api";
+import { officialJoinCodeFor, officialJoinCodeParams } from "@/lib/official-join-code";
 import { QueryStale } from "@/lib/query-policy";
 import { requireApiSkipMeta } from "@/lib/skip-pagination";
+import { useAuthStore } from "@/store/auth";
 import type { TournamentRosterEntry } from "@/types/tournament";
 import { useQuery } from "@tanstack/react-query";
 
@@ -33,6 +35,8 @@ export function tournamentEntriesPagedQueryKey(
     filters.status ?? "",
     filters.checkedIn ?? "",
     filters.placed === true ? "1" : "",
+    officialJoinCodeFor(tournamentId),
+    useAuthStore.getState().token ?? "",
   ] as const;
 }
 
@@ -62,9 +66,11 @@ export function useTournamentEntriesPagedQuery(
       if (status) params.status = status;
       if (checkedIn === "1" || checkedIn === "0") params.checked_in = checkedIn;
       if (placed) params.placed = "1";
+      const join = officialJoinCodeParams(id);
+      if (join?.code) params.code = join.code;
       const { data } = await restClient.get<TournamentEntriesPagedResponse>(
         `/tournaments/${id}/entries`,
-        { params },
+        { params, headers: authHeaders(useAuthStore.getState().token) },
       );
       requireApiSkipMeta(data?.meta, "tournament entries meta");
       if (!Array.isArray(data.entries)) {

@@ -428,6 +428,87 @@ func (s *CompetitionPrizeStore) EscrowEventFinish(ctx context.Context, ev *Hoste
 	return s.CreatePendingPayouts(ctx, CompetitionEntityEvent, ev.ID, cur, rows)
 }
 
+// WouldWriteFinishPayoutRows reports whether prize escrow can still write rows for a finished cup.
+// Read-only. Does not insert payouts or stamp a dispute window.
+func (s *CompetitionPrizeStore) WouldWriteFinishPayoutRows(ctx context.Context, kind, id, entryApproved string) (bool, error) {
+	if !s.ready() {
+		return false, errors.New("database unavailable")
+	}
+	kind = strings.TrimSpace(kind)
+	id = strings.TrimSpace(id)
+	if kind == CompetitionEntityTournament {
+		tour, err := NewTournamentStore(s.db).Get(ctx, id)
+		if err != nil {
+			return false, err
+		}
+		if tour == nil || tour.FinishedAt == nil {
+			return false, nil
+		}
+		if tour.IsFree && !TournamentHasCashPrize(tour) {
+			return false, nil
+		}
+		if !tourHasPrizePool(tour) {
+			return false, nil
+		}
+		placements, err := s.listTournamentPlacements(ctx, tour.ID)
+		if err != nil {
+			return false, err
+		}
+		frozen := 0.0
+		if tour.PrizePoolFrozenAmount != nil {
+			frozen = roundMoney2(*tour.PrizePoolFrozenAmount)
+		}
+		rows, err := s.buildTournamentPayoutRows(ctx, tour, frozen, placements)
+		if err != nil {
+			return false, err
+		}
+		return finishPayoutRowsWritable(rows), nil
+	}
+	if kind != CompetitionEntityEvent {
+		return false, nil
+	}
+	entryApproved = strings.TrimSpace(entryApproved)
+	if entryApproved == "" {
+		return false, errors.New("hosted event approved status unavailable")
+	}
+	ev, err := NewHostedEventStore(s.db).Get(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	if ev == nil || ev.FinishedAt == nil || (ev.IsFreeEntry && !EventHasCashPrize(ev)) {
+		return false, nil
+	}
+	if !ev.PrizePoolDisplayEnabled {
+		return false, nil
+	}
+	if ev.PrizePoolFrozenAmount == nil || *ev.PrizePoolFrozenAmount <= 0 {
+		return false, nil
+	}
+	placements, err := s.listEventPlacements(ctx, ev.ID, entryApproved)
+	if err != nil {
+		return false, err
+	}
+	frozen := roundMoney2(*ev.PrizePoolFrozenAmount)
+	rows, err := s.buildEventPayoutRows(ctx, ev, frozen, placements, entryApproved)
+	if err != nil {
+		return false, err
+	}
+	return finishPayoutRowsWritable(rows), nil
+}
+
+func finishPayoutRowsWritable(rows []PendingPayoutInput) bool {
+	for _, row := range rows {
+		if strings.TrimSpace(row.UserID) == "" || row.Placement < 1 {
+			continue
+		}
+		if roundMoney2(row.Amount) <= 0 {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
 func (s *CompetitionPrizeStore) buildEventPayoutRows(
 	ctx context.Context, ev *HostedEvent, frozen float64, placements map[int]string, entryApproved string,
 ) ([]PendingPayoutInput, error) {

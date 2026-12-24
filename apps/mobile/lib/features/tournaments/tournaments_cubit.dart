@@ -8,6 +8,7 @@ import 'package:dama_mobile/core/errors/api_user_message.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/types/types.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
+import 'package:dama_mobile/features/tournaments/official_join_code.dart';
 import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
     show SkipMeta;
 import 'package:equatable/equatable.dart';
@@ -185,7 +186,10 @@ class TournamentsCubit extends Cubit<TournamentsState> {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         },
-        body: '{}',
+        body: jsonEncode({
+          if (OfficialJoinCodes.of(id).isNotEmpty)
+            'join_code': OfficialJoinCodes.of(id),
+        }),
       );
       if (res.statusCode == 409) {
         emit(
@@ -254,7 +258,10 @@ class TournamentsCubit extends Cubit<TournamentsState> {
           'Authorization': 'Bearer $accessToken',
           'Content-Type': 'application/json',
         },
-        body: '{}',
+        body: jsonEncode({
+          if (OfficialJoinCodes.of(id).isNotEmpty)
+            'join_code': OfficialJoinCodes.of(id),
+        }),
       );
       if (res.statusCode == 409) {
         emit(

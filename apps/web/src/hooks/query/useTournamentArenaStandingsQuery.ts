@@ -1,10 +1,11 @@
 import { authHeaders, restClient } from "@/lib/api";
+import { officialJoinCodeFor, officialJoinCodeParams } from "@/lib/official-join-code";
 import { QueryStale } from "@/lib/query-policy";
 import type { ArenaStandingRow } from "@/types/tournament";
 import { useQuery } from "@tanstack/react-query";
 
 export function tournamentArenaStandingsQueryKey(tournamentId: string | null | undefined) {
-  return ["tournament-arena-standings", tournamentId] as const;
+  return ["tournament-arena-standings", tournamentId, officialJoinCodeFor(tournamentId)] as const;
 }
 
 export type TournamentArenaStandingsPayload = {
@@ -27,7 +28,7 @@ export function useTournamentArenaStandingsQuery(
     queryFn: async (): Promise<TournamentArenaStandingsPayload> => {
       const { data } = await restClient.get<TournamentArenaStandingsPayload>(
         `/tournaments/${encodeURIComponent(id)}/arena/standings`,
-        { headers: authHeaders(token) },
+        { headers: authHeaders(token), params: officialJoinCodeParams(id) },
       );
       return { standings: data.standings ?? [] };
     },

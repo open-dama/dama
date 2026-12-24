@@ -17,6 +17,9 @@ type SettleDuePrizesResult struct {
 	Settled        int
 	Failed         int
 	EscrowRepaired int
+	RewardDue      int
+	RewardSettled  int
+	RewardFailed   int
 	ListErr        error
 	Skipped        bool
 }
@@ -39,6 +42,9 @@ func (a *CompetitionPrizesAPI) SettleDuePrizes(ctx context.Context) SettleDuePri
 	due, err := a.Prizes.ListPendingDue(ctx, time.Now())
 	if err != nil {
 		out.ListErr = err
+		if a.Rewards != nil {
+			out.RewardDue, out.RewardSettled, out.RewardFailed = a.Rewards.settleDue(ctx)
+		}
 		return out
 	}
 	out.Due = len(due)
@@ -62,6 +68,9 @@ func (a *CompetitionPrizesAPI) SettleDuePrizes(ctx context.Context) SettleDuePri
 			notifications.EmitPlayer(ctx, a.DB.Pool, p.UserID, notifications.KindPlayerCompetitionPrizeSettled,
 				"competition_prize_settled:"+p.ID, ledger, title)
 		}
+	}
+	if a.Rewards != nil {
+		out.RewardDue, out.RewardSettled, out.RewardFailed = a.Rewards.settleDue(ctx)
 	}
 	return out
 }
@@ -98,6 +107,9 @@ func RunCompetitionPrizeSettleWorker(ctx context.Context, a *CompetitionPrizesAP
 					log.Printf("competition prize escrow repair: repaired=%d", n)
 				}
 			}
+		}
+		if a.Rewards != nil {
+			a.Rewards.RepairMissingRewardRows(ctx)
 		}
 		if !competitionPrizeAutoSettleEnabled(a.Settings) {
 			return

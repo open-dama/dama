@@ -4,7 +4,7 @@ These guides are the product bibles for Dama (web, Flutter, Admin Console, Teleg
 
 ## Word downloads
 Folder: `docs/guides/downloads/`
-- Dama_Complete_App_Guide.docx - master bible for all roles (includes Paid game creation, per-game board size, Free cup cash prizes, and cup Stop points)
+- Dama_Complete_App_Guide.docx - master bible for all roles (includes Paid game creation, per-game board size, Free cup cash prizes, cup Stop points, and Arena win rewards)
 - Dama_Play_And_Matchmaking_Guide.docx - play, queue, invites, timer, pause/resume, stop game, board size 8x8 or 10x10
 - Dama_Competition_Formats_Guide.docx - knockout, RR, Swiss, groups+KO, arena, cup board size, paid create gate, plus Go Live / OBS Browser Sources (Part P) (if this file is locked open in Word, use `Dama_Competition_Formats_Guide_refresh.docx`)
 - Dama_Wallet_Payments_And_Compliance_Guide.docx - wallet, KYC, payouts, Telegram ops, paid create money gate

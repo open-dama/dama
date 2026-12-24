@@ -15,6 +15,8 @@ class WalletChrome {
     required this.payoutPhoneHint,
     required this.payoutMethodSaveFailed,
     required this.payoutRequestFailed,
+    this.payoutThresholdBlocked = '',
+    this.payoutThresholdBlockedFmt = '',
     required this.payoutAmountCurrencyRequired,
     required this.walletChromeUnavailable,
     required this.signInRequired,
@@ -189,6 +191,8 @@ class WalletChrome {
   final String payoutPhoneHint;
   final String payoutMethodSaveFailed;
   final String payoutRequestFailed;
+  final String payoutThresholdBlocked;
+  final String payoutThresholdBlockedFmt;
   final String payoutAmountCurrencyRequired;
   final String walletChromeUnavailable;
   final String signInRequired;
@@ -548,6 +552,9 @@ class WalletChrome {
       kindLabel('prize_pool_guarantee_release').isNotEmpty &&
       kindLabel('prize_pool_guarantee_capture').isNotEmpty &&
       kindLabel('competition_prize_payout').isNotEmpty &&
+      kindLabel('arena_win_reward_payout').isNotEmpty &&
+      payoutThresholdBlocked.isNotEmpty &&
+      payoutThresholdBlockedFmt.isNotEmpty &&
       payoutHistoryReady &&
       payoutMethodsReady;
 
@@ -586,6 +593,8 @@ class WalletChrome {
       payoutPhoneHint: s('payout_phone_hint'),
       payoutMethodSaveFailed: s('payout_method_save_failed'),
       payoutRequestFailed: s('payout_request_failed'),
+      payoutThresholdBlocked: s('payout_threshold_blocked'),
+      payoutThresholdBlockedFmt: s('payout_threshold_blocked_fmt'),
       payoutAmountCurrencyRequired: s('payout_amount_currency_required'),
       walletChromeUnavailable: s('wallet_chrome_unavailable'),
       signInRequired: s('sign_in_required'),

@@ -1704,9 +1704,13 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         } else {
           _visibility = '';
         }
-        if (catalog != null && catalog.formats.isNotEmpty) {
-          _formatId = catalog.formats.first.id;
-          final allowed = catalog.sizes
+        final enabledFormats =
+            (catalog?.formats ?? const <EventsCatalogFormat>[])
+                .where((f) => f.enabled && f.label.isNotEmpty)
+                .toList();
+        if (enabledFormats.isNotEmpty) {
+          _formatId = enabledFormats.first.id;
+          final allowed = (catalog?.sizes ?? const [])
               .where((s) => s.allowedFormatIds.contains(_formatId))
               .toList();
           _sizeId = allowed.isNotEmpty ? allowed.first.id : null;
@@ -2263,7 +2267,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                           final id = _formatId;
                           if (id == null) return '';
                           for (final f in catalog.formats) {
-                            if (f.id == id) return f.label;
+                            if (f.enabled && f.id == id) return f.label;
                           }
                           return '';
                         }(),
@@ -2274,7 +2278,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                             selected: _formatId,
                             options: [
                               for (final f in catalog.formats)
-                                if (f.label.isNotEmpty)
+                                if (f.enabled && f.label.isNotEmpty)
                                   ChromeSelectOption(
                                     value: f.id,
                                     label: f.label,

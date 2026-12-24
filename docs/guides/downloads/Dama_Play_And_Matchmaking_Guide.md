@@ -319,6 +319,14 @@ A: Sign in and ensure you joined the spectate room; private cups need membership
 Q: Friend request says already_friends.
 A: You are already connected. Use Challenge or Message instead.
 
+# 26b. Arena games and win rewards
+Who: Players in an Official or Community Arena cup.
+What: A finished Arena game can award arena ranking points, as today. If admin has turned Arena win rewards on, a real win can also move the account unlock or the cup win gate.
+When: Right after the board finishes. The toast says what counted, progress as done of need, and what remains.
+Why: Ranking points and money rewards are different. A win toast for cup points can still appear. The win-reward toast explains unlock progress separately.
+Where: The board finish, the notification bell, the Arena lobby, and the player dashboard.
+How: Play the Arena game to a real finish. Stop or resign does not count for cup points or for win rewards. A board that ends after the Arena has already finished does not count. A board that ended while the Arena was still live still counts if that win is recorded just after finish. The board end time and winner are saved when the board ends, so a live win can still count if recording is interrupted. A forfeit counts for win rewards only when admin turns Count forfeit wins on. When the Arena finishes, the toast says the cup-gate miss, unlock miss, cash-off, budget, same-opponent, zero-amount, prize-only, reward-only, or prize-plus-reward result. Win-reward toasts stay hidden when Arena win reward chrome is missing. Practice, queue, invite, and friend games are not Arena cup games, so they do not move this reward. Turning the program off stops new win counts. Already pending rewards still settle. While the program is off, the player dashboard and Arena lobby still show the reward card with real backend numbers and the saved program-off status.
+
 # 27. Play Support Severity Guide
 
 | Severity | Examples | First checks |

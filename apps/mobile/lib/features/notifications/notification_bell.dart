@@ -265,13 +265,35 @@ class _NotificationBellButtonState extends State<NotificationBellButton> {
               _chrome;
       if (chrome == null) return;
       final rawItems = (map['items'] as List<dynamic>? ?? const []);
+      var rewardChromeReady = false;
+      final needsRewardChrome = rawItems.any((raw) {
+        final item = _NotifItem.fromJson(raw as Map<String, dynamic>?);
+        return item != null &&
+            !item.read &&
+            (item.kindCode == 'player.arena_win_reward' ||
+                item.kindCode == 'player.arena_win_reward_settled');
+      });
+      if (needsRewardChrome) {
+        rewardChromeReady = await _arenaWinRewardChromeReady();
+      }
       for (final raw in rawItems) {
         final item = _NotifItem.fromJson(raw as Map<String, dynamic>?);
         if (item == null || item.read) continue;
-        if (item.kindCode != 'player.competition_points_awarded') continue;
+        if (item.kindCode != 'player.competition_points_awarded' &&
+            item.kindCode != 'player.arena_win_reward' &&
+            item.kindCode != 'player.arena_win_reward_settled') {
+          continue;
+        }
+        if ((item.kindCode == 'player.arena_win_reward' ||
+                item.kindCode == 'player.arena_win_reward_settled') &&
+            !rewardChromeReady) {
+          continue;
+        }
         if (_toastedPointsIds.contains(item.id)) continue;
         _toastedPointsIds.add(item.id);
-        final text = item.pointsToastText(chrome.toastPointsAwardedFmt);
+        final text = item.kindCode == 'player.competition_points_awarded'
+            ? item.pointsToastText(chrome.toastPointsAwardedFmt)
+            : item.body;
         if (text == null || text.isEmpty) continue;
         // Floating near top so the toast stays visible above bottom sheets / modals.
         final h = MediaQuery.sizeOf(context).height;
@@ -295,6 +317,59 @@ class _NotificationBellButtonState extends State<NotificationBellButton> {
         );
       }
     } catch (_) {}
+  }
+
+  Future<bool> _arenaWinRewardChromeReady() async {
+    try {
+      final res = await http.get(
+        Uri.parse('$_rest/me/arena-win-rewards'),
+        headers: _headers,
+      );
+      if (res.statusCode >= 300) return false;
+      final map = jsonDecode(res.body) as Map<String, dynamic>;
+      final chrome = map['chrome'] as Map<String, dynamic>?;
+      if (chrome == null) return false;
+      const keys = <String>[
+        'card_title',
+        'card_blurb',
+        'lobby_title',
+        'account_gate_label',
+        'cup_gate_label',
+        'wins_progress_fmt',
+        'wins_left_fmt',
+        'rate_fmt',
+        'eligible_wins_label',
+        'pending_cup_label',
+        'pending_settle_label',
+        'settled_label',
+        'wallet_label',
+        'threshold_label',
+        'threshold_left_fmt',
+        'withdrawal_ready',
+        'action_join_arena',
+        'action_continue_arena',
+        'action_open_wallet',
+        'join_href',
+        'wallet_href',
+        'continue_official_href_fmt',
+        'continue_community_href_fmt',
+        'status_locked',
+        'status_cup_gate',
+        'status_cleared',
+        'status_pending_settle',
+        'status_settled',
+        'status_no_reward',
+        'status_off',
+        'program_off',
+        'empty_state',
+      ];
+      for (final key in keys) {
+        if (((chrome[key] as String?) ?? '').trim().isEmpty) return false;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _openPanel() async {

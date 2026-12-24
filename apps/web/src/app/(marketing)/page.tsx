@@ -3,6 +3,7 @@
 import { HomePlayHub } from "@/components/home/HomePlayHub";
 import { PaymentEnrollModal } from "@/components/tournaments/PaymentEnrollModal";
 import { useTournamentEnrollMutation } from "@/hooks/mutation/useTournamentEnrollMutation";
+import { officialJoinCodeFor } from "@/lib/official-join-code";
 import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
 import { useHomeChromeQuery } from "@/hooks/query/useHomeChromeQuery";
 import { usePaymentModalChromeQuery } from "@/hooks/query/usePaymentModalChromeQuery";
@@ -78,7 +79,7 @@ function LandingBody() {
     if (t.is_free) {
       if (!payChrome || !homeChrome) return;
       try {
-        await enroll.mutateAsync({ id: t.id });
+        await enroll.mutateAsync({ id: t.id, joinCode: officialJoinCodeFor(t.id) || undefined });
         onTournamentEnrolled(t.id);
         const ok = softCommunityJoinStatusMessage(
           (payChrome.enroll_success || homeChrome.join_cta || "").trim(),

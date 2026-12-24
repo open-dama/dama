@@ -99,6 +99,9 @@ export type WalletChrome = {
   list_kind_prize_pool_guarantee_release?: string;
   list_kind_prize_pool_guarantee_capture?: string;
   list_kind_competition_prize_payout?: string;
+  list_kind_arena_win_reward_payout?: string;
+  payout_threshold_blocked?: string;
+  payout_threshold_blocked_fmt?: string;
   list_status_posted?: string;
   list_status_pending?: string;
   list_status_approved?: string;
@@ -311,6 +314,9 @@ const WALLET_CHROME_KEYS: (keyof WalletChrome)[] = [
   "list_kind_prize_pool_guarantee_release",
   "list_kind_prize_pool_guarantee_capture",
   "list_kind_competition_prize_payout",
+  "list_kind_arena_win_reward_payout",
+  "payout_threshold_blocked",
+  "payout_threshold_blocked_fmt",
   "list_status_posted",
   "list_status_pending",
   "list_status_approved",

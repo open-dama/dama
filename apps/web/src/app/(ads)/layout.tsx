@@ -6,6 +6,7 @@ import { BottomNavBar } from "@/components/nav/BottomNavBar";
 import { FloatingResumeFab } from "@/components/nav/FloatingResumeFab";
 import { LeaveBoardPauseHost } from "@/components/nav/LeaveBoardPauseHost";
 import { SurfaceHomeLink } from "@/components/nav/SurfaceHomeLink";
+import { ArenaWinRewardToast } from "@/components/notifications/ArenaWinRewardToast";
 import { CompetitionPointsToast } from "@/components/notifications/CompetitionPointsToast";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -58,6 +59,7 @@ export default function AdsLayout({ children }: { children: React.ReactNode }) {
               {hydrated && token ? (
                 <>
                   <CompetitionPointsToast accessToken={token} />
+                  <ArenaWinRewardToast accessToken={token} />
                   <NotificationBell accessToken={token} />
                 </>
               ) : null}

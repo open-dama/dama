@@ -279,6 +279,14 @@ Paid create, paid join, paid enroll, payout, and guaranteed pots always run the 
 
 ---
 
+## 12b. Arena win rewards and funded cups
+Who: Community hosts and players in Arena cups.
+What: Arena win rewards are a platform program, not a host guarantee. A host lock still covers only the promised prize floor.
+When: After admin turns Arena win rewards on for paid or funded free Arena cups.
+Why: Host trust still protects entry money and guaranteed prizes. Win rewards do not replace the host lock, and they do not come out of the locked prize unless admin later chooses that and the lobby shows it.
+Where: Hosting create stays the same. Player dashboard and Admin Arena win rewards show the new program.
+How: Hosts keep the current free, paid, and funded-free create rules. Players still join free on free cups. Showcase free cups stay ranking-only unless admin enables cash for that cup type and sets a budget above 0. Paid and funded free Arena cups can use their own saved rate, caps, podium rule, and budget. Cash stays unpaid for a cup type while that budget is 0. Turning the program off stops new reward rows. Already pending rewards still settle.
+
 ## 13. Document control
 
 Update this bible when host trust policy, KYC flags, money lock / unlock / start / finish, free cup cash prize flags, badge surfaces, or Go Live verify rules change.

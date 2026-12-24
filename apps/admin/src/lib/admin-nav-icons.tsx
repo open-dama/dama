@@ -32,6 +32,7 @@ const ADMIN_NAV_ICONS: Readonly<Record<string, LucideIcon>> = {
   "feature-flags": Flag,
   progression: Zap,
   tournaments: Trophy,
+  "arena-win-rewards": Trophy,
   payments: CreditCard,
   "payments/overview": ChartColumn,
   "payments/currency": Wallet,

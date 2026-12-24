@@ -22,6 +22,8 @@ export function refreshPlayerNotifications(qc: QueryClient) {
     qc.invalidateQueries({ queryKey: ["event-standings"] }),
     qc.invalidateQueries({ queryKey: ["event-bracket"] }),
     qc.invalidateQueries({ queryKey: ["event-arena-standings"] }),
+    qc.invalidateQueries({ queryKey: ["arena-win-rewards-me"] }),
+    qc.invalidateQueries({ queryKey: ["arena-win-rewards-lobby"] }),
   ]);
 }
 

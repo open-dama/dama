@@ -3,6 +3,7 @@
 import { PlayerUserMenu } from "@/components/auth/PlayerUserMenu";
 import { PlayerMobileMenu } from "@/components/nav/PlayerMobileMenu";
 import { SurfaceHomeLink } from "@/components/nav/SurfaceHomeLink";
+import { ArenaWinRewardToast } from "@/components/notifications/ArenaWinRewardToast";
 import { CompetitionPointsToast } from "@/components/notifications/CompetitionPointsToast";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -69,6 +70,7 @@ export function PlayerMobileChrome({ lockToViewport = false }: { lockToViewport?
             {hydrated && token ? (
               <>
                 <CompetitionPointsToast accessToken={token} />
+                <ArenaWinRewardToast accessToken={token} />
                 <NotificationBell accessToken={token} />
               </>
             ) : null}

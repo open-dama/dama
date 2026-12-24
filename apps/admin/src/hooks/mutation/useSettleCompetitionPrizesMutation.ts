@@ -7,6 +7,9 @@ export type SettleCompetitionPrizesResult = {
   settled?: number;
   failed?: number;
   due?: number;
+  reward_settled?: number;
+  reward_failed?: number;
+  reward_due?: number;
 };
 
 type SettleChrome = {
@@ -39,9 +42,9 @@ export function useSettleCompetitionPrizesMutation(
     },
     onSuccess: (data) => {
       void invalidateAdminTournaments(qc);
-      const settled = Number(data?.settled ?? 0);
-      const failed = Number(data?.failed ?? 0);
-      const due = Number(data?.due ?? 0);
+      const settled = Number(data?.settled ?? 0) + Number(data?.reward_settled ?? 0);
+      const failed = Number(data?.failed ?? 0) + Number(data?.reward_failed ?? 0);
+      const due = Number(data?.due ?? 0) + Number(data?.reward_due ?? 0);
       if (due <= 0 && settled <= 0) {
         const none = (chrome?.settle_prizes_none_due || "").trim();
         if (none) toast.message(none);

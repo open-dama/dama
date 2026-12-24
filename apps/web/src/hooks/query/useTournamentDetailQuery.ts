@@ -1,4 +1,5 @@
 import { restClient } from "@/lib/api";
+import { officialJoinCodeFor, officialJoinCodeParams } from "@/lib/official-join-code";
 import { QueryStale } from "@/lib/query-policy";
 import { useAuthHydrated } from "@/store/auth";
 import type { TournamentDetailResponse } from "@/types/tournament";
@@ -8,7 +9,7 @@ export function tournamentDetailQueryKey(
   token: string | null | undefined,
   tournamentId: string | null | undefined,
 ) {
-  return ["tournament", token ?? "", tournamentId] as const;
+  return ["tournament", token ?? "", tournamentId, officialJoinCodeFor(tournamentId)] as const;
 }
 
 export function useTournamentDetailQuery(
@@ -26,6 +27,7 @@ export function useTournamentDetailQuery(
     queryFn: async () => {
       const { data } = await restClient.get<TournamentDetailResponse>(`/tournaments/${id}`, {
         headers: auth ? { Authorization: `Bearer ${auth}` } : undefined,
+        params: officialJoinCodeParams(id),
       });
       return data.tournament;
     },

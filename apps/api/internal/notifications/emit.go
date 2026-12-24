@@ -78,6 +78,7 @@ func NotifyTournamentLifecycle(
 	enrollableStatus string,
 	tournamentID, title, newStatus, previousStatus string,
 	entrantUserIDs []string,
+	skipCreateBroadcast bool,
 ) {
 	if db == nil {
 		return
@@ -97,7 +98,7 @@ func NotifyTournamentLifecycle(
 		title = "Tournament"
 	}
 
-	if enrollableStatus != "" && newStatus == enrollableStatus && previousStatus != enrollableStatus {
+	if !skipCreateBroadcast && enrollableStatus != "" && newStatus == enrollableStatus && previousStatus != enrollableStatus {
 		EmitActivePlayers(ctx, db, playerRole, KindPlayerTournamentCreated,
 			"tournament_created:"+tournamentID, tournamentID, title)
 	}

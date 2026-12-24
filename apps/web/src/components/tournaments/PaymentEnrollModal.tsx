@@ -9,6 +9,7 @@ import { Field } from "@/components/ui/field";
 import { ShimmerBlock } from "@/components/ui/shimmer-skeletons";
 import { useCheckoutMutation } from "@/hooks/mutation/useCheckoutMutation";
 import { useTournamentEnrollMutation } from "@/hooks/mutation/useTournamentEnrollMutation";
+import { officialJoinCodeFor } from "@/lib/official-join-code";
 import { useCashEligibilityQuery } from "@/hooks/query/useCashEligibilityQuery";
 import { useCashRmgChromeQuery } from "@/hooks/query/useCashRmgChromeQuery";
 import { useDetectBrowserCountryQuery } from "@/hooks/query/useDetectBrowserCountryQuery";
@@ -258,7 +259,11 @@ export function PaymentEnrollModal({
       return;
     }
     enroll.mutate(
-      { id: tournament.id, countryCode: country || undefined },
+      {
+        id: tournament.id,
+        countryCode: country || undefined,
+        joinCode: officialJoinCodeFor(tournament.id) || undefined,
+      },
       {
         onSuccess: () => {
           onEnrolled?.(tournament.id);

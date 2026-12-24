@@ -1,9 +1,11 @@
 package rest
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -21,15 +23,16 @@ import (
 )
 
 type PayoutAPI struct {
-	Payouts  *store.PayoutStore
-	Payments *payments.Service
-	Cash     *store.CashRmgStore
-	Docs     *store.KycDocumentStore
-	Users    *store.UserStore
-	Settings *store.SettingsStore
-	Flags    *store.FlagStore
-	Locate   *geo.Resolver
-	DB       *db.Handle
+	Payouts         *store.PayoutStore
+	Payments        *payments.Service
+	Cash            *store.CashRmgStore
+	Docs            *store.KycDocumentStore
+	Users           *store.UserStore
+	Settings        *store.SettingsStore
+	Flags           *store.FlagStore
+	Locate          *geo.Resolver
+	DB              *db.Handle
+	ArenaWinRewards *store.ArenaWinRewardStore
 }
 
 // When cash phone OTP is off, mirroring a payout phone onto primary_phone completes KYC
@@ -247,6 +250,20 @@ func (a *PayoutAPI) CreateRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	initialStatus := a.Cash.Policy().DefaultPayoutStatus
+	if a.ArenaWinRewards != nil && a.Payments != nil {
+		on, threshold, terr := a.ArenaWinRewards.ThresholdForCurrency(r.Context(), body.Currency)
+		if terr != nil {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "unavailable"})
+			return
+		}
+		if on && threshold > 0 {
+			bal := a.Payments.WalletBalance(r.Context(), userID, body.Currency)
+			if bal < threshold {
+				writePayoutThresholdBlocked(w, a.Settings, r.Context(), threshold-bal, body.Currency, threshold)
+				return
+			}
+		}
+	}
 	if a.Payments != nil {
 		if err := a.Payments.DebitWallet(r.Context(), userID, body.Amount, body.Currency); err != nil {
 			if strings.Contains(err.Error(), "insufficient") {
@@ -530,4 +547,34 @@ func (a *PayoutAPI) ReviewConsole(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, req)
+}
+
+func writePayoutThresholdBlocked(w http.ResponseWriter, settings *store.SettingsStore, ctx context.Context, remaining float64, currency string, threshold float64) {
+	if remaining < 0 {
+		remaining = 0
+	}
+	remaining = math.Round(remaining*100) / 100
+	currency = strings.ToUpper(strings.TrimSpace(currency))
+	fmtStr := walletChromeString(settings, ctx, "payout_threshold_blocked_fmt")
+	msg := ""
+	if fmtStr != "" && currency != "" {
+		msg = fillFmt(fmtStr, map[string]string{
+			"amount":   fmt.Sprintf("%.2f", remaining),
+			"currency": currency,
+		})
+	}
+	if msg == "" {
+		msg = walletChromeString(settings, ctx, "payout_threshold_blocked")
+	}
+	if msg == "" {
+		writeWalletChromeError(w, settings, ctx, http.StatusConflict, "payout_threshold_blocked")
+		return
+	}
+	writeJSON(w, http.StatusConflict, map[string]any{
+		"error":     msg,
+		"error_key": "payout_threshold_blocked",
+		"remaining": remaining,
+		"threshold": math.Round(threshold*100) / 100,
+		"currency":  currency,
+	})
 }

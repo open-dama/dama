@@ -93,6 +93,7 @@ func (a *CompetitionReadyTimeoutAPI) RunReadyTimeoutPass(ctx context.Context) (a
 						continue
 					}
 					finishedBefore := t.FinishedAt != nil
+					boardEndedAt := time.Now().UTC()
 					updated, awards, ferr := a.Tournaments.ForfeitTournamentMatch(
 						ctx, c.EntityID, c.MatchID, c.LoserID, bst, formatIDs, phases, swissRounds, groupsAdvance, arenaScore, ppw, ppd,
 					)
@@ -109,6 +110,16 @@ func (a *CompetitionReadyTimeoutAPI) RunReadyTimeoutPass(ctx context.Context) (a
 						}
 						preferArena := strings.TrimSpace(t.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat)
 						emitCompetitionPointsAwarded(ctx, a.TourAPI.DB, a.TourAPI.Hub, gid, t.Title, c.EntityID, awards, preferArena)
+						if preferArena && updated.WinnerID != nil && a.TourAPI.ArenaWinRewards != nil {
+							pa, pb := "", ""
+							if updated.PlayerAID != nil {
+								pa = strings.TrimSpace(*updated.PlayerAID)
+							}
+							if updated.PlayerBID != nil {
+								pb = strings.TrimSpace(*updated.PlayerBID)
+							}
+							recordArenaWinFromGame(ctx, a.TourAPI.ArenaWinRewards, store.CompetitionEntityTournament, c.EntityID, gid, strings.TrimSpace(*updated.WinnerID), pa, pb, false, false, true, 0, boardEndedAt)
+						}
 					}
 					a.TourAPI.tournamentFinishAfterBracket(ctx, c.EntityID, finishedBefore, enums)
 					applied++
@@ -162,6 +173,7 @@ func (a *CompetitionReadyTimeoutAPI) RunReadyTimeoutPass(ctx context.Context) (a
 						continue
 					}
 					finishedBefore := ev.FinishedAt != nil
+					boardEndedAt := time.Now().UTC()
 					updated, awards, ferr := a.Events.ForfeitHostedBracketMatch(
 						ctx, c.EntityID, c.MatchID, c.LoserID, bst, est, enums.HostedEventEntryApproved,
 						formatIDs, phases, cat.SwissRoundsByMaxPlayers, cat.GroupsKnockoutAdvancePerGroup, arenaScore, ppw, ppd,
@@ -179,6 +191,16 @@ func (a *CompetitionReadyTimeoutAPI) RunReadyTimeoutPass(ctx context.Context) (a
 						}
 						preferArena := strings.TrimSpace(ev.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat)
 						emitCompetitionPointsAwarded(ctx, a.EventsAPI.DB, a.EventsAPI.Hub, gid, ev.Title, c.EntityID, awards, preferArena)
+						if preferArena && updated.WinnerID != nil && a.EventsAPI.ArenaWinRewards != nil {
+							pa, pb := "", ""
+							if updated.PlayerAID != nil {
+								pa = strings.TrimSpace(*updated.PlayerAID)
+							}
+							if updated.PlayerBID != nil {
+								pb = strings.TrimSpace(*updated.PlayerBID)
+							}
+							recordArenaWinFromGame(ctx, a.EventsAPI.ArenaWinRewards, store.CompetitionEntityEvent, c.EntityID, gid, strings.TrimSpace(*updated.WinnerID), pa, pb, false, false, true, 0, boardEndedAt)
+						}
 					}
 					a.EventsAPI.eventFinishAfterBracket(ctx, c.EntityID, finishedBefore, enums)
 					applied++
