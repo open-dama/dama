@@ -103,6 +103,8 @@ type Tournament {
   prizePayoutMode: String
   prizePlacePercents: String
   boardSize: Int
+  visibility: String
+  joinCode: String
 }
 
 type AdCampaign {
@@ -163,6 +165,7 @@ type Mutation {
     prizePayoutMode: String
     prizePlacePercents: String
     boardSize: Int
+    visibility: String
   ): Tournament!
   setTournamentStatus(id: ID!, status: String!): Tournament!
   setFeatureFlag(

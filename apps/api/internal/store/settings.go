@@ -2998,6 +2998,7 @@ func requireWalletLedgerKinds(kinds []string) error {
 		"prize_pool_guarantee_release",
 		"prize_pool_guarantee_capture",
 		"competition_prize_payout",
+		"arena_win_reward_payout",
 		"tournament_entry_refund",
 	}
 	have := make(map[string]struct{}, len(kinds))

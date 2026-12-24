@@ -13,6 +13,7 @@ import 'package:dama_mobile/features/auth/auth_providers.dart';
 import 'package:dama_mobile/features/auth/sign_in_dialog.dart';
 import 'package:dama_mobile/features/compliance/cash_compliance_panel.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
+import 'package:dama_mobile/features/tournaments/official_join_code.dart';
 import 'package:dama_mobile/features/events/hosting_organizer_chrome_soft.dart';
 import 'package:dama_mobile/features/legal/legal_page.dart';
 import 'package:dama_mobile/features/notifications/notification_href_nav.dart';
@@ -292,6 +293,8 @@ class _PaymentEnrollDialogState extends State<PaymentEnrollDialog> {
     try {
       final body = <String, dynamic>{};
       if (cc.isNotEmpty) body['country_code'] = cc;
+      final join = OfficialJoinCodes.of(widget.tournament.id);
+      if (join.isNotEmpty) body['join_code'] = join;
       final res = await http.post(
         Uri.parse(
           '${ApiConfig.baseUrl}/api/v1/tournaments/${widget.tournament.id}/enroll',

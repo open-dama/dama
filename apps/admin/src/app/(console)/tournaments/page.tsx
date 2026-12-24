@@ -805,6 +805,9 @@ function TournamentFormFields({
   setFormatId,
   formatOptions,
   formatLocked,
+  visibility,
+  setVisibility,
+  visibilityOptions,
   boardSize,
   setBoardSize,
   boardSizeOptions,
@@ -869,6 +872,9 @@ function TournamentFormFields({
   setFormatId: (v: string) => void;
   formatOptions: { id: string; label: string }[];
   formatLocked: boolean;
+  visibility: string;
+  setVisibility: (v: string) => void;
+  visibilityOptions: { id: string; label: string; blurb: string }[];
   boardSize: number | null;
   setBoardSize: (v: number | null) => void;
   boardSizeOptions: number[];
@@ -920,6 +926,30 @@ function TournamentFormFields({
           </SelectTrigger>
           <SelectContent>
             {formatOptions.map((opt) => (
+              <SelectItem key={opt.id} value={opt.id}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      <Field
+        id={`${idPrefix}-visibility`}
+        label={chrome.visibility_label}
+        description={visibilityOptions.find((opt) => opt.id === visibility)?.blurb || undefined}
+        descriptionWrap
+        className="sm:col-span-2"
+      >
+        <Select
+          value={visibility || undefined}
+          onValueChange={setVisibility}
+          disabled={disabled || visibilityOptions.length === 0}
+        >
+          <SelectTrigger id={`${idPrefix}-visibility`} aria-label={chrome.visibility_label}>
+            <SelectValue placeholder={chrome.visibility_label} />
+          </SelectTrigger>
+          <SelectContent>
+            {visibilityOptions.map((opt) => (
               <SelectItem key={opt.id} value={opt.id}>
                 {opt.label}
               </SelectItem>
@@ -1336,6 +1366,7 @@ export default function AdminTournamentsPage() {
   const [prizePoolDisplay, setPrizePoolDisplay] = useState(false);
   const [maxPlayers, setMaxPlayers] = useState("");
   const [formatId, setFormatId] = useState("");
+  const [visibility, setVisibility] = useState("");
   const [boardSize, setBoardSize] = useState<number | null>(null);
   const [arenaDurationMinutes, setArenaDurationMinutes] = useState("");
   const [formAttempted, setFormAttempted] = useState(false);
@@ -1367,6 +1398,8 @@ export default function AdminTournamentsPage() {
   useEffect(() => {
     const reportId = (searchParams.get("report") || "").trim();
     if (reportId) setTab("reports");
+    const requestedTab = (searchParams.get("tab") || "").trim();
+    if (requestedTab === "prize-settle") setTab("prize-settle");
   }, [searchParams]);
   useResetSkipOnChange(setSkip, [entryFilter, searchQ]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: clear selection when list context changes
@@ -1408,6 +1441,26 @@ export default function AdminTournamentsPage() {
 
   const currencyQuery = usePaymentCurrencyQuery();
   const enumsQuery = useClientEnumsQuery(isAdmin);
+  const visibilityOptions = useMemo(() => {
+    const pub = (enumsQuery.data?.hosted_event_public_visibility || "").trim();
+    const priv = (enumsQuery.data?.hosted_event_private_visibility || "").trim();
+    const rows: { id: string; label: string; blurb: string }[] = [];
+    if (pub) {
+      rows.push({
+        id: pub,
+        label: (chrome?.visibility_public_label || "").trim(),
+        blurb: (chrome?.visibility_public_blurb || "").trim(),
+      });
+    }
+    if (priv) {
+      rows.push({
+        id: priv,
+        label: (chrome?.visibility_private_label || "").trim(),
+        blurb: (chrome?.visibility_private_blurb || "").trim(),
+      });
+    }
+    return rows.filter((row) => row.label);
+  }, [chrome, enumsQuery.data]);
   const catalogQuery = useEventsCatalogQuery(token, isAdmin);
   const tournamentFormats = enumsQuery.data?.tournament_formats ?? [];
   const formatOptions = useMemo(
@@ -1541,6 +1594,7 @@ export default function AdminTournamentsPage() {
       setPrizePoolDisplay(false);
       setMaxPlayers("");
       setFormatId((enumsQuery.data?.tournament_default_format || "").trim());
+      setVisibility((enumsQuery.data?.hosted_event_public_visibility || "").trim());
       const sizes = allowedBoardSizes(boardRulesQuery.data);
       const defSize = boardRulesQuery.data?.size;
       setBoardSize(typeof defSize === "number" && sizes.includes(defSize) ? defSize : null);
@@ -1583,6 +1637,7 @@ export default function AdminTournamentsPage() {
     setPrizePercent3(t.prizePlacePercents?.["3"] != null ? String(t.prizePlacePercents["3"]) : "");
     setMaxPlayers(t.maxPlayers != null ? String(t.maxPlayers) : "");
     setFormatId((t.formatId || enumsQuery.data?.tournament_default_format || "").trim());
+    setVisibility((t.visibility || enumsQuery.data?.hosted_event_public_visibility || "").trim());
     setBoardSize(typeof t.boardSize === "number" ? t.boardSize : null);
     setArenaDurationMinutes(
       t.arenaDurationMinutes != null && t.arenaDurationMinutes > 0
@@ -1699,6 +1754,11 @@ export default function AdminTournamentsPage() {
             </div>
           );
         },
+      },
+      {
+        id: "visibility",
+        header: chrome.col_visibility,
+        cell: (t) => <span className="text-xs">{(t.visibilityLabel || "").trim() || empty}</span>,
       },
       {
         id: "status",
@@ -1839,6 +1899,7 @@ export default function AdminTournamentsPage() {
       prizePoolPlaces: places,
       maxPlayers: arenaFormatSelected ? (mp ?? null) : (mp ?? undefined),
       formatId: formatId.trim(),
+      visibility: visibility.trim(),
       arenaDurationMinutes: arenaFormatSelected ? (arenaDur ?? null) : null,
       prizePayoutMode:
         allowPrizeFields && prizePoolDisplayPlatform && prizePoolDisplay && payoutMode.trim()
@@ -1873,7 +1934,7 @@ export default function AdminTournamentsPage() {
 
   function submitForm() {
     setFormAttempted(true);
-    if (!title.trim() || !formatId.trim()) return;
+    if (!title.trim() || !formatId.trim() || !visibility.trim()) return;
     if (showPaidFields && !entryCurrency.trim()) return;
     if (!isEditing) {
       const sizes = allowedBoardSizes(boardRulesQuery.data);
@@ -1953,6 +2014,7 @@ export default function AdminTournamentsPage() {
       prizePoolDisplayEnabled: payload.prizePoolDisplayEnabled,
       maxPlayers: payload.maxPlayers,
       formatId: payload.formatId,
+      visibility: payload.visibility || undefined,
       boardSize: boardSize ?? undefined,
       arenaDurationMinutes:
         payload.arenaDurationMinutes != null && payload.arenaDurationMinutes > 0
@@ -2377,6 +2439,9 @@ export default function AdminTournamentsPage() {
                   setFormatId={setFormatId}
                   formatOptions={formatOptions}
                   formatLocked={editCupStarted}
+                  visibility={visibility}
+                  setVisibility={setVisibility}
+                  visibilityOptions={visibilityOptions}
                   boardSize={boardSize}
                   setBoardSize={setBoardSize}
                   boardSizeOptions={allowedBoardSizes(boardRulesQuery.data)}
@@ -2587,6 +2652,14 @@ export default function AdminTournamentsPage() {
                 <DetailRow
                   label={chrome.board_size_label}
                   value={(detailTournament.boardSizeLabel || "").trim() || empty}
+                />
+                <DetailRow
+                  label={chrome.visibility_label}
+                  value={(detailTournament.visibilityLabel || "").trim() || empty}
+                />
+                <DetailRow
+                  label={chrome.join_code_label}
+                  value={(detailTournament.joinCode || "").trim() || empty}
                 />
                 <DetailRow
                   label={chrome.col_entry}
@@ -2999,11 +3072,6 @@ export default function AdminTournamentsPage() {
                       // Keep clickable so operators always get an explicit DB chrome reason.
                       if (!(detailTournament.finishedAt || "").trim()) {
                         const msg = (chrome.settle_prizes_requires_finished || "").trim();
-                        if (msg) toast.message(msg);
-                        return;
-                      }
-                      if ((detailTournament.prizeSettledAt || "").trim()) {
-                        const msg = (chrome.settle_prizes_already_settled || "").trim();
                         if (msg) toast.message(msg);
                         return;
                       }

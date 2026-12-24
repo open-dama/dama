@@ -363,6 +363,8 @@ class HostedEvent {
     this.viewerCheckedIn = false,
     this.viewerCheckedInAt,
     this.viewerPlacement,
+    this.viewerArenaRewardAmount,
+    this.viewerArenaRewardCurrency,
   });
 
   final String id;
@@ -450,6 +452,8 @@ class HostedEvent {
   final bool viewerCheckedIn;
   final String? viewerCheckedInAt;
   final int? viewerPlacement;
+  final num? viewerArenaRewardAmount;
+  final String? viewerArenaRewardCurrency;
 
   /// prize_image_url, gallery (deduped), then logo/sponsor when prize media empty.
   List<String> get carouselImages {
@@ -560,6 +564,13 @@ class HostedEvent {
       viewerCheckedIn: json['viewer_checked_in'] == true,
       viewerCheckedInAt: json['viewer_checked_in_at']?.toString(),
       viewerPlacement: asInt(json['viewer_placement']),
+      viewerArenaRewardAmount: asDouble(
+        json['viewer_arena_reward_amount'] ?? json['viewerArenaRewardAmount'],
+      ),
+      viewerArenaRewardCurrency: (json['viewer_arena_reward_currency'] ??
+              json['viewerArenaRewardCurrency'])
+          ?.toString()
+          .trim(),
     );
   }
 }

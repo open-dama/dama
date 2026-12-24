@@ -526,6 +526,20 @@ class WalletCubit extends Cubit<WalletState> {
       final map = jsonDecode(responseBody);
       if (map is! Map) return fb;
       final key = (map['error_key']?.toString() ?? '').trim();
+      if (key == 'payout_threshold_blocked') {
+        final remaining = map['remaining'];
+        final currency = (map['currency']?.toString() ?? '').trim();
+        final fmt = state.chrome?.payoutThresholdBlockedFmt.trim() ?? '';
+        if (fmt.isNotEmpty && remaining is num && currency.isNotEmpty) {
+          return fmt
+              .replaceAll('{amount}', remaining.toStringAsFixed(2))
+              .replaceAll('{currency}', currency)
+              .trim();
+        }
+        final blocked = state.chrome?.payoutThresholdBlocked.trim() ?? '';
+        if (blocked.isNotEmpty) return blocked;
+        return fb;
+      }
       // Checkout provider failures → single checkout_failed chrome (not JSON / dual copy).
       if (key == 'checkout_unavailable' || key == 'checkout_failed') {
         final failed = state.chrome?.checkoutFailed.trim() ?? '';

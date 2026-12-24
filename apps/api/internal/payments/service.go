@@ -41,6 +41,7 @@ const (
 	LedgerKindPrizePoolGuaranteeRelease = "prize_pool_guarantee_release"
 	LedgerKindPrizePoolGuaranteeCapture = "prize_pool_guarantee_capture"
 	LedgerKindCompetitionPrizePayout    = "competition_prize_payout"
+	LedgerKindArenaWinRewardPayout      = "arena_win_reward_payout"
 	LedgerKindTournamentEntryRefund     = "tournament_entry_refund"
 )
 
@@ -2156,6 +2157,62 @@ func (s *Service) CreditCompetitionPrizePayout(ctx context.Context, userID strin
 		VALUES ($1,$2,$3,$4,'posted',$5,'wallet')
 		RETURNING id::text`,
 		userID, LedgerKindCompetitionPrizePayout, amount, currency, ref).Scan(&ledgerID); err != nil {
+		return "", err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return "", err
+	}
+	return ledgerID, nil
+}
+
+// CreditArenaWinRewardPayout credits a player wallet for a settled Arena win reward.
+// Idempotent by ledger reference. Does not change competition prize credits.
+func (s *Service) CreditArenaWinRewardPayout(ctx context.Context, userID string, amount float64, currency, payoutID string) (string, error) {
+	userID = strings.TrimSpace(userID)
+	payoutID = strings.TrimSpace(payoutID)
+	currency = strings.ToUpper(strings.TrimSpace(currency))
+	amount = RoundMoney2(amount)
+	if userID == "" || payoutID == "" || currency == "" || amount <= 0 {
+		return "", fmt.Errorf("invalid arena win reward credit")
+	}
+	if err := s.requireDB(); err != nil {
+		return "", err
+	}
+	if s.db == nil || !s.db.Ready() {
+		return "", s.requireDB()
+	}
+	ref := "arena_win_reward_payout:" + payoutID
+	tx, err := s.db.Pool.Begin(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback(ctx)
+
+	var existingID string
+	err = tx.QueryRow(ctx, `
+		SELECT id::text FROM wallet_ledger WHERE reference = $1 AND kind = $2 LIMIT 1`,
+		ref, LedgerKindArenaWinRewardPayout).Scan(&existingID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", err
+	}
+	if existingID != "" {
+		return existingID, tx.Commit(ctx)
+	}
+
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO wallets (user_id, currency, balance, updated_at)
+		VALUES ($1,$2,$3,NOW())
+		ON CONFLICT (user_id, currency) DO UPDATE
+		SET balance = wallets.balance + EXCLUDED.balance, updated_at = NOW()
+	`, userID, currency, amount); err != nil {
+		return "", err
+	}
+	var ledgerID string
+	if err := tx.QueryRow(ctx, `
+		INSERT INTO wallet_ledger (user_id, kind, amount, currency, status, reference, provider)
+		VALUES ($1,$2,$3,$4,'posted',$5,'wallet')
+		RETURNING id::text`,
+		userID, LedgerKindArenaWinRewardPayout, amount, currency, ref).Scan(&ledgerID); err != nil {
 		return "", err
 	}
 	if err := tx.Commit(ctx); err != nil {

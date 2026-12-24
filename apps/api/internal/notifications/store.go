@@ -52,6 +52,8 @@ const (
 	KindPlayerCompetitionPrizeSettled  = "player.competition_prize_settled"
 	KindPlayerCompetitionDisputeOpen   = "player.competition_dispute_open"
 	KindPlayerCompetitionPointsAwarded = "player.competition_points_awarded"
+	KindPlayerArenaWinReward           = "player.arena_win_reward"
+	KindPlayerArenaWinRewardSettled    = "player.arena_win_reward_settled"
 	KindPlayerArenaStarted             = "player.arena_started"
 	KindPlayerArenaFinished            = "player.arena_finished"
 	KindPlayerArenaMatched             = "player.arena_matched"

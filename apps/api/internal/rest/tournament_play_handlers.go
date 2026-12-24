@@ -65,6 +65,9 @@ func (a *TournamentAPI) Get(w http.ResponseWriter, r *http.Request) {
 		writeTournamentsPlayerErr(w, a.Settings, r.Context(), http.StatusNotFound, "err_tournament_not_found")
 		return
 	}
+	if !a.requireCanViewOfficialTournament(w, r, t) {
+		return
+	}
 	enrolled := false
 	userID := strings.TrimSpace(auth.UserIDFromContext(r.Context()))
 	if userID != "" && a.Entries != nil {
@@ -72,7 +75,9 @@ func (a *TournamentAPI) Get(w http.ResponseWriter, r *http.Request) {
 			enrolled = true
 		}
 	}
-	out := map[string]any{"tournament": a.publicTournament(r.Context(), t, enrolled)}
+	shown := a.publicTournament(r.Context(), t, enrolled)
+	a.attachOfficialVisibility(shown, t, enrolled || joinCodeMatches(t, requestJoinCode(r)))
+	out := map[string]any{"tournament": shown}
 	if tm, ok := out["tournament"].(map[string]any); ok && tm != nil {
 		if userID != "" && a.Tournaments != nil {
 			if queued, qerr := a.Tournaments.ViewerArenaQueued(r.Context(), id, userID); qerr == nil && queued {
@@ -90,6 +95,16 @@ func (a *TournamentAPI) Get(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		if userID != "" && a.ArenaWinRewards != nil && a.ArenaWinRewards.Rewards != nil {
+			if rewards, rerr := a.ArenaWinRewards.Rewards.ViewerRewardsAmong(r.Context(), userID, store.CompetitionEntityTournament, []string{id}); rerr == nil {
+				if rw, ok := rewards[id]; ok {
+					tm["viewer_arena_reward_amount"] = rw.Amount
+					if rw.Currency != "" {
+						tm["viewer_arena_reward_currency"] = rw.Currency
+					}
+				}
+			}
+		}
 	}
 	_ = enums
 	writeJSON(w, http.StatusOK, out)
@@ -101,8 +116,12 @@ func (a *TournamentAPI) GetBracket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := chi.URLParam(r, "id")
-	if _, err := a.Tournaments.Get(r.Context(), id); err != nil {
+	t, err := a.Tournaments.Get(r.Context(), id)
+	if err != nil {
 		writeTournamentsPlayerErr(w, a.Settings, r.Context(), http.StatusNotFound, "err_tournament_not_found")
+		return
+	}
+	if !a.requireCanViewOfficialTournament(w, r, t) {
 		return
 	}
 	bracket, err := a.Tournaments.ListBracket(r.Context(), id)
@@ -123,6 +142,9 @@ func (a *TournamentAPI) GetStandings(w http.ResponseWriter, r *http.Request) {
 	t, err := a.Tournaments.Get(r.Context(), id)
 	if err != nil {
 		writeTournamentsPlayerErr(w, a.Settings, r.Context(), http.StatusNotFound, "err_tournament_not_found")
+		return
+	}
+	if !a.requireCanViewOfficialTournament(w, r, t) {
 		return
 	}
 	bst := a.tournamentBracketStatuses(enums)
@@ -155,8 +177,12 @@ func (a *TournamentAPI) ListEntries(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := chi.URLParam(r, "id")
-	if _, err := a.Tournaments.Get(r.Context(), id); err != nil {
+	t, err := a.Tournaments.Get(r.Context(), id)
+	if err != nil {
 		writeTournamentsPlayerErr(w, a.Settings, r.Context(), http.StatusNotFound, "err_tournament_not_found")
+		return
+	}
+	if !a.requireCanViewOfficialTournament(w, r, t) {
 		return
 	}
 	if a.Entries == nil {
@@ -660,6 +686,9 @@ func (a *TournamentAPI) tournamentFinishAfterBracket(ctx context.Context, tourID
 		frozen, freezeErr := a.freezeTournamentPrizePoolAtFinishIfNeeded(ctx, tour)
 		if freezeErr != nil {
 			log.Printf("tournamentFinishAfterBracket: arena freeze failed tournament_id=%s: %v", tourID, freezeErr)
+			if a.ArenaWinRewards != nil && a.ArenaWinRewards.Rewards != nil {
+				_ = a.ArenaWinRewards.Rewards.EnsureCupRules(ctx, store.CompetitionEntityTournament, tour.ID)
+			}
 			return
 		}
 		tour = frozen
@@ -667,6 +696,9 @@ func (a *TournamentAPI) tournamentFinishAfterBracket(ctx context.Context, tourID
 	if a.CompetitionPrizes != nil {
 		if err := a.CompetitionPrizes.EscrowTournamentFinish(ctx, tour); err != nil {
 			log.Printf("tournamentFinishAfterBracket: escrow failed tournament_id=%s: %v", tourID, err)
+			if a.ArenaWinRewards != nil && isArena {
+				a.ArenaWinRewards.finishCup(ctx, store.CompetitionEntityTournament, tour.ID)
+			}
 			return
 		}
 		if refreshed, getErr := a.Tournaments.Get(ctx, tourID); getErr == nil && refreshed != nil {
@@ -679,6 +711,9 @@ func (a *TournamentAPI) tournamentFinishAfterBracket(ctx context.Context, tourID
 					"tournament_dispute_open:"+tour.ID+":"+uid, tour.ID, tour.Title)
 			}
 		}
+	}
+	if a.ArenaWinRewards != nil && isArena {
+		a.ArenaWinRewards.finishCup(ctx, store.CompetitionEntityTournament, tour.ID)
 	}
 	if isArena {
 		return
@@ -731,6 +766,7 @@ func (a *TournamentAPI) ConsoleForfeitMatch(w http.ResponseWriter, r *http.Reque
 		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusServiceUnavailable, "err_bracket_failed")
 		return
 	}
+	boardEndedAt := time.Now().UTC()
 	updated, awards, err := a.Tournaments.ForfeitTournamentMatch(
 		r.Context(), tournamentID, matchID, body.UserID, bst, formatIDs, phases, swissRounds, groupsAdvance, arenaScore, ppw, ppd,
 	)
@@ -757,6 +793,16 @@ func (a *TournamentAPI) ConsoleForfeitMatch(w http.ResponseWriter, r *http.Reque
 		}
 		preferArena := strings.TrimSpace(t.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat)
 		emitCompetitionPointsAwarded(r.Context(), a.DB, a.Hub, gid, t.Title, tournamentID, awards, preferArena)
+		if preferArena && updated.WinnerID != nil && a.ArenaWinRewards != nil {
+			pa, pb := "", ""
+			if updated.PlayerAID != nil {
+				pa = strings.TrimSpace(*updated.PlayerAID)
+			}
+			if updated.PlayerBID != nil {
+				pb = strings.TrimSpace(*updated.PlayerBID)
+			}
+			recordArenaWinFromGame(r.Context(), a.ArenaWinRewards, store.CompetitionEntityTournament, tournamentID, gid, strings.TrimSpace(*updated.WinnerID), pa, pb, false, false, true, 0, boardEndedAt)
+		}
 		// Bracket owns the result; still clear Redis official/player pause so seats leave the board.
 		if liveGID != "" {
 			winnerID := ""

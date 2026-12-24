@@ -204,6 +204,7 @@ func (a *PaymentsAPI) WalletChrome(w http.ResponseWriter, r *http.Request) {
 		"list_kind_event_entry_clawback", "list_kind_campaign_create_fee",
 		"list_kind_prize_pool_guarantee_hold", "list_kind_prize_pool_guarantee_release",
 		"list_kind_prize_pool_guarantee_capture",
+		"list_kind_arena_win_reward_payout", "payout_threshold_blocked", "payout_threshold_blocked_fmt",
 		"list_status_posted", "list_status_pending", "list_status_approved", "list_status_rejected",
 		"list_status_paid", "list_status_awaiting_receipt", "list_status_cancelled", "meta_separator",
 		"payout_history_title", "payout_history_empty", "payout_history_amount_label",

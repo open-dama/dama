@@ -53,7 +53,8 @@ class MyTournamentsPanelState extends State<MyTournamentsPanel> {
         c.myTournamentsPlaceLabel.isNotEmpty &&
         c.myTournamentsPointsLabel.isNotEmpty &&
         c.myTournamentsStreakLabel.isNotEmpty &&
-        c.myTournamentsPrizeLabel.isNotEmpty;
+        c.myTournamentsPrizeLabel.isNotEmpty &&
+        c.myTournamentsArenaRewardLabel.isNotEmpty;
   }
 
   CupCardCtaLabels _ctaLabels(TournamentsPlayerChrome chrome) {
@@ -223,6 +224,19 @@ class MyTournamentsPanelState extends State<MyTournamentsPanel> {
                       ? '$prizeAmt$sep$cur'
                       : '$prizeAmt';
                   metaParts.add('${tChrome.myTournamentsPrizeLabel} $amt');
+                }
+                final rewardAmt = t.viewerArenaRewardAmount;
+                final rewardLabel =
+                    tChrome.myTournamentsArenaRewardLabel.trim();
+                if (rewardLabel.isNotEmpty &&
+                    rewardAmt != null &&
+                    rewardAmt > 0) {
+                  final cur = (t.viewerArenaRewardCurrency ?? '').trim();
+                  final sep = tChrome.amountCurrencySeparator;
+                  final amt = cur.isNotEmpty && sep.isNotEmpty
+                      ? '$rewardAmt$sep$cur'
+                      : '$rewardAmt';
+                  metaParts.add('$rewardLabel $amt');
                 }
                 final sep = tChrome.metaSeparator;
                 final metaSubtitle = sep.isNotEmpty && metaParts.isNotEmpty

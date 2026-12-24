@@ -27,7 +27,7 @@ restClient.interceptors.response.use(
       err && typeof err === "object" && "response" in err
         ? (err as { response?: { data?: unknown } }).response?.data
         : undefined;
-    const { errorKey } = normalizeApiErrorPayload(data);
+    const { errorKey, remaining, currency } = normalizeApiErrorPayload(data);
     // 401 with persisted JWT: clear session. Soft-fail background probes so
     // presence/fingerprint expiry does not hard-bounce with a scary flash.
     if (status === 401 && useAuthStore.getState().token) {
@@ -47,7 +47,7 @@ restClient.interceptors.response.use(
     if (errorKey) {
       // Key only - never put API `error` English/JSON into Error.message
       // (accidental toast.error(err.message) must not surface server copy).
-      return Promise.reject(new ApiClientError("", { status, errorKey }));
+      return Promise.reject(new ApiClientError("", { status, errorKey, remaining, currency }));
     }
     // Prefer concise status text over Axios "Request failed with status code N".
     if (typeof status === "number" && status === 401) {

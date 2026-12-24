@@ -299,7 +299,7 @@ export default function EventsListPage() {
     // Seed Format / Host size defaults when dialog opens (first catalog options).
     if (!formatId) {
       const firstFormat = (catalogQuery.data.formats ?? []).find(
-        (f) => (f.label || "").trim().length > 0,
+        (f) => f.enabled === true && (f.label || "").trim().length > 0,
       );
       if (firstFormat?.id) setFormatId(firstFormat.id);
     }
@@ -427,7 +427,7 @@ export default function EventsListPage() {
   }, [createDialog.open, needsTopUp, walletQuery.data, walletNeedForCreate, topUpAmount]);
 
   const formats = (catalogQuery.data?.formats ?? []).filter(
-    (f) => (f.label || "").trim().length > 0,
+    (f) => f.enabled === true && (f.label || "").trim().length > 0,
   );
   const sizes = useMemo(() => {
     const all = (catalogQuery.data?.sizes ?? []).filter((s) => (s.label || "").trim().length > 0);

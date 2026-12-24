@@ -18,6 +18,7 @@ import 'package:dama_mobile/features/events/public_events_browse.dart'
     show EventEntryFilter;
 import 'package:dama_mobile/features/game/spectate_page.dart';
 import 'package:dama_mobile/features/home/show_play_rail_sheet.dart';
+import 'package:dama_mobile/features/tournaments/official_join_code.dart';
 import 'package:dama_mobile/features/tournaments/payment_enroll_dialog.dart';
 import 'package:dama_mobile/features/tournaments/tournament_cup_lobby_sheet.dart';
 import 'package:dama_mobile/features/tournaments/tournament_mini_card.dart';
@@ -72,6 +73,9 @@ class _TournamentsPageState extends State<TournamentsPage> {
   String? _focusOfficialId;
   String? _focusCommunityId;
   bool _focusClassified = false;
+  final TextEditingController _officialCode = TextEditingController();
+  String _officialCodeError = '';
+  bool _officialCodeBusy = false;
 
   @override
   void initState() {
@@ -87,6 +91,71 @@ class _TournamentsPageState extends State<TournamentsPage> {
     unawaited(_classifyFocusId());
     unawaited(_loadPlayRailFabLabel());
     _loadChrome();
+  }
+
+  @override
+  void dispose() {
+    _officialCode.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openOfficialByCode(TournamentsPlayerChrome chrome) async {
+    final code = _officialCode.text.trim().toUpperCase();
+    if (code.isEmpty || _officialCodeBusy) return;
+    setState(() {
+      _officialCodeBusy = true;
+      _officialCodeError = '';
+    });
+    try {
+      final headers = <String, String>{};
+      final token = widget.accessToken.trim();
+      if (token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+      final rest = widget.config.restUrl.replaceAll(RegExp(r'/$'), '');
+      final res = await http.get(
+        Uri.parse('$rest/tournaments/by-code/${Uri.encodeComponent(code)}'),
+        headers: headers,
+      );
+      if (!mounted) return;
+      if (res.statusCode >= 300) {
+        setState(() => _officialCodeError = chrome.officialJoinCodeNotFound);
+        return;
+      }
+      final decoded = jsonDecode(res.body);
+      if (decoded is! Map<String, dynamic>) {
+        setState(() => _officialCodeError = chrome.officialJoinCodeNotFound);
+        return;
+      }
+      final raw = decoded['tournament'];
+      if (raw is! Map<String, dynamic>) {
+        setState(() => _officialCodeError = chrome.officialJoinCodeNotFound);
+        return;
+      }
+      final match = RestTournament.fromJson(raw);
+      final id = match.id.trim();
+      if (id.isEmpty) {
+        setState(() => _officialCodeError = chrome.officialJoinCodeNotFound);
+        return;
+      }
+      OfficialJoinCodes.remember(
+        id,
+        match.joinCode.isNotEmpty ? match.joinCode : code,
+      );
+      setState(() {
+        _source = 'official';
+        _focusOfficialId = id;
+        _focusCommunityId = null;
+        _focusClassified = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _officialCodeError = chrome.officialJoinCodeNotFound);
+    } finally {
+      if (mounted) {
+        setState(() => _officialCodeBusy = false);
+      }
+    }
   }
 
   Future<void> _loadPlayRailFabLabel() async {
@@ -142,7 +211,7 @@ class _TournamentsPageState extends State<TournamentsPage> {
       }
       final rest = widget.config.restUrl.replaceAll(RegExp(r'/$'), '');
       final tRes = await http.get(
-        Uri.parse('$rest/tournaments/$id'),
+        OfficialJoinCodes.withCode(Uri.parse('$rest/tournaments/$id'), id),
         headers: headers,
       );
       if (!mounted) return;
@@ -333,6 +402,50 @@ class _TournamentsPageState extends State<TournamentsPage> {
                 ),
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  chrome.officialJoinCodeLabel,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _officialCode,
+                        textCapitalization: TextCapitalization.characters,
+                        decoration: InputDecoration(
+                          hintText: chrome.officialJoinCodePlaceholder,
+                          errorText: _officialCodeError.isEmpty
+                              ? null
+                              : _officialCodeError,
+                        ),
+                        onChanged: (_) {
+                          if (_officialCodeError.isNotEmpty) {
+                            setState(() => _officialCodeError = '');
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: _officialCodeBusy
+                          ? null
+                          : () => unawaited(_openOfficialByCode(chrome)),
+                      child: Text(chrome.officialJoinCodeAction),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: _TournamentsView(
               accessToken: widget.accessToken,
@@ -680,7 +793,10 @@ class _TournamentsViewState extends State<_TournamentsView> {
         headers['Authorization'] = 'Bearer $token';
       }
       final res = await http.get(
-        Uri.parse('${widget.config.restUrl}/tournaments/$id'),
+        OfficialJoinCodes.withCode(
+          Uri.parse('${widget.config.restUrl}/tournaments/$id'),
+          id,
+        ),
         headers: headers,
       );
       if (!context.mounted) return;

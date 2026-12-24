@@ -39,6 +39,8 @@ type TournamentAPI struct {
 	Hub               *ws.Hub
 	DB                *db.Handle
 	CompetitionPrizes *store.CompetitionPrizeStore
+	ArenaWinRewards   *ArenaWinRewardsAPI
+	RBAC              *store.RBACStore
 }
 
 // currencyFromRequest resolves entry currency from the DB currency matrix and request geo.
@@ -144,6 +146,20 @@ func (a *TournamentAPI) List(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// Player browse stays public. Mine still shows private cups the viewer already joined.
+	if !mine {
+		if a.Settings == nil || a.Settings.ClientEnums().Source != "database" {
+			writeTournamentsPlayerErr(w, a.Settings, r.Context(), http.StatusServiceUnavailable, "err_load_failed")
+			return
+		}
+		pub := officialPublicVisibility(a.Settings.ClientEnums())
+		if pub == "" {
+			writeTournamentsPlayerErr(w, a.Settings, r.Context(), http.StatusServiceUnavailable, "err_load_failed")
+			return
+		}
+		filter.PublicOnly = true
+		filter.PublicVisibility = pub
+	}
 	list, total, err := a.Tournaments.ListPaged(r.Context(), params.Skip, params.Limit, filter)
 	if err != nil {
 		writeTournamentsPlayerErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "err_load_failed")
@@ -157,9 +173,10 @@ func (a *TournamentAPI) List(w http.ResponseWriter, r *http.Request) {
 	}
 	viewerStats := map[string]store.ViewerEntryStats{}
 	viewerPrizes := map[string]store.ViewerPrizeAmount{}
+	viewerRewards := map[string]store.ArenaWinRewardViewerAmount{}
 	uid := strings.TrimSpace(auth.UserIDFromContext(r.Context()))
+	ids := make([]string, 0, len(list))
 	if uid != "" {
-		ids := make([]string, 0, len(list))
 		for i := range list {
 			if enrolled[list[i].ID] {
 				ids = append(ids, list[i].ID)
@@ -173,6 +190,11 @@ func (a *TournamentAPI) List(w http.ResponseWriter, r *http.Request) {
 		if a.CompetitionPrizes != nil {
 			if prizes, err := a.CompetitionPrizes.ViewerPrizesAmong(r.Context(), uid, ids); err == nil && prizes != nil {
 				viewerPrizes = prizes
+			}
+		}
+		if a.ArenaWinRewards != nil && a.ArenaWinRewards.Rewards != nil {
+			if rewards, err := a.ArenaWinRewards.Rewards.ViewerRewardsAmong(r.Context(), uid, store.CompetitionEntityTournament, ids); err == nil && rewards != nil {
+				viewerRewards = rewards
 			}
 		}
 	}
@@ -193,6 +215,7 @@ func (a *TournamentAPI) List(w http.ResponseWriter, r *http.Request) {
 	out := make([]map[string]any, 0, len(list))
 	for i := range list {
 		m := a.publicTournament(r.Context(), &list[i], enrolled[list[i].ID])
+		a.attachOfficialVisibility(m, &list[i], enrolled[list[i].ID])
 		if gid := strings.TrimSpace(liveGameByID[list[i].ID]); gid != "" {
 			m["live_game_id"] = gid
 		}
@@ -207,6 +230,12 @@ func (a *TournamentAPI) List(w http.ResponseWriter, r *http.Request) {
 			m["viewer_prize_amount"] = pr.Amount
 			if pr.Currency != "" {
 				m["viewer_prize_currency"] = pr.Currency
+			}
+		}
+		if rw, ok := viewerRewards[list[i].ID]; ok {
+			m["viewer_arena_reward_amount"] = rw.Amount
+			if rw.Currency != "" {
+				m["viewer_arena_reward_currency"] = rw.Currency
 			}
 		}
 		out = append(out, m)
@@ -232,7 +261,7 @@ func (a *TournamentAPI) ConsoleList(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]map[string]any, 0, len(list))
 	for i := range list {
-		out = append(out, a.publicTournament(r.Context(), &list[i], false))
+		out = append(out, a.consoleTournament(r, &list[i]))
 	}
 	meta := pagination.BuildMeta(params, total, skipCap, labels)
 	writeJSON(w, http.StatusOK, map[string]any{"tournaments": out, "meta": meta})
@@ -452,6 +481,7 @@ type tournamentUpdateBody struct {
 	MaxPlayers           *int               `json:"max_players"`
 	FormatID             string             `json:"format_id"`
 	ArenaDurationMinutes *int               `json:"arena_duration_minutes"`
+	Visibility           string             `json:"visibility"`
 }
 
 // Update applies console edit fields (title, fees, prize pool display).
@@ -616,6 +646,16 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, payoutErrKey)
 		return
 	}
+	visibility := strings.TrimSpace(body.Visibility)
+	if visibility == "" {
+		visibility = strings.TrimSpace(cur.Visibility)
+	}
+	resolvedVis, visOK := a.resolveOfficialVisibility(visibility)
+	if !visOK {
+		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_invalid_visibility")
+		return
+	}
+	visibility = resolvedVis
 	t, err := a.Tournaments.Update(r.Context(), id, store.UpdateTournamentInput{
 		Title:                   title,
 		Description:             desc,
@@ -629,6 +669,7 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 		ArenaDurationMinutes:    arenaDuration,
 		PrizePayoutMode:         payout.Mode,
 		PrizePlacePercents:      payout.Percents,
+		Visibility:              visibility,
 	})
 	if err != nil {
 		if strings.Contains(err.Error(), "not found") {
@@ -638,7 +679,7 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_update_failed")
 		return
 	}
-	writeJSON(w, http.StatusOK, a.publicTournament(r.Context(), t, false))
+	writeJSON(w, http.StatusOK, a.consoleTournament(r, t))
 }
 
 // Delete removes a tournament (entries cascade).
@@ -771,7 +812,7 @@ func (a *TournamentAPI) SetStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.emitTournamentLifecycle(r.Context(), t, prevStatus)
-	writeJSON(w, http.StatusOK, a.publicTournament(r.Context(), t, false))
+	writeJSON(w, http.StatusOK, a.consoleTournament(r, t))
 }
 
 func (a *TournamentAPI) emitTournamentLifecycle(ctx context.Context, t *store.Tournament, previousStatus string) {
@@ -788,6 +829,11 @@ func (a *TournamentAPI) emitTournamentLifecycle(ctx context.Context, t *store.To
 			entrants = ids
 		}
 	}
+	skipBroadcast := false
+	priv := officialPrivateVisibility(enums)
+	if priv != "" && strings.EqualFold(strings.TrimSpace(t.Visibility), priv) {
+		skipBroadcast = true
+	}
 	notifications.NotifyTournamentLifecycle(
 		ctx,
 		a.DB.Pool,
@@ -798,6 +844,7 @@ func (a *TournamentAPI) emitTournamentLifecycle(ctx context.Context, t *store.To
 		t.Status,
 		previousStatus,
 		entrants,
+		skipBroadcast,
 	)
 }
 
@@ -907,6 +954,13 @@ func (a *TournamentAPI) Enroll(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeTournamentsPlayerErr(w, a.Settings, r.Context(), http.StatusNotFound, "err_tournament_not_found")
 		return
+	}
+	enrollCode := readEnrollJoinCode(r)
+	if a.Settings != nil && tournamentIsPrivate(t, a.Settings.ClientEnums()) {
+		if !a.viewerEnrolledIn(r, t.ID) && !joinCodeMatches(t, enrollCode) {
+			writeTournamentsPlayerErr(w, a.Settings, r.Context(), http.StatusNotFound, "err_tournament_not_found")
+			return
+		}
 	}
 	enums := store.ClientEnumsConfig{}
 	enrollable := ""
@@ -1048,10 +1102,14 @@ func (a *TournamentAPI) Enroll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := map[string]any{
-		"entry":      entry,
-		"tournament": a.publicTournament(r.Context(), t, true),
-		"charged":    fee,
-		"is_free":    isFree,
+		"entry": entry,
+		"tournament": func() map[string]any {
+			m := a.publicTournament(r.Context(), t, true)
+			a.attachOfficialVisibility(m, t, true)
+			return m
+		}(),
+		"charged": fee,
+		"is_free": isFree,
 	}
 	if !isFree {
 		if cur := strings.TrimSpace(t.EntryFeeCurrency); cur != "" {

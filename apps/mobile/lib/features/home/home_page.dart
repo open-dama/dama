@@ -43,6 +43,7 @@ import 'package:dama_mobile/features/profile/profile_page.dart';
 import 'package:dama_mobile/widgets/player_rail_menu_leading.dart';
 import 'package:dama_mobile/core/types/prize_pool_lines.dart';
 import 'package:dama_mobile/core/types/payment_modal_chrome.dart';
+import 'package:dama_mobile/features/tournaments/official_join_code.dart';
 import 'package:dama_mobile/features/tournaments/payment_enroll_dialog.dart';
 import 'package:dama_mobile/features/tournaments/tournament_mini_card.dart';
 import 'package:dama_mobile/features/notifications/notification_bell.dart';
@@ -1066,7 +1067,10 @@ class _HomePageState extends State<HomePage> {
               'Authorization': 'Bearer $token',
               'Content-Type': 'application/json',
             },
-            body: '{}',
+            body: jsonEncode({
+              if (OfficialJoinCodes.of(t.id).isNotEmpty)
+                'join_code': OfficialJoinCodes.of(t.id),
+            }),
           ),
         );
         if (!mounted) return;

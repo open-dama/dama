@@ -5,8 +5,12 @@ import { EventsPlayerHub } from "@/components/events/EventsPlayerHub";
 import { TournamentListFilters } from "@/components/tournaments/TournamentListFilters";
 import { TournamentMiniCard } from "@/components/tournaments/TournamentMiniCard";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { TournamentCardGridSkeleton } from "@/components/ui/shimmer-skeletons";
 import { SkipPagination } from "@/components/ui/skip-pagination";
+import { restClient } from "@/lib/api";
+import { rememberOfficialJoinCode } from "@/lib/official-join-code";
 import { useHomeChromeQuery } from "@/hooks/query/useHomeChromeQuery";
 import { useTournamentsPlayerChromeQuery } from "@/hooks/query/useTournamentsPlayerChromeQuery";
 import { type TournamentEntryFilter, useTournamentsQuery } from "@/hooks/query/useTournamentsQuery";
@@ -161,6 +165,38 @@ export function CompetitionTournamentsHub({
 
   const showOfficial = cupSource === "all" || cupSource === "official";
   const showCommunity = cupSource === "all" || cupSource === "community";
+  const [officialCodeDraft, setOfficialCodeDraft] = useState("");
+  const [officialCodeError, setOfficialCodeError] = useState("");
+  const [officialCodeBusy, setOfficialCodeBusy] = useState(false);
+
+  async function openOfficialByCode() {
+    const code = officialCodeDraft.trim().toUpperCase();
+    const missing = (tournamentsChrome?.official_join_code_not_found || "").trim();
+    if (!code) return;
+    setOfficialCodeBusy(true);
+    setOfficialCodeError("");
+    try {
+      const { data } = await restClient.get<{ tournament?: Tournament }>(
+        `/tournaments/by-code/${encodeURIComponent(code)}`,
+      );
+      const id = (data?.tournament?.id || "").trim();
+      if (!id) {
+        if (missing) setOfficialCodeError(missing);
+        return;
+      }
+      rememberOfficialJoinCode(id, data.tournament?.join_code || code);
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("view", "tournaments");
+      params.set("source", "official");
+      params.set("id", id);
+      router.replace(`/?${params.toString()}`, { scroll: false });
+      onOpenOfficialLobby?.(id);
+    } catch {
+      if (missing) setOfficialCodeError(missing);
+    } finally {
+      setOfficialCodeBusy(false);
+    }
+  }
 
   const tournamentsQuery = useTournamentsQuery(
     skip,
@@ -357,6 +393,42 @@ export function CompetitionTournamentsHub({
         <div className="space-y-3">
           {cupSource === "all" && officialBadge ? (
             <h3 className="text-sm font-semibold text-[var(--dama-text)]">{officialBadge}</h3>
+          ) : null}
+          {tournamentsChrome ? (
+            <section className="rounded-xl border border-[var(--dama-border)]/80 bg-[var(--dama-panel)]/40 px-3 py-3 sm:px-4">
+              <form
+                className="flex flex-col gap-2 sm:flex-row sm:items-end"
+                onSubmit={(ev) => {
+                  ev.preventDefault();
+                  void openOfficialByCode();
+                }}
+              >
+                <Field
+                  id="official-join-code"
+                  label={(tournamentsChrome.official_join_code_label || "").trim()}
+                  error={officialCodeError || undefined}
+                  className="min-w-0 flex-1"
+                >
+                  <Input
+                    id="official-join-code"
+                    value={officialCodeDraft}
+                    onChange={(e) => setOfficialCodeDraft(e.target.value.toUpperCase())}
+                    placeholder={(tournamentsChrome.official_join_code_placeholder || "").trim()}
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="uppercase tracking-wider"
+                  />
+                </Field>
+                <Button
+                  type="submit"
+                  variant="play"
+                  size="sm"
+                  disabled={officialCodeBusy || !officialCodeDraft.trim()}
+                >
+                  {(tournamentsChrome.official_join_code_action || "").trim()}
+                </Button>
+              </form>
+            </section>
           ) : null}
           {tournamentsQuery.isLoading ||
           homeChromeQuery.isLoading ||

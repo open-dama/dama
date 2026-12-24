@@ -156,6 +156,8 @@ export type HostedEvent = {
   viewer_checked_in?: boolean;
   viewer_checked_in_at?: string | null;
   viewer_placement?: number | null;
+  viewer_arena_reward_amount?: number;
+  viewer_arena_reward_currency?: string;
 };
 
 export type HostedEventEntry = {

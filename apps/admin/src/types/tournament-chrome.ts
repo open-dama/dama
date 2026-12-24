@@ -151,6 +151,14 @@ export type TournamentChrome = {
   status_after_start_blurb?: string;
   format_label?: string;
   format_required: string;
+  visibility_label?: string;
+  visibility_public_label?: string;
+  visibility_private_label?: string;
+  visibility_public_blurb?: string;
+  visibility_private_blurb?: string;
+  join_code_label?: string;
+  col_visibility?: string;
+  err_invalid_visibility?: string;
   force_start_match_action?: string;
   force_start_match_pending?: string;
   forfeit_action?: string;
@@ -432,6 +440,14 @@ const TOURNAMENT_CHROME_KEYS: (keyof TournamentChrome)[] = [
   "status_after_start_blurb",
   "format_label",
   "format_required",
+  "visibility_label",
+  "visibility_public_label",
+  "visibility_private_label",
+  "visibility_public_blurb",
+  "visibility_private_blurb",
+  "join_code_label",
+  "col_visibility",
+  "err_invalid_visibility",
   "force_start_match_action",
   "force_start_match_pending",
   "forfeit_action",

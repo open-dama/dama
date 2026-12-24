@@ -45,6 +45,9 @@ export type AdminTournament = {
   arenaDurationMinutes?: number | null;
   prizePayoutMode?: string | null;
   prizePlacePercents?: Record<string, number> | null;
+  visibility?: string | null;
+  visibilityLabel?: string | null;
+  joinCode?: string | null;
 };
 
 /** GraphQL createTournament variables (codegen). */

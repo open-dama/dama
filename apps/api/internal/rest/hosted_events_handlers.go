@@ -47,6 +47,7 @@ type HostedEventsAPI struct {
 	DB                *db.Handle
 	Locate            *geo.Resolver
 	CompetitionPrizes *store.CompetitionPrizeStore
+	ArenaWinRewards   *ArenaWinRewardsAPI
 }
 
 // resolvePayerCountry mirrors reference IP/GPS invent (no manual country / profile).
@@ -1792,6 +1793,16 @@ func (a *HostedEventsAPI) ListPublic(w http.ResponseWriter, r *http.Request) {
 			liveGameByID = m
 		}
 	}
+	viewerRewards := map[string]store.ArenaWinRewardViewerAmount{}
+	if uid := strings.TrimSpace(auth.UserIDFromContext(r.Context())); uid != "" && a.ArenaWinRewards != nil && a.ArenaWinRewards.Rewards != nil {
+		ids := make([]string, 0, len(list))
+		for i := range list {
+			ids = append(ids, list[i].ID)
+		}
+		if rewards, rerr := a.ArenaWinRewards.Rewards.ViewerRewardsAmong(r.Context(), uid, store.CompetitionEntityEvent, ids); rerr == nil && rewards != nil {
+			viewerRewards = rewards
+		}
+	}
 	out := make([]map[string]any, 0, len(list))
 	for i := range list {
 		m := a.publicEvent(r.Context(), &list[i], enums)
@@ -1799,6 +1810,12 @@ func (a *HostedEventsAPI) ListPublic(w http.ResponseWriter, r *http.Request) {
 			m["live_game_id"] = gid
 		}
 		a.attachOrganizerCard(r.Context(), m, list[i].OrganizerID, orgCards)
+		if rw, ok := viewerRewards[list[i].ID]; ok {
+			m["viewer_arena_reward_amount"] = rw.Amount
+			if rw.Currency != "" {
+				m["viewer_arena_reward_currency"] = rw.Currency
+			}
+		}
 		out = append(out, m)
 	}
 	meta := pagination.BuildMeta(params, total, skipCap, labels)
@@ -2098,10 +2115,26 @@ func (a *HostedEventsAPI) ListJoined(w http.ResponseWriter, r *http.Request) {
 		r.Context(), orgIDs,
 		enums.HostedEventFinishedStatus, enums.HostedEventCancelledStatus, enums.HostedEventReportOpenStatus,
 	)
+	ids := make([]string, 0, len(list))
+	for i := range list {
+		ids = append(ids, list[i].ID)
+	}
+	viewerRewards := map[string]store.ArenaWinRewardViewerAmount{}
+	if a.ArenaWinRewards != nil && a.ArenaWinRewards.Rewards != nil {
+		if rewards, rerr := a.ArenaWinRewards.Rewards.ViewerRewardsAmong(r.Context(), userID, store.CompetitionEntityEvent, ids); rerr == nil && rewards != nil {
+			viewerRewards = rewards
+		}
+	}
 	out := make([]map[string]any, 0, len(list))
 	for i := range list {
 		m := a.publicEvent(r.Context(), &list[i], enums)
 		a.attachOrganizerCard(r.Context(), m, list[i].OrganizerID, orgCards)
+		if rw, ok := viewerRewards[list[i].ID]; ok {
+			m["viewer_arena_reward_amount"] = rw.Amount
+			if rw.Currency != "" {
+				m["viewer_arena_reward_currency"] = rw.Currency
+			}
+		}
 		out = append(out, m)
 	}
 	meta := pagination.BuildMeta(params, total, skipCap, labels)
@@ -2176,6 +2209,16 @@ func (a *HostedEventsAPI) Get(w http.ResponseWriter, r *http.Request) {
 				m["viewer_placement"] = *row.Placement
 			}
 		}
+		if a.ArenaWinRewards != nil && a.ArenaWinRewards.Rewards != nil {
+			if rewards, rerr := a.ArenaWinRewards.Rewards.ViewerRewardsAmong(r.Context(), userID, store.CompetitionEntityEvent, []string{ev.ID}); rerr == nil {
+				if rw, ok := rewards[ev.ID]; ok {
+					m["viewer_arena_reward_amount"] = rw.Amount
+					if rw.Currency != "" {
+						m["viewer_arena_reward_currency"] = rw.Currency
+					}
+				}
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, m)
 }
@@ -2200,6 +2243,16 @@ func (a *HostedEventsAPI) GetByCode(w http.ResponseWriter, r *http.Request) {
 		enums.HostedEventFinishedStatus, enums.HostedEventCancelledStatus, enums.HostedEventReportOpenStatus,
 	)
 	a.attachOrganizerCard(r.Context(), m, ev.OrganizerID, orgCards)
+	if userID := strings.TrimSpace(auth.UserIDFromContext(r.Context())); userID != "" && a.ArenaWinRewards != nil && a.ArenaWinRewards.Rewards != nil {
+		if rewards, rerr := a.ArenaWinRewards.Rewards.ViewerRewardsAmong(r.Context(), userID, store.CompetitionEntityEvent, []string{ev.ID}); rerr == nil {
+			if rw, ok := rewards[ev.ID]; ok {
+				m["viewer_arena_reward_amount"] = rw.Amount
+				if rw.Currency != "" {
+					m["viewer_arena_reward_currency"] = rw.Currency
+				}
+			}
+		}
+	}
 	writeJSON(w, http.StatusOK, m)
 }
 
@@ -3449,6 +3502,9 @@ func (a *HostedEventsAPI) eventFinishAfterBracket(ctx context.Context, eventID s
 		frozen, freezeErr := a.freezeEventPrizePoolAtFinishIfNeeded(ctx, ev)
 		if freezeErr != nil {
 			log.Printf("eventFinishAfterBracket: arena freeze failed event_id=%s: %v", eventID, freezeErr)
+			if a.ArenaWinRewards != nil && a.ArenaWinRewards.Rewards != nil {
+				_ = a.ArenaWinRewards.Rewards.EnsureCupRules(ctx, store.CompetitionEntityEvent, ev.ID)
+			}
 			return
 		}
 		ev = frozen
@@ -3456,6 +3512,9 @@ func (a *HostedEventsAPI) eventFinishAfterBracket(ctx context.Context, eventID s
 	if a.CompetitionPrizes != nil {
 		if err := a.CompetitionPrizes.EscrowEventFinish(ctx, ev, enums.HostedEventEntryApproved); err != nil {
 			log.Printf("eventFinishAfterBracket: escrow failed event_id=%s: %v", eventID, err)
+			if a.ArenaWinRewards != nil && isArena {
+				a.ArenaWinRewards.finishCup(ctx, store.CompetitionEntityEvent, ev.ID)
+			}
 			return
 		}
 		if refreshed, getErr := a.Events.Get(ctx, eventID); getErr == nil && refreshed != nil {
@@ -3472,6 +3531,9 @@ func (a *HostedEventsAPI) eventFinishAfterBracket(ctx context.Context, eventID s
 					"competition_dispute:event:"+ev.ID+":"+uid, ev.ID, ev.Title)
 			}
 		}
+	}
+	if a.ArenaWinRewards != nil && isArena {
+		a.ArenaWinRewards.finishCup(ctx, store.CompetitionEntityEvent, ev.ID)
 	}
 	if a.DB == nil || !a.DB.Ready() || isArena {
 		return
@@ -3537,6 +3599,7 @@ func (a *HostedEventsAPI) ForfeitMatch(w http.ResponseWriter, r *http.Request) {
 		writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusServiceUnavailable, "err_bracket_failed")
 		return
 	}
+	boardEndedAt := time.Now().UTC()
 	updated, awards, err := a.Events.ForfeitHostedBracketMatch(
 		r.Context(), ev.ID, matchID, body.UserID, bst,
 		store.HostedEventStatuses{
@@ -3586,6 +3649,16 @@ func (a *HostedEventsAPI) ForfeitMatch(w http.ResponseWriter, r *http.Request) {
 		}
 		preferArena := strings.TrimSpace(ev.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat)
 		emitCompetitionPointsAwarded(r.Context(), a.DB, a.Hub, gid, ev.Title, ev.ID, awards, preferArena)
+		if preferArena && updated.WinnerID != nil && a.ArenaWinRewards != nil {
+			pa, pb := "", ""
+			if updated.PlayerAID != nil {
+				pa = strings.TrimSpace(*updated.PlayerAID)
+			}
+			if updated.PlayerBID != nil {
+				pb = strings.TrimSpace(*updated.PlayerBID)
+			}
+			recordArenaWinFromGame(r.Context(), a.ArenaWinRewards, store.CompetitionEntityEvent, ev.ID, gid, strings.TrimSpace(*updated.WinnerID), pa, pb, false, false, true, 0, boardEndedAt)
+		}
 		if liveGID != "" {
 			winnerID := ""
 			if updated.WinnerID != nil {
@@ -4097,18 +4170,41 @@ func (a *API) isPrivateHostedEventGame(ctx context.Context, gameID string) bool 
 	return !strings.EqualFold(strings.TrimSpace(ev.Visibility), publicVis)
 }
 
-// CanSpectateHostedEventGame: public cups anyone; private cups organizer or approved entry only.
-func (a *API) CanSpectateHostedEventGame(ctx context.Context, userID, gameID string) bool {
-	return a.canSpectateHostedEventGame(ctx, userID, gameID)
-}
-
-func (a *API) canSpectateHostedEventGame(ctx context.Context, userID, gameID string) bool {
-	if a == nil || a.HostedEvents == nil || strings.TrimSpace(gameID) == "" {
+func (a *API) isPrivateOfficialTournamentGame(ctx context.Context, gameID string) bool {
+	if a == nil || a.Tournaments == nil || a.Settings == nil || strings.TrimSpace(gameID) == "" {
+		return false
+	}
+	m, err := a.Tournaments.GetBracketMatchByGameID(ctx, gameID)
+	if err != nil || m == nil {
+		return false
+	}
+	t, err := a.Tournaments.Get(ctx, m.TournamentID)
+	if err != nil || t == nil {
+		return false
+	}
+	enums := a.Settings.ClientEnums()
+	publicVis := strings.TrimSpace(enums.HostedEventPublicVisibility)
+	if publicVis == "" || enums.Source != "database" {
 		return true
 	}
-	ev, err := a.HostedEvents.GetByBracketGameID(ctx, gameID)
-	if err != nil || ev == nil {
+	vis := strings.TrimSpace(t.Visibility)
+	if vis == "" {
+		vis = publicVis
+	}
+	return !strings.EqualFold(vis, publicVis)
+}
+
+func (a *API) canSpectateOfficialTournamentGame(ctx context.Context, userID, gameID string) bool {
+	if a == nil || a.Tournaments == nil || strings.TrimSpace(gameID) == "" {
 		return true
+	}
+	m, err := a.Tournaments.GetBracketMatchByGameID(ctx, gameID)
+	if err != nil || m == nil {
+		return true
+	}
+	t, err := a.Tournaments.Get(ctx, m.TournamentID)
+	if err != nil || t == nil {
+		return false
 	}
 	if a.Settings == nil {
 		return false
@@ -4118,17 +4214,74 @@ func (a *API) canSpectateHostedEventGame(ctx context.Context, userID, gameID str
 		return false
 	}
 	publicVis := strings.TrimSpace(enums.HostedEventPublicVisibility)
-	if publicVis != "" && strings.EqualFold(strings.TrimSpace(ev.Visibility), publicVis) {
+	vis := strings.TrimSpace(t.Visibility)
+	if vis == "" {
+		vis = publicVis
+	}
+	if publicVis != "" && strings.EqualFold(vis, publicVis) {
 		return true
 	}
-	if strings.TrimSpace(userID) == "" {
+	userID = strings.TrimSpace(userID)
+	if userID == "" {
 		return false
 	}
-	if userID == ev.OrganizerID {
+	if m.PlayerAID != nil && strings.TrimSpace(*m.PlayerAID) == userID {
 		return true
 	}
-	en, err := a.HostedEvents.GetEntry(ctx, ev.ID, userID)
-	return err == nil && en != nil && en.Status == enums.HostedEventEntryApproved
+	if m.PlayerBID != nil && strings.TrimSpace(*m.PlayerBID) == userID {
+		return true
+	}
+	if a.Entries != nil {
+		ex, err := a.Entries.Exists(ctx, t.ID, userID)
+		if err == nil && ex {
+			return true
+		}
+	}
+	if a.Users != nil && a.RBAC != nil {
+		if u, err := a.Users.GetByID(ctx, userID); err == nil && u != nil {
+			ok, permErr := a.RBAC.RoleHasPermission(ctx, u.Role, "tournaments.write")
+			if permErr == nil && ok {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// CanSpectateHostedEventGame: public cups anyone; private cups organizer or approved entry only.
+func (a *API) CanSpectateHostedEventGame(ctx context.Context, userID, gameID string) bool {
+	return a.canSpectateHostedEventGame(ctx, userID, gameID)
+}
+
+func (a *API) canSpectateHostedEventGame(ctx context.Context, userID, gameID string) bool {
+	if a == nil || strings.TrimSpace(gameID) == "" {
+		return true
+	}
+	if a.HostedEvents != nil {
+		ev, err := a.HostedEvents.GetByBracketGameID(ctx, gameID)
+		if err == nil && ev != nil {
+			if a.Settings == nil {
+				return false
+			}
+			enums := a.Settings.ClientEnums()
+			if enums.Source != "database" {
+				return false
+			}
+			publicVis := strings.TrimSpace(enums.HostedEventPublicVisibility)
+			if publicVis != "" && strings.EqualFold(strings.TrimSpace(ev.Visibility), publicVis) {
+				return true
+			}
+			if strings.TrimSpace(userID) == "" {
+				return false
+			}
+			if userID == ev.OrganizerID {
+				return true
+			}
+			en, err := a.HostedEvents.GetEntry(ctx, ev.ID, userID)
+			return err == nil && en != nil && en.Status == enums.HostedEventEntryApproved
+		}
+	}
+	return a.canSpectateOfficialTournamentGame(ctx, userID, gameID)
 }
 
 func (a *API) canAccessGameAsViewer(ctx context.Context, userID, gameID string, state *engine.State) bool {
@@ -4474,7 +4627,7 @@ func tournamentEntrantIDs(ctx context.Context, handle *db.Handle, tournamentID s
 }
 
 // AdvanceBracketFromGame is called from match-finish paths (ApplyMoveCore / AbandonGameCore).
-func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID string, isDraw bool, endReason string, moveCount int) {
+func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID string, isDraw bool, endReason string, moveCount int, boardEndedAt time.Time) {
 	if a == nil || a.Settings == nil {
 		return
 	}
@@ -4529,9 +4682,24 @@ func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID strin
 				}
 				emitCompetitionPointsAwarded(ctx, a.DB, a.Hub, gameID, title, tm.TournamentID, awards, preferArena)
 			}
+			if a.ArenaWinRewards != nil && !isDraw && strings.TrimSpace(winnerID) != "" {
+				if tour, err := a.Tournaments.Get(ctx, tm.TournamentID); err == nil && tour != nil && strings.TrimSpace(tour.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat) {
+					pa, pb := "", ""
+					if tm.PlayerAID != nil {
+						pa = strings.TrimSpace(*tm.PlayerAID)
+					}
+					if tm.PlayerBID != nil {
+						pb = strings.TrimSpace(*tm.PlayerBID)
+					}
+					recordArenaWinFromGame(ctx, a.ArenaWinRewards, store.CompetitionEntityTournament, tm.TournamentID, gameID, winnerID, pa, pb, isDraw, store.StopResign(endReason), false, moveCount, boardEndedAt)
+				}
+			}
 			if !finishedBefore && a.DB != nil && a.DB.Ready() {
 				if tour, err := a.Tournaments.Get(ctx, tm.TournamentID); err == nil && tour != nil && tour.FinishedAt != nil {
 					a.escrowTournamentFinish(ctx, tour, enums)
+					if a.ArenaWinRewards != nil && strings.TrimSpace(tour.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat) {
+						a.ArenaWinRewards.finishCup(ctx, store.CompetitionEntityTournament, tour.ID)
+					}
 					ids, _ := tournamentEntrantIDs(ctx, a.DB, tour.ID)
 					for _, uid := range ids {
 						notifications.EmitPlayer(ctx, a.DB.Pool, uid, notifications.KindPlayerTournamentFinished,
@@ -4592,6 +4760,20 @@ func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID strin
 			emitCompetitionPointsAwarded(ctx, a.DB, a.Hub, gameID, title, bm.EventID, awards, preferArena)
 		}
 	}
+	if a.ArenaWinRewards != nil && !isDraw && strings.TrimSpace(winnerID) != "" {
+		if bm, err := a.HostedEvents.GetBracketMatchByGameID(ctx, gameID); err == nil && bm != nil {
+			if ev, err := a.HostedEvents.Get(ctx, bm.EventID); err == nil && ev != nil && strings.TrimSpace(ev.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat) {
+				pa, pb := "", ""
+				if bm.PlayerAID != nil {
+					pa = strings.TrimSpace(*bm.PlayerAID)
+				}
+				if bm.PlayerBID != nil {
+					pb = strings.TrimSpace(*bm.PlayerBID)
+				}
+				recordArenaWinFromGame(ctx, a.ArenaWinRewards, store.CompetitionEntityEvent, bm.EventID, gameID, winnerID, pa, pb, isDraw, store.StopResign(endReason), false, moveCount, boardEndedAt)
+			}
+		}
+	}
 	if finishedBefore || a.DB == nil || !a.DB.Ready() {
 		return
 	}
@@ -4604,6 +4786,9 @@ func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID strin
 		return
 	}
 	a.escrowEventFinish(ctx, ev, enums)
+	if a.ArenaWinRewards != nil && strings.TrimSpace(ev.FormatID) == strings.TrimSpace(enums.HostedEventArenaFormat) {
+		a.ArenaWinRewards.finishCup(ctx, store.CompetitionEntityEvent, ev.ID)
+	}
 	ids, _ := a.HostedEvents.ListApprovedUserIDs(ctx, ev.ID, enums.HostedEventEntryApproved, false)
 	seen := map[string]struct{}{}
 	for _, uid := range ids {

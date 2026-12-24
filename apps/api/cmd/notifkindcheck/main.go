@@ -77,6 +77,8 @@ var expected = []string{
 	"player.competition_check_in_open",
 	"player.competition_prize_settled",
 	"player.competition_dispute_open",
+	"player.arena_win_reward",
+	"player.arena_win_reward_settled",
 	"player.arena_started",
 	"player.arena_finished",
 	"player.arena_matched",

@@ -1,5 +1,6 @@
 "use client";
 
+import { ArenaWinRewardsCard } from "@/components/dashboard/ArenaWinRewardsCard";
 import { ProfileMyTournaments } from "@/components/profile/ProfileMyTournaments";
 import { HostTrustBadge } from "@/components/trust/HostTrustBadge";
 import { DamaUserAvatar } from "@/components/ui/DamaUserAvatar";
@@ -253,6 +254,14 @@ export default function PlayerDashboardPage() {
       ) : (
         <p className="text-sm text-[var(--dama-danger)]">{nav.profile_load_failed}</p>
       )}
+
+      <ArenaWinRewardsCard
+        token={token}
+        currency={(walletQuery.data?.currency || "").trim()}
+        walletBalance={
+          typeof walletQuery.data?.balance === "number" ? walletQuery.data.balance : null
+        }
+      />
 
       <ProfileMyTournaments />
 

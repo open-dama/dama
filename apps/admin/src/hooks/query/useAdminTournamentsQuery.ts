@@ -37,6 +37,9 @@ export type RestTournamentRow = {
   arena_duration_minutes?: number;
   prize_payout_mode?: string;
   prize_place_percents?: Record<string, unknown>;
+  visibility?: string;
+  visibility_label?: string;
+  join_code?: string;
 };
 
 export type AdminTournamentEntryFilter = "all" | "free" | "paid";
@@ -130,6 +133,9 @@ export function mapRestTournament(row: RestTournamentRow): AdminTournament {
         : null,
     prizePayoutMode: (row.prize_payout_mode || "").trim() || null,
     prizePlacePercents: parsePlacePercents(row.prize_place_percents),
+    visibility: (row.visibility || "").trim() || null,
+    visibilityLabel: (row.visibility_label || "").trim() || null,
+    joinCode: (row.join_code || "").trim() || null,
   };
 }
 

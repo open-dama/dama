@@ -50,8 +50,8 @@ How (example - find a rated match):
 Who: Signed-in player enrolled in an admin-created Official cup.
 What: Enroll/join, check-in, Ready, play bracket or arena, receive prizes when placed.
 Cannot: Create or edit Official cup settings; force-start others; settle prizes.
-Where: Tournaments hub Official tab `/?view=tournaments`.
-How: Enroll -> wait for start -> check in -> Ready when seated -> play -> wait for settle.
+Where: Tournaments hub Official tab `/?view=tournaments`. Public Official cups are listed there. A private Official cup stays hidden until the player opens it with the Official join code on that same hub.
+How: For a public cup, enroll from the Official list. For a private cup, enter the Official join code, open the cup, then enroll. After enroll, the cup also appears under Mine. Then wait for start -> check in -> Ready when seated -> play -> wait for settle.
 
 ### 1.4 Community participant
 Who: Signed-in player who joins someone else hosted cup (public Community or private invite code).
@@ -310,10 +310,11 @@ Deep detail lives in the Competition Formats Guide. This section uses everyday w
 ### 8.1 Two kinds of cups
 | Kind | Who creates and starts | Where players find it |
 |------|------------------------|------------------------|
-| Official | Platform admin | Tournaments hub -> Official |
+| Official | Platform admin | Tournaments hub -> Official for public cups. A private Official cup opens with the Official join code on that hub. |
 | Community (Hosting) | A player organizer | Tournaments hub -> Community, or a private invite code / QR code |
 
 Both kinds can use the same five formats. Once a match exists, Ready, the live board, and clocks work the same way.
+Official create defaults to Public, so existing Official listing stays the same. Admin can choose Private. Existing Official cups stay Public after the visibility update. A private Official cup is hidden from Official browse, does not send the usual new-cup notice to every player, and can be opened and joined with its Official join code. After a player enrolls, that player can open the cup by id. Community invite `?code=` links stay on the Community path. Official join uses the Official join-code box, not the Community invite link.
 At create, Official admin and Community host pick that cup's board size: 8x8 or 10x10 only. Every match in that cup uses the stored cup size. Changing global FMJD board rules later does not rewrite an already created cup.
 
 ### 8.2 Words you must know before formats
@@ -361,7 +362,7 @@ Arena loop: Start opens a timed window -> join the arena waiting line -> get pai
 ### 8.5 Who configures the hard rules
 | Rule | Who sets it |
 |------|-------------|
-| Which formats exist | Admin catalog |
+| Which formats exist | Admin catalog. Each format has an on/off switch. When admin turns a format off, Community hosts no longer see that format on create (web and Flutter). Official create still uses the same enabled-format rule as before. |
 | Swiss round counts | Admin catalog |
 | Group size and how many advance | Admin catalog (organizer cannot choose group size) |
 | Arena default duration and streak points | Admin arena settings |
@@ -468,6 +469,39 @@ How:
 8. The server also forces new creates to free while the flag is off, even if a client sends a paid amount.
 
 Create copy: when Free cup cash prizes is on, funded free create forms use the database funded-free prize labels. Those labels are separate from paid-cup prize labels.
+
+### 8.12 Official cup Public or Private (admin)
+Who: Admin chooses this on Official tournament create and edit. Players use the Official hub.
+What: Public keeps the cup on the Official list. Private hides the cup from Official browse and from Mine until that player enrolls. Every Official cup still has a join code. Admin sees Visibility and Join code on the cup detail.
+When: At Official create, and later on Official edit. Create defaults to Public.
+Why: Admin can run an invite-only Official cup without listing it to every player.
+Where: Admin Console -> Tournaments. Player web and Flutter Official hub Official join code box.
+How (admin):
+1. Open Admin Console -> Tournaments and create or edit a cup.
+2. Choose Public or Private. Labels and helper text come from the database.
+3. Leave Public for the usual listed Official cup.
+4. Choose Private when only people with the join code should find the cup.
+5. After save, open the cup detail and copy the join code if you need to share it.
+How (player):
+1. Open Tournaments hub -> Official.
+2. Type the Official join code and tap Open cup.
+3. If the code matches, the cup opens. Then enroll as usual.
+4. A wrong code shows the database not-found message.
+5. Community invite links with `?code=` still open Community cups. They do not open Official cups.
+6. A private Official cup game stays off the public Watch rail. After enroll, that player can still open and spectate the cup game.
+
+### 8.13 Community format on/off (admin)
+Who: Admin turns each catalog format on or off. Community hosts pick from the formats that stay on.
+What: Each game format on Admin Events has an Enabled switch. The public catalog returns only enabled formats. Community create on web and Flutter shows only those enabled formats. Create also rejects a disabled format. The current default keeps Arena on and keeps Knockout, Round robin, Swiss, and Groups to knockout off.
+When: Admin saves the Events catalog. Hosts see the change the next time they load create.
+Why: Admin can hide a format from Community hosts without deleting the format.
+Where: Admin Console -> Events catalog formats. Community create on Hosting web and Flutter.
+How:
+1. Open Admin Console -> Events.
+2. Find the format row and turn Enabled on or off.
+3. Save the catalog.
+4. A Community host who opens create sees only enabled formats.
+5. Turn a format back on to show it again. Official create already rejects a disabled catalog format.
 
 ## 9. Ads overview (day-one plain)
 
@@ -700,6 +734,15 @@ Almost every button label, empty state, and toast comes from the database (produ
 - Free join stays free. A cash prize on a free cup is allowed only when the admin flag is on and the prize was declared or locked first.
 - Guests are intentionally limited so practice never becomes unpaid ranked abuse.
 - Dual review lanes (Admin + Telegram) prevent a single stuck inbox, but only one review can win.
+- Arena win rewards, when admin turns them on, stay separate from cup points and from the cup prize pot. Progress shows on the player dashboard. Wallet credit waits until the Arena finishes and the dispute wait ends.
+
+## 18b. Arena win rewards in plain words
+Who: Players, support, and admins.
+What: An optional Arena-only program. Admin owns the on/off switch, rates by currency and cup type, account unlock wins, per-cup win gate, cup-type switches and budgets, per cup-type caps, podium rule per cup type, safety limits, withdrawal threshold, player copy, and reward skip reasons.
+When: Admin menu Arena win rewards. Players see the dashboard card while signed in. While the program is off, that card stays visible and uses the saved program-off status from the database.
+Why: Cup points rank players. Cup prizes pay from a locked pot. Arena win rewards are a third line, settled with the same wait and wallet.
+Where: Web dashboard, Flutter dashboard, Arena lobby, notifications, wallet history, Admin Arena win rewards. If a finished Arena paid no win reward and nothing is pending or settled, the dashboard says this Arena paid no win reward. After finish, the Arena lobby status follows that cup's own win reward row. While a live Arena is in progress, the dashboard button continues that Arena and opens that live cup, including while the account unlock is still open. After the cup win gate is cleared, the dashboard and Arena lobby show eligible wins, the rate, and the pending reward.
+How: Follow the Competition Formats guide for the player path, the Wallet guide for credit and cash-out, and the Admin Ops guide for the console menu. Stop or resign does not count. A board that ends after the Arena has already finished does not count. A board that ended while the Arena was still live still counts if that win is recorded just after finish. The board end time and winner are saved when the board ends, so a live win can still count if recording is interrupted. A forfeit counts only when admin turns Count forfeit wins on. When an Arena finishes, that cup keeps the admin rates, gates, caps, and podium rule that were live at finish. Paid, funded free, and showcase free Arena cash stay unpaid until that cup type is on and its posted budget is above 0. Reward rows wait until a paid or funded cup prize pot is frozen and prize escrow can finish when that cup locked a cash prize. A paid Arena with no cash prize writes win reward rows after finish. If that cup locked a prize pot but prize escrow cannot write any prize rows, win reward rows still write after finish. Turning the program off stops new reward rows. Already pending rewards still settle. While the program is off, the player dashboard and Arena lobby still show the reward card with real account, cup, wallet, and program-off status from the backend. Win-reward toasts stay hidden when Arena win reward chrome is missing.
 
 ---
 

@@ -46,6 +46,8 @@ export type Tournament = {
   viewer_arena_streak?: number;
   viewer_prize_amount?: number;
   viewer_prize_currency?: string;
+  viewer_arena_reward_amount?: number;
+  viewer_arena_reward_currency?: string;
   viewer_arena_queued?: boolean;
   check_in_opens_at?: string | null;
   check_in_closes_at?: string | null;
@@ -60,6 +62,9 @@ export type Tournament = {
   arena_duration_minutes?: number | null;
   /** API: Arena late enroll is open while the clock runs. */
   late_join_allowed?: boolean;
+  visibility?: string;
+  visibility_label?: string;
+  join_code?: string;
 };
 
 export type ArenaStandingRow = {

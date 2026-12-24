@@ -24,6 +24,34 @@ export function walletChromeErrorMessage(
   const fb = (fallback || "").trim();
   if (!chrome) return fb;
   const key = walletErrorKey(err);
+  if (key === "payout_threshold_blocked") {
+    const remaining =
+      isApiClientError(err) && typeof err.remaining === "number"
+        ? err.remaining
+        : isAxiosError(err) &&
+            typeof (err.response?.data as { remaining?: unknown } | undefined)?.remaining ===
+              "number"
+          ? Number((err.response?.data as { remaining?: number }).remaining)
+          : null;
+    const currency = (
+      (isApiClientError(err) ? err.currency : "") ||
+      (isAxiosError(err)
+        ? String((err.response?.data as { currency?: string } | undefined)?.currency || "")
+        : "")
+    ).trim();
+    const fmt = (chrome.payout_threshold_blocked_fmt || "").trim();
+    if (fmt && remaining != null && currency) {
+      return (
+        fmt
+          .replaceAll("{amount}", remaining.toFixed(2))
+          .replaceAll("{currency}", currency)
+          .trim() || fb
+      );
+    }
+    const blocked = (chrome.payout_threshold_blocked || "").trim();
+    if (blocked) return blocked;
+    return fb;
+  }
   const map: Record<string, string | undefined> = {
     checkout_unavailable: chrome.checkout_failed || chrome.checkout_unavailable,
     checkout_failed: chrome.checkout_failed,

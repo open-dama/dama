@@ -42,6 +42,7 @@ export function ProfileMyTournaments() {
   const pointsLabel = (chrome.my_tournaments_points_label || "").trim();
   const streakLabel = (chrome.my_tournaments_streak_label || "").trim();
   const prizeLabel = (chrome.my_tournaments_prize_label || "").trim();
+  const rewardLabel = (chrome.my_tournaments_arena_reward_label || "").trim();
   const amountSep = chromeSeparator(chrome.amount_currency_separator);
   if (
     !title ||
@@ -50,7 +51,8 @@ export function ProfileMyTournaments() {
     !placeLabel ||
     !pointsLabel ||
     !streakLabel ||
-    !prizeLabel
+    !prizeLabel ||
+    !rewardLabel
   ) {
     return null;
   }
@@ -103,6 +105,18 @@ export function ProfileMyTournaments() {
                     ? `${t.viewer_prize_amount}${amountSep}${cur}`
                     : String(t.viewer_prize_amount);
                 metaParts.push(`${prizeLabel} ${amt}`);
+              }
+              if (
+                rewardLabel &&
+                typeof t.viewer_arena_reward_amount === "number" &&
+                t.viewer_arena_reward_amount > 0
+              ) {
+                const cur = (t.viewer_arena_reward_currency || "").trim();
+                const amt =
+                  cur && chromeSeparatorPresent(amountSep)
+                    ? `${t.viewer_arena_reward_amount}${amountSep}${cur}`
+                    : String(t.viewer_arena_reward_amount);
+                metaParts.push(`${rewardLabel} ${amt}`);
               }
               const sep = chromeSeparator(chrome.meta_separator);
               const href = `/?view=tournaments&source=official&id=${encodeURIComponent(t.id)}`;

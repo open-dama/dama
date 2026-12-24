@@ -85,6 +85,13 @@ func emitTournamentLifecycle(ctx context.Context, deps Deps, t *store.Tournament
 			entrants = ids
 		}
 	}
+	skipBroadcast := false
+	if deps.Settings != nil {
+		priv := strings.TrimSpace(deps.Settings.ClientEnums().HostedEventPrivateVisibility)
+		if priv != "" && strings.EqualFold(strings.TrimSpace(t.Visibility), priv) {
+			skipBroadcast = true
+		}
+	}
 	notifications.NotifyTournamentLifecycle(
 		ctx,
 		deps.DB.Pool,
@@ -95,6 +102,7 @@ func emitTournamentLifecycle(ctx context.Context, deps Deps, t *store.Tournament
 		t.Status,
 		previousStatus,
 		entrants,
+		skipBroadcast,
 	)
 }
 
@@ -161,6 +169,36 @@ func gqlTournamentChromeErr(ctx context.Context, deps Deps, key string) error {
 		return simpleErr("")
 	}
 	return simpleErr(msg)
+}
+
+func gqlOfficialTournamentIsPrivate(deps Deps, t *store.Tournament) bool {
+	if t == nil || deps.Settings == nil {
+		return false
+	}
+	priv := strings.TrimSpace(deps.Settings.ClientEnums().HostedEventPrivateVisibility)
+	vis := strings.TrimSpace(t.Visibility)
+	if vis == "" {
+		return false
+	}
+	return priv != "" && strings.EqualFold(vis, priv)
+}
+
+func gqlCanViewOfficialTournament(p gql.ResolveParams, deps Deps, t *store.Tournament) bool {
+	if t == nil {
+		return false
+	}
+	claims := auth.ClaimsFromContext(p.Context)
+	if claims != nil && deps.Settings != nil && deps.Settings.IsConsoleRole(claims.Role) {
+		return true
+	}
+	if !gqlOfficialTournamentIsPrivate(deps, t) {
+		return true
+	}
+	if claims != nil && deps.Entries != nil {
+		ex, err := deps.Entries.Exists(p.Context, t.ID, claims.UserID)
+		return err == nil && ex
+	}
+	return false
 }
 
 func requireConsolePerm(ctx context.Context, deps Deps, claims *auth.Claims, permission string) error {
@@ -383,6 +421,8 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 			"prizePayoutMode":          &gql.Field{Type: gql.String},
 			"prizePlacePercents":       &gql.Field{Type: gql.String},
 			"boardSize":                &gql.Field{Type: gql.Int},
+			"visibility":               &gql.Field{Type: gql.String},
+			"joinCode":                 &gql.Field{Type: gql.String},
 		},
 	})
 
@@ -509,8 +549,12 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 					if err != nil {
 						return nil, simpleErr("unable to load tournaments")
 					}
+					console := claims != nil && deps.Settings != nil && deps.Settings.IsConsoleRole(claims.Role)
 					out := make([]map[string]any, 0, len(list))
 					for i := range list {
+						if !console && gqlOfficialTournamentIsPrivate(deps, &list[i]) {
+							continue
+						}
 						out = append(out, tournamentMap(deps, p.Context, &list[i]))
 					}
 					return out, nil
@@ -525,6 +569,9 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 					id, _ := p.Args["id"].(string)
 					t, err := deps.Tournaments.Get(p.Context, id)
 					if err != nil {
+						return nil, nil
+					}
+					if !gqlCanViewOfficialTournament(p, deps, t) {
 						return nil, nil
 					}
 					return tournamentMap(deps, p.Context, t), nil
@@ -729,6 +776,7 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 					"prizePayoutMode":         &gql.ArgumentConfig{Type: gql.String},
 					"prizePlacePercents":      &gql.ArgumentConfig{Type: gql.String},
 					"boardSize":               &gql.ArgumentConfig{Type: gql.Int},
+					"visibility":              &gql.ArgumentConfig{Type: gql.String},
 				},
 				Resolve: func(p gql.ResolveParams) (any, error) {
 					claims := auth.ClaimsFromContext(p.Context)
@@ -903,6 +951,22 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 						}
 						return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
 					}
+					visRaw, _ := p.Args["visibility"].(string)
+					visibility := strings.TrimSpace(visRaw)
+					if visibility == "" {
+						visibility = strings.TrimSpace(enums.HostedEventPublicVisibility)
+					}
+					if visibility == "" || !deps.Settings.IsAllowedHostedEventVisibility(visibility) {
+						return nil, gqlTournamentChromeErr(p.Context, deps, "err_invalid_visibility")
+					}
+					cat := deps.Settings.EventsCatalog()
+					if cat.Source != "database" {
+						return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
+					}
+					joinCode, joinErr := deps.Tournaments.AllocateJoinCode(p.Context, cat.JoinCodeAlphabet, cat.JoinCodeLength)
+					if joinErr != nil || strings.TrimSpace(joinCode) == "" {
+						return nil, gqlTournamentChromeErr(p.Context, deps, "toast_create_failed")
+					}
 					uid := claims.UserID
 					t, err := deps.Tournaments.Create(p.Context, store.CreateTournamentInput{
 						Title:                   title,
@@ -920,6 +984,8 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 						PrizePayoutMode:         payoutMode,
 						PrizePlacePercents:      placePercents,
 						BoardSize:               boardSize,
+						Visibility:              visibility,
+						JoinCode:                joinCode,
 					})
 					if err != nil {
 						if strings.Contains(err.Error(), "title required") {
@@ -1305,6 +1371,14 @@ func tournamentMap(deps Deps, ctx context.Context, t *store.Tournament) map[stri
 	}
 	if t.BoardSize == 8 || t.BoardSize == 10 {
 		out["boardSize"] = t.BoardSize
+	}
+	if vis := strings.TrimSpace(t.Visibility); vis != "" {
+		out["visibility"] = vis
+	}
+	if claims := auth.ClaimsFromContext(ctx); claims != nil && deps.Settings != nil && deps.Settings.IsConsoleRole(claims.Role) {
+		if code := strings.TrimSpace(t.JoinCode); code != "" {
+			out["joinCode"] = code
+		}
 	}
 	// Emit present max even when < 2 (invalid orphan) so clients never treat omit as Unlimited.
 	if t.MaxPlayers != nil {

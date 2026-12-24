@@ -38,6 +38,8 @@ class RestTournament {
     this.viewerArenaStreak,
     this.viewerPrizeAmount,
     this.viewerPrizeCurrency,
+    this.viewerArenaRewardAmount,
+    this.viewerArenaRewardCurrency,
     this.startedAt,
     this.liveGameId,
     this.checkInOpensAt,
@@ -47,6 +49,9 @@ class RestTournament {
     this.finishedAt,
     this.arenaEndsAt,
     this.lateJoinAllowed = false,
+    this.visibility = '',
+    this.visibilityLabel = '',
+    this.joinCode = '',
   });
 
   final String id;
@@ -96,6 +101,8 @@ class RestTournament {
   final int? viewerArenaStreak;
   final num? viewerPrizeAmount;
   final String? viewerPrizeCurrency;
+  final num? viewerArenaRewardAmount;
+  final String? viewerArenaRewardCurrency;
   final String status;
 
   /// DB label from client_enums.tournament_status_labels when present.
@@ -111,6 +118,9 @@ class RestTournament {
   final String? finishedAt;
   final String? arenaEndsAt;
   final bool lateJoinAllowed;
+  final String visibility;
+  final String visibilityLabel;
+  final String joinCode;
 
   /// prize_image_url first, then gallery (deduped).
   List<String> get carouselImages {
@@ -238,6 +248,12 @@ class RestTournament {
       viewerPrizeCurrency:
           (json['viewer_prize_currency'] ?? json['viewerPrizeCurrency'])
               ?.toString(),
+      viewerArenaRewardAmount: asNum(
+        json['viewer_arena_reward_amount'] ?? json['viewerArenaRewardAmount'],
+      ),
+      viewerArenaRewardCurrency: (json['viewer_arena_reward_currency'] ??
+              json['viewerArenaRewardCurrency'])
+          ?.toString(),
       status: json['status']?.toString() ?? '',
       statusLabel:
           (json['status_label'] ?? json['statusLabel'])?.toString().trim() ??
@@ -251,6 +267,14 @@ class RestTournament {
       finishedAt: json['finished_at']?.toString(),
       arenaEndsAt: json['arena_ends_at']?.toString(),
       lateJoinAllowed: json['late_join_allowed'] == true,
+      visibility:
+          (json['visibility'] ?? json['visibility'])?.toString().trim() ?? '',
+      visibilityLabel: (json['visibility_label'] ?? json['visibilityLabel'])
+              ?.toString()
+              .trim() ??
+          '',
+      joinCode:
+          (json['join_code'] ?? json['joinCode'])?.toString().trim() ?? '',
     );
   }
 }

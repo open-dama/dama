@@ -299,3 +299,21 @@ Never teach producers that localhost equals USD/Paddle.
 - [ ] Sample top-up + payout + cup entry in staging
 - [ ] Free cup cash prizes flag matches the market plan
 - [ ] Sample showcase free cup join, and sample funded free cup prize lock, in staging
+- [ ] Arena win rewards stay off until admin enables the program and funds the chosen cup types
+- [ ] Showcase free Arena cash stays off until admin enables that cup type and sets a budget above 0
+- [ ] Paid and funded free Arena cash stay unpaid while that cup type budget is 0
+
+# 35. Arena win rewards and the wallet
+Who: Players who win Arena games, and admins who manage Arena win rewards.
+What: A separate wallet credit named Arena win reward. It is not the cup prize pot, and it is not cup ranking points.
+When: After an Arena finishes, eligible rewards wait through the same dispute window as cup prizes. Auto-settle or admin settle then credits the wallet.
+Why: Cup prize money and Arena win rewards must stay two labeled lines so players and finance can see why money arrived.
+Where: Wallet and transactions on web and Flutter. Admin Payments transactions show the same kind and can filter by Arena win reward. Cash-out stays on Wallet, then Payments Payouts or Telegram ops.
+How:
+1. During play, no wallet credit happens.
+2. After finish and the dispute wait, settle writes `arena_win_reward_payout` and increases the same wallet balance. If a finished Arena still has no reward rows, the settle pass retries that cup. If a live Arena win is recorded just after finish, still-open reward rows are recomputed before settle. Paid and funded free Arena reward rows wait until that cup prize pot is frozen when that cup locked a cash prize. A paid Arena with no cash prize writes win reward rows after finish. If a paid or funded Arena locked a prize pot and prize escrow cannot write any prize rows, win reward rows still write after finish.
+3. Cup prize settle still writes `competition_prize_payout`. Both can appear for one cup when admin allows both. Finish toasts tell the player prize only, reward only, prize plus reward, or why no win reward was added. Win-reward toasts stay hidden when Arena win reward chrome is missing.
+4. Withdrawal still needs the current cash gates, phone, and document KYC when policy requires them.
+5. When the program is on, cash-out also waits until the wallet reaches the admin withdrawal threshold for that currency. A blocked payout request tells the player the remaining amount still needed.
+6. The program starts off. While it is off, payout requests keep the old rule: amount above zero and the existing cash checks. The player dashboard and Arena lobby still show the reward card with real backend numbers and the saved program-off status. Turning the program off stops new Arena win counts and new reward rows. Reward rows already pending still settle after the dispute wait.
+7. After settle, the player is told the credited Arena win reward, then either the amount still needed for withdrawal or that withdrawal is available. Cup prize credit stays a separate wallet line.

@@ -38,6 +38,7 @@ export function useCreateTournamentMutation(token: string | null | undefined) {
           "entry_fee_required",
           "entry_currency_required",
           "format_required",
+          "err_invalid_visibility",
           "err_free_funded_prize_amount_required",
           "err_board_size_invalid",
           "toast_create_failed",

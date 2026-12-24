@@ -59,8 +59,12 @@ func (a *TournamentAPI) ArenaStandings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := chi.URLParam(r, "id")
-	if _, err := a.Tournaments.Get(r.Context(), id); err != nil {
+	t, err := a.Tournaments.Get(r.Context(), id)
+	if err != nil {
 		writeTournamentsPlayerErr(w, a.Settings, r.Context(), http.StatusNotFound, "err_tournament_not_found")
+		return
+	}
+	if !a.requireCanViewOfficialTournament(w, r, t) {
 		return
 	}
 	rows, err := a.Tournaments.ListArenaStandings(r.Context(), id)

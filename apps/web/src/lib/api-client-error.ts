@@ -2,18 +2,27 @@
 export class ApiClientError extends Error {
   readonly status?: number;
   readonly errorKey?: string;
+  readonly remaining?: number;
+  readonly currency?: string;
 
   constructor(
     message: string,
     opts?: {
       status?: number;
       errorKey?: string;
+      remaining?: number;
+      currency?: string;
     },
   ) {
     super(message);
     this.name = "ApiClientError";
     this.status = opts?.status;
     this.errorKey = (opts?.errorKey || "").trim() || undefined;
+    this.remaining =
+      typeof opts?.remaining === "number" && Number.isFinite(opts.remaining)
+        ? opts.remaining
+        : undefined;
+    this.currency = (opts?.currency || "").trim() || undefined;
   }
 }
 

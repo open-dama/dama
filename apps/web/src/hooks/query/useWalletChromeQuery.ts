@@ -6,7 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 
 export function walletChromeQueryKey() {
   // v4: receipt upload screenshot label + no reference_label (migration 339).
-  return ["wallet-chrome", "v4"] as const;
+  // v6: Arena win reward withdrawal remaining format is required.
+  return ["wallet-chrome", "v6"] as const;
 }
 
 export function useWalletChromeQuery(enabled = true) {

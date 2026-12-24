@@ -13,7 +13,7 @@ Companion: Complete App Guide (roles, wallet, apps). This file is about cups, fo
 These words appear everywhere in cups. Read this part first.
 
 ## What is a cup?
-A cup is one competition event with a start, a set of matches, and a champion or final ranking. Official cups are created by platform admins. Community cups are created by a player organizer (Hosting).
+A cup is one competition event with a start, a set of matches, and a champion or final ranking. Official cups are created by platform admins. Admin can make an Official cup Public or Private. Community cups are created by a player organizer (Hosting).
 
 ## What is a format?
 The format is the rule for how matches are arranged and how a winner is decided.
@@ -202,9 +202,10 @@ A Browser Source is an OBS (or similar encoder) source that loads a web page as 
 |-------|----------|---------------------|
 | Who creates the cup | Platform admin | Player organizer |
 | Who starts the cup | Admin | Organizer |
-| Where players find it | Tournaments hub -> Official | Tournaments hub -> Community, or private invite code / QR |
-| Who edits catalog (sizes, formats, fees, Swiss rounds, group size) | Admin only | Organizer only picks from the catalog |
-| Same five formats? | Yes | Yes |
+| Where players find it | Tournaments hub -> Official for public cups. Private Official cups open with the Official join code on that hub. | Tournaments hub -> Community, or private invite code / QR |
+| Who edits catalog (sizes, formats, fees, Swiss rounds, group size) | Admin only. Each format has an Enabled on/off switch. | Organizer only picks from enabled catalog formats |
+| Same five formats? | Yes, when that format is enabled | Yes, when that format is enabled |
+| Public or private | Admin chooses on Official create/edit. Default Public. Existing cups stay Public. | Organizer chooses. Community default stays Private. |
 
 Arena is a format choice, not a third product. An Official cup or a Community cup can both use Arena.
 
@@ -425,6 +426,21 @@ On Dama:
 
 ## What you see
 Arena countdown clock, Join queue button, arena standings with streaks. Seat line shows DB Unlimited label when the cup has null max or a high safety ceiling (`seat_cap_unlimited` from API).
+
+## Arena win rewards (separate from cup points)
+Who: Arena players, after admin turns the Arena win rewards program on.
+What: Real finished Arena wins can count toward an account unlock and a per-cup win gate. Cup arena points stay ranking points. They are not wallet money.
+When: During the Arena, the lobby and dashboard show progress. The lobby uses that cup's cash currency for the rate and pending reward. An eligible win toast uses that same cup currency. After the Arena finishes, eligible wins can become a pending reward. The same dispute wait and auto-settle path used for cup prizes credits the wallet later.
+Why: Players who do not take the cup prize can still earn a separate Arena win reward when admin enables that cup type.
+Where: Player dashboard, Arena lobby, notifications, wallet history label Arena win reward, My tournaments reward amount, and Admin Arena win rewards.
+How:
+1. Admin opens Arena win rewards and sets the program, rates by currency and cup type, gates, cup-type cash switches, budgets, per cup-type max paid wins and max reward, podium rule per cup type, safety limits, and player copy. The same menu links to Tournaments prize settle and Payments payout review.
+2. A player wins real Arena games. Stop or resign does not count. Short games below the admin move minimum do not count. A board that ends after the Arena has already finished does not count. A board that ended while the Arena was still live still counts if that win is recorded just after finish. The board end time and winner are saved when the board ends, so a live win can still count if recording is interrupted. Organizer, admin, and ready-timeout forfeits count only when admin turns Count forfeit wins on. The toast says the unlock or cup progress as done of need, and how many wins remain. Win-reward toasts stay hidden when Arena win reward chrome is missing.
+3. The account unlock happens once. Later Arenas skip that first gate.
+4. Each Arena still needs its own cup win gate. While that Arena is still live, the dashboard button continues the cup and opens that live Arena, including while the account unlock is still open. After the cup win gate is cleared, the dashboard and Arena lobby show eligible wins, the rate, and the pending reward.
+5. When the Arena finishes, a missed cup gate is told in a toast on every Arena cup type, including showcase cups that pay no cash, and including a player who finished that cup with fewer counted wins than the gate. A player whose account unlock is still closed is told that. A player skipped because cash is off, the budget is used, the same-opponent limit, or a zero amount is told that reason. If admin chose only wins after the gate, clearing the gate with no later wins is a zero amount, not a missed cup gate. A player who keeps only the cup prize is told prize only. A player who gets only the win reward is told reward only. A player who gets both is told both amounts stay on separate wallet lines. An eligible reward waits through the dispute window. If a showcase cash cup has no prize dispute stamp, the same admin dispute hours still hold the reward. Auto-settle or admin Settle prizes credits it as its own wallet line, then tells the player how much remains before withdrawal. Reward rows wait until a paid or funded cup has opened prize escrow when that cup locked a cash prize, so podium rules can see the prize share. A paid Arena with no cash prize writes win reward rows after finish. If that cup locked a prize pot but prize escrow cannot write any prize rows, win reward rows still write after finish. If finish wrote no reward rows, the settle pass retries that finished Arena. When the Arena finishes, the live admin rates, gates, caps, podium rule, and cup-type cash rule lock for that cup. Later admin changes apply only to Arenas that finish after the change. After finish, the locked reward amount and eligible wins stay the amounts saved on that cup. Dashboard and lobby pending and settled totals use the same currency shown on that card. If the finished cup paid no win reward and the player has no pending or settled reward, the dashboard says this Arena paid no win reward. After finish, the Arena lobby status follows that cup's own win reward row. If that cup is still waiting for prize escrow before reward rows exist, the lobby and dashboard show pending settle.
+6. Withdrawal still uses the current payout review. When the program is on, admin can also require a minimum wallet balance before cash-out. Turning the program off stops new wins and new reward rows. Already pending rewards still settle. While the program is off, the player dashboard and Arena lobby still show the reward card with real backend numbers and the saved program-off status.
+Paid, funded free, and showcase free Arenas pay cash only when that cup type is on and its posted budget is above 0. Seeded cash stays off until admin enables the program. Seeded paid and funded free rates are 0.10 USD and 1.00 ETB, with posted budgets so a launch cannot pay without a cap. Showcase cash stays off, and showcase budget seeds at 0.00.
 
 ---
 
@@ -745,7 +761,7 @@ Prizes do not appear the second the Final ends. Dispute window and settle still 
 
 Before editing Events catalog in production:
 1. Snapshot current sizes/formats/fees/Swiss map/groups rules.
-2. Disable a format before removing it from marketing.
+2. Disable a format before removing it from marketing. Turning Enabled off hides that format from Community create and from the public catalog until you turn it on again.
 3. Change Swiss rounds map only between seasons if players already enrolled expecting N rounds.
 4. Changing groups size/advance mid-season confuses organizers who already advertised structure.
 5. After save, create a staging Community cup per enabled format and Start with test accounts.
@@ -761,11 +777,17 @@ A: Classic formats rematch on draws instead of writing a terminal draw row.
 Q: Why can't I join after the cup started?
 A: Classic formats block post-start join. Arena may allow late join only if admin enabled it.
 
+Q: Why is an Official cup missing from the Official list?
+A: Admin may have set that cup to Private. Ask for the Official join code, then open it from the Official join code box. After you enroll, it also shows under Mine.
+
+Q: Why is a format missing on Community create?
+A: Admin turned that format off on Events catalog. The host create list shows only enabled formats. The current default keeps Arena on and keeps the other formats off until admin turns them on.
+
 Q: Where is the Start knockout button for groups?
 A: There is none. Promotion is automatic when every group match finishes.
 
 Q: My private cup game is not on Watch.
-A: Correct. Private bracket games are hidden from the public Watch rail.
+A: Correct. Private Community and private Official bracket games are hidden from the public Watch rail. Enrolled players can still spectate a private Official game.
 
 Q: When do I get prize money?
 A: After finish, dispute window, and settle (blocked if reports are open). A showcase free cup pays no wallet prize. A funded free cup can pay a wallet prize even though join was free.
@@ -884,8 +906,9 @@ No one pressed "promote".
 
 | Player says | You send |
 |-------------|----------|
-| Where are Official cups? | `/?view=tournaments` filter Official |
-| I have a code | `/?view=tournaments&source=community&code=CODE` |
+| Where are Official cups? | `/?view=tournaments` filter Official. Public Official cups are listed. A private Official cup is not listed. |
+| I have an Official join code | Official hub Official join code box, then Open cup |
+| I have a Community invite code | `/?view=tournaments&source=community&code=CODE` |
 | My lobby | `/?view=tournaments&id=ID` |
 | My board | `/?gameId=ID` |
 | Watch | `/?view=spectate&gameId=ID` |
@@ -893,6 +916,8 @@ No one pressed "promote".
 
 # 33. Competition Bible Closing Checklist
 - [ ] Catalog formats enabled match marketing
+- [ ] A format turned off is hidden from Community create, then turned back on after the check
+- [ ] Official create defaults to Public, and a Private Official cup opens only with its join code
 - [ ] Swiss map documented for organizers
 - [ ] Groups size/advance documented as admin-only
 - [ ] Arena settings reviewed

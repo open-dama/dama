@@ -4,8 +4,8 @@ import { type TournamentChrome, isTournamentChromeReady } from "@/types/tourname
 import { useQuery } from "@tanstack/react-query";
 
 export function tournamentChromeQueryKey() {
-  // v9: per-cup FMJD board size create labels.
-  return ["tournament-chrome", "v9"] as const;
+  // v10: Official visibility and join code labels.
+  return ["tournament-chrome", "v10"] as const;
 }
 
 export function useTournamentChromeQuery(enabled = true) {

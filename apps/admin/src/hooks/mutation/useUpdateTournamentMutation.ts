@@ -22,6 +22,7 @@ export type UpdateTournamentPayload = {
   arenaDurationMinutes?: number | null;
   prizePayoutMode?: string | null;
   prizePlacePercents?: Record<string, number> | null;
+  visibility?: string | null;
 };
 
 export function useUpdateTournamentMutation(token: string | null | undefined) {
@@ -43,6 +44,9 @@ export function useUpdateTournamentMutation(token: string | null | undefined) {
           prize_pool_places: body.prizePoolPlaces ?? undefined,
           max_players: body.maxPlayers,
           format_id: body.formatId,
+          ...(body.visibility != null && body.visibility.trim() !== ""
+            ? { visibility: body.visibility.trim() }
+            : {}),
           ...(body.arenaDurationMinutes != null && body.arenaDurationMinutes > 0
             ? { arena_duration_minutes: body.arenaDurationMinutes }
             : {}),
@@ -76,6 +80,7 @@ export function useUpdateTournamentMutation(token: string | null | undefined) {
           "entry_fee_required",
           "entry_currency_required",
           "format_required",
+          "err_invalid_visibility",
           "err_free_funded_prize_amount_required",
           "err_update_failed",
           "toast_update_failed",
