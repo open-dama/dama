@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 
 export function eventsAdminChromeQueryKey() {
   // v3: community cup board size detail label.
-  return ["events-admin-chrome", "v3"] as const;
+  return ["events-admin-chrome", "v4"] as const;
 }
 
 export function useEventsAdminChromeQuery(enabled = true) {

@@ -781,7 +781,7 @@ Q: Why is an Official cup missing from the Official list?
 A: Admin may have set that cup to Private. Ask for the Official join code, then open it from the Official join code box. After you enroll, it also shows under Mine.
 
 Q: Why is a format missing on Community create?
-A: Admin turned that format off on Events catalog. The host create list shows only enabled formats. The current default keeps Arena on and keeps the other formats off until admin turns them on.
+A: Admin turned that format off on the Events Formats tab. The host create list shows only enabled formats. The current default keeps Arena on and keeps the other formats off until admin turns them on.
 
 Q: Where is the Start knockout button for groups?
 A: There is none. Promotion is automatic when every group match finishes.

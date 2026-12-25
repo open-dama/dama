@@ -492,13 +492,13 @@ How (player):
 
 ### 8.13 Community format on/off (admin)
 Who: Admin turns each catalog format on or off. Community hosts pick from the formats that stay on.
-What: Each game format on Admin Events has an Enabled switch. The public catalog returns only enabled formats. Community create on web and Flutter shows only those enabled formats. Create also rejects a disabled format. The current default keeps Arena on and keeps Knockout, Round robin, Swiss, and Groups to knockout off.
+What: Admin Events has a Formats tab. Each game format has an on/off switch. On shows Enabled. Off shows Disabled. The public catalog returns only enabled formats. Community create on web and Flutter shows only those enabled formats. Create also rejects a disabled format. The current default keeps Arena on and keeps Knockout, Round robin, Swiss, and Groups to knockout off.
 When: Admin saves the Events catalog. Hosts see the change the next time they load create.
 Why: Admin can hide a format from Community hosts without deleting the format.
-Where: Admin Console -> Events catalog formats. Community create on Hosting web and Flutter.
+Where: Admin Console -> Events -> Formats. Community create on Hosting web and Flutter.
 How:
-1. Open Admin Console -> Events.
-2. Find the format row and turn Enabled on or off.
+1. Open Admin Console -> Events -> Formats.
+2. Find the format row and turn the switch on for Enabled or off for Disabled.
 3. Save the catalog.
 4. A Community host who opens create sees only enabled formats.
 5. Turn a format back on to show it again. Official create already rejects a disabled catalog format.

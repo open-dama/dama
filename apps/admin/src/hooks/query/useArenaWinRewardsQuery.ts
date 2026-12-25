@@ -1,4 +1,8 @@
+import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
 import { restClient } from "@/lib/api";
+import { QueryStale } from "@/lib/query-policy";
+import { requireApiSkipMeta } from "@/lib/skip-pagination";
+import { useAuthHydrated } from "@/store/auth";
 import { useQuery } from "@tanstack/react-query";
 
 export type ArenaWinRewardSettings = {
@@ -57,14 +61,42 @@ export type ArenaWinRewardPayoutRow = {
   entity_title: string;
 };
 
+export type ArenaWinRewardPayoutsResponse = {
+  items: ArenaWinRewardPayoutRow[];
+  meta: SkipPaginationMeta;
+};
+
+export type ArenaWinRewardPayoutsFilters = {
+  q?: string;
+  status?: string;
+};
+
 export function arenaWinRewardsQueryKey(token: string | null | undefined) {
   return ["arena-win-rewards", token ?? ""] as const;
 }
 
+export function arenaWinRewardPayoutsQueryKey(
+  token: string | null | undefined,
+  skip: number,
+  limit: number,
+  filters: ArenaWinRewardPayoutsFilters = {},
+) {
+  return [
+    "arena-win-reward-payouts",
+    token ?? "",
+    skip,
+    limit,
+    (filters.q || "").trim(),
+    (filters.status || "").trim(),
+  ] as const;
+}
+
 export function useArenaWinRewardsQuery(token: string | null | undefined, enabled: boolean) {
+  const hydrated = useAuthHydrated();
   return useQuery({
     queryKey: arenaWinRewardsQueryKey(token),
-    enabled: Boolean(token) && enabled,
+    staleTime: QueryStale.session,
+    enabled: hydrated && Boolean(token) && enabled,
     queryFn: async () => {
       const { data } = await restClient.get<{
         settings: ArenaWinRewardSettings;
@@ -79,21 +111,37 @@ export function useArenaWinRewardsQuery(token: string | null | undefined, enable
 
 export function useArenaWinRewardPayoutsQuery(
   token: string | null | undefined,
-  q: string,
   enabled: boolean,
+  skip = 0,
+  limit = 0,
+  filters: ArenaWinRewardPayoutsFilters = {},
 ) {
+  const hydrated = useAuthHydrated();
+  const q = (filters.q || "").trim();
+  const status = (filters.status || "").trim();
   return useQuery({
-    queryKey: ["arena-win-reward-payouts", token ?? "", q] as const,
-    enabled: Boolean(token) && enabled,
-    queryFn: async () => {
-      const { data } = await restClient.get<{ items: ArenaWinRewardPayoutRow[] }>(
+    staleTime: QueryStale.session,
+    queryKey: arenaWinRewardPayoutsQueryKey(token, skip, limit, { q, status }),
+    enabled: hydrated && Boolean(token) && enabled && limit > 0 && skip >= 0,
+    placeholderData: (prev) => prev,
+    queryFn: async (): Promise<ArenaWinRewardPayoutsResponse> => {
+      const { data } = await restClient.get<ArenaWinRewardPayoutsResponse>(
         "/console/arena-win-rewards/payouts",
         {
           headers: { Authorization: `Bearer ${token}` },
-          params: { q },
+          params: {
+            skip,
+            limit,
+            ...(q ? { q } : {}),
+            ...(status ? { status } : {}),
+          },
         },
       );
-      return data.items ?? [];
+      requireApiSkipMeta(data?.meta, "arena win reward payouts meta");
+      if (!Array.isArray(data.items)) {
+        throw new Error("arena win reward payouts unavailable");
+      }
+      return { items: data.items, meta: data.meta };
     },
   });
 }

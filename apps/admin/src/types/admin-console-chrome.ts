@@ -1126,6 +1126,12 @@ const SECTION_KEYS: Record<
     "skip_same_opponent_label",
     "skip_zero_amount_label",
     "skip_budget_label",
+    "list_page_size",
+    "search_debounce_ms",
+    "empty_value",
+    "filter_all_label",
+    "copy_save_pending",
+    "progress_load_pending",
   ],
 };
 

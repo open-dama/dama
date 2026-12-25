@@ -681,7 +681,7 @@ function EventsSizesTabBody() {
   );
 }
 
-export type EventsBodyTab = "hosted" | "flags" | "reports" | "catalog" | "sizes";
+export type EventsBodyTab = "hosted" | "flags" | "reports" | "catalog" | "formats" | "sizes";
 
 /** Hosted events / reports console (not progression form). */
 export function EventsPageSkeleton({ tab = "hosted" }: { tab?: EventsBodyTab }) {
@@ -699,12 +699,14 @@ export function EventsPageSkeleton({ tab = "hosted" }: { tab?: EventsBodyTab }) 
 export function EventsBodySkeleton({ tab = "hosted" }: { tab?: EventsBodyTab }) {
   return (
     <div className="space-y-6">
-      <TabsShimmer count={5} />
+      <TabsShimmer count={6} />
       {tab === "flags" ? (
         <EventsFlagsTabBody />
       ) : tab === "reports" ? (
         <EventsReportsTabBody />
       ) : tab === "catalog" ? (
+        <EventsCatalogTabBody />
+      ) : tab === "formats" ? (
         <EventsCatalogTabBody />
       ) : tab === "sizes" ? (
         <EventsSizesTabBody />
@@ -1150,6 +1152,93 @@ export function NavLinksSkeleton({ count = 8 }: { count?: number }) {
       {Array.from({ length: count }, (_, i) => (
         <ShimmerBlock key={i} className="h-9 w-full rounded-md" />
       ))}
+    </div>
+  );
+}
+
+export type ArenaWinRewardsBodyTab =
+  | "program"
+  | "rates"
+  | "gates"
+  | "safety"
+  | "cups"
+  | "copy"
+  | "progress"
+  | "payouts";
+
+function ArenaWinRewardsTabsShimmer() {
+  return (
+    <div className="grid w-full grid-cols-2 gap-1 rounded-lg border border-[var(--dama-border)] bg-[var(--dama-surface)] p-1">
+      {Array.from({ length: 8 }, (_, i) => (
+        <ShimmerBlock key={i} className="h-8 w-full rounded-md" />
+      ))}
+    </div>
+  );
+}
+
+function ArenaWinRewardsFormTabBody({ fields = 6 }: { fields?: number }) {
+  const n = Math.max(2, Math.floor(fields));
+  return (
+    <div className="space-y-4 rounded-xl border border-[var(--dama-border)] bg-[var(--dama-card)] p-5">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {Array.from({ length: n }, (_, i) => (
+          <div key={i} className="space-y-2">
+            <ShimmerBlock className="h-3 w-24" />
+            <ShimmerBlock className="h-10 w-full rounded-md" />
+          </div>
+        ))}
+      </div>
+      <ShimmerBlock className="h-10 w-28 rounded-md" />
+    </div>
+  );
+}
+
+function ArenaWinRewardsPayoutsTabBody() {
+  return (
+    <div className="space-y-4">
+      <ShimmerBlock className="h-10 w-44 rounded-md" />
+      <FilterBarSkeleton count={2} />
+      <OpsDataTableSkeleton columns={7} rows={6} />
+    </div>
+  );
+}
+
+/** Arena win rewards console: title, two-column tabs, form or payout table. */
+export function ArenaWinRewardsPageSkeleton({
+  tab = "program",
+}: {
+  tab?: ArenaWinRewardsBodyTab;
+}) {
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <ShimmerBlock className="h-7 w-48" />
+        <ShimmerBlock className="h-4 w-full max-w-xl" />
+      </div>
+      <ArenaWinRewardsBodySkeleton tab={tab} />
+    </div>
+  );
+}
+
+export function ArenaWinRewardsBodySkeleton({
+  tab = "program",
+}: {
+  tab?: ArenaWinRewardsBodyTab;
+}) {
+  return (
+    <div className="space-y-6">
+      <ArenaWinRewardsTabsShimmer />
+      {tab === "payouts" ? (
+        <ArenaWinRewardsPayoutsTabBody />
+      ) : tab === "copy" ? (
+        <ArenaWinRewardsFormTabBody fields={8} />
+      ) : tab === "progress" ? (
+        <ArenaWinRewardsFormTabBody fields={2} />
+      ) : tab === "rates" || tab === "cups" ? (
+        <ArenaWinRewardsFormTabBody fields={8} />
+      ) : (
+        <ArenaWinRewardsFormTabBody fields={4} />
+      )}
     </div>
   );
 }

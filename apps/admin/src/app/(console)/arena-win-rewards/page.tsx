@@ -1,9 +1,27 @@
 "use client";
 
+import { AdminFilterBar } from "@/components/admin/admin-filter-bar";
 import { SignInLink } from "@/components/auth/SignInLink";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { type OpsColumn, OpsDataTable } from "@/components/ui/ops-data-table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  ArenaWinRewardsBodySkeleton,
+  type ArenaWinRewardsBodyTab,
+  ArenaWinRewardsPageSkeleton,
+  FilterBarSkeleton,
+  OpsDataTableSkeleton,
+} from "@/components/ui/shimmer-skeletons";
 import {
   useSaveArenaWinRewardChromeMutation,
   useSaveArenaWinRewardsMutation,
@@ -11,20 +29,28 @@ import {
 } from "@/hooks/mutation/useSaveArenaWinRewardsMutation";
 import { useAdminConsoleChromeQuery } from "@/hooks/query/useAdminConsoleChromeQuery";
 import {
+  type ArenaWinRewardPayoutRow,
   type ArenaWinRewardSettings,
   useArenaWinRewardPayoutsQuery,
   useArenaWinRewardsQuery,
 } from "@/hooks/query/useArenaWinRewardsQuery";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useIsConsoleRole } from "@/hooks/useIsConsoleRole";
-import { adminConsoleChromeUnavailable } from "@/lib/chrome-unavailable";
+import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
+import { useUrlSkip } from "@/hooks/useUrlSkip";
 import { restClient } from "@/lib/api";
+import { adminConsoleChromeUnavailable } from "@/lib/chrome-unavailable";
+import { parseListPageSize } from "@/lib/parse-list-page-size";
+import { parseSearchDebounceMs } from "@/lib/parse-search-debounce-ms";
+import { sanitizeIntegerInput } from "@/lib/sanitize-integer-input";
+import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth";
 import { isAdminConsoleChromeReady } from "@/types/admin-console-chrome";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-type Tab = "program" | "rates" | "gates" | "safety" | "cups" | "copy" | "progress" | "payouts";
+type Tab = ArenaWinRewardsBodyTab;
 
 function rewardStatusLabel(
   chrome: Record<string, string | undefined>,
@@ -55,6 +81,74 @@ function rewardSkipLabel(
   return "";
 }
 
+function CheckRow({
+  id,
+  checked,
+  label,
+  disabled,
+  onCheckedChange,
+}: {
+  id: string;
+  checked: boolean;
+  label: string;
+  disabled?: boolean;
+  onCheckedChange: (next: boolean) => void;
+}) {
+  const title = (label || "").trim();
+  if (!title) return null;
+  return (
+    <div className="flex min-h-10 items-center gap-2">
+      <Checkbox
+        id={id}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={(v) => onCheckedChange(v === true)}
+      />
+      <label htmlFor={id} className="text-sm text-[var(--dama-muted)]">
+        {title}
+      </label>
+    </div>
+  );
+}
+
+function PodiumSelect({
+  id,
+  label,
+  value,
+  also,
+  prizeOnly,
+  noShare,
+  disabled,
+  onValueChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  also: string;
+  prizeOnly: string;
+  noShare: string;
+  disabled?: boolean;
+  onValueChange: (next: string) => void;
+}) {
+  if (!(label || "").trim()) return null;
+  return (
+    <Field id={id} label={label}>
+      <Select value={value} onValueChange={onValueChange} disabled={disabled}>
+        <SelectTrigger id={id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {(also || "").trim() ? <SelectItem value="also">{also}</SelectItem> : null}
+          {(prizeOnly || "").trim() ? (
+            <SelectItem value="prize_only">{prizeOnly}</SelectItem>
+          ) : null}
+          {(noShare || "").trim() ? <SelectItem value="no_share">{noShare}</SelectItem> : null}
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}
+
 export default function AdminArenaWinRewardsPage() {
   const token = useAuthStore((s) => s.token);
   const { isConsole: isAdmin, isLoading: roleLoading } = useIsConsoleRole();
@@ -62,6 +156,8 @@ export default function AdminArenaWinRewardsPage() {
   const chrome = isAdminConsoleChromeReady(chromeQuery.data)
     ? chromeQuery.data.arena_win_rewards
     : undefined;
+  const pageSize = parseListPageSize(chrome?.list_page_size);
+  const searchDebounceMs = parseSearchDebounceMs(chrome?.search_debounce_ms);
   const settingsQuery = useArenaWinRewardsQuery(token, Boolean(isAdmin));
   const save = useSaveArenaWinRewardsMutation(token);
   const saveChrome = useSaveArenaWinRewardChromeMutation(token);
@@ -69,8 +165,12 @@ export default function AdminArenaWinRewardsPage() {
   const [tab, setTab] = useState<Tab>("program");
   const [form, setForm] = useState<ArenaWinRewardSettings | null>(null);
   const [copy, setCopy] = useState<Record<string, string>>({});
-  const [q, setQ] = useState("");
+  const [searchDraft, setSearchDraft] = useState("");
+  const searchQ = useDebouncedValue(searchDraft.trim(), searchDebounceMs);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [skip, setSkip] = useUrlSkip("skip");
   const [userId, setUserId] = useState("");
+  const [progressLoading, setProgressLoading] = useState(false);
   const [progress, setProgress] = useState<{
     summary?: {
       account_wins?: number;
@@ -83,31 +183,140 @@ export default function AdminArenaWinRewardsPage() {
       currency?: string;
     };
   } | null>(null);
-  const payouts = useArenaWinRewardPayoutsQuery(token, q, Boolean(isAdmin) && tab === "payouts");
+
+  useResetSkipOnChange(setSkip, [searchQ, statusFilter]);
+  const payouts = useArenaWinRewardPayoutsQuery(
+    token,
+    Boolean(isAdmin) && tab === "payouts" && pageSize > 0,
+    skip,
+    pageSize,
+    { q: searchQ, status: statusFilter },
+  );
 
   useEffect(() => {
     if (settingsQuery.data?.settings) setForm(settingsQuery.data.settings);
     if (settingsQuery.data?.chrome) setCopy(settingsQuery.data.chrome);
   }, [settingsQuery.data]);
 
-  if (chromeQuery.isLoading || roleLoading) {
-    return <p className="text-sm text-[var(--dama-muted)]"> </p>;
+  const emptyValue = (chrome?.empty_value || "").trim();
+  const payoutRows = payouts.data?.items ?? [];
+  const columns = useMemo<OpsColumn<ArenaWinRewardPayoutRow>[]>(() => {
+    if (!chrome) return [];
+    const cols: OpsColumn<ArenaWinRewardPayoutRow>[] = [
+      {
+        id: "user",
+        header: (chrome.col_user || "").trim(),
+        cell: (row: ArenaWinRewardPayoutRow) => (
+          <span className="text-sm">{(row.user_id || "").trim() || emptyValue}</span>
+        ),
+      },
+      {
+        id: "cup",
+        header: (chrome.col_cup || "").trim(),
+        cell: (row: ArenaWinRewardPayoutRow) => (
+          <span className="text-sm">{(row.entity_title || "").trim() || emptyValue}</span>
+        ),
+      },
+      {
+        id: "wins",
+        header: (chrome.col_wins || "").trim(),
+        cell: (row: ArenaWinRewardPayoutRow) => (
+          <span className="text-sm">{row.eligible_wins}</span>
+        ),
+      },
+      {
+        id: "amount",
+        header: (chrome.col_amount || "").trim(),
+        cell: (row: ArenaWinRewardPayoutRow) => (
+          <span className="text-sm">
+            {Number.isFinite(row.amount) ? row.amount.toFixed(2) : emptyValue}
+          </span>
+        ),
+      },
+      {
+        id: "currency",
+        header: (chrome.col_currency || "").trim(),
+        cell: (row: ArenaWinRewardPayoutRow) => (
+          <span className="text-sm">{(row.currency || "").trim() || emptyValue}</span>
+        ),
+      },
+      {
+        id: "status",
+        header: (chrome.col_status || "").trim(),
+        cell: (row: ArenaWinRewardPayoutRow) => (
+          <span className="text-sm">{rewardStatusLabel(chrome, row.status) || emptyValue}</span>
+        ),
+      },
+      {
+        id: "skip_reason",
+        header: (chrome.col_skip_reason || "").trim(),
+        cell: (row: ArenaWinRewardPayoutRow) => (
+          <span className="text-sm">{rewardSkipLabel(chrome, row.skip_reason) || emptyValue}</span>
+        ),
+      },
+    ];
+    return cols.filter((c) => Boolean(c.header));
+  }, [chrome, emptyValue]);
+
+  if (chromeQuery.isLoading) {
+    return (
+      <div className="space-y-6">
+        <ArenaWinRewardsPageSkeleton tab={tab} />
+      </div>
+    );
   }
   if (!chrome) {
     return (
-      <p className="text-sm text-[var(--dama-danger)]" role="alert">
+      <p className="p-6 text-sm text-[var(--dama-muted)]">
         {adminConsoleChromeUnavailable(chromeQuery.data, chromeQuery.error)}
       </p>
     );
   }
+  if (roleLoading) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">{chrome.page_title}</h1>
+          <p className="mt-1 text-sm text-[var(--dama-muted)]">{chrome.page_blurb}</p>
+        </div>
+        <ArenaWinRewardsBodySkeleton tab={tab} />
+      </div>
+    );
+  }
   if (!token || !isAdmin) {
-    return <SignInLink />;
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">{chrome.page_title}</h1>
+          <p className="mt-1 text-sm text-[var(--dama-muted)]">{chrome.page_blurb}</p>
+        </div>
+        <p className="rounded-md border border-[var(--dama-border)] p-4 text-sm">
+          <SignInLink className="text-[var(--dama-gold)] underline" />
+        </p>
+      </div>
+    );
   }
-  if (settingsQuery.isLoading) {
-    return <p className="text-sm text-[var(--dama-muted)]"> </p>;
+  if (settingsQuery.isError || (settingsQuery.isFetched && !settingsQuery.data?.settings)) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">{chrome.page_title}</h1>
+          <p className="mt-1 text-sm text-[var(--dama-muted)]">{chrome.page_blurb}</p>
+        </div>
+        <p className="text-sm text-[var(--dama-danger)]">{chrome.load_failed}</p>
+      </div>
+    );
   }
-  if (!form) {
-    return <p className="text-sm text-[var(--dama-muted)]">{chrome.load_failed}</p>;
+  if (settingsQuery.isLoading || settingsQuery.isPending || !form) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">{chrome.page_title}</h1>
+          <p className="mt-1 text-sm text-[var(--dama-muted)]">{chrome.page_blurb}</p>
+        </div>
+        <ArenaWinRewardsBodySkeleton tab={tab} />
+      </div>
+    );
   }
 
   const tabs: { id: Tab; label: string }[] = [
@@ -128,356 +337,463 @@ export default function AdminArenaWinRewardsPage() {
     setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
   };
 
+  const setIntField = (key: keyof ArenaWinRewardSettings, raw: string) => {
+    const digits = sanitizeIntegerInput(raw);
+    if (digits === "") return;
+    setField(key, Number(digits) as ArenaWinRewardSettings[typeof key]);
+  };
+
+  const formBusy = save.isPending;
+  const copyBusy = saveChrome.isPending;
+  const savePending = (chrome.save_pending || "").trim();
+  const copySavePending = (chrome.copy_save_pending || "").trim();
+  const settlePending = (chrome.settle_pending || "").trim();
+  const progressPending = (chrome.progress_load_pending || "").trim();
+  const emptyLabel = (chrome.empty_label || "").trim();
+  const softFetching = payouts.isFetching && !payouts.isLoading;
+  const formCard =
+    "space-y-4 rounded-xl border border-[var(--dama-border)] bg-[var(--dama-card)] p-5";
+  const formGrid = "grid grid-cols-1 gap-4 md:grid-cols-2";
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{chrome.page_title}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-[var(--dama-muted)]">{chrome.page_blurb}</p>
+        <h1 className="text-xl font-semibold tracking-tight">{chrome.page_title}</h1>
+        <p className="mt-1 text-sm text-[var(--dama-muted)]">{chrome.page_blurb}</p>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <Button
-            key={t.id}
-            type="button"
-            size="sm"
-            variant={tab === t.id ? "brand" : "outline"}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </Button>
-        ))}
+      <div
+        role="tablist"
+        aria-label={(chrome.page_title || "").trim() || undefined}
+        className="grid w-full grid-cols-2 gap-1 rounded-lg border border-[var(--dama-border)] bg-[var(--dama-surface)] p-1"
+      >
+        {tabs
+          .filter((t) => Boolean(t.label.trim()))
+          .map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              className={cn(
+                "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                tab === t.id
+                  ? "bg-[var(--dama-card)] text-[var(--dama-fg)] shadow-sm"
+                  : "text-[var(--dama-muted)] hover:text-[var(--dama-fg)]",
+              )}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
       </div>
 
       {tab !== "copy" && tab !== "progress" && tab !== "payouts" ? (
-        <div className="space-y-3 rounded-lg border border-[var(--dama-border)] bg-[var(--dama-card)] p-4">
+        <div className={formCard}>
           {tab === "program" ? (
-            <>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={form.enabled}
-                  onChange={(e) => setField("enabled", e.target.checked)}
-                />
-                {chrome.enabled_label}
-              </label>
-              {(chrome.link_prize_settle_href || "").trim() &&
-              (chrome.link_prize_settle || "").trim() ? (
-                <p className="text-sm">
-                  <Link className="underline" href={(chrome.link_prize_settle_href || "").trim()}>
-                    {chrome.link_prize_settle}
-                  </Link>
-                </p>
-              ) : null}
-              {(chrome.link_payouts_href || "").trim() && (chrome.link_payouts || "").trim() ? (
-                <p className="text-sm">
-                  <Link className="underline" href={(chrome.link_payouts_href || "").trim()}>
-                    {chrome.link_payouts}
-                  </Link>
-                </p>
-              ) : null}
-            </>
+            <div className={formGrid}>
+              <CheckRow
+                id="arena-win-enabled"
+                checked={form.enabled}
+                label={chrome.enabled_label || ""}
+                disabled={formBusy}
+                onCheckedChange={(next) => setField("enabled", next)}
+              />
+              <div className="space-y-2">
+                {(chrome.link_prize_settle_href || "").trim() &&
+                (chrome.link_prize_settle || "").trim() ? (
+                  <p className="text-sm">
+                    <Link
+                      className="text-[var(--dama-gold)] underline"
+                      href={(chrome.link_prize_settle_href || "").trim()}
+                    >
+                      {chrome.link_prize_settle}
+                    </Link>
+                  </p>
+                ) : null}
+                {(chrome.link_payouts_href || "").trim() && (chrome.link_payouts || "").trim() ? (
+                  <p className="text-sm">
+                    <Link
+                      className="text-[var(--dama-gold)] underline"
+                      href={(chrome.link_payouts_href || "").trim()}
+                    >
+                      {chrome.link_payouts}
+                    </Link>
+                  </p>
+                ) : null}
+              </div>
+            </div>
           ) : null}
           {tab === "gates" ? (
-            <>
-              <Field label={chrome.account_unlock_label || ""}>
+            <div className={formGrid}>
+              <Field id="arena-win-account-unlock" label={chrome.account_unlock_label || ""}>
                 <Input
+                  id="arena-win-account-unlock"
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  disabled={formBusy}
                   value={String(form.account_unlock_wins)}
-                  onChange={(e) => setField("account_unlock_wins", Number(e.target.value) || 0)}
+                  onChange={(e) => setIntField("account_unlock_wins", e.target.value)}
                 />
               </Field>
-              <Field label={chrome.cup_gate_label || ""}>
+              <Field id="arena-win-cup-gate" label={chrome.cup_gate_label || ""}>
                 <Input
+                  id="arena-win-cup-gate"
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  disabled={formBusy}
                   value={String(form.cup_gate_wins)}
-                  onChange={(e) => setField("cup_gate_wins", Number(e.target.value) || 0)}
+                  onChange={(e) => setIntField("cup_gate_wins", e.target.value)}
                 />
               </Field>
-              <Field label={chrome.count_mode_label || ""}>
-                <select
-                  className="h-10 w-full rounded-md border border-[var(--dama-border)] bg-transparent px-3 text-sm"
+              <Field id="arena-win-count-mode" label={chrome.count_mode_label || ""}>
+                <Select
                   value={form.count_mode}
-                  onChange={(e) => setField("count_mode", e.target.value)}
+                  onValueChange={(v) => setField("count_mode", v)}
+                  disabled={formBusy}
                 >
-                  <option value="all_after_gate">{chrome.count_mode_all}</option>
-                  <option value="after_gate">{chrome.count_mode_after}</option>
-                </select>
+                  <SelectTrigger id="arena-win-count-mode">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(chrome.count_mode_all || "").trim() ? (
+                      <SelectItem value="all_after_gate">{chrome.count_mode_all}</SelectItem>
+                    ) : null}
+                    {(chrome.count_mode_after || "").trim() ? (
+                      <SelectItem value="after_gate">{chrome.count_mode_after}</SelectItem>
+                    ) : null}
+                  </SelectContent>
+                </Select>
               </Field>
-            </>
+            </div>
           ) : null}
           {tab === "rates" ? (
             <>
-              <Field label={chrome.rate_usd_label || ""}>
-                <Input
-                  value={form.rate_usd}
-                  onChange={(e) => setField("rate_usd", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.rate_etb_label || ""}>
-                <Input
-                  value={form.rate_etb}
-                  onChange={(e) => setField("rate_etb", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.rate_paid_usd_label || ""}>
-                <Input
-                  value={form.rate_paid_usd}
-                  onChange={(e) => setField("rate_paid_usd", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.rate_paid_etb_label || ""}>
-                <Input
-                  value={form.rate_paid_etb}
-                  onChange={(e) => setField("rate_paid_etb", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.rate_funded_usd_label || ""}>
-                <Input
-                  value={form.rate_funded_usd}
-                  onChange={(e) => setField("rate_funded_usd", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.rate_funded_etb_label || ""}>
-                <Input
-                  value={form.rate_funded_etb}
-                  onChange={(e) => setField("rate_funded_etb", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.rate_showcase_usd_label || ""}>
-                <Input
-                  value={form.rate_showcase_usd}
-                  onChange={(e) => setField("rate_showcase_usd", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.rate_showcase_etb_label || ""}>
-                <Input
-                  value={form.rate_showcase_etb}
-                  onChange={(e) => setField("rate_showcase_etb", e.target.value)}
-                />
-              </Field>
+              <div className={formGrid}>
+                {(
+                  [
+                    ["rate_usd", chrome.rate_usd_label, "arena-win-rate-usd"],
+                    ["rate_etb", chrome.rate_etb_label, "arena-win-rate-etb"],
+                    ["rate_paid_usd", chrome.rate_paid_usd_label, "arena-win-rate-paid-usd"],
+                    ["rate_paid_etb", chrome.rate_paid_etb_label, "arena-win-rate-paid-etb"],
+                    ["rate_funded_usd", chrome.rate_funded_usd_label, "arena-win-rate-funded-usd"],
+                    ["rate_funded_etb", chrome.rate_funded_etb_label, "arena-win-rate-funded-etb"],
+                    [
+                      "rate_showcase_usd",
+                      chrome.rate_showcase_usd_label,
+                      "arena-win-rate-showcase-usd",
+                    ],
+                    [
+                      "rate_showcase_etb",
+                      chrome.rate_showcase_etb_label,
+                      "arena-win-rate-showcase-etb",
+                    ],
+                    [
+                      "withdrawal_threshold_usd",
+                      chrome.threshold_usd_label,
+                      "arena-win-threshold-usd",
+                    ],
+                    [
+                      "withdrawal_threshold_etb",
+                      chrome.threshold_etb_label,
+                      "arena-win-threshold-etb",
+                    ],
+                  ] as const
+                ).map(([key, label, id]) => (
+                  <Field key={key} id={id} label={label || ""}>
+                    <AmountInput
+                      id={id}
+                      value={form[key]}
+                      disabled={formBusy}
+                      onValueChange={(next) => setField(key, next)}
+                    />
+                  </Field>
+                ))}
+              </div>
               <p className="text-xs text-[var(--dama-muted)]">{chrome.disable_rate_hint}</p>
-              <Field label={chrome.threshold_usd_label || ""}>
-                <Input
-                  value={form.withdrawal_threshold_usd}
-                  onChange={(e) => setField("withdrawal_threshold_usd", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.threshold_etb_label || ""}>
-                <Input
-                  value={form.withdrawal_threshold_etb}
-                  onChange={(e) => setField("withdrawal_threshold_etb", e.target.value)}
-                />
-              </Field>
             </>
           ) : null}
           {tab === "cups" ? (
             <>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+              <div className={formGrid}>
+                <CheckRow
+                  id="arena-win-paid"
                   checked={form.paid_enabled}
-                  onChange={(e) => setField("paid_enabled", e.target.checked)}
+                  label={chrome.paid_label || ""}
+                  disabled={formBusy}
+                  onCheckedChange={(next) => setField("paid_enabled", next)}
                 />
-                {chrome.paid_label}
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <CheckRow
+                  id="arena-win-funded"
                   checked={form.funded_free_enabled}
-                  onChange={(e) => setField("funded_free_enabled", e.target.checked)}
+                  label={chrome.funded_label || ""}
+                  disabled={formBusy}
+                  onCheckedChange={(next) => setField("funded_free_enabled", next)}
                 />
-                {chrome.funded_label}
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <CheckRow
+                  id="arena-win-showcase"
                   checked={form.showcase_free_enabled}
-                  onChange={(e) => setField("showcase_free_enabled", e.target.checked)}
+                  label={chrome.showcase_label || ""}
+                  disabled={formBusy}
+                  onCheckedChange={(next) => setField("showcase_free_enabled", next)}
                 />
-                {chrome.showcase_label}
-              </label>
-              <Field label={chrome.budget_paid_label || ""}>
-                <Input
-                  value={form.budget_paid}
-                  onChange={(e) => setField("budget_paid", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.budget_funded_label || ""}>
-                <Input
-                  value={form.budget_funded_free}
-                  onChange={(e) => setField("budget_funded_free", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.budget_showcase_label || ""}>
-                <Input
-                  value={form.budget_showcase_free}
-                  onChange={(e) => setField("budget_showcase_free", e.target.value)}
-                />
-              </Field>
-              <p className="text-xs text-[var(--dama-muted)]">{chrome.budget_hint}</p>
-              <Field label={chrome.max_wins_paid_label || ""}>
-                <Input
-                  value={String(form.max_wins_paid)}
-                  onChange={(e) => setField("max_wins_paid", Number(e.target.value) || 0)}
-                />
-              </Field>
-              <Field label={chrome.max_wins_funded_label || ""}>
-                <Input
-                  value={String(form.max_wins_funded_free)}
-                  onChange={(e) => setField("max_wins_funded_free", Number(e.target.value) || 0)}
-                />
-              </Field>
-              <Field label={chrome.max_wins_showcase_label || ""}>
-                <Input
-                  value={String(form.max_wins_showcase_free)}
-                  onChange={(e) => setField("max_wins_showcase_free", Number(e.target.value) || 0)}
-                />
-              </Field>
-              <Field label={chrome.max_reward_paid_usd_label || ""}>
-                <Input
-                  value={form.max_reward_paid_usd}
-                  onChange={(e) => setField("max_reward_paid_usd", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.max_reward_paid_etb_label || ""}>
-                <Input
-                  value={form.max_reward_paid_etb}
-                  onChange={(e) => setField("max_reward_paid_etb", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.max_reward_funded_usd_label || ""}>
-                <Input
-                  value={form.max_reward_funded_usd}
-                  onChange={(e) => setField("max_reward_funded_usd", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.max_reward_funded_etb_label || ""}>
-                <Input
-                  value={form.max_reward_funded_etb}
-                  onChange={(e) => setField("max_reward_funded_etb", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.max_reward_showcase_usd_label || ""}>
-                <Input
-                  value={form.max_reward_showcase_usd}
-                  onChange={(e) => setField("max_reward_showcase_usd", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.max_reward_showcase_etb_label || ""}>
-                <Input
-                  value={form.max_reward_showcase_etb}
-                  onChange={(e) => setField("max_reward_showcase_etb", e.target.value)}
-                />
-              </Field>
-              <Field label={chrome.podium_label || ""}>
-                <select
-                  className="h-10 w-full rounded-md border border-[var(--dama-border)] bg-transparent px-3 text-sm"
-                  value={form.podium_rule}
-                  onChange={(e) => setField("podium_rule", e.target.value)}
-                >
-                  <option value="also">{chrome.podium_also}</option>
-                  <option value="prize_only">{chrome.podium_prize_only}</option>
-                  <option value="no_share">{chrome.podium_no_share}</option>
-                </select>
-              </Field>
-              {(
-                [
-                  ["podium_paid", chrome.podium_paid_label],
-                  ["podium_funded_free", chrome.podium_funded_label],
-                  ["podium_showcase_free", chrome.podium_showcase_label],
-                ] as const
-              ).map(([key, label]) => (
-                <Field key={key} label={label || ""}>
-                  <select
-                    className="h-10 w-full rounded-md border border-[var(--dama-border)] bg-transparent px-3 text-sm"
-                    value={form[key]}
-                    onChange={(e) => setField(key, e.target.value)}
-                  >
-                    <option value="also">{chrome.podium_also}</option>
-                    <option value="prize_only">{chrome.podium_prize_only}</option>
-                    <option value="no_share">{chrome.podium_no_share}</option>
-                  </select>
+                <Field id="arena-win-budget-paid" label={chrome.budget_paid_label || ""}>
+                  <AmountInput
+                    id="arena-win-budget-paid"
+                    value={form.budget_paid}
+                    disabled={formBusy}
+                    onValueChange={(next) => setField("budget_paid", next)}
+                  />
                 </Field>
-              ))}
+                <Field id="arena-win-budget-funded" label={chrome.budget_funded_label || ""}>
+                  <AmountInput
+                    id="arena-win-budget-funded"
+                    value={form.budget_funded_free}
+                    disabled={formBusy}
+                    onValueChange={(next) => setField("budget_funded_free", next)}
+                  />
+                </Field>
+                <Field id="arena-win-budget-showcase" label={chrome.budget_showcase_label || ""}>
+                  <AmountInput
+                    id="arena-win-budget-showcase"
+                    value={form.budget_showcase_free}
+                    disabled={formBusy}
+                    onValueChange={(next) => setField("budget_showcase_free", next)}
+                  />
+                </Field>
+              </div>
+              <p className="text-xs text-[var(--dama-muted)]">{chrome.budget_hint}</p>
+              <div className={formGrid}>
+                <Field id="arena-win-max-wins-paid" label={chrome.max_wins_paid_label || ""}>
+                  <Input
+                    id="arena-win-max-wins-paid"
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    disabled={formBusy}
+                    value={String(form.max_wins_paid)}
+                    onChange={(e) => setIntField("max_wins_paid", e.target.value)}
+                  />
+                </Field>
+                <Field id="arena-win-max-wins-funded" label={chrome.max_wins_funded_label || ""}>
+                  <Input
+                    id="arena-win-max-wins-funded"
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    disabled={formBusy}
+                    value={String(form.max_wins_funded_free)}
+                    onChange={(e) => setIntField("max_wins_funded_free", e.target.value)}
+                  />
+                </Field>
+                <Field
+                  id="arena-win-max-wins-showcase"
+                  label={chrome.max_wins_showcase_label || ""}
+                >
+                  <Input
+                    id="arena-win-max-wins-showcase"
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    disabled={formBusy}
+                    value={String(form.max_wins_showcase_free)}
+                    onChange={(e) => setIntField("max_wins_showcase_free", e.target.value)}
+                  />
+                </Field>
+                {(
+                  [
+                    [
+                      "max_reward_paid_usd",
+                      chrome.max_reward_paid_usd_label,
+                      "arena-win-max-paid-usd",
+                    ],
+                    [
+                      "max_reward_paid_etb",
+                      chrome.max_reward_paid_etb_label,
+                      "arena-win-max-paid-etb",
+                    ],
+                    [
+                      "max_reward_funded_usd",
+                      chrome.max_reward_funded_usd_label,
+                      "arena-win-max-funded-usd",
+                    ],
+                    [
+                      "max_reward_funded_etb",
+                      chrome.max_reward_funded_etb_label,
+                      "arena-win-max-funded-etb",
+                    ],
+                    [
+                      "max_reward_showcase_usd",
+                      chrome.max_reward_showcase_usd_label,
+                      "arena-win-max-showcase-usd",
+                    ],
+                    [
+                      "max_reward_showcase_etb",
+                      chrome.max_reward_showcase_etb_label,
+                      "arena-win-max-showcase-etb",
+                    ],
+                  ] as const
+                ).map(([key, label, id]) => (
+                  <Field key={key} id={id} label={label || ""}>
+                    <AmountInput
+                      id={id}
+                      value={form[key]}
+                      disabled={formBusy}
+                      onValueChange={(next) => setField(key, next)}
+                    />
+                  </Field>
+                ))}
+                <PodiumSelect
+                  id="arena-win-podium"
+                  label={chrome.podium_label || ""}
+                  value={form.podium_rule}
+                  also={chrome.podium_also || ""}
+                  prizeOnly={chrome.podium_prize_only || ""}
+                  noShare={chrome.podium_no_share || ""}
+                  disabled={formBusy}
+                  onValueChange={(v) => setField("podium_rule", v)}
+                />
+                <PodiumSelect
+                  id="arena-win-podium-paid"
+                  label={chrome.podium_paid_label || ""}
+                  value={form.podium_paid}
+                  also={chrome.podium_also || ""}
+                  prizeOnly={chrome.podium_prize_only || ""}
+                  noShare={chrome.podium_no_share || ""}
+                  disabled={formBusy}
+                  onValueChange={(v) => setField("podium_paid", v)}
+                />
+                <PodiumSelect
+                  id="arena-win-podium-funded"
+                  label={chrome.podium_funded_label || ""}
+                  value={form.podium_funded_free}
+                  also={chrome.podium_also || ""}
+                  prizeOnly={chrome.podium_prize_only || ""}
+                  noShare={chrome.podium_no_share || ""}
+                  disabled={formBusy}
+                  onValueChange={(v) => setField("podium_funded_free", v)}
+                />
+                <PodiumSelect
+                  id="arena-win-podium-showcase"
+                  label={chrome.podium_showcase_label || ""}
+                  value={form.podium_showcase_free}
+                  also={chrome.podium_also || ""}
+                  prizeOnly={chrome.podium_prize_only || ""}
+                  noShare={chrome.podium_no_share || ""}
+                  disabled={formBusy}
+                  onValueChange={(v) => setField("podium_showcase_free", v)}
+                />
+              </div>
             </>
           ) : null}
           {tab === "safety" ? (
-            <>
-              <Field label={chrome.max_wins_label || ""}>
+            <div className={formGrid}>
+              <Field id="arena-win-max-wins" label={chrome.max_wins_label || ""}>
                 <Input
+                  id="arena-win-max-wins"
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  disabled={formBusy}
                   value={String(form.max_paid_wins_per_player_cup)}
-                  onChange={(e) =>
-                    setField("max_paid_wins_per_player_cup", Number(e.target.value) || 0)
-                  }
+                  onChange={(e) => setIntField("max_paid_wins_per_player_cup", e.target.value)}
                 />
               </Field>
-              <Field label={chrome.max_reward_label || ""}>
-                <Input
+              <Field id="arena-win-max-reward" label={chrome.max_reward_label || ""}>
+                <AmountInput
+                  id="arena-win-max-reward"
                   value={form.max_reward_per_player_cup}
-                  onChange={(e) => setField("max_reward_per_player_cup", e.target.value)}
+                  disabled={formBusy}
+                  onValueChange={(next) => setField("max_reward_per_player_cup", next)}
                 />
               </Field>
-              <Field label={chrome.max_reward_usd_label || ""}>
-                <Input
+              <Field id="arena-win-max-reward-usd" label={chrome.max_reward_usd_label || ""}>
+                <AmountInput
+                  id="arena-win-max-reward-usd"
                   value={form.max_reward_usd}
-                  onChange={(e) => setField("max_reward_usd", e.target.value)}
+                  disabled={formBusy}
+                  onValueChange={(next) => setField("max_reward_usd", next)}
                 />
               </Field>
-              <Field label={chrome.max_reward_etb_label || ""}>
-                <Input
+              <Field id="arena-win-max-reward-etb" label={chrome.max_reward_etb_label || ""}>
+                <AmountInput
+                  id="arena-win-max-reward-etb"
                   value={form.max_reward_etb}
-                  onChange={(e) => setField("max_reward_etb", e.target.value)}
+                  disabled={formBusy}
+                  onValueChange={(next) => setField("max_reward_etb", next)}
                 />
               </Field>
-              <Field label={chrome.same_opponent_label || ""}>
+              <Field id="arena-win-same-opponent" label={chrome.same_opponent_label || ""}>
                 <Input
+                  id="arena-win-same-opponent"
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  disabled={formBusy}
                   value={String(form.same_opponent_paid_win_limit)}
-                  onChange={(e) =>
-                    setField("same_opponent_paid_win_limit", Number(e.target.value) || 0)
-                  }
+                  onChange={(e) => setIntField("same_opponent_paid_win_limit", e.target.value)}
                 />
               </Field>
-              <Field label={chrome.min_moves_label || ""}>
+              <Field id="arena-win-min-moves" label={chrome.min_moves_label || ""}>
                 <Input
+                  id="arena-win-min-moves"
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  disabled={formBusy}
                   value={String(form.min_moves)}
-                  onChange={(e) => setField("min_moves", Number(e.target.value) || 0)}
+                  onChange={(e) => setIntField("min_moves", e.target.value)}
                 />
               </Field>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={form.count_forfeit_wins}
-                  onChange={(e) => setField("count_forfeit_wins", e.target.checked)}
-                />
-                {chrome.forfeit_label}
-              </label>
-            </>
+              <CheckRow
+                id="arena-win-forfeit"
+                checked={form.count_forfeit_wins}
+                label={chrome.forfeit_label || ""}
+                disabled={formBusy}
+                onCheckedChange={(next) => setField("count_forfeit_wins", next)}
+              />
+            </div>
           ) : null}
           <Button
             type="button"
-            variant="brand"
-            disabled={save.isPending}
+            variant="gold"
+            isLoading={formBusy}
+            pendingLabel={savePending}
+            disabled={formBusy}
             onClick={() => save.mutate(form)}
           >
-            {save.isPending ? chrome.save_pending : chrome.save_action}
+            {chrome.save_action}
           </Button>
         </div>
       ) : null}
 
       {tab === "copy" ? (
-        <div className="space-y-3 rounded-lg border border-[var(--dama-border)] bg-[var(--dama-card)] p-4">
-          {Object.keys(copy)
-            .filter((k) => k !== "source")
-            .map((k) => (
-              <Field key={k} label={(chrome[`copy_label_${k}`] || "").trim()}>
-                <Input
-                  value={copy[k] || ""}
-                  onChange={(e) => setCopy((prev) => ({ ...prev, [k]: e.target.value }))}
-                />
-              </Field>
-            ))}
+        <div className={formCard}>
+          <div className={formGrid}>
+            {Object.keys(copy)
+              .filter((k) => k !== "source")
+              .map((k) => (
+                <Field
+                  key={k}
+                  id={`arena-win-copy-${k}`}
+                  label={(chrome[`copy_label_${k}`] || "").trim()}
+                >
+                  <Input
+                    id={`arena-win-copy-${k}`}
+                    value={copy[k] || ""}
+                    disabled={copyBusy}
+                    onChange={(e) => setCopy((prev) => ({ ...prev, [k]: e.target.value }))}
+                  />
+                </Field>
+              ))}
+          </div>
           <Button
             type="button"
-            variant="brand"
-            disabled={saveChrome.isPending}
+            variant="gold"
+            isLoading={copyBusy}
+            pendingLabel={copySavePending}
+            disabled={copyBusy}
             onClick={() => saveChrome.mutate(copy)}
           >
             {chrome.copy_save_action}
@@ -486,45 +802,60 @@ export default function AdminArenaWinRewardsPage() {
       ) : null}
 
       {tab === "progress" ? (
-        <div className="space-y-3 rounded-lg border border-[var(--dama-border)] bg-[var(--dama-card)] p-4">
-          <Field label={chrome.progress_user_label || ""}>
-            <Input value={userId} onChange={(e) => setUserId(e.target.value)} />
-          </Field>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={async () => {
-              try {
-                const { data } = await restClient.get("/console/arena-win-rewards/progress", {
-                  headers: { Authorization: `Bearer ${token}` },
-                  params: { user_id: userId },
-                });
-                setProgress(data);
-              } catch {
-                setProgress(null);
-                const msg = (chrome.toast_failed || "").trim();
-                if (msg) toast.error(msg);
-              }
-            }}
-          >
-            {chrome.progress_load_action}
-          </Button>
+        <div className={formCard}>
+          <div className={formGrid}>
+            <Field id="arena-win-progress-user" label={chrome.progress_user_label || ""}>
+              <Input
+                id="arena-win-progress-user"
+                value={userId}
+                disabled={progressLoading}
+                onChange={(e) => setUserId(e.target.value)}
+              />
+            </Field>
+            <div className="flex items-end">
+              <Button
+                type="button"
+                variant="gold"
+                isLoading={progressLoading}
+                pendingLabel={progressPending}
+                disabled={progressLoading}
+                onClick={async () => {
+                  setProgressLoading(true);
+                  try {
+                    const { data } = await restClient.get("/console/arena-win-rewards/progress", {
+                      headers: { Authorization: `Bearer ${token}` },
+                      params: { user_id: userId },
+                    });
+                    setProgress(data);
+                  } catch {
+                    setProgress(null);
+                    const msg = (chrome.toast_failed || "").trim();
+                    if (msg) toast.error(msg);
+                  } finally {
+                    setProgressLoading(false);
+                  }
+                }}
+              >
+                {chrome.progress_load_action}
+              </Button>
+            </div>
+          </div>
           {progress?.summary ? (
-            <div className="space-y-1 text-sm">
-              <p>
+            <div className={formGrid}>
+              <p className="text-sm">
                 {chrome.progress_account_label} {progress.summary.account_wins ?? 0} /{" "}
                 {progress.summary.account_unlock_wins ?? 0}
               </p>
-              <p>
+              <p className="text-sm">
                 {chrome.progress_cup_label} {(progress.summary.cup_title || "").trim()}{" "}
                 {progress.summary.cup_wins ?? 0} / {progress.summary.cup_gate_wins ?? 0}
               </p>
-              <p>
+              <p className="text-sm">
                 {chrome.progress_pending_label}{" "}
                 {Number(progress.summary.pending_settle_amount ?? 0).toFixed(2)}{" "}
                 {(progress.summary.currency || "").trim()}
               </p>
-              <p>
+              <p className="text-sm">
                 {chrome.progress_settled_label}{" "}
                 {Number(progress.summary.settled_amount ?? 0).toFixed(2)}{" "}
                 {(progress.summary.currency || "").trim()}
@@ -535,57 +866,72 @@ export default function AdminArenaWinRewardsPage() {
       ) : null}
 
       {tab === "payouts" ? (
-        <div className="space-y-3 rounded-lg border border-[var(--dama-border)] bg-[var(--dama-card)] p-4">
-          <Field label={chrome.search_label || ""}>
-            <Input
-              value={q}
-              placeholder={chrome.search_placeholder}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </Field>
+        <div className="space-y-4">
           <Button
             type="button"
-            variant="brand"
+            variant="gold"
+            isLoading={settle.isPending}
+            pendingLabel={settlePending}
             disabled={settle.isPending}
             onClick={() => settle.mutate()}
           >
-            {settle.isPending ? chrome.settle_pending : chrome.settle_action}
+            {chrome.settle_action}
           </Button>
-          {payouts.isLoading ? (
-            <p className="text-sm text-[var(--dama-muted)]"> </p>
+          {payouts.isLoading || (payouts.isPending && !payouts.data) ? (
+            <>
+              <FilterBarSkeleton count={2} />
+              <OpsDataTableSkeleton columns={7} rows={6} />
+            </>
           ) : payouts.isError ? (
             <p className="text-sm text-[var(--dama-danger)]">{chrome.load_failed}</p>
-          ) : (payouts.data ?? []).length === 0 ? (
-            <p className="text-sm text-[var(--dama-muted)]">{chrome.empty_label}</p>
+          ) : pageSize < 1 ? (
+            <p className="text-sm text-[var(--dama-danger)]">{chrome.load_failed}</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="text-[var(--dama-muted)]">
-                    <th className="py-2">{chrome.col_user}</th>
-                    <th>{chrome.col_cup}</th>
-                    <th>{chrome.col_wins}</th>
-                    <th>{chrome.col_amount}</th>
-                    <th>{chrome.col_currency}</th>
-                    <th>{chrome.col_status}</th>
-                    <th>{chrome.col_skip_reason}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(payouts.data ?? []).map((row) => (
-                    <tr key={row.id} className="border-t border-[var(--dama-border)]">
-                      <td className="py-2">{row.user_id}</td>
-                      <td>{row.entity_title}</td>
-                      <td>{row.eligible_wins}</td>
-                      <td>{row.amount}</td>
-                      <td>{row.currency}</td>
-                      <td>{rewardStatusLabel(chrome, row.status)}</td>
-                      <td>{rewardSkipLabel(chrome, row.skip_reason)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <>
+              <AdminFilterBar
+                filters={[
+                  {
+                    kind: "search",
+                    id: "admin-arena-win-rewards-search",
+                    label: (chrome.search_label || "").trim(),
+                    value: searchDraft,
+                    onChange: setSearchDraft,
+                    placeholder: (chrome.search_placeholder || "").trim() || undefined,
+                  },
+                  {
+                    kind: "select",
+                    id: "admin-arena-win-rewards-status",
+                    label: (chrome.col_status || "").trim(),
+                    value: statusFilter,
+                    onChange: setStatusFilter,
+                    allLabel: (chrome.filter_all_label || "").trim() || undefined,
+                    options: [
+                      { value: "pending", label: (chrome.status_pending_label || "").trim() },
+                      { value: "settled", label: (chrome.status_settled_label || "").trim() },
+                      { value: "failed", label: (chrome.status_failed_label || "").trim() },
+                      { value: "skipped", label: (chrome.status_skipped_label || "").trim() },
+                    ].filter((o) => Boolean(o.label)),
+                  },
+                ]}
+              />
+              <OpsDataTable
+                columns={columns}
+                data={payoutRows}
+                getRowId={(row) => row.id}
+                isFetching={softFetching}
+                meta={payouts.data?.meta}
+                onPage={(next) => setSkip(next)}
+                pageDisabled={softFetching || settle.isPending}
+                pageInputId="admin-arena-win-rewards-skip"
+                empty={
+                  emptyLabel ? (
+                    <p className="py-8 text-center text-sm text-[var(--dama-muted)]">
+                      {emptyLabel}
+                    </p>
+                  ) : undefined
+                }
+              />
+            </>
           )}
         </div>
       ) : null}
