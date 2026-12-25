@@ -81,6 +81,45 @@ function rewardSkipLabel(
   return "";
 }
 
+function SafetyLimitControls({
+  id,
+  enabled,
+  unlimited,
+  onLabel,
+  unlimitedLabel,
+  disabled,
+  onEnabled,
+  onUnlimited,
+}: {
+  id: string;
+  enabled: boolean;
+  unlimited: boolean;
+  onLabel: string;
+  unlimitedLabel: string;
+  disabled?: boolean;
+  onEnabled: (next: boolean) => void;
+  onUnlimited: (next: boolean) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <CheckRow
+        id={`${id}-on`}
+        checked={enabled}
+        label={onLabel}
+        disabled={disabled}
+        onCheckedChange={onEnabled}
+      />
+      <CheckRow
+        id={`${id}-unlimited`}
+        checked={unlimited}
+        label={unlimitedLabel}
+        disabled={disabled || !enabled}
+        onCheckedChange={onUnlimited}
+      />
+    </div>
+  );
+}
+
 function CheckRow({
   id,
   checked,
@@ -194,7 +233,46 @@ export default function AdminArenaWinRewardsPage() {
   );
 
   useEffect(() => {
-    if (settingsQuery.data?.settings) setForm(settingsQuery.data.settings);
+    if (settingsQuery.data?.settings) {
+      const next = settingsQuery.data.settings;
+      setForm({
+        ...next,
+        max_paid_wins_enabled: next.max_paid_wins_enabled !== false,
+        max_paid_wins_unlimited: next.max_paid_wins_unlimited === true,
+        max_wins_paid_enabled: next.max_wins_paid_enabled !== false,
+        max_wins_paid_unlimited: next.max_wins_paid_unlimited === true,
+        max_wins_funded_enabled: next.max_wins_funded_enabled !== false,
+        max_wins_funded_unlimited: next.max_wins_funded_unlimited === true,
+        max_wins_showcase_enabled: next.max_wins_showcase_enabled !== false,
+        max_wins_showcase_unlimited: next.max_wins_showcase_unlimited === true,
+        max_reward_usd_enabled: next.max_reward_usd_enabled !== false,
+        max_reward_usd_unlimited: next.max_reward_usd_unlimited === true,
+        max_reward_etb_enabled: next.max_reward_etb_enabled !== false,
+        max_reward_etb_unlimited: next.max_reward_etb_unlimited === true,
+        max_reward_paid_usd_enabled: next.max_reward_paid_usd_enabled !== false,
+        max_reward_paid_usd_unlimited: next.max_reward_paid_usd_unlimited === true,
+        max_reward_paid_etb_enabled: next.max_reward_paid_etb_enabled !== false,
+        max_reward_paid_etb_unlimited: next.max_reward_paid_etb_unlimited === true,
+        max_reward_funded_usd_enabled: next.max_reward_funded_usd_enabled !== false,
+        max_reward_funded_usd_unlimited: next.max_reward_funded_usd_unlimited === true,
+        max_reward_funded_etb_enabled: next.max_reward_funded_etb_enabled !== false,
+        max_reward_funded_etb_unlimited: next.max_reward_funded_etb_unlimited === true,
+        max_reward_showcase_usd_enabled: next.max_reward_showcase_usd_enabled !== false,
+        max_reward_showcase_usd_unlimited: next.max_reward_showcase_usd_unlimited === true,
+        max_reward_showcase_etb_enabled: next.max_reward_showcase_etb_enabled !== false,
+        max_reward_showcase_etb_unlimited: next.max_reward_showcase_etb_unlimited === true,
+        same_opponent_unlimited: next.same_opponent_unlimited === true,
+        min_moves_unlimited: next.min_moves_unlimited === true,
+        same_opponent_enabled:
+          next.same_opponent_enabled !== false && Number(next.same_opponent_paid_win_limit) > 0
+            ? true
+            : next.same_opponent_enabled === true,
+        min_moves_enabled:
+          next.min_moves_enabled !== false && Number(next.min_moves) > 0
+            ? true
+            : next.min_moves_enabled === true,
+      });
+    }
     if (settingsQuery.data?.chrome) setCopy(settingsQuery.data.chrome);
   }, [settingsQuery.data]);
 
@@ -571,9 +649,22 @@ export default function AdminArenaWinRewardsPage() {
                     type="number"
                     min={0}
                     inputMode="numeric"
-                    disabled={formBusy}
+                    disabled={formBusy || !form.max_wins_paid_enabled}
+                    placeholder={
+                      form.max_wins_paid_unlimited ? chrome.unlimited_placeholder : undefined
+                    }
                     value={String(form.max_wins_paid)}
                     onChange={(e) => setIntField("max_wins_paid", e.target.value)}
+                  />
+                  <SafetyLimitControls
+                    id="arena-win-max-wins-paid"
+                    enabled={form.max_wins_paid_enabled}
+                    unlimited={form.max_wins_paid_unlimited}
+                    onLabel={chrome.brake_on_label || ""}
+                    unlimitedLabel={chrome.unlimited_label || ""}
+                    disabled={formBusy}
+                    onEnabled={(next) => setField("max_wins_paid_enabled", next)}
+                    onUnlimited={(next) => setField("max_wins_paid_unlimited", next)}
                   />
                 </Field>
                 <Field id="arena-win-max-wins-funded" label={chrome.max_wins_funded_label || ""}>
@@ -582,9 +673,22 @@ export default function AdminArenaWinRewardsPage() {
                     type="number"
                     min={0}
                     inputMode="numeric"
-                    disabled={formBusy}
+                    disabled={formBusy || !form.max_wins_funded_enabled}
+                    placeholder={
+                      form.max_wins_funded_unlimited ? chrome.unlimited_placeholder : undefined
+                    }
                     value={String(form.max_wins_funded_free)}
                     onChange={(e) => setIntField("max_wins_funded_free", e.target.value)}
+                  />
+                  <SafetyLimitControls
+                    id="arena-win-max-wins-funded"
+                    enabled={form.max_wins_funded_enabled}
+                    unlimited={form.max_wins_funded_unlimited}
+                    onLabel={chrome.brake_on_label || ""}
+                    unlimitedLabel={chrome.unlimited_label || ""}
+                    disabled={formBusy}
+                    onEnabled={(next) => setField("max_wins_funded_enabled", next)}
+                    onUnlimited={(next) => setField("max_wins_funded_unlimited", next)}
                   />
                 </Field>
                 <Field
@@ -596,9 +700,22 @@ export default function AdminArenaWinRewardsPage() {
                     type="number"
                     min={0}
                     inputMode="numeric"
-                    disabled={formBusy}
+                    disabled={formBusy || !form.max_wins_showcase_enabled}
+                    placeholder={
+                      form.max_wins_showcase_unlimited ? chrome.unlimited_placeholder : undefined
+                    }
                     value={String(form.max_wins_showcase_free)}
                     onChange={(e) => setIntField("max_wins_showcase_free", e.target.value)}
+                  />
+                  <SafetyLimitControls
+                    id="arena-win-max-wins-showcase"
+                    enabled={form.max_wins_showcase_enabled}
+                    unlimited={form.max_wins_showcase_unlimited}
+                    onLabel={chrome.brake_on_label || ""}
+                    unlimitedLabel={chrome.unlimited_label || ""}
+                    disabled={formBusy}
+                    onEnabled={(next) => setField("max_wins_showcase_enabled", next)}
+                    onUnlimited={(next) => setField("max_wins_showcase_unlimited", next)}
                   />
                 </Field>
                 {(
@@ -634,16 +751,33 @@ export default function AdminArenaWinRewardsPage() {
                       "arena-win-max-showcase-etb",
                     ],
                   ] as const
-                ).map(([key, label, id]) => (
-                  <Field key={key} id={id} label={label || ""}>
-                    <AmountInput
-                      id={id}
-                      value={form[key]}
-                      disabled={formBusy}
-                      onValueChange={(next) => setField(key, next)}
-                    />
-                  </Field>
-                ))}
+                ).map(([key, label, id]) => {
+                  const enabledKey = `${key}_enabled` as keyof ArenaWinRewardSettings;
+                  const unlimitedKey = `${key}_unlimited` as keyof ArenaWinRewardSettings;
+                  const enabled = form[enabledKey] === true;
+                  const unlimited = form[unlimitedKey] === true;
+                  return (
+                    <Field key={key} id={id} label={label || ""}>
+                      <AmountInput
+                        id={id}
+                        value={form[key]}
+                        disabled={formBusy || !enabled}
+                        placeholder={unlimited ? chrome.unlimited_placeholder : undefined}
+                        onValueChange={(next) => setField(key, next)}
+                      />
+                      <SafetyLimitControls
+                        id={id}
+                        enabled={enabled}
+                        unlimited={unlimited}
+                        onLabel={chrome.brake_on_label || ""}
+                        unlimitedLabel={chrome.unlimited_label || ""}
+                        disabled={formBusy}
+                        onEnabled={(next) => setField(enabledKey, next as never)}
+                        onUnlimited={(next) => setField(unlimitedKey, next as never)}
+                      />
+                    </Field>
+                  );
+                })}
                 <PodiumSelect
                   id="arena-win-podium"
                   label={chrome.podium_label || ""}
@@ -695,33 +829,64 @@ export default function AdminArenaWinRewardsPage() {
                   type="number"
                   min={0}
                   inputMode="numeric"
-                  disabled={formBusy}
+                  disabled={formBusy || !form.max_paid_wins_enabled}
+                  placeholder={
+                    form.max_paid_wins_unlimited ? chrome.unlimited_placeholder : undefined
+                  }
                   value={String(form.max_paid_wins_per_player_cup)}
                   onChange={(e) => setIntField("max_paid_wins_per_player_cup", e.target.value)}
                 />
-              </Field>
-              <Field id="arena-win-max-reward" label={chrome.max_reward_label || ""}>
-                <AmountInput
-                  id="arena-win-max-reward"
-                  value={form.max_reward_per_player_cup}
+                <SafetyLimitControls
+                  id="arena-win-max-wins"
+                  enabled={form.max_paid_wins_enabled}
+                  unlimited={form.max_paid_wins_unlimited}
+                  onLabel={chrome.brake_on_label || ""}
+                  unlimitedLabel={chrome.unlimited_label || ""}
                   disabled={formBusy}
-                  onValueChange={(next) => setField("max_reward_per_player_cup", next)}
+                  onEnabled={(next) => setField("max_paid_wins_enabled", next)}
+                  onUnlimited={(next) => setField("max_paid_wins_unlimited", next)}
                 />
               </Field>
               <Field id="arena-win-max-reward-usd" label={chrome.max_reward_usd_label || ""}>
                 <AmountInput
                   id="arena-win-max-reward-usd"
                   value={form.max_reward_usd}
-                  disabled={formBusy}
+                  disabled={formBusy || !form.max_reward_usd_enabled}
+                  placeholder={
+                    form.max_reward_usd_unlimited ? chrome.unlimited_placeholder : undefined
+                  }
                   onValueChange={(next) => setField("max_reward_usd", next)}
+                />
+                <SafetyLimitControls
+                  id="arena-win-max-reward-usd"
+                  enabled={form.max_reward_usd_enabled}
+                  unlimited={form.max_reward_usd_unlimited}
+                  onLabel={chrome.brake_on_label || ""}
+                  unlimitedLabel={chrome.unlimited_label || ""}
+                  disabled={formBusy}
+                  onEnabled={(next) => setField("max_reward_usd_enabled", next)}
+                  onUnlimited={(next) => setField("max_reward_usd_unlimited", next)}
                 />
               </Field>
               <Field id="arena-win-max-reward-etb" label={chrome.max_reward_etb_label || ""}>
                 <AmountInput
                   id="arena-win-max-reward-etb"
                   value={form.max_reward_etb}
-                  disabled={formBusy}
+                  disabled={formBusy || !form.max_reward_etb_enabled}
+                  placeholder={
+                    form.max_reward_etb_unlimited ? chrome.unlimited_placeholder : undefined
+                  }
                   onValueChange={(next) => setField("max_reward_etb", next)}
+                />
+                <SafetyLimitControls
+                  id="arena-win-max-reward-etb"
+                  enabled={form.max_reward_etb_enabled}
+                  unlimited={form.max_reward_etb_unlimited}
+                  onLabel={chrome.brake_on_label || ""}
+                  unlimitedLabel={chrome.unlimited_label || ""}
+                  disabled={formBusy}
+                  onEnabled={(next) => setField("max_reward_etb_enabled", next)}
+                  onUnlimited={(next) => setField("max_reward_etb_unlimited", next)}
                 />
               </Field>
               <Field id="arena-win-same-opponent" label={chrome.same_opponent_label || ""}>
@@ -730,9 +895,22 @@ export default function AdminArenaWinRewardsPage() {
                   type="number"
                   min={0}
                   inputMode="numeric"
-                  disabled={formBusy}
+                  disabled={formBusy || !form.same_opponent_enabled}
+                  placeholder={
+                    form.same_opponent_unlimited ? chrome.unlimited_placeholder : undefined
+                  }
                   value={String(form.same_opponent_paid_win_limit)}
                   onChange={(e) => setIntField("same_opponent_paid_win_limit", e.target.value)}
+                />
+                <SafetyLimitControls
+                  id="arena-win-same-opponent"
+                  enabled={form.same_opponent_enabled}
+                  unlimited={form.same_opponent_unlimited}
+                  onLabel={chrome.brake_on_label || ""}
+                  unlimitedLabel={chrome.unlimited_label || ""}
+                  disabled={formBusy}
+                  onEnabled={(next) => setField("same_opponent_enabled", next)}
+                  onUnlimited={(next) => setField("same_opponent_unlimited", next)}
                 />
               </Field>
               <Field id="arena-win-min-moves" label={chrome.min_moves_label || ""}>
@@ -741,9 +919,20 @@ export default function AdminArenaWinRewardsPage() {
                   type="number"
                   min={0}
                   inputMode="numeric"
-                  disabled={formBusy}
+                  disabled={formBusy || !form.min_moves_enabled}
+                  placeholder={form.min_moves_unlimited ? chrome.unlimited_placeholder : undefined}
                   value={String(form.min_moves)}
                   onChange={(e) => setIntField("min_moves", e.target.value)}
+                />
+                <SafetyLimitControls
+                  id="arena-win-min-moves"
+                  enabled={form.min_moves_enabled}
+                  unlimited={form.min_moves_unlimited}
+                  onLabel={chrome.brake_on_label || ""}
+                  unlimitedLabel={chrome.unlimited_label || ""}
+                  disabled={formBusy}
+                  onEnabled={(next) => setField("min_moves_enabled", next)}
+                  onUnlimited={(next) => setField("min_moves_unlimited", next)}
                 />
               </Field>
               <CheckRow

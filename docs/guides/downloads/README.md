@@ -4,12 +4,12 @@ These guides are the product bibles for Dama (web, Flutter, Admin Console, Teleg
 
 ## Word downloads
 Folder: `docs/guides/downloads/`
-- Dama_Complete_App_Guide.docx - master bible for all roles (includes Paid game creation, per-game board size, Free cup cash prizes, cup Stop points, and Arena win rewards)
-- Dama_Play_And_Matchmaking_Guide.docx - play, queue, invites, timer, pause/resume, stop game, board size 8x8 or 10x10
-- Dama_Competition_Formats_Guide.docx - knockout, RR, Swiss, groups+KO, arena, cup board size, paid create gate, plus Go Live / OBS Browser Sources (Part P) (if this file is locked open in Word, use `Dama_Competition_Formats_Guide_refresh.docx`)
-- Dama_Wallet_Payments_And_Compliance_Guide.docx - wallet, KYC, payouts, Telegram ops, paid create money gate
-- Dama_Host_Trust_And_Scammer_Protection_Guide.docx - host trust, phone/ID tiers, open-cup limits, locked guaranteed prizes, Go Live verify-before-Generate (human step by step)
-- Dama_Ads_And_Admin_Ops_Guide.docx - publishers + admin console (includes Paid game creation, Player web app origin, and Go Live flag notes)
+- Dama_Complete_App_Guide.docx - master bible for all roles (includes Paid game creation, per-game board size, Free cup cash prizes, cup Stop points, Arena win rewards, the Safety tab, and Safety Unlimited with On/off, Official Public or Private cups, and Community format on/off)
+- Dama_Play_And_Matchmaking_Guide.docx - play, queue, invites, timer, pause/resume, stop game, board size 8x8 or 10x10, and Arena win reward Safety counting, Unlimited, and On/off
+- Dama_Competition_Formats_Guide.docx - knockout, RR, Swiss, groups+KO, arena, cup board size, paid create gate, Official Public or Private, Community format on/off, Arena win reward Safety tab with Unlimited and On/off, plus Go Live / OBS Browser Sources (Part P) (if this file is locked open in Word, use `Dama_Competition_Formats_Guide_refresh.docx`)
+- Dama_Wallet_Payments_And_Compliance_Guide.docx - wallet, KYC, payouts, Telegram ops, paid create money gate, and Arena win reward Safety money caps with Unlimited and On/off
+- Dama_Host_Trust_And_Scammer_Protection_Guide.docx - host trust, phone/ID tiers, open-cup limits, locked guaranteed prizes, Arena win reward Safety Unlimited and On/off for hosts and players, Go Live verify-before-Generate (human step by step)
+- Dama_Ads_And_Admin_Ops_Guide.docx - publishers + admin console (includes Paid game creation, Player web app origin, Go Live flag notes, Official Public or Private, Events format on/off, and the Arena win reward Safety tab with Unlimited and On/off)
 - Dama_Ad_Marketplace_Auction_And_Reservation_Guide.docx - auction, reservation, floors, tiers, packages, agency (human step by step)
 
 Markdown mirrors of the same names also live under `downloads/`.
@@ -17,7 +17,7 @@ Markdown mirrors of the same names also live under `downloads/`.
 ## Markdown sources
 Same names as `.md` in this folder.
 
-Host trust and scammer protection (plain language): `Dama_Host_Trust_And_Scammer_Protection_Guide.md`. Ad marketplace (plain language): `Dama_Ad_Marketplace_Auction_And_Reservation_Guide.md`. Architecture detail: `docs/architecture.md`.
+Host trust and scammer protection (plain language): `Dama_Host_Trust_And_Scammer_Protection_Guide.md`. Ad marketplace (plain language): `Dama_Ad_Marketplace_Auction_And_Reservation_Guide.md`. Architecture detail: `docs/architecture.md`. Production deploy: `docs/ops-deploy.md`.
 
 ## How to regenerate DOCX
 From repo root: `python scripts/build-dama-guide-docx.py`

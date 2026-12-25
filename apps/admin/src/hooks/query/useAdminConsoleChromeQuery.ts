@@ -11,7 +11,8 @@ export function adminConsoleChromeQueryKey() {
   // v19: Continue this Arena href copy labels (migration 606).
   // v20: every Arena win reward player-copy field label is required.
   // v21: Arena win rewards list page size, debounce, filter, and pending labels (migration 614).
-  return ["admin-console-chrome", "v21"] as const;
+  // v22: Arena win rewards Safety Unlimited and brake on labels (migration 615).
+  return ["admin-console-chrome", "v22"] as const;
 }
 
 export function useAdminConsoleChromeQuery(enabled = true) {
