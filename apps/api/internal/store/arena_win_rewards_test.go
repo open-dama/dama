@@ -10,6 +10,7 @@ func TestEligibleWinsAllAfterGate(t *testing.T) {
 		CupGateWins:             10,
 		CountMode:               ArenaWinRewardCountAllAfterGate,
 		MaxPaidWinsPerPlayerCup: 50,
+		MaxPaidWinsEnabled:      true,
 	}
 	if got := eligibleWins(cfg, 9); got != 0 {
 		t.Fatalf("below gate: got %d", got)
@@ -27,6 +28,7 @@ func TestEligibleWinsAfterGateOnly(t *testing.T) {
 		CupGateWins:             10,
 		CountMode:               ArenaWinRewardCountAfterGate,
 		MaxPaidWinsPerPlayerCup: 50,
+		MaxPaidWinsEnabled:      true,
 	}
 	if got := eligibleWins(cfg, 10); got != 0 {
 		t.Fatalf("gate win itself should not pay in after_gate: got %d", got)
@@ -41,6 +43,7 @@ func TestCupGateClearedAfterGateCanHaveZeroEligible(t *testing.T) {
 		CupGateWins:             10,
 		CountMode:               ArenaWinRewardCountAfterGate,
 		MaxPaidWinsPerPlayerCup: 50,
+		MaxPaidWinsEnabled:      true,
 	}
 	if cfg.CupGateWins > 10 {
 		t.Fatal("gate should already be cleared at 10 wins")
@@ -74,26 +77,132 @@ func TestRateForCupTypeUsesSavedCurrencyRate(t *testing.T) {
 
 func TestMaxRewardForCupTypeUsesSavedCurrencyCap(t *testing.T) {
 	cfg := ArenaWinRewardSettings{
-		MaxRewardUSD:            "5.00",
-		MaxRewardETB:            "50.00",
-		MaxRewardPaidUSD:        "4.00",
-		MaxRewardPaidETB:        "40.00",
-		MaxRewardFundedUSD:      "3.00",
-		MaxRewardFundedETB:      "30.00",
-		MaxRewardShowcaseUSD:    "1.00",
-		MaxRewardShowcaseETB:    "10.00",
-		MaxWinsPaid:             40,
-		MaxWinsFundedFree:       30,
-		MaxWinsShowcaseFree:     20,
-		MaxPaidWinsPerPlayerCup: 50,
-		CupGateWins:             10,
-		CountMode:               ArenaWinRewardCountAllAfterGate,
+		MaxRewardUSD:                "5.00",
+		MaxRewardETB:                "50.00",
+		MaxRewardPaidUSD:            "4.00",
+		MaxRewardPaidETB:            "40.00",
+		MaxRewardFundedUSD:          "3.00",
+		MaxRewardFundedETB:          "30.00",
+		MaxRewardShowcaseUSD:        "1.00",
+		MaxRewardShowcaseETB:        "10.00",
+		MaxWinsPaid:                 40,
+		MaxWinsPaidEnabled:          true,
+		MaxWinsFundedFree:           30,
+		MaxWinsFundedEnabled:        true,
+		MaxWinsShowcaseFree:         20,
+		MaxWinsShowcaseEnabled:      true,
+		MaxPaidWinsPerPlayerCup:     50,
+		MaxPaidWinsEnabled:          true,
+		MaxRewardUSDEnabled:         true,
+		MaxRewardETBEnabled:         true,
+		MaxRewardPaidUSDEnabled:     true,
+		MaxRewardPaidETBEnabled:     true,
+		MaxRewardFundedUSDEnabled:   true,
+		MaxRewardFundedETBEnabled:   true,
+		MaxRewardShowcaseUSDEnabled: true,
+		MaxRewardShowcaseETBEnabled: true,
+		CupGateWins:                 10,
+		CountMode:                   ArenaWinRewardCountAllAfterGate,
 	}
 	if got := maxRewardForCupType(cfg, "paid", "ETB"); got != 40 {
 		t.Fatalf("paid etb cap: got %v", got)
 	}
 	if got := eligibleWinsForCupType(cfg, "funded_free", 40); got != 30 {
 		t.Fatalf("funded max wins: got %d", got)
+	}
+}
+
+func TestSafetyUnlimitedAndOffSkipCaps(t *testing.T) {
+	cfg := ArenaWinRewardSettings{
+		CupGateWins:             10,
+		CountMode:               ArenaWinRewardCountAllAfterGate,
+		MaxPaidWinsPerPlayerCup: 50,
+		MaxPaidWinsEnabled:      true,
+		MaxPaidWinsUnlimited:    true,
+		MaxWinsPaid:             40,
+		MaxWinsPaidEnabled:      true,
+		MaxRewardUSD:            "5.00",
+		MaxRewardUSDEnabled:     true,
+		MaxRewardUSDUnlimited:   true,
+		MaxRewardPaidUSD:        "4.00",
+		MaxRewardPaidUSDEnabled: true,
+	}
+	if got := maxWinsForCupType(cfg, "paid"); got != 0 {
+		t.Fatalf("unlimited max wins should not cap, got %d", got)
+	}
+	if got := maxRewardForCupType(cfg, "paid", "USD"); got != 0 {
+		t.Fatalf("unlimited max reward should not cap, got %v", got)
+	}
+	cfg.MaxPaidWinsUnlimited = false
+	cfg.MaxPaidWinsEnabled = false
+	if got := maxWinsForCupType(cfg, "paid"); got != 0 {
+		t.Fatalf("off max wins brake should not cap, got %d", got)
+	}
+	cfg.MaxPaidWinsEnabled = true
+	cfg.MaxPaidWinsUnlimited = true
+	if got := eligibleWins(cfg, 60); got != 60 {
+		t.Fatalf("unlimited max wins should keep every counted win, got %d", got)
+	}
+}
+
+func TestMissingSafetyFlagsKeepCurrentCaps(t *testing.T) {
+	raw := []byte(`{
+		"enabled": false,
+		"account_unlock_wins": 10,
+		"cup_gate_wins": 10,
+		"count_mode": "all_after_gate",
+		"rate_usd": "0.10",
+		"rate_etb": "1.00",
+		"rate_paid_usd": "0.10",
+		"rate_paid_etb": "1.00",
+		"rate_funded_usd": "0.10",
+		"rate_funded_etb": "1.00",
+		"rate_showcase_usd": "0.10",
+		"rate_showcase_etb": "1.00",
+		"withdrawal_threshold_usd": "10.00",
+		"withdrawal_threshold_etb": "10.00",
+		"budget_paid": "250.00",
+		"budget_funded_free": "100.00",
+		"budget_showcase_free": "0.00",
+		"podium_rule": "no_share",
+		"podium_paid": "no_share",
+		"podium_funded_free": "no_share",
+		"podium_showcase_free": "no_share",
+		"max_paid_wins_per_player_cup": 50,
+		"max_wins_paid": 50,
+		"max_wins_funded_free": 50,
+		"max_wins_showcase_free": 50,
+		"max_reward_per_player_cup": "5.00",
+		"max_reward_usd": "5.00",
+		"max_reward_etb": "50.00",
+		"max_reward_paid_usd": "5.00",
+		"max_reward_paid_etb": "50.00",
+		"max_reward_funded_usd": "5.00",
+		"max_reward_funded_etb": "50.00",
+		"max_reward_showcase_usd": "5.00",
+		"max_reward_showcase_etb": "50.00",
+		"same_opponent_paid_win_limit": 2,
+		"min_moves": 8,
+		"count_forfeit_wins": false
+	}`)
+	cfg, err := decodeArenaWinRewardSettings(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.MaxPaidWinsEnabled || cfg.MaxPaidWinsUnlimited {
+		t.Fatal("missing max wins flags must keep the current limited brake")
+	}
+	if got := maxWinsForCupType(cfg, "paid"); got != 50 {
+		t.Fatalf("current paid max wins: got %d", got)
+	}
+	if got := maxRewardForCupType(cfg, "paid", "ETB"); got != 50 {
+		t.Fatalf("current paid etb cap: got %v", got)
+	}
+	if !cfg.SameOpponentEnabled || cfg.SameOpponentUnlimited || cfg.SameOpponentPaidWinLimit != 2 {
+		t.Fatal("missing same opponent flags must keep the current limit")
+	}
+	if !cfg.MinMovesEnabled || cfg.MinMovesUnlimited || cfg.MinMoves != 8 {
+		t.Fatal("missing min moves flags must keep the current floor")
 	}
 }
 
@@ -123,7 +232,6 @@ func TestValidateRejectsMissingMoney(t *testing.T) {
 		BudgetPaid:              "250.00",
 		BudgetFundedFree:        "100.00",
 		BudgetShowcaseFree:      "0.00",
-		MaxRewardPerPlayerCup:   "5.00",
 		MaxRewardUSD:            "5.00",
 		MaxRewardETB:            "",
 		MaxRewardPaidUSD:        "5.00",

@@ -1228,7 +1228,7 @@ export function ArenaWinRewardsBodySkeleton({
         <ArenaWinRewardsFormTabBody fields={8} />
       ) : tab === "progress" ? (
         <ArenaWinRewardsFormTabBody fields={2} />
-      ) : tab === "rates" || tab === "cups" ? (
+      ) : tab === "rates" || tab === "cups" || tab === "safety" ? (
         <ArenaWinRewardsFormTabBody fields={8} />
       ) : (
         <ArenaWinRewardsFormTabBody fields={4} />

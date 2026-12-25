@@ -1132,6 +1132,15 @@ const SECTION_KEYS: Record<
     "filter_all_label",
     "copy_save_pending",
     "progress_load_pending",
+    "unlimited_label",
+    "brake_on_label",
+    "unlimited_placeholder",
+    "copy_label_unlimited_label",
+    "copy_label_limits_title",
+    "copy_label_max_paid_wins_fmt",
+    "copy_label_max_reward_fmt",
+    "copy_label_same_opponent_fmt",
+    "copy_label_min_moves_fmt",
   ],
 };
 

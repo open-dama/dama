@@ -265,6 +265,44 @@ class _ArenaWinRewardsCardState extends State<ArenaWinRewardsCard> {
                 })),
                 Text(
                     '${_s('eligible_wins_label')} ${(summary['eligible_wins'] as num?)?.toInt() ?? 0}'),
+                if (_s('limits_title').isNotEmpty &&
+                    _s('unlimited_label').isNotEmpty &&
+                    _s('max_paid_wins_fmt').isNotEmpty &&
+                    _s('max_reward_fmt').isNotEmpty &&
+                    _s('same_opponent_fmt').isNotEmpty &&
+                    _s('min_moves_fmt').isNotEmpty &&
+                    summary['max_paid_wins'] is num &&
+                    summary['max_paid_wins_unlimited'] is bool) ...[
+                  const SizedBox(height: 8),
+                  Text(_s('limits_title'),
+                      style: TextStyle(
+                          color: tokens.onSurfaceMuted, fontSize: 12)),
+                  Text(_fmt('max_paid_wins_fmt', {
+                    'value': summary['max_paid_wins_unlimited'] == true
+                        ? _s('unlimited_label')
+                        : '${(summary['max_paid_wins'] as num?)?.toInt() ?? 0}',
+                  })),
+                  Text(_fmt('max_reward_fmt', {
+                    'value': summary['max_reward_unlimited'] == true
+                        ? _s('unlimited_label')
+                        : ((summary['max_reward'] as String?) ?? '')
+                                .trim()
+                                .isEmpty
+                            ? '0.00'
+                            : ((summary['max_reward'] as String?) ?? '').trim(),
+                    'currency': currency,
+                  })),
+                  Text(_fmt('same_opponent_fmt', {
+                    'value': summary['same_opponent_unlimited'] == true
+                        ? _s('unlimited_label')
+                        : '${(summary['same_opponent_limit'] as num?)?.toInt() ?? 0}',
+                  })),
+                  Text(_fmt('min_moves_fmt', {
+                    'value': summary['min_moves_unlimited'] == true
+                        ? _s('unlimited_label')
+                        : '${(summary['min_moves'] as num?)?.toInt() ?? 0}',
+                  })),
+                ],
                 Text(
                   '${_s('pending_cup_label')} ${((summary['pending_cup_amount'] as num?) ?? 0).toStringAsFixed(2)} $currency',
                   style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 13),
