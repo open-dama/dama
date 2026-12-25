@@ -334,7 +334,7 @@ On is the brake switch. When On is checked, that Safety rule is in use. When On 
 
 Unlimited is the cap switch. When Unlimited is checked, that Safety rule stays on and has no cap or floor. The saved number stays in the box. Admin can turn Unlimited off later and use that number again.
 
-Unlimited stays greyed out while On is off. The number or amount box stays usable while Unlimited is on, and the box shows Unlimited as the placeholder. The number box is disabled only when On is off.
+Unlimited stays greyed out while On is off. The number or amount box is disabled when On is off, and it is also disabled while Unlimited is checked. The saved number stays in the box. Uncheck Unlimited to edit that number again.
 
 Payout meaning:
 
