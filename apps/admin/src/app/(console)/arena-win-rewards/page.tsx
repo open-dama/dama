@@ -81,6 +81,10 @@ function rewardSkipLabel(
   return "";
 }
 
+function limitInputLocked(formBusy: boolean, enabled: boolean, unlimited: boolean) {
+  return formBusy || !enabled || unlimited;
+}
+
 function SafetyLimitControls({
   id,
   enabled,
@@ -649,7 +653,11 @@ export default function AdminArenaWinRewardsPage() {
                     type="number"
                     min={0}
                     inputMode="numeric"
-                    disabled={formBusy || !form.max_wins_paid_enabled}
+                    disabled={limitInputLocked(
+                      formBusy,
+                      form.max_wins_paid_enabled,
+                      form.max_wins_paid_unlimited,
+                    )}
                     placeholder={
                       form.max_wins_paid_unlimited ? chrome.unlimited_placeholder : undefined
                     }
@@ -673,7 +681,11 @@ export default function AdminArenaWinRewardsPage() {
                     type="number"
                     min={0}
                     inputMode="numeric"
-                    disabled={formBusy || !form.max_wins_funded_enabled}
+                    disabled={limitInputLocked(
+                      formBusy,
+                      form.max_wins_funded_enabled,
+                      form.max_wins_funded_unlimited,
+                    )}
                     placeholder={
                       form.max_wins_funded_unlimited ? chrome.unlimited_placeholder : undefined
                     }
@@ -700,7 +712,11 @@ export default function AdminArenaWinRewardsPage() {
                     type="number"
                     min={0}
                     inputMode="numeric"
-                    disabled={formBusy || !form.max_wins_showcase_enabled}
+                    disabled={limitInputLocked(
+                      formBusy,
+                      form.max_wins_showcase_enabled,
+                      form.max_wins_showcase_unlimited,
+                    )}
                     placeholder={
                       form.max_wins_showcase_unlimited ? chrome.unlimited_placeholder : undefined
                     }
@@ -761,7 +777,7 @@ export default function AdminArenaWinRewardsPage() {
                       <AmountInput
                         id={id}
                         value={form[key]}
-                        disabled={formBusy || !enabled}
+                        disabled={limitInputLocked(formBusy, enabled, unlimited)}
                         placeholder={unlimited ? chrome.unlimited_placeholder : undefined}
                         onValueChange={(next) => setField(key, next)}
                       />
@@ -829,7 +845,11 @@ export default function AdminArenaWinRewardsPage() {
                   type="number"
                   min={0}
                   inputMode="numeric"
-                  disabled={formBusy || !form.max_paid_wins_enabled}
+                  disabled={limitInputLocked(
+                    formBusy,
+                    form.max_paid_wins_enabled,
+                    form.max_paid_wins_unlimited,
+                  )}
                   placeholder={
                     form.max_paid_wins_unlimited ? chrome.unlimited_placeholder : undefined
                   }
@@ -851,7 +871,11 @@ export default function AdminArenaWinRewardsPage() {
                 <AmountInput
                   id="arena-win-max-reward-usd"
                   value={form.max_reward_usd}
-                  disabled={formBusy || !form.max_reward_usd_enabled}
+                  disabled={limitInputLocked(
+                    formBusy,
+                    form.max_reward_usd_enabled,
+                    form.max_reward_usd_unlimited,
+                  )}
                   placeholder={
                     form.max_reward_usd_unlimited ? chrome.unlimited_placeholder : undefined
                   }
@@ -872,7 +896,11 @@ export default function AdminArenaWinRewardsPage() {
                 <AmountInput
                   id="arena-win-max-reward-etb"
                   value={form.max_reward_etb}
-                  disabled={formBusy || !form.max_reward_etb_enabled}
+                  disabled={limitInputLocked(
+                    formBusy,
+                    form.max_reward_etb_enabled,
+                    form.max_reward_etb_unlimited,
+                  )}
                   placeholder={
                     form.max_reward_etb_unlimited ? chrome.unlimited_placeholder : undefined
                   }
@@ -895,7 +923,11 @@ export default function AdminArenaWinRewardsPage() {
                   type="number"
                   min={0}
                   inputMode="numeric"
-                  disabled={formBusy || !form.same_opponent_enabled}
+                  disabled={limitInputLocked(
+                    formBusy,
+                    form.same_opponent_enabled,
+                    form.same_opponent_unlimited,
+                  )}
                   placeholder={
                     form.same_opponent_unlimited ? chrome.unlimited_placeholder : undefined
                   }
@@ -919,7 +951,11 @@ export default function AdminArenaWinRewardsPage() {
                   type="number"
                   min={0}
                   inputMode="numeric"
-                  disabled={formBusy || !form.min_moves_enabled}
+                  disabled={limitInputLocked(
+                    formBusy,
+                    form.min_moves_enabled,
+                    form.min_moves_unlimited,
+                  )}
                   placeholder={form.min_moves_unlimited ? chrome.unlimited_placeholder : undefined}
                   value={String(form.min_moves)}
                   onChange={(e) => setIntField("min_moves", e.target.value)}
