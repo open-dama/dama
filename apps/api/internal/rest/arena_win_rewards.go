@@ -511,6 +511,10 @@ func (a *ArenaWinRewardsAPI) ConsoleGet(w http.ResponseWriter, r *http.Request) 
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "unavailable"})
 		return
 	}
+	if err := a.Rewards.AttachBudgetUsage(r.Context(), settings, cfg); err != nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "unavailable"})
+		return
+	}
 	chrome, _ := a.Rewards.ChromeJSON(r.Context())
 	writeJSON(w, http.StatusOK, map[string]any{"settings": settings, "chrome": chromeMap(chrome)})
 }
@@ -532,6 +536,10 @@ func (a *ArenaWinRewardsAPI) ConsolePut(w http.ResponseWriter, r *http.Request) 
 	}
 	settings, err := store.LiveArenaWinRewardSettingsMap(saved)
 	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid settings"})
+		return
+	}
+	if err := a.Rewards.AttachBudgetUsage(r.Context(), settings, saved); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid settings"})
 		return
 	}

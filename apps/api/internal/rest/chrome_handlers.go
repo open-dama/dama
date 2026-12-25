@@ -1498,6 +1498,7 @@ func (a *PaymentsAPI) AdminConsoleChrome(w http.ResponseWriter, r *http.Request)
 			"same_opponent_label", "min_moves_label", "forfeit_label",
 			"copy_save_action", "progress_user_label", "col_user", "col_cup", "col_wins",
 			"col_amount", "col_status", "col_skip_reason", "col_currency", "yes", "no", "budget_hint",
+			"budget_used_label", "budget_remaining_label", "budget_reserved_label", "budget_released_label",
 			"rate_paid_usd_label", "rate_paid_etb_label", "rate_funded_usd_label", "rate_funded_etb_label",
 			"rate_showcase_usd_label", "rate_showcase_etb_label", "podium_paid_label",
 			"podium_funded_label", "podium_showcase_label", "disable_rate_hint", "progress_load_action",
