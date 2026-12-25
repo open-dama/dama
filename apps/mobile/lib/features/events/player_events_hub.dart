@@ -1459,7 +1459,7 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
                     16,
                     12,
                     16,
-                    MediaQuery.sizeOf(context).width < 1024 ? 96 : 40,
+                    MediaQuery.sizeOf(context).width < 1024 ? 128 : 48,
                   ),
                   children: [
                     if (_loading) ...[
