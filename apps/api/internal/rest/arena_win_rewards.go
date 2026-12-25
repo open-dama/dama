@@ -12,6 +12,7 @@ import (
 	"dama/apps/api/internal/auth"
 	"dama/apps/api/internal/db"
 	"dama/apps/api/internal/notifications"
+	"dama/apps/api/internal/pagination"
 	"dama/apps/api/internal/payments"
 	"dama/apps/api/internal/store"
 )
@@ -566,12 +567,38 @@ func (a *ArenaWinRewardsAPI) ConsolePayouts(w http.ResponseWriter, r *http.Reque
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "unavailable"})
 		return
 	}
-	rows, err := a.Rewards.ListPayouts(r.Context(), r.URL.Query().Get("q"), 100)
+	status := strings.TrimSpace(r.URL.Query().Get("status"))
+	if !store.ArenaWinRewardPayoutStatusOK(status) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "status invalid"})
+		return
+	}
+	q := r.URL.Query().Get("q")
+	skipRaw := strings.TrimSpace(r.URL.Query().Get("skip"))
+	limitRaw := strings.TrimSpace(r.URL.Query().Get("limit"))
+	// Older console clients listed the first page with q only. Keep that path working.
+	if skipRaw == "" && limitRaw == "" {
+		rows, _, err := a.Rewards.ListPayouts(r.Context(), q, status, 0, 100)
+		if err != nil {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "unavailable"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"items": rows})
+		return
+	}
+	params, labels, skipCap, ok := parseListPagination(w, r, a.Settings)
+	if !ok {
+		return
+	}
+	rows, total, err := a.Rewards.ListPayouts(r.Context(), q, status, params.Skip, params.Limit)
 	if err != nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "unavailable"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": rows})
+	if rows == nil {
+		rows = []store.ArenaWinRewardPayout{}
+	}
+	meta := pagination.BuildMeta(params, total, skipCap, labels)
+	writeJSON(w, http.StatusOK, map[string]any{"items": rows, "meta": meta})
 }
 
 func (a *ArenaWinRewardsAPI) ConsoleProgress(w http.ResponseWriter, r *http.Request) {

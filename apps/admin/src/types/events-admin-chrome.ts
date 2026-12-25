@@ -4,12 +4,14 @@ export type EventsAdminChrome = {
   page_title?: string;
   page_blurb?: string;
   formats_title?: string;
+  catalog_title?: string;
   formats_engine_blurb?: string;
   swiss_rounds_label?: string;
   groups_size_label?: string;
   groups_advance_label?: string;
   sizes_title?: string;
   enabled_label?: string;
+  disabled_label?: string;
   format_id_label?: string;
   catalog_item_label?: string;
   catalog_item_label_blurb?: string;
@@ -217,12 +219,14 @@ const EVENTS_ADMIN_CHROME_KEYS: (keyof EventsAdminChrome)[] = [
   "page_title",
   "page_blurb",
   "formats_title",
+  "catalog_title",
   "formats_engine_blurb",
   "swiss_rounds_label",
   "groups_size_label",
   "groups_advance_label",
   "sizes_title",
   "enabled_label",
+  "disabled_label",
   "format_id_label",
   "catalog_item_label",
   "catalog_item_label_blurb",

@@ -40,6 +40,7 @@ import {
   OpsDataTableSkeleton,
 } from "@/components/ui/shimmer-skeletons";
 import { SkipPagination } from "@/components/ui/skip-pagination";
+import { Switch } from "@/components/ui/switch";
 import {
   useDeactivateEventReportMutation,
   useDismissEventReportMutation,
@@ -117,7 +118,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-type EventsTab = "hosted" | "flags" | "reports" | "catalog" | "sizes";
+type EventsTab = "hosted" | "flags" | "reports" | "catalog" | "formats" | "sizes";
 
 function cloneCatalog(data: EventsCatalogConfig): EventsCatalogConfig {
   return {
@@ -230,7 +231,7 @@ export default function ConsoleEventsCatalogPage() {
       }
       return;
     }
-    const manageTabs: EventsTab[] = ["hosted", "flags", "catalog", "sizes"];
+    const manageTabs: EventsTab[] = ["hosted", "flags", "catalog", "formats", "sizes"];
     if (manageTabs.includes(tab) && !canManage) {
       setTab(canManageReports ? "reports" : "hosted");
     }
@@ -736,6 +737,26 @@ export default function ConsoleEventsCatalogPage() {
     });
   };
 
+  const saveCatalog = () => {
+    if (!draft || !chrome) return;
+    setCatalogAttempted(true);
+    const issue = firstEventsCatalogFieldIssue(draft);
+    if (issue) {
+      const formatIssue = issue.fieldId.startsWith("events-format-");
+      setTab(formatIssue ? "formats" : "catalog");
+      const msg = (chrome[issue.errorKey] || "").trim();
+      if (msg) toast.error(msg);
+      window.setTimeout(() => focusEventsCatalogField(issue.fieldId), 160);
+      return;
+    }
+    // Host sizes are owned by DataTable CRUD APIs. Server CatalogPut preserves DB sizes;
+    // client must not send a stale sizes array that could race with size edits.
+    const { sizes: _sizesOmit, ...rest } = draft;
+    save.mutate(cloneCatalog({ ...rest, sizes: [] }), {
+      onSuccess: () => setCatalogAttempted(false),
+    });
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -764,7 +785,8 @@ export default function ConsoleEventsCatalogPage() {
               : []),
             ...(canManage
               ? [
-                  { id: "catalog" as const, label: (chrome.formats_title || "").trim() },
+                  { id: "catalog" as const, label: (chrome.catalog_title || "").trim() },
+                  { id: "formats" as const, label: (chrome.formats_title || "").trim() },
                   { id: "sizes" as const, label: (chrome.sizes_title || "").trim() },
                 ]
               : []),
@@ -1986,71 +2008,8 @@ export default function ConsoleEventsCatalogPage() {
             </div>
 
             <div className="space-y-4 rounded-xl border border-[var(--dama-border)] bg-[var(--dama-card)] p-5">
-              <h2 className="font-semibold text-[var(--dama-gold)]">{chrome.formats_title}</h2>
-              {(chrome.formats_engine_blurb || "").trim() ? (
-                <p className="text-sm text-[var(--dama-muted)]">{chrome.formats_engine_blurb}</p>
-              ) : null}
-              <ul className="space-y-3">
-                {draft.formats.map((f) => (
-                  <li
-                    key={f.id}
-                    className="space-y-3 border-b border-[var(--dama-border)] pb-3 last:border-0 last:pb-0"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <p className="text-xs text-[var(--dama-muted)]">{chrome.format_id_label}</p>
-                        <p className="font-mono text-sm">{f.id}</p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Checkbox
-                          id={`events-format-enabled-${f.id}`}
-                          checked={f.enabled}
-                          onCheckedChange={(v) => updateFormat(f.id, { enabled: v === true })}
-                          disabled={busy}
-                        />
-                        <label
-                          htmlFor={`events-format-enabled-${f.id}`}
-                          className="text-sm text-[var(--dama-muted)]"
-                        >
-                          {chrome.enabled_label}
-                        </label>
-                      </div>
-                    </div>
-                    <Field
-                      id={`events-format-label-${f.id}`}
-                      label={chrome.catalog_item_label}
-                      description={chrome.catalog_item_label_blurb}
-                      descriptionWrap
-                      error={eventsCatalogFieldError(
-                        draft,
-                        `events-format-label-${f.id}`,
-                        chrome,
-                        catalogAttempted,
-                      )}
-                    >
-                      <Input
-                        id={`events-format-label-${f.id}`}
-                        value={f.label}
-                        onChange={(e) => updateFormat(f.id, { label: e.target.value })}
-                        disabled={busy}
-                        autoComplete="off"
-                        aria-invalid={
-                          eventsCatalogFieldError(
-                            draft,
-                            `events-format-label-${f.id}`,
-                            chrome,
-                            catalogAttempted,
-                          )
-                            ? true
-                            : undefined
-                        }
-                      />
-                    </Field>
-                  </li>
-                ))}
-              </ul>
               {(chrome.swiss_rounds_label || "").trim() ? (
-                <div className="space-y-3 border-t border-[var(--dama-border)] pt-4">
+                <div className="space-y-3">
                   <h3 className="text-sm font-semibold text-[var(--dama-gold)]">
                     {chrome.swiss_rounds_label}
                   </h3>
@@ -2265,23 +2224,104 @@ export default function ConsoleEventsCatalogPage() {
               isLoading={busy}
               pendingLabel={chrome.save_pending}
               disabled={busy}
-              onClick={() => {
-                if (!draft) return;
-                setCatalogAttempted(true);
-                const issue = firstEventsCatalogFieldIssue(draft);
-                if (issue) {
-                  const msg = (chrome[issue.errorKey] || "").trim();
-                  if (msg) toast.error(msg);
-                  focusEventsCatalogField(issue.fieldId);
-                  return;
-                }
-                // Host sizes are owned by DataTable CRUD APIs. Server CatalogPut preserves DB sizes;
-                // client must not send a stale sizes array that could race with size edits.
-                const { sizes: _sizesOmit, ...rest } = draft;
-                save.mutate(cloneCatalog({ ...rest, sizes: [] }), {
-                  onSuccess: () => setCatalogAttempted(false),
-                });
-              }}
+              onClick={saveCatalog}
+            >
+              {chrome.save_action}
+            </Button>
+          </>
+        )
+      ) : null}
+
+      {tab === "formats" && canManage ? (
+        pageLoading ? (
+          <div className="space-y-4">
+            <FormCardSkeleton />
+            <FormCardSkeleton />
+          </div>
+        ) : catalogQuery.error || !draft ? (
+          <p className="text-sm text-[var(--dama-danger)]">{chrome.load_failed}</p>
+        ) : (
+          <>
+            <div className="space-y-4 rounded-xl border border-[var(--dama-border)] bg-[var(--dama-card)] p-5">
+              <h2 className="font-semibold text-[var(--dama-gold)]">{chrome.formats_title}</h2>
+              {(chrome.formats_engine_blurb || "").trim() ? (
+                <p className="text-sm text-[var(--dama-muted)]">{chrome.formats_engine_blurb}</p>
+              ) : null}
+              <ul className="space-y-3">
+                {draft.formats.map((f) => {
+                  const statusLabel = f.enabled ? chrome.enabled_label : chrome.disabled_label;
+                  return (
+                    <li
+                      key={f.id}
+                      className="space-y-3 border-b border-[var(--dama-border)] pb-3 last:border-0 last:pb-0"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-xs text-[var(--dama-muted)]">
+                            {chrome.format_id_label}
+                          </p>
+                          <p className="font-mono text-sm">{f.id}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            id={`events-format-enabled-${f.id}`}
+                            checked={f.enabled}
+                            onCheckedChange={(v) => updateFormat(f.id, { enabled: v })}
+                            disabled={busy}
+                            aria-label={`${(f.label || f.id).trim()} ${statusLabel}`}
+                          />
+                          <label
+                            htmlFor={`events-format-enabled-${f.id}`}
+                            className={cn(
+                              "text-sm font-medium",
+                              f.enabled ? "text-[var(--dama-brand)]" : "text-[var(--dama-muted)]",
+                            )}
+                          >
+                            {statusLabel}
+                          </label>
+                        </div>
+                      </div>
+                      <Field
+                        id={`events-format-label-${f.id}`}
+                        label={chrome.catalog_item_label}
+                        description={chrome.catalog_item_label_blurb}
+                        descriptionWrap
+                        error={eventsCatalogFieldError(
+                          draft,
+                          `events-format-label-${f.id}`,
+                          chrome,
+                          catalogAttempted,
+                        )}
+                      >
+                        <Input
+                          id={`events-format-label-${f.id}`}
+                          value={f.label}
+                          onChange={(e) => updateFormat(f.id, { label: e.target.value })}
+                          disabled={busy}
+                          autoComplete="off"
+                          aria-invalid={
+                            eventsCatalogFieldError(
+                              draft,
+                              `events-format-label-${f.id}`,
+                              chrome,
+                              catalogAttempted,
+                            )
+                              ? true
+                              : undefined
+                          }
+                        />
+                      </Field>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            <Button
+              variant="gold"
+              isLoading={busy}
+              pendingLabel={chrome.save_pending}
+              disabled={busy}
+              onClick={saveCatalog}
             >
               {chrome.save_action}
             </Button>

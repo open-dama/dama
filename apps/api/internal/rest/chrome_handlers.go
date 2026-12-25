@@ -519,7 +519,7 @@ func (a *PaymentsAPI) EventsAdminChrome(w http.ResponseWriter, r *http.Request) 
 		func(s *store.SettingsStore) ([]byte, error) { return s.EventsAdminChromeJSON(r.Context()) },
 		[]string{
 			"source", "events_admin_chrome_unavailable", "page_title", "page_blurb",
-			"formats_title", "sizes_title", "enabled_label",
+			"formats_title", "catalog_title", "sizes_title", "enabled_label", "disabled_label",
 			"format_id_label", "catalog_item_label", "catalog_item_label_blurb",
 			"max_players_label",
 			"allowed_formats_label",
@@ -1533,6 +1533,8 @@ func (a *PaymentsAPI) AdminConsoleChrome(w http.ResponseWriter, r *http.Request)
 			"skip_account_locked_label", "skip_cup_gate_label", "skip_cash_off_label",
 			"skip_prize_share_label", "skip_podium_prize_only_label", "skip_same_opponent_label",
 			"skip_zero_amount_label", "skip_budget_label",
+			"list_page_size", "search_debounce_ms", "empty_value", "filter_all_label",
+			"copy_save_pending", "progress_load_pending",
 		},
 	}
 	for section, keys := range sections {

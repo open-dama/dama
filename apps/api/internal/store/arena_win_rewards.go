@@ -1491,11 +1491,42 @@ func (s *ArenaWinRewardStore) MarkFailed(ctx context.Context, id string) error {
 	return err
 }
 
-func (s *ArenaWinRewardStore) ListPayouts(ctx context.Context, q string, limit int) ([]ArenaWinRewardPayout, error) {
-	if limit <= 0 || limit > 200 {
-		limit = 50
+func ArenaWinRewardPayoutStatusOK(status string) bool {
+	switch strings.TrimSpace(status) {
+	case "", ArenaWinRewardStatusPending, ArenaWinRewardStatusSettled, ArenaWinRewardStatusFailed, ArenaWinRewardStatusSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *ArenaWinRewardStore) ListPayouts(ctx context.Context, q, status string, skip, limit int) ([]ArenaWinRewardPayout, int, error) {
+	if !s.ready() {
+		return nil, 0, errors.New("unavailable")
+	}
+	if skip < 0 {
+		return nil, 0, errors.New("skip invalid")
+	}
+	if limit <= 0 {
+		return nil, 0, errors.New("limit required")
 	}
 	q = strings.TrimSpace(q)
+	status = strings.TrimSpace(status)
+	if !ArenaWinRewardPayoutStatusOK(status) {
+		return nil, 0, errors.New("status invalid")
+	}
+	const where = `
+		WHERE ($1 = '' OR p.user_id::text ILIKE '%' || $1 || '%' OR COALESCE(t.title, he.title, '') ILIKE '%' || $1 || '%')
+		  AND ($2 = '' OR p.status = $2)`
+	var total int
+	if err := s.db.Pool.QueryRow(ctx, `
+		SELECT COUNT(*)
+		FROM arena_win_reward_payouts p
+		LEFT JOIN tournaments t ON p.entity_kind = 'tournament' AND p.entity_id = t.id
+		LEFT JOIN hosted_events he ON p.entity_kind = 'event' AND p.entity_id = he.id
+		`+where, q, status).Scan(&total); err != nil {
+		return nil, 0, err
+	}
 	rows, err := s.db.Pool.Query(ctx, `
 		SELECT p.id::text, p.entity_kind, p.entity_id::text, p.user_id::text, p.eligible_wins,
 		       p.rate, p.amount, p.currency, p.status, p.skip_reason, p.ledger_tx_id::text, p.settled_at,
@@ -1503,11 +1534,11 @@ func (s *ArenaWinRewardStore) ListPayouts(ctx context.Context, q string, limit i
 		FROM arena_win_reward_payouts p
 		LEFT JOIN tournaments t ON p.entity_kind = 'tournament' AND p.entity_id = t.id
 		LEFT JOIN hosted_events he ON p.entity_kind = 'event' AND p.entity_id = he.id
-		WHERE ($1 = '' OR p.user_id::text ILIKE '%' || $1 || '%' OR COALESCE(t.title, he.title, '') ILIKE '%' || $1 || '%')
+		`+where+`
 		ORDER BY p.created_at DESC
-		LIMIT $2`, q, limit)
+		LIMIT $3 OFFSET $4`, q, status, limit, skip)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
 	out := make([]ArenaWinRewardPayout, 0)
@@ -1516,12 +1547,12 @@ func (s *ArenaWinRewardStore) ListPayouts(ctx context.Context, q string, limit i
 		var ledger *string
 		if err := rows.Scan(&p.ID, &p.EntityKind, &p.EntityID, &p.UserID, &p.EligibleWins,
 			&p.Rate, &p.Amount, &p.Currency, &p.Status, &p.SkipReason, &ledger, &p.SettledAt, &p.EntityTitle); err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		p.LedgerTxID = ledger
 		out = append(out, p)
 	}
-	return out, rows.Err()
+	return out, total, rows.Err()
 }
 
 type ArenaWinRewardPlayerSummary struct {
