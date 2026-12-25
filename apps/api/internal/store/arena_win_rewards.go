@@ -47,8 +47,14 @@ type ArenaWinRewardSettings struct {
 	FundedFreeEnabled             bool   `json:"funded_free_enabled"`
 	ShowcaseFreeEnabled           bool   `json:"showcase_free_enabled"`
 	BudgetPaid                    string `json:"budget_paid"`
+	BudgetPaidEnabled             bool   `json:"budget_paid_enabled"`
+	BudgetPaidUnlimited           bool   `json:"budget_paid_unlimited"`
 	BudgetFundedFree              string `json:"budget_funded_free"`
+	BudgetFundedEnabled           bool   `json:"budget_funded_enabled"`
+	BudgetFundedUnlimited         bool   `json:"budget_funded_unlimited"`
 	BudgetShowcaseFree            string `json:"budget_showcase_free"`
+	BudgetShowcaseEnabled         bool   `json:"budget_showcase_enabled"`
+	BudgetShowcaseUnlimited       bool   `json:"budget_showcase_unlimited"`
 	PodiumRule                    string `json:"podium_rule"`
 	PodiumPaid                    string `json:"podium_paid"`
 	PodiumFundedFree              string `json:"podium_funded_free"`
@@ -563,6 +569,24 @@ func normalizeArenaWinRewardSettings(in ArenaWinRewardSettings, keys map[string]
 	if !keyPresent(keys, "min_moves_unlimited") {
 		in.MinMovesUnlimited = false
 	}
+	if !keyPresent(keys, "budget_paid_enabled") {
+		in.BudgetPaidEnabled = true
+	}
+	if !keyPresent(keys, "budget_paid_unlimited") {
+		in.BudgetPaidUnlimited = false
+	}
+	if !keyPresent(keys, "budget_funded_enabled") {
+		in.BudgetFundedEnabled = true
+	}
+	if !keyPresent(keys, "budget_funded_unlimited") {
+		in.BudgetFundedUnlimited = false
+	}
+	if !keyPresent(keys, "budget_showcase_enabled") {
+		in.BudgetShowcaseEnabled = true
+	}
+	if !keyPresent(keys, "budget_showcase_unlimited") {
+		in.BudgetShowcaseUnlimited = false
+	}
 	return in
 }
 
@@ -595,6 +619,12 @@ func preserveMissingSafetyFlags(cur, next ArenaWinRewardSettings, keys map[strin
 	next.SameOpponentUnlimited = keepBool("same_opponent_unlimited", cur.SameOpponentUnlimited, next.SameOpponentUnlimited)
 	next.MinMovesEnabled = keepBool("min_moves_enabled", cur.MinMovesEnabled, next.MinMovesEnabled)
 	next.MinMovesUnlimited = keepBool("min_moves_unlimited", cur.MinMovesUnlimited, next.MinMovesUnlimited)
+	next.BudgetPaidEnabled = keepBool("budget_paid_enabled", cur.BudgetPaidEnabled, next.BudgetPaidEnabled)
+	next.BudgetPaidUnlimited = keepBool("budget_paid_unlimited", cur.BudgetPaidUnlimited, next.BudgetPaidUnlimited)
+	next.BudgetFundedEnabled = keepBool("budget_funded_enabled", cur.BudgetFundedEnabled, next.BudgetFundedEnabled)
+	next.BudgetFundedUnlimited = keepBool("budget_funded_unlimited", cur.BudgetFundedUnlimited, next.BudgetFundedUnlimited)
+	next.BudgetShowcaseEnabled = keepBool("budget_showcase_enabled", cur.BudgetShowcaseEnabled, next.BudgetShowcaseEnabled)
+	next.BudgetShowcaseUnlimited = keepBool("budget_showcase_unlimited", cur.BudgetShowcaseUnlimited, next.BudgetShowcaseUnlimited)
 	return next
 }
 
@@ -1329,7 +1359,30 @@ func cupTypePaysCash(cfg ArenaWinRewardSettings, cupType string) bool {
 	if !cupTypeCashEnabled(cfg, cupType) {
 		return false
 	}
+	if cupTypeBudgetOpen(cfg, cupType) {
+		return true
+	}
 	return cupTypeBudget(cfg, cupType) > 0
+}
+
+func cupTypeBudgetOpen(cfg ArenaWinRewardSettings, cupType string) bool {
+	enabled, unlimited := cupTypeBudgetFlags(cfg, cupType)
+	return safetyCapOpen(enabled, unlimited)
+}
+
+func cupTypeBudgetLimited(cfg ArenaWinRewardSettings, cupType string) bool {
+	return !cupTypeBudgetOpen(cfg, cupType) && cupTypeBudget(cfg, cupType) > 0
+}
+
+func cupTypeBudgetFlags(cfg ArenaWinRewardSettings, cupType string) (bool, bool) {
+	switch strings.TrimSpace(cupType) {
+	case "paid":
+		return cfg.BudgetPaidEnabled, cfg.BudgetPaidUnlimited
+	case "funded_free":
+		return cfg.BudgetFundedEnabled, cfg.BudgetFundedUnlimited
+	default:
+		return cfg.BudgetShowcaseEnabled, cfg.BudgetShowcaseUnlimited
+	}
 }
 
 func cupTypeBudget(cfg ArenaWinRewardSettings, cupType string) float64 {
@@ -1345,6 +1398,14 @@ func cupTypeBudget(cfg ArenaWinRewardSettings, cupType string) float64 {
 		return 0
 	}
 	return v
+}
+
+func budgetRemaining(posted, used float64) float64 {
+	left := math.Round((posted-used)*100) / 100
+	if left < 0 {
+		return 0
+	}
+	return left
 }
 
 // CreatePendingForFinishedCup writes pending reward rows after an Arena finishes. Idempotent.
@@ -1503,7 +1564,10 @@ func (s *ArenaWinRewardStore) writeFinishedCupRewardRows(ctx context.Context, ki
 	}
 	prow.Close()
 
-	budget := cupTypeBudget(cfg, meta.CupType)
+	budget := 0.0
+	if cupTypeBudgetLimited(cfg, meta.CupType) {
+		budget = cupTypeBudget(cfg, meta.CupType)
+	}
 	podiumRule := podiumForCupType(cfg, meta.CupType)
 
 	tx, err := s.db.Pool.Begin(ctx)
@@ -1641,32 +1705,84 @@ func (s *ArenaWinRewardStore) writeFinishedCupRewardRows(ctx context.Context, ki
 	return tx.Commit(ctx)
 }
 
+type arenaWinRewardBudgetUsage struct {
+	Pending float64
+	Settled float64
+}
+
+func (u arenaWinRewardBudgetUsage) Used() float64 {
+	return math.Round((u.Pending+u.Settled)*100) / 100
+}
+
 func (s *ArenaWinRewardStore) spentForCupType(ctx context.Context, cupType string) (float64, error) {
-	rows, err := s.db.Pool.Query(ctx, `
-		SELECT entity_kind, entity_id::text, COALESCE(SUM(amount),0)
-		FROM arena_win_reward_payouts
-		WHERE status IN ('pending','settled')
-		GROUP BY entity_kind, entity_id`)
+	usage, err := s.budgetUsageForCupType(ctx, cupType)
 	if err != nil {
 		return 0, err
 	}
+	return usage.Used(), nil
+}
+
+func (s *ArenaWinRewardStore) budgetUsageForCupType(ctx context.Context, cupType string) (arenaWinRewardBudgetUsage, error) {
+	var out arenaWinRewardBudgetUsage
+	rows, err := s.db.Pool.Query(ctx, `
+		SELECT entity_kind, entity_id::text, status, COALESCE(SUM(amount),0)
+		FROM arena_win_reward_payouts
+		WHERE status IN ('pending','settled')
+		GROUP BY entity_kind, entity_id, status`)
+	if err != nil {
+		return out, err
+	}
 	defer rows.Close()
-	var total float64
 	for rows.Next() {
-		var kind, id string
+		var kind, id, status string
 		var amt float64
-		if err := rows.Scan(&kind, &id, &amt); err != nil {
-			return 0, err
+		if err := rows.Scan(&kind, &id, &status, &amt); err != nil {
+			return out, err
 		}
 		meta, err := s.loadCupMeta(ctx, kind, id)
 		if err != nil {
-			return 0, err
+			return out, err
 		}
-		if meta.CupType == cupType {
-			total += amt
+		if meta.CupType != cupType {
+			continue
+		}
+		if status == ArenaWinRewardStatusSettled {
+			out.Settled += amt
+		} else {
+			out.Pending += amt
 		}
 	}
-	return total, rows.Err()
+	out.Pending = math.Round(out.Pending*100) / 100
+	out.Settled = math.Round(out.Settled*100) / 100
+	return out, rows.Err()
+}
+
+func (s *ArenaWinRewardStore) AttachBudgetUsage(ctx context.Context, settings map[string]any, cfg ArenaWinRewardSettings) error {
+	if settings == nil {
+		return nil
+	}
+	attach := func(cupType, usedKey, remainingKey, pendingKey, settledKey string) error {
+		usage, err := s.budgetUsageForCupType(ctx, cupType)
+		if err != nil {
+			return err
+		}
+		settings[pendingKey] = fmt.Sprintf("%.2f", usage.Pending)
+		settings[settledKey] = fmt.Sprintf("%.2f", usage.Settled)
+		settings[usedKey] = fmt.Sprintf("%.2f", usage.Used())
+		if cupTypeBudgetOpen(cfg, cupType) {
+			settings[remainingKey] = ""
+			return nil
+		}
+		settings[remainingKey] = fmt.Sprintf("%.2f", budgetRemaining(cupTypeBudget(cfg, cupType), usage.Used()))
+		return nil
+	}
+	if err := attach("paid", "budget_paid_used", "budget_paid_remaining", "budget_paid_pending", "budget_paid_settled"); err != nil {
+		return err
+	}
+	if err := attach("funded_free", "budget_funded_used", "budget_funded_remaining", "budget_funded_pending", "budget_funded_settled"); err != nil {
+		return err
+	}
+	return attach("showcase_free", "budget_showcase_used", "budget_showcase_remaining", "budget_showcase_pending", "budget_showcase_settled")
 }
 
 func (s *ArenaWinRewardStore) playerWalletCurrency(ctx context.Context, userID string) string {

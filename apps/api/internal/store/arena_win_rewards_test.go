@@ -210,6 +210,12 @@ func TestMissingSafetyFlagsKeepCurrentCaps(t *testing.T) {
 	if !cfg.MinMovesEnabled || cfg.MinMovesUnlimited || cfg.MinMoves != 8 {
 		t.Fatal("missing min moves flags must keep the current floor")
 	}
+	if !cfg.BudgetPaidEnabled || cfg.BudgetPaidUnlimited || cfg.BudgetPaid != "250.00" {
+		t.Fatal("missing paid budget flags must keep the current limited budget")
+	}
+	if cupTypePaysCash(cfg, "showcase_free") {
+		t.Fatal("missing showcase budget flags must keep a zero budget unpaid")
+	}
 	if !cfg.legacySafetyCaps {
 		t.Fatal("old snapshots with Safety cap keys must keep the legacy payout shape")
 	}
@@ -300,10 +306,12 @@ func TestRewardWinEndedWhileCupLive(t *testing.T) {
 
 func TestShowcaseCashRequiresPostedBudget(t *testing.T) {
 	cfg := ArenaWinRewardSettings{
-		ShowcaseFreeEnabled: true,
-		BudgetShowcaseFree:  "0.00",
-		PaidEnabled:         true,
-		BudgetPaid:          "250.00",
+		ShowcaseFreeEnabled:   true,
+		BudgetShowcaseFree:    "0.00",
+		BudgetShowcaseEnabled: true,
+		PaidEnabled:           true,
+		BudgetPaid:            "250.00",
+		BudgetPaidEnabled:     true,
 	}
 	if cupTypePaysCash(cfg, "showcase_free") {
 		t.Fatal("showcase cash with a zero budget must stay unpaid")
@@ -321,12 +329,32 @@ func TestShowcaseCashRequiresPostedBudget(t *testing.T) {
 	}
 	cfg.FundedFreeEnabled = true
 	cfg.BudgetFundedFree = "0.00"
+	cfg.BudgetFundedEnabled = true
 	if cupTypePaysCash(cfg, "funded_free") {
 		t.Fatal("funded free cash with a zero budget must stay unpaid")
 	}
 	cfg.BudgetFundedFree = "100.00"
 	if !cupTypePaysCash(cfg, "funded_free") {
 		t.Fatal("funded free cash with a posted budget should pay")
+	}
+	cfg.BudgetShowcaseFree = "0.00"
+	cfg.BudgetShowcaseUnlimited = true
+	if !cupTypePaysCash(cfg, "showcase_free") {
+		t.Fatal("showcase cash with Unlimited must pay without a posted budget")
+	}
+	cfg.BudgetShowcaseUnlimited = false
+	cfg.BudgetShowcaseEnabled = false
+	if !cupTypePaysCash(cfg, "showcase_free") {
+		t.Fatal("showcase cash with the budget brake off must pay without a posted budget")
+	}
+	if cupTypeBudgetLimited(cfg, "showcase_free") {
+		t.Fatal("an open showcase budget must not stay limited")
+	}
+	if got := budgetRemaining(250, 40); got != 210 {
+		t.Fatalf("remaining budget: got %v", got)
+	}
+	if got := budgetRemaining(250, 250); got != 0 {
+		t.Fatalf("spent budget must leave 0 remaining, got %v", got)
 	}
 }
 
@@ -350,8 +378,14 @@ func cleanArenaWinRewardSettingsJSON() []byte {
 		"funded_free_enabled": true,
 		"showcase_free_enabled": false,
 		"budget_paid": "250.00",
+		"budget_paid_enabled": true,
+		"budget_paid_unlimited": false,
 		"budget_funded_free": "100.00",
+		"budget_funded_enabled": true,
+		"budget_funded_unlimited": false,
 		"budget_showcase_free": "0.00",
+		"budget_showcase_enabled": true,
+		"budget_showcase_unlimited": false,
 		"podium_rule": "no_share",
 		"podium_paid": "no_share",
 		"podium_funded_free": "no_share",
@@ -447,6 +481,9 @@ func TestLiveMarshalOmitsUnusedCapKeys(t *testing.T) {
 	if _, ok := doc["same_opponent_paid_win_limit"]; !ok {
 		t.Fatal("live settings must keep Safety fair-play fields")
 	}
+	if _, ok := doc["budget_paid_unlimited"]; !ok {
+		t.Fatal("live settings must keep cup type budget Unlimited flags")
+	}
 }
 
 func TestPlayerLimitsWithoutCupKeepFairPlay(t *testing.T) {
@@ -492,5 +529,8 @@ func TestLiveSettingsMapOmitsUnusedCapKeys(t *testing.T) {
 	}
 	if _, ok := doc["same_opponent_paid_win_limit"]; !ok {
 		t.Fatal("live settings map must keep Safety fair-play fields")
+	}
+	if _, ok := doc["budget_paid_enabled"]; !ok {
+		t.Fatal("live settings map must keep cup type budget On flags")
 	}
 }

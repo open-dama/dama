@@ -124,6 +124,41 @@ function SafetyLimitControls({
   );
 }
 
+function BudgetUsageLine({
+  chrome,
+  used,
+  remaining,
+  pending,
+  settled,
+  open,
+}: {
+  chrome: Record<string, string | undefined>;
+  used?: string;
+  remaining?: string;
+  pending?: string;
+  settled?: string;
+  open: boolean;
+}) {
+  const usedLabel = (chrome.budget_used_label || "").trim();
+  const remainingLabel = (chrome.budget_remaining_label || "").trim();
+  const reservedLabel = (chrome.budget_reserved_label || "").trim();
+  const releasedLabel = (chrome.budget_released_label || "").trim();
+  if (!usedLabel || !remainingLabel || !reservedLabel || !releasedLabel) return null;
+  const unlimited = (chrome.unlimited_label || "").trim();
+  const remainingText = open ? unlimited : (remaining || "").trim() || "0.00";
+  return (
+    <p className="text-xs text-[var(--dama-muted)]">
+      {usedLabel} {(used || "").trim() || "0.00"}
+      {" · "}
+      {reservedLabel} {(pending || "").trim() || "0.00"}
+      {" · "}
+      {releasedLabel} {(settled || "").trim() || "0.00"}
+      {" · "}
+      {remainingLabel} {remainingText}
+    </p>
+  );
+}
+
 function CheckRow({
   id,
   checked,
@@ -259,6 +294,12 @@ export default function AdminArenaWinRewardsPage() {
         max_reward_showcase_usd_unlimited: next.max_reward_showcase_usd_unlimited === true,
         max_reward_showcase_etb_enabled: next.max_reward_showcase_etb_enabled !== false,
         max_reward_showcase_etb_unlimited: next.max_reward_showcase_etb_unlimited === true,
+        budget_paid_enabled: next.budget_paid_enabled !== false,
+        budget_paid_unlimited: next.budget_paid_unlimited === true,
+        budget_funded_enabled: next.budget_funded_enabled !== false,
+        budget_funded_unlimited: next.budget_funded_unlimited === true,
+        budget_showcase_enabled: next.budget_showcase_enabled !== false,
+        budget_showcase_unlimited: next.budget_showcase_unlimited === true,
         same_opponent_unlimited: next.same_opponent_unlimited === true,
         min_moves_unlimited: next.min_moves_unlimited === true,
         same_opponent_enabled:
@@ -618,24 +659,90 @@ export default function AdminArenaWinRewardsPage() {
                   <AmountInput
                     id="arena-win-budget-paid"
                     value={form.budget_paid}
-                    disabled={formBusy}
+                    disabled={limitInputLocked(
+                      formBusy,
+                      form.budget_paid_enabled,
+                      form.budget_paid_unlimited,
+                    )}
                     onValueChange={(next) => setField("budget_paid", next)}
+                  />
+                  <SafetyLimitControls
+                    id="arena-win-budget-paid"
+                    enabled={form.budget_paid_enabled}
+                    unlimited={form.budget_paid_unlimited}
+                    onLabel={chrome.brake_on_label || ""}
+                    unlimitedLabel={chrome.unlimited_label || ""}
+                    disabled={formBusy}
+                    onEnabled={(next) => setField("budget_paid_enabled", next)}
+                    onUnlimited={(next) => setField("budget_paid_unlimited", next)}
+                  />
+                  <BudgetUsageLine
+                    chrome={chrome}
+                    used={form.budget_paid_used}
+                    remaining={form.budget_paid_remaining}
+                    pending={form.budget_paid_pending}
+                    settled={form.budget_paid_settled}
+                    open={!form.budget_paid_enabled || form.budget_paid_unlimited}
                   />
                 </Field>
                 <Field id="arena-win-budget-funded" label={chrome.budget_funded_label || ""}>
                   <AmountInput
                     id="arena-win-budget-funded"
                     value={form.budget_funded_free}
-                    disabled={formBusy}
+                    disabled={limitInputLocked(
+                      formBusy,
+                      form.budget_funded_enabled,
+                      form.budget_funded_unlimited,
+                    )}
                     onValueChange={(next) => setField("budget_funded_free", next)}
+                  />
+                  <SafetyLimitControls
+                    id="arena-win-budget-funded"
+                    enabled={form.budget_funded_enabled}
+                    unlimited={form.budget_funded_unlimited}
+                    onLabel={chrome.brake_on_label || ""}
+                    unlimitedLabel={chrome.unlimited_label || ""}
+                    disabled={formBusy}
+                    onEnabled={(next) => setField("budget_funded_enabled", next)}
+                    onUnlimited={(next) => setField("budget_funded_unlimited", next)}
+                  />
+                  <BudgetUsageLine
+                    chrome={chrome}
+                    used={form.budget_funded_used}
+                    remaining={form.budget_funded_remaining}
+                    pending={form.budget_funded_pending}
+                    settled={form.budget_funded_settled}
+                    open={!form.budget_funded_enabled || form.budget_funded_unlimited}
                   />
                 </Field>
                 <Field id="arena-win-budget-showcase" label={chrome.budget_showcase_label || ""}>
                   <AmountInput
                     id="arena-win-budget-showcase"
                     value={form.budget_showcase_free}
-                    disabled={formBusy}
+                    disabled={limitInputLocked(
+                      formBusy,
+                      form.budget_showcase_enabled,
+                      form.budget_showcase_unlimited,
+                    )}
                     onValueChange={(next) => setField("budget_showcase_free", next)}
+                  />
+                  <SafetyLimitControls
+                    id="arena-win-budget-showcase"
+                    enabled={form.budget_showcase_enabled}
+                    unlimited={form.budget_showcase_unlimited}
+                    onLabel={chrome.brake_on_label || ""}
+                    unlimitedLabel={chrome.unlimited_label || ""}
+                    disabled={formBusy}
+                    onEnabled={(next) => setField("budget_showcase_enabled", next)}
+                    onUnlimited={(next) => setField("budget_showcase_unlimited", next)}
+                  />
+                  <BudgetUsageLine
+                    chrome={chrome}
+                    used={form.budget_showcase_used}
+                    remaining={form.budget_showcase_remaining}
+                    pending={form.budget_showcase_pending}
+                    settled={form.budget_showcase_settled}
+                    open={!form.budget_showcase_enabled || form.budget_showcase_unlimited}
                   />
                 </Field>
               </div>
