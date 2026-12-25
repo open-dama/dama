@@ -1212,7 +1212,12 @@ class _TournamentsViewState extends State<_TournamentsView> {
                   onRefresh: () => context.read<TournamentsCubit>().refresh(),
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      12,
+                      16,
+                      MediaQuery.sizeOf(context).width < 1024 ? 96 : 40,
+                    ),
                     children: [
                       if (state.loading) ...[
                         const TournamentListSkeleton(),

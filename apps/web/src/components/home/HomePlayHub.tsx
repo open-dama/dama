@@ -1412,7 +1412,7 @@ export function HomePlayHub({
               // was only letting board gestures rubber-band the top header.
               "dama-home-board-enter order-1 flex min-h-0 min-w-0 flex-col overflow-hidden overscroll-none lg:order-none",
               centerBrowse
-                ? "justify-start pt-1"
+                ? "h-full min-h-0 flex-1 justify-start pt-1"
                 : fullColumnHost
                   ? // Full seats+board column while shimmering / 3D hydrating - never 52svh stamp.
                     cn(

@@ -10,6 +10,7 @@ import {
   ReceiptDetailSkeleton,
   type ReceiptSkeletonChrome,
 } from "@/components/wallet/ReceiptDetailSkeleton";
+import { tournamentsBrowseScrollClass } from "@/lib/player-shell-ui";
 import { cn } from "@/lib/utils";
 import type { CSSProperties } from "react";
 
@@ -474,7 +475,8 @@ export function TournamentsHubSkeleton({
 }) {
   return (
     <div
-      className="w-full min-h-0 space-y-3 self-start overflow-y-auto overscroll-contain"
+      data-dama-center-scroll=""
+      className={cn("space-y-3", tournamentsBrowseScrollClass)}
       aria-hidden
     >
       {withTitle ? (

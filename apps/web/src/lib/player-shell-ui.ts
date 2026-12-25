@@ -19,6 +19,14 @@ export const homePlayMainPadClass =
   "pb-[calc(var(--dama-bottom-nav-height,4.25rem)+var(--dama-bottom-pad-extra,1.25rem)+env(safe-area-inset-bottom,0px))] md:pb-3";
 
 /**
+ * Locked home tournaments browse (`/?view=tournaments`): center column is the scrollport.
+ * Extra bottom space clears the fixed phone nav and the max-lg play-rail FAB so the last
+ * cup row, join-code strip, and empty state stay fully visible after scroll.
+ */
+export const tournamentsBrowseScrollClass =
+  "h-full min-h-0 w-full flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] pb-[calc(var(--dama-bottom-nav-height,0px)+env(safe-area-inset-bottom,0px)+5.5rem)] lg:pb-10";
+
+/**
  * Mobile/tablet board + rail column (Chess.com locked play hub).
  * Fills the shell; board is height-budgeted; rail flexes and owns the scrollport.
  */

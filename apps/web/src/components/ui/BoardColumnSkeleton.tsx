@@ -186,7 +186,7 @@ export function TournamentsPlayHubSkeleton({
       className="grid h-full min-h-0 max-h-full w-full flex-1 items-stretch gap-3 max-lg:flex max-lg:h-full max-lg:min-h-0 max-lg:flex-col max-lg:overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] lg:gap-4"
       aria-hidden
     >
-      <div className="order-1 flex min-h-0 min-w-0 flex-col overflow-hidden justify-start pt-1 lg:order-none">
+      <div className="order-1 flex h-full min-h-0 min-w-0 flex-col overflow-hidden justify-start pt-1 lg:order-none">
         {center}
       </div>
       <PlayHubRailSkeleton />
