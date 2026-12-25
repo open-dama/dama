@@ -30,9 +30,6 @@ export type ArenaWinRewardSettings = {
   podium_paid: string;
   podium_funded_free: string;
   podium_showcase_free: string;
-  max_paid_wins_per_player_cup: number;
-  max_paid_wins_enabled: boolean;
-  max_paid_wins_unlimited: boolean;
   max_wins_paid: number;
   max_wins_paid_enabled: boolean;
   max_wins_paid_unlimited: boolean;
@@ -42,12 +39,6 @@ export type ArenaWinRewardSettings = {
   max_wins_showcase_free: number;
   max_wins_showcase_enabled: boolean;
   max_wins_showcase_unlimited: boolean;
-  max_reward_usd: string;
-  max_reward_usd_enabled: boolean;
-  max_reward_usd_unlimited: boolean;
-  max_reward_etb: string;
-  max_reward_etb_enabled: boolean;
-  max_reward_etb_unlimited: boolean;
   max_reward_paid_usd: string;
   max_reward_paid_usd_enabled: boolean;
   max_reward_paid_usd_unlimited: boolean;

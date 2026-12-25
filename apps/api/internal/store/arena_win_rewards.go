@@ -97,6 +97,7 @@ type ArenaWinRewardSettings struct {
 	MinMovesEnabled               bool   `json:"min_moves_enabled"`
 	MinMovesUnlimited             bool   `json:"min_moves_unlimited"`
 	CountForfeitWins              bool   `json:"count_forfeit_wins"`
+	legacySafetyCaps              bool   `json:"-"`
 }
 
 type ArenaWinRewardWinInput struct {
@@ -209,6 +210,7 @@ func decodeArenaWinRewardSettings(raw []byte) (ArenaWinRewardSettings, error) {
 	if err := json.Unmarshal(raw, &keys); err != nil {
 		return ArenaWinRewardSettings{}, err
 	}
+	out.legacySafetyCaps = hasLegacySafetyCapKeys(keys)
 	out = normalizeArenaWinRewardSettings(out, keys)
 	out = trimArenaWinRewardSettings(out)
 	if err := validateArenaWinRewardSettings(out); err != nil {
@@ -239,7 +241,7 @@ func (s *ArenaWinRewardStore) EnsureCupRules(ctx context.Context, kind, id strin
 	if err != nil {
 		return err
 	}
-	raw, err := json.Marshal(cfg)
+	raw, err := marshalArenaWinRewardCupSnapshot(cfg)
 	if err != nil {
 		return err
 	}
@@ -291,12 +293,14 @@ func (s *ArenaWinRewardStore) SaveSettingsJSON(ctx context.Context, raw []byte) 
 }
 
 func (s *ArenaWinRewardStore) SaveSettings(ctx context.Context, in ArenaWinRewardSettings) (ArenaWinRewardSettings, error) {
+	in.legacySafetyCaps = false
 	in = normalizeArenaWinRewardSettings(in, nil)
 	in = trimArenaWinRewardSettings(in)
+	in = stripUnusedLiveArenaWinRewardCaps(in)
 	if err := validateArenaWinRewardSettings(in); err != nil {
 		return ArenaWinRewardSettings{}, err
 	}
-	raw, err := json.Marshal(in)
+	raw, err := marshalLiveArenaWinRewardSettings(in)
 	if err != nil {
 		return ArenaWinRewardSettings{}, err
 	}
@@ -394,7 +398,7 @@ func validateArenaWinRewardSettings(in ArenaWinRewardSettings) error {
 	if in.AccountUnlockWins < 1 || in.CupGateWins < 1 {
 		return fmt.Errorf("invalid win counts")
 	}
-	if in.MaxPaidWinsEnabled && !in.MaxPaidWinsUnlimited && in.MaxPaidWinsPerPlayerCup < 1 {
+	if in.legacySafetyCaps && in.MaxPaidWinsEnabled && !in.MaxPaidWinsUnlimited && in.MaxPaidWinsPerPlayerCup < 1 {
 		return fmt.Errorf("invalid win counts")
 	}
 	if in.MaxWinsPaidEnabled && !in.MaxWinsPaidUnlimited && in.MaxWinsPaid < 1 {
@@ -424,13 +428,17 @@ func validateArenaWinRewardSettings(in ArenaWinRewardSettings) error {
 	if !validPodiumRule(in.PodiumRule) || !validPodiumRule(in.PodiumPaid) || !validPodiumRule(in.PodiumFundedFree) || !validPodiumRule(in.PodiumShowcaseFree) {
 		return fmt.Errorf("invalid podium rule")
 	}
-	for _, raw := range []string{
+	money := []string{
 		in.RateUSD, in.RateETB, in.RatePaidUSD, in.RatePaidETB, in.RateFundedUSD, in.RateFundedETB,
 		in.RateShowcaseUSD, in.RateShowcaseETB, in.WithdrawalThresholdUSD, in.WithdrawalThresholdETB,
 		in.BudgetPaid, in.BudgetFundedFree, in.BudgetShowcaseFree,
-		in.MaxRewardUSD, in.MaxRewardETB, in.MaxRewardPaidUSD, in.MaxRewardPaidETB,
+		in.MaxRewardPaidUSD, in.MaxRewardPaidETB,
 		in.MaxRewardFundedUSD, in.MaxRewardFundedETB, in.MaxRewardShowcaseUSD, in.MaxRewardShowcaseETB,
-	} {
+	}
+	if in.legacySafetyCaps {
+		money = append(money, in.MaxRewardUSD, in.MaxRewardETB)
+	}
+	for _, raw := range money {
 		if strings.TrimSpace(raw) == "" {
 			return fmt.Errorf("invalid money value")
 		}
@@ -460,19 +468,21 @@ func moneyIsZero(raw string) bool {
 }
 
 func normalizeArenaWinRewardSettings(in ArenaWinRewardSettings, keys map[string]json.RawMessage) ArenaWinRewardSettings {
-	if strings.TrimSpace(in.MaxRewardUSD) == "" && strings.TrimSpace(in.MaxRewardPerPlayerCup) != "" {
-		in.MaxRewardUSD = strings.TrimSpace(in.MaxRewardPerPlayerCup)
-	}
-	if strings.TrimSpace(in.MaxRewardETB) == "" && strings.TrimSpace(in.MaxRewardPerPlayerCup) != "" {
-		in.MaxRewardETB = strings.TrimSpace(in.MaxRewardPerPlayerCup)
+	if in.legacySafetyCaps {
+		if strings.TrimSpace(in.MaxRewardUSD) == "" && strings.TrimSpace(in.MaxRewardPerPlayerCup) != "" {
+			in.MaxRewardUSD = strings.TrimSpace(in.MaxRewardPerPlayerCup)
+		}
+		if strings.TrimSpace(in.MaxRewardETB) == "" && strings.TrimSpace(in.MaxRewardPerPlayerCup) != "" {
+			in.MaxRewardETB = strings.TrimSpace(in.MaxRewardPerPlayerCup)
+		}
 	}
 	if keys == nil {
 		return in
 	}
-	if !keyPresent(keys, "max_paid_wins_enabled") {
+	if in.legacySafetyCaps && !keyPresent(keys, "max_paid_wins_enabled") {
 		in.MaxPaidWinsEnabled = true
 	}
-	if !keyPresent(keys, "max_paid_wins_unlimited") {
+	if in.legacySafetyCaps && !keyPresent(keys, "max_paid_wins_unlimited") {
 		in.MaxPaidWinsUnlimited = false
 	}
 	if !keyPresent(keys, "max_wins_paid_enabled") {
@@ -493,16 +503,16 @@ func normalizeArenaWinRewardSettings(in ArenaWinRewardSettings, keys map[string]
 	if !keyPresent(keys, "max_wins_showcase_unlimited") {
 		in.MaxWinsShowcaseUnlimited = false
 	}
-	if !keyPresent(keys, "max_reward_usd_enabled") {
+	if in.legacySafetyCaps && !keyPresent(keys, "max_reward_usd_enabled") {
 		in.MaxRewardUSDEnabled = true
 	}
-	if !keyPresent(keys, "max_reward_usd_unlimited") {
+	if in.legacySafetyCaps && !keyPresent(keys, "max_reward_usd_unlimited") {
 		in.MaxRewardUSDUnlimited = moneyIsZero(in.MaxRewardUSD)
 	}
-	if !keyPresent(keys, "max_reward_etb_enabled") {
+	if in.legacySafetyCaps && !keyPresent(keys, "max_reward_etb_enabled") {
 		in.MaxRewardETBEnabled = true
 	}
-	if !keyPresent(keys, "max_reward_etb_unlimited") {
+	if in.legacySafetyCaps && !keyPresent(keys, "max_reward_etb_unlimited") {
 		in.MaxRewardETBUnlimited = moneyIsZero(in.MaxRewardETB)
 	}
 	if !keyPresent(keys, "max_reward_paid_usd_enabled") {
@@ -563,18 +573,12 @@ func preserveMissingSafetyFlags(cur, next ArenaWinRewardSettings, keys map[strin
 		}
 		return curVal
 	}
-	next.MaxPaidWinsEnabled = keepBool("max_paid_wins_enabled", cur.MaxPaidWinsEnabled, next.MaxPaidWinsEnabled)
-	next.MaxPaidWinsUnlimited = keepBool("max_paid_wins_unlimited", cur.MaxPaidWinsUnlimited, next.MaxPaidWinsUnlimited)
 	next.MaxWinsPaidEnabled = keepBool("max_wins_paid_enabled", cur.MaxWinsPaidEnabled, next.MaxWinsPaidEnabled)
 	next.MaxWinsPaidUnlimited = keepBool("max_wins_paid_unlimited", cur.MaxWinsPaidUnlimited, next.MaxWinsPaidUnlimited)
 	next.MaxWinsFundedEnabled = keepBool("max_wins_funded_enabled", cur.MaxWinsFundedEnabled, next.MaxWinsFundedEnabled)
 	next.MaxWinsFundedUnlimited = keepBool("max_wins_funded_unlimited", cur.MaxWinsFundedUnlimited, next.MaxWinsFundedUnlimited)
 	next.MaxWinsShowcaseEnabled = keepBool("max_wins_showcase_enabled", cur.MaxWinsShowcaseEnabled, next.MaxWinsShowcaseEnabled)
 	next.MaxWinsShowcaseUnlimited = keepBool("max_wins_showcase_unlimited", cur.MaxWinsShowcaseUnlimited, next.MaxWinsShowcaseUnlimited)
-	next.MaxRewardUSDEnabled = keepBool("max_reward_usd_enabled", cur.MaxRewardUSDEnabled, next.MaxRewardUSDEnabled)
-	next.MaxRewardUSDUnlimited = keepBool("max_reward_usd_unlimited", cur.MaxRewardUSDUnlimited, next.MaxRewardUSDUnlimited)
-	next.MaxRewardETBEnabled = keepBool("max_reward_etb_enabled", cur.MaxRewardETBEnabled, next.MaxRewardETBEnabled)
-	next.MaxRewardETBUnlimited = keepBool("max_reward_etb_unlimited", cur.MaxRewardETBUnlimited, next.MaxRewardETBUnlimited)
 	next.MaxRewardPaidUSDEnabled = keepBool("max_reward_paid_usd_enabled", cur.MaxRewardPaidUSDEnabled, next.MaxRewardPaidUSDEnabled)
 	next.MaxRewardPaidUSDUnlimited = keepBool("max_reward_paid_usd_unlimited", cur.MaxRewardPaidUSDUnlimited, next.MaxRewardPaidUSDUnlimited)
 	next.MaxRewardPaidETBEnabled = keepBool("max_reward_paid_etb_enabled", cur.MaxRewardPaidETBEnabled, next.MaxRewardPaidETBEnabled)
@@ -591,13 +595,91 @@ func preserveMissingSafetyFlags(cur, next ArenaWinRewardSettings, keys map[strin
 	next.SameOpponentUnlimited = keepBool("same_opponent_unlimited", cur.SameOpponentUnlimited, next.SameOpponentUnlimited)
 	next.MinMovesEnabled = keepBool("min_moves_enabled", cur.MinMovesEnabled, next.MinMovesEnabled)
 	next.MinMovesUnlimited = keepBool("min_moves_unlimited", cur.MinMovesUnlimited, next.MinMovesUnlimited)
-	if strings.TrimSpace(next.MaxRewardUSD) == "" {
-		next.MaxRewardUSD = cur.MaxRewardUSD
-	}
-	if strings.TrimSpace(next.MaxRewardETB) == "" {
-		next.MaxRewardETB = cur.MaxRewardETB
-	}
 	return next
+}
+
+func hasLegacySafetyCapKeys(keys map[string]json.RawMessage) bool {
+	if keys == nil {
+		return false
+	}
+	for _, key := range unusedLiveArenaWinRewardKeys {
+		if keyPresent(keys, key) {
+			return true
+		}
+	}
+	return false
+}
+
+var unusedLiveArenaWinRewardKeys = []string{
+	"max_paid_wins_per_player_cup",
+	"max_paid_wins_enabled",
+	"max_paid_wins_unlimited",
+	"max_reward_per_player_cup",
+	"max_reward_usd",
+	"max_reward_usd_enabled",
+	"max_reward_usd_unlimited",
+	"max_reward_etb",
+	"max_reward_etb_enabled",
+	"max_reward_etb_unlimited",
+}
+
+func stripUnusedLiveArenaWinRewardCaps(in ArenaWinRewardSettings) ArenaWinRewardSettings {
+	in.legacySafetyCaps = false
+	in.MaxPaidWinsPerPlayerCup = 0
+	in.MaxPaidWinsEnabled = false
+	in.MaxPaidWinsUnlimited = false
+	in.MaxRewardPerPlayerCup = ""
+	in.MaxRewardUSD = ""
+	in.MaxRewardUSDEnabled = false
+	in.MaxRewardUSDUnlimited = false
+	in.MaxRewardETB = ""
+	in.MaxRewardETBEnabled = false
+	in.MaxRewardETBUnlimited = false
+	return in
+}
+
+func marshalLiveArenaWinRewardSettings(in ArenaWinRewardSettings) ([]byte, error) {
+	in = stripUnusedLiveArenaWinRewardCaps(in)
+	raw, err := json.Marshal(in)
+	if err != nil {
+		return nil, err
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, err
+	}
+	for _, key := range unusedLiveArenaWinRewardKeys {
+		delete(doc, key)
+	}
+	return json.Marshal(doc)
+}
+
+func marshalArenaWinRewardCupSnapshot(cfg ArenaWinRewardSettings) ([]byte, error) {
+	if cfg.legacySafetyCaps {
+		return json.Marshal(cfg)
+	}
+	return marshalLiveArenaWinRewardSettings(cfg)
+}
+
+func LiveArenaWinRewardSettingsMap(cfg ArenaWinRewardSettings) (map[string]any, error) {
+	raw, err := marshalLiveArenaWinRewardSettings(cfg)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]any{}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func knownArenaWinRewardCupType(cupType string) bool {
+	switch strings.TrimSpace(cupType) {
+	case "paid", "funded_free", "showcase_free":
+		return true
+	default:
+		return false
+	}
 }
 
 func safetyCapOpen(enabled, unlimited bool) bool {
@@ -647,7 +729,7 @@ func maxRewardForCurrency(cfg ArenaWinRewardSettings, currency string) float64 {
 }
 
 func maxWinsForCupType(cfg ArenaWinRewardSettings, cupType string) int {
-	if safetyCapOpen(cfg.MaxPaidWinsEnabled, cfg.MaxPaidWinsUnlimited) {
+	if cfg.legacySafetyCaps && safetyCapOpen(cfg.MaxPaidWinsEnabled, cfg.MaxPaidWinsUnlimited) {
 		return 0
 	}
 	switch strings.TrimSpace(cupType) {
@@ -667,18 +749,23 @@ func maxWinsForCupType(cfg ArenaWinRewardSettings, cupType string) int {
 		}
 		return cfg.MaxWinsShowcaseFree
 	default:
-		return cfg.MaxPaidWinsPerPlayerCup
+		if cfg.legacySafetyCaps {
+			return cfg.MaxPaidWinsPerPlayerCup
+		}
+		return 0
 	}
 }
 
 func maxRewardForCupType(cfg ArenaWinRewardSettings, cupType, currency string) float64 {
 	etb := strings.ToUpper(strings.TrimSpace(currency)) == "ETB"
-	if etb {
-		if safetyCapOpen(cfg.MaxRewardETBEnabled, cfg.MaxRewardETBUnlimited) {
+	if cfg.legacySafetyCaps {
+		if etb {
+			if safetyCapOpen(cfg.MaxRewardETBEnabled, cfg.MaxRewardETBUnlimited) {
+				return 0
+			}
+		} else if safetyCapOpen(cfg.MaxRewardUSDEnabled, cfg.MaxRewardUSDUnlimited) {
 			return 0
 		}
-	} else if safetyCapOpen(cfg.MaxRewardUSDEnabled, cfg.MaxRewardUSDUnlimited) {
-		return 0
 	}
 	usd, etbRaw := cfg.MaxRewardUSD, cfg.MaxRewardETB
 	switch strings.TrimSpace(cupType) {
@@ -1855,10 +1942,10 @@ type ArenaWinRewardPlayerSummary struct {
 	SettledAmount         float64 `json:"settled_amount"`
 	Threshold             float64 `json:"threshold"`
 	Status                string  `json:"status"`
-	MaxPaidWins           int     `json:"max_paid_wins"`
-	MaxPaidWinsUnlimited  bool    `json:"max_paid_wins_unlimited"`
-	MaxReward             string  `json:"max_reward"`
-	MaxRewardUnlimited    bool    `json:"max_reward_unlimited"`
+	MaxPaidWins           *int    `json:"max_paid_wins,omitempty"`
+	MaxPaidWinsUnlimited  *bool   `json:"max_paid_wins_unlimited,omitempty"`
+	MaxReward             string  `json:"max_reward,omitempty"`
+	MaxRewardUnlimited    *bool   `json:"max_reward_unlimited,omitempty"`
 	SameOpponentLimit     int     `json:"same_opponent_limit"`
 	SameOpponentUnlimited bool    `json:"same_opponent_unlimited"`
 	MinMoves              int     `json:"min_moves"`
@@ -1869,14 +1956,24 @@ func fillPlayerSafetyLimits(out *ArenaWinRewardPlayerSummary, cfg ArenaWinReward
 	if out == nil {
 		return
 	}
-	out.MaxPaidWins = maxWinsForCupType(cfg, out.CupType)
-	out.MaxPaidWinsUnlimited = out.MaxPaidWins <= 0
-	cap := maxRewardForCupType(cfg, out.CupType, out.Currency)
-	out.MaxRewardUnlimited = cap <= 0
-	if cap > 0 {
-		out.MaxReward = fmt.Sprintf("%.2f", cap)
+	if knownArenaWinRewardCupType(out.CupType) {
+		wins := maxWinsForCupType(cfg, out.CupType)
+		winsUnlimited := wins <= 0
+		out.MaxPaidWins = &wins
+		out.MaxPaidWinsUnlimited = &winsUnlimited
+		cap := maxRewardForCupType(cfg, out.CupType, out.Currency)
+		capUnlimited := cap <= 0
+		out.MaxRewardUnlimited = &capUnlimited
+		if cap > 0 {
+			out.MaxReward = fmt.Sprintf("%.2f", cap)
+		} else {
+			out.MaxReward = ""
+		}
 	} else {
+		out.MaxPaidWins = nil
+		out.MaxPaidWinsUnlimited = nil
 		out.MaxReward = ""
+		out.MaxRewardUnlimited = nil
 	}
 	out.SameOpponentUnlimited = safetyCapOpen(cfg.SameOpponentEnabled, cfg.SameOpponentUnlimited) || cfg.SameOpponentPaidWinLimit <= 0
 	out.SameOpponentLimit = cfg.SameOpponentPaidWinLimit
@@ -2672,8 +2769,12 @@ func (s *ArenaWinRewardStore) AccountProgress(ctx context.Context, userID, arena
 	if err != nil {
 		return nil, err
 	}
+	settings, err := LiveArenaWinRewardSettingsMap(cfg)
+	if err != nil {
+		return nil, err
+	}
 	return map[string]any{
-		"settings": cfg,
+		"settings": settings,
 		"summary":  sum,
 	}, nil
 }

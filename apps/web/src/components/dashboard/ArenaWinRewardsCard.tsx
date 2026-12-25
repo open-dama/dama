@@ -246,35 +246,42 @@ export function ArenaWinRewardsCard({
           </p>
           {(chrome.limits_title || "").trim() &&
           (chrome.unlimited_label || "").trim() &&
-          (chrome.max_paid_wins_fmt || "").trim() &&
-          (chrome.max_reward_fmt || "").trim() &&
           (chrome.same_opponent_fmt || "").trim() &&
           (chrome.min_moves_fmt || "").trim() &&
-          typeof summary.max_paid_wins === "number" &&
-          typeof summary.max_paid_wins_unlimited === "boolean" ? (
+          typeof summary.same_opponent_limit === "number" &&
+          typeof summary.same_opponent_unlimited === "boolean" &&
+          typeof summary.min_moves === "number" &&
+          typeof summary.min_moves_unlimited === "boolean" ? (
             <div className="space-y-1 sm:col-span-2">
               <p className="text-xs font-medium uppercase tracking-wider text-[var(--dama-muted)]">
                 {(chrome.limits_title || "").trim()}
               </p>
-              <p className="text-xs text-[var(--dama-muted)]">
-                {fmt(chrome.max_paid_wins_fmt, {
-                  value: limitText(
-                    chrome,
-                    summary.max_paid_wins_unlimited,
-                    String(summary.max_paid_wins ?? 0),
-                  ),
-                })}
-              </p>
-              <p className="text-xs text-[var(--dama-muted)]">
-                {fmt(chrome.max_reward_fmt, {
-                  value: limitText(
-                    chrome,
-                    summary.max_reward_unlimited,
-                    (summary.max_reward || "").trim() || "0.00",
-                  ),
-                  currency: cur,
-                })}
-              </p>
+              {typeof summary.max_paid_wins === "number" &&
+              typeof summary.max_paid_wins_unlimited === "boolean" &&
+              (chrome.max_paid_wins_fmt || "").trim() &&
+              (chrome.max_reward_fmt || "").trim() ? (
+                <>
+                  <p className="text-xs text-[var(--dama-muted)]">
+                    {fmt(chrome.max_paid_wins_fmt, {
+                      value: limitText(
+                        chrome,
+                        summary.max_paid_wins_unlimited,
+                        String(summary.max_paid_wins ?? 0),
+                      ),
+                    })}
+                  </p>
+                  <p className="text-xs text-[var(--dama-muted)]">
+                    {fmt(chrome.max_reward_fmt, {
+                      value: limitText(
+                        chrome,
+                        summary.max_reward_unlimited,
+                        (summary.max_reward || "").trim() || "0.00",
+                      ),
+                      currency: cur,
+                    })}
+                  </p>
+                </>
+              ) : null}
               <p className="text-xs text-[var(--dama-muted)]">
                 {fmt(chrome.same_opponent_fmt, {
                   value: limitText(

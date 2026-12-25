@@ -12,7 +12,8 @@ export function adminConsoleChromeQueryKey() {
   // v20: every Arena win reward player-copy field label is required.
   // v21: Arena win rewards list page size, debounce, filter, and pending labels (migration 614).
   // v22: Arena win rewards Safety Unlimited and brake on labels (migration 615).
-  return ["admin-console-chrome", "v22"] as const;
+  // v23: Cup types own win and money caps; unused Safety cap labels are no longer required (migration 616).
+  return ["admin-console-chrome", "v23"] as const;
 }
 
 export function useAdminConsoleChromeQuery(enabled = true) {
