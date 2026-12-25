@@ -241,18 +241,12 @@ export default function AdminArenaWinRewardsPage() {
       const next = settingsQuery.data.settings;
       setForm({
         ...next,
-        max_paid_wins_enabled: next.max_paid_wins_enabled !== false,
-        max_paid_wins_unlimited: next.max_paid_wins_unlimited === true,
         max_wins_paid_enabled: next.max_wins_paid_enabled !== false,
         max_wins_paid_unlimited: next.max_wins_paid_unlimited === true,
         max_wins_funded_enabled: next.max_wins_funded_enabled !== false,
         max_wins_funded_unlimited: next.max_wins_funded_unlimited === true,
         max_wins_showcase_enabled: next.max_wins_showcase_enabled !== false,
         max_wins_showcase_unlimited: next.max_wins_showcase_unlimited === true,
-        max_reward_usd_enabled: next.max_reward_usd_enabled !== false,
-        max_reward_usd_unlimited: next.max_reward_usd_unlimited === true,
-        max_reward_etb_enabled: next.max_reward_etb_enabled !== false,
-        max_reward_etb_unlimited: next.max_reward_etb_unlimited === true,
         max_reward_paid_usd_enabled: next.max_reward_paid_usd_enabled !== false,
         max_reward_paid_usd_unlimited: next.max_reward_paid_usd_unlimited === true,
         max_reward_paid_etb_enabled: next.max_reward_paid_etb_enabled !== false,
@@ -839,84 +833,6 @@ export default function AdminArenaWinRewardsPage() {
           ) : null}
           {tab === "safety" ? (
             <div className={formGrid}>
-              <Field id="arena-win-max-wins" label={chrome.max_wins_label || ""}>
-                <Input
-                  id="arena-win-max-wins"
-                  type="number"
-                  min={0}
-                  inputMode="numeric"
-                  disabled={limitInputLocked(
-                    formBusy,
-                    form.max_paid_wins_enabled,
-                    form.max_paid_wins_unlimited,
-                  )}
-                  placeholder={
-                    form.max_paid_wins_unlimited ? chrome.unlimited_placeholder : undefined
-                  }
-                  value={String(form.max_paid_wins_per_player_cup)}
-                  onChange={(e) => setIntField("max_paid_wins_per_player_cup", e.target.value)}
-                />
-                <SafetyLimitControls
-                  id="arena-win-max-wins"
-                  enabled={form.max_paid_wins_enabled}
-                  unlimited={form.max_paid_wins_unlimited}
-                  onLabel={chrome.brake_on_label || ""}
-                  unlimitedLabel={chrome.unlimited_label || ""}
-                  disabled={formBusy}
-                  onEnabled={(next) => setField("max_paid_wins_enabled", next)}
-                  onUnlimited={(next) => setField("max_paid_wins_unlimited", next)}
-                />
-              </Field>
-              <Field id="arena-win-max-reward-usd" label={chrome.max_reward_usd_label || ""}>
-                <AmountInput
-                  id="arena-win-max-reward-usd"
-                  value={form.max_reward_usd}
-                  disabled={limitInputLocked(
-                    formBusy,
-                    form.max_reward_usd_enabled,
-                    form.max_reward_usd_unlimited,
-                  )}
-                  placeholder={
-                    form.max_reward_usd_unlimited ? chrome.unlimited_placeholder : undefined
-                  }
-                  onValueChange={(next) => setField("max_reward_usd", next)}
-                />
-                <SafetyLimitControls
-                  id="arena-win-max-reward-usd"
-                  enabled={form.max_reward_usd_enabled}
-                  unlimited={form.max_reward_usd_unlimited}
-                  onLabel={chrome.brake_on_label || ""}
-                  unlimitedLabel={chrome.unlimited_label || ""}
-                  disabled={formBusy}
-                  onEnabled={(next) => setField("max_reward_usd_enabled", next)}
-                  onUnlimited={(next) => setField("max_reward_usd_unlimited", next)}
-                />
-              </Field>
-              <Field id="arena-win-max-reward-etb" label={chrome.max_reward_etb_label || ""}>
-                <AmountInput
-                  id="arena-win-max-reward-etb"
-                  value={form.max_reward_etb}
-                  disabled={limitInputLocked(
-                    formBusy,
-                    form.max_reward_etb_enabled,
-                    form.max_reward_etb_unlimited,
-                  )}
-                  placeholder={
-                    form.max_reward_etb_unlimited ? chrome.unlimited_placeholder : undefined
-                  }
-                  onValueChange={(next) => setField("max_reward_etb", next)}
-                />
-                <SafetyLimitControls
-                  id="arena-win-max-reward-etb"
-                  enabled={form.max_reward_etb_enabled}
-                  unlimited={form.max_reward_etb_unlimited}
-                  onLabel={chrome.brake_on_label || ""}
-                  unlimitedLabel={chrome.unlimited_label || ""}
-                  disabled={formBusy}
-                  onEnabled={(next) => setField("max_reward_etb_enabled", next)}
-                  onUnlimited={(next) => setField("max_reward_etb_unlimited", next)}
-                />
-              </Field>
               <Field id="arena-win-same-opponent" label={chrome.same_opponent_label || ""}>
                 <Input
                   id="arena-win-same-opponent"

@@ -139,7 +139,7 @@ Where: Telegram DMs; bridge configured in Admin -> Payments -> Telegram ops.
 | Ready | Both seats tap Ready; then the board starts |
 | Bracket | Tree of matches (especially knockout) |
 | Arena | Timed continuous queue inside a cup |
-| Arena win reward Safety | Admin brakes on Arena win cash: max paid wins, USD and ETB money caps, same-opponent limit, minimum moves, and the forfeit switch |
+| Arena win reward Safety | Admin fair-play brakes on Arena win cash: same-opponent limit, minimum moves, and the forfeit switch. Cup types own max paid wins and USD and ETB money caps |
 | Ads campaign | Publisher schedule that can show inside eligible matches |
 | Ad marketplace | Optional Auction / Reservation buying with floors, levels, and packages (admin switch) |
 | Auction (ads) | Max bid per view; competition helps decide who wins scarce slots |
@@ -679,7 +679,7 @@ Menu labels come from database navigation settings.
 2. Players tap Join queue in the cup lobby repeatedly.
 3. Worker pairs them; games start; streak points accumulate.
 4. Clock ends; standings freeze; top arena points wins.
-5. If Arena win rewards are on, counted wins still pass the Safety tab: at least 8 moves unless that brake is Unlimited or off, forfeit only when Count forfeit wins is on, at most 2 paid wins against the same opponent unless that brake is Unlimited or off, at most 50 paid wins unless that brake is Unlimited or off, and at most 5.00 USD or 50.00 ETB from that Arena unless that money brake is Unlimited or off or the Cups tab sets its own cap.
+5. If Arena win rewards are on, counted wins still pass the Safety tab: at least 8 moves unless that brake is Unlimited or off, forfeit only when Count forfeit wins is on, and at most 2 paid wins against the same opponent unless that brake is Unlimited or off. Cup types then cap paid wins and money: at most 50 paid wins unless that cup type brake is Unlimited or off, and at most 5.00 USD or 50.00 ETB from that Arena unless that cup type money brake is Unlimited or off.
 
 ### Story E - Ads publisher
 1. Opens Ads dashboard. If marketplace is on, sees floor and advertiser level after the map pin.
@@ -748,18 +748,18 @@ How: Follow the Competition Formats guide for the player path, the Wallet guide 
 
 ## 18c. Arena win reward Safety tab
 Who: Admins who set Arena win rewards, players who can earn those rewards, hosts who need to know win cash is separate from the host prize, and support explaining why a win did or did not pay.
-What: The Safety tab is the set of brakes on Arena win reward cash. These Safety fields exist because Arena wins can become wallet money. Without limits, a player can farm cash with short games, no-show forfeits, rematching the same opponent, or winning far more games than the budget was meant to cover. Each min or max brake can now stay limited, become Unlimited, or be turned off. The seeded values stay limited until admin changes them.
-When: Admin sets these on Admin Arena win rewards, Safety tab, before or while the program is on. The live numbers lock for a cup when that Arena finishes. Players feel the result during play, at Arena finish, and when the wallet credit is calculated.
-Why: They were added with the Arena win reward program so cash stays tied to real finished games, and so one player cannot drain a cup budget through short games, forfeits, repeated wins against one opponent, or uncapped win counts.
-Where: Admin Arena win rewards, Safety tab. The Cups tab uses the same On and Unlimited checkboxes for each cup-type max paid wins and max reward. Players see the live limits on the dashboard and Arena lobby card under This Arena limits. When a brake is Unlimited or off, that line shows Unlimited. Players also see the result on the board finish toast and later on the wallet credit.
-How: Think of Arena win rewards like this: a player wins real Arena games, and those wins can later turn into wallet money. The Safety settings are the brakes so people cannot cheat that money. Each min or max limit now has two checkboxes: On and Unlimited. On turns that Safety rule on or off. Unlimited keeps that rule on and removes the cap or floor. Count forfeit wins stays one checkbox. Unlimited does not fit that row. A typed bad number is rejected. It is never quietly turned into Unlimited. Missing On and Unlimited flags keep today's limited brakes. Here is each one with the admin detail and a simple story.
+What: The Safety tab is the fair-play set of brakes on Arena win reward cash. These Safety fields exist because Arena wins can become wallet money. Without limits, a player can farm cash with short games, no-show forfeits, or rematching the same opponent. Same opponent and minimum moves can stay limited, become Unlimited, or be turned off. Count forfeit wins stays one checkbox. Max paid wins and max reward USD and ETB live on the Cup types tab, with one owner for each cup type: Paid, Funded free, and Showcase free. The seeded values stay limited until admin changes them.
+When: Admin sets Safety on Admin Arena win rewards, Safety tab, and sets win and money caps on Cup types, before or while the program is on. The live numbers lock for a cup when that Arena finishes. A finished cup keeps that frozen snapshot. New cups save the clean Cup types shape. Old finished snapshots keep the old Safety cap keys, and payout still knows how to read those old snapshots. Players feel the result during play, at Arena finish, and when the wallet credit is calculated.
+Why: Fair-play was added with the Arena win reward program so cash stays tied to real finished games, and so one player cannot drain a cup budget through short games, forfeits, or repeated wins against one opponent. Cup types decide how many wins and how much money one player can take from one Arena.
+Where: Admin Arena win rewards, Safety tab, for same opponent, minimum moves, and count forfeit wins. Admin Arena win rewards, Cup types tab, for each cup-type max paid wins and max reward. Players see the live limits on the dashboard and Arena lobby card under This Arena limits. When a brake is Unlimited or off, that line shows Unlimited. Players also see the result on the board finish toast and later on the wallet credit.
+How: Think of Arena win rewards like this: a player wins real Arena games, and those wins can later turn into wallet money. Safety decides when a win is too easy or too repeated. Cup types decide the win cap and the money cap for that cup type. Same opponent and minimum moves each have two checkboxes: On and Unlimited. Cup types max paid wins and max reward rows use the same On and Unlimited checkboxes. On turns that rule on or off. Unlimited keeps that rule on and removes the cap or floor. Count forfeit wins stays one checkbox. Unlimited does not fit that row. A typed bad number is rejected. It is never quietly turned into Unlimited. Missing On and Unlimited flags keep today's limited brakes. Here is each one with the admin detail and a simple story.
 
-### On and Unlimited on each Safety min or max
-Each Safety min or max row has two controls.
+### On and Unlimited on each min or max
+Each Safety fair-play min or max row, and each Cup types win or money row, has two controls.
 
-On is the brake switch. When On is checked, that Safety rule is in use. When On is off, that whole Safety rule is not used.
+On is the brake switch. When On is checked, that rule is in use. When On is off, that whole rule is not used.
 
-Unlimited is the cap switch. When Unlimited is checked, that Safety rule stays on and has no cap or floor. The saved number stays in the box. Admin can turn Unlimited off later and use that number again.
+Unlimited is the cap switch. When Unlimited is checked, that rule stays on and has no cap or floor. The saved number stays in the box. Admin can turn Unlimited off later and use that number again.
 
 Unlimited stays greyed out while On is off. The number or amount box is disabled when On is off, and it is also disabled while Unlimited is checked. The saved number stays in the box. Uncheck Unlimited to edit that number again.
 
@@ -767,59 +767,42 @@ Payout meaning:
 
 - On, limited number: use that cap or floor.
 - On, Unlimited: the rule is on, and there is no cap or floor.
-- On off: that whole Safety rule is not used.
+- On off: that whole rule is not used.
 
-For a max or min limit, Unlimited and On off can end up doing the same payout. The admin page still keeps them apart. Unlimited keeps the rule and removes the cap. Off turns that whole Safety rule off.
+For a max or min limit, Unlimited and On off can end up doing the same payout. The admin page still keeps them apart. Unlimited keeps the rule and removes the cap. Off turns that whole rule off.
 
 The player card shows Unlimited when that brake is Unlimited or off.
 
-A bad typed value is rejected. Example: max paid wins 0 while On is on and Unlimited is off is rejected. The old saved number stays. Empty typing does not become Unlimited.
+A bad typed value is rejected. Example: same opponent 0, minimum moves 0, or Cup types max paid wins 0 while On is on and Unlimited is off is rejected. The old saved number stays. Empty typing does not become Unlimited.
 
-Seeded defaults stay limited: On is on, Unlimited is off, max paid wins 50, max reward 5.00 USD and 50.00 ETB, same opponent limit 2, minimum moves 8.
+Seeded defaults stay limited: On is on, Unlimited is off, same opponent limit 2, minimum moves 8, Cup types max paid wins 50, and Cup types max reward 5.00 USD and 50.00 ETB.
 
-### Max paid wins per player per Arena
-After a player clears that Arena's win gate, this caps how many of their counted wins in that one Arena can pay. The seeded value is 50. Extra wins still happened as games, but they do not add more reward.
+### Cup types max paid wins and max reward
+After a player clears that Arena's win gate, the matching Cup types row caps how many of their counted wins in that one Arena can pay. The seeded value is 50. Extra wins still happened as games, but they do not add more reward. Paid, Funded free, and Showcase free each have their own max paid wins row, with On and Unlimited.
 
-This row has On and Unlimited.
+Cup types also own the money ceilings for one player in one Arena, chosen by that player's wallet currency. Seeded values are 5.00 USD and 50.00 ETB. If the win count times the rate would pay more than this, the reward is cut down to the cap. Paid, Funded free, and Showcase free each have their own USD and ETB money rows, with On and Unlimited.
+
+Live settings keep these Cup types caps. The old Safety max paid wins row and the old Safety USD and ETB money rows are no longer on the Safety form. Settlement and the player pending amount use the matching Cup types cap for that cup type.
 
 - On, limit 50: pay at most 50 counted wins.
-- On, Unlimited: this rule is on, and there is no 50-win stop. Every counted win in that Arena can pay.
-- On off: this max-wins rule is not used.
+- On, Unlimited: this Cup types win rule is on, and there is no 50-win stop. Every counted win in that Arena can pay.
+- On off: this Cup types max-wins rule is not used.
 
-Current payouts use the matching Cups-tab cap for Paid, Funded free, or Showcase free, after this Safety rule. If this Safety max-wins brake is Unlimited or off, payouts skip the win cap for every cup type. If this Safety brake stays limited, each Cups-tab row can still use its own On, number, or Unlimited.
+- On, limit 5.00 USD: a USD player can get at most 5.00 USD ($5.00) from one Arena of that cup type.
+- On, Unlimited: this Cup types USD money rule is on, and there is no 5.00 USD stop.
+- On off: this Cup types USD money rule is not used.
 
-Simple story: One Arena can pay only up to 50 wins for one player, unless admin turns this Unlimited on or turns this brake off.
+- On, limit 50.00 ETB: an ETB player can get at most 50.00 ETB from one Arena of that cup type.
+- On, Unlimited: this Cup types ETB money rule is on, and there is no 50.00 ETB stop.
+- On off: this Cup types ETB money rule is not used.
 
-Example: Abebe wins 80 games in one Arena. With On and 50, the system pays him for 50 wins. The other 30 wins still happened, but they add no extra money. With Unlimited on, all 80 counted wins can pay.
+Simple story: One Arena can pay only up to 50 wins for one player, unless admin turns that cup type Unlimited on or turns that cup type brake off. Money from that Arena stops at 5.00 USD or 50.00 ETB unless that cup type money brake is Unlimited or off.
 
-Why it is there: one very active player should not empty the whole cup budget, unless admin later chooses Unlimited.
+Example: Abebe wins 80 games in one Paid Arena. With On and 50, the system pays him for 50 wins. The other 30 wins still happened, but they add no extra money. With Unlimited on, all 80 counted wins can pay. 50 wins times 1.00 ETB is 50.00 ETB, so that is already the ETB cap while the Paid ETB brake is on and limited.
 
-### Max reward per player USD and Max reward per player ETB
-These are the money ceilings for one player in one Arena, chosen by that player's wallet currency. Seeded values are 5.00 USD and 50.00 ETB. If the win count times the rate would pay more than this, the reward is cut down to the cap. Each of these two rows has On and Unlimited.
+Why they are there: one very active player should not empty the whole cup budget, and one person cannot take more than a set amount from one cup, unless admin later chooses Unlimited.
 
-The old Max reward per player per Arena box is no longer on the Safety form. Settlement and the player pending amount use these USD and ETB caps, then the matching Cups-tab money cap for that cup type.
-
-A saved money value of 0 with On and Unlimited off still means no money cap from this check. That is the old money-cap-0 rule. New Unlimited uses the Unlimited checkbox.
-
-Max reward per player USD
-
-- On, limit 5.00 USD: a USD player can get at most 5.00 USD ($5.00) from one Arena.
-- On, Unlimited: this USD money rule is on, and there is no 5.00 USD stop.
-- On off: this USD money rule is not used.
-
-Example: 50 wins times 0.10 USD is 5.00 USD, so that is already the max. If the rate were higher, the payout would still stop at 5.00 USD while this cap is on and limited.
-
-Max reward per player ETB
-
-- On, limit 50.00 ETB: an ETB player can get at most 50.00 ETB from one Arena.
-- On, Unlimited: this ETB money rule is on, and there is no 50.00 ETB stop.
-- On off: this ETB money rule is not used.
-
-Example: 50 wins times 1.00 ETB is 50.00 ETB. That is the cap while this brake is on and limited. Even if the math went higher, the player still gets 50.00 ETB from that Arena.
-
-If the Safety money brake for that wallet currency is Unlimited or off, payouts skip the money cap for every cup type. If the Safety money brake stays limited, Paid, Funded free, and Showcase free can each override the number on the Cups tab, and each of those Cups-tab money rows also has On and Unlimited.
-
-Why the money caps are there: one person cannot take more than a set amount from one cup, unless admin later chooses Unlimited.
+A finished cup keeps the snapshot locked at finish. New cups save the clean Cup types shape. Old finished snapshots can still contain the old Safety cap keys, and payout still reads those old snapshots.
 
 ### Same opponent paid win limit
 This stops two people from sitting together and farming paid wins. Seeded value is 2, so only the first 2 counted paid wins against the same opponent in that Arena pay. Later wins against that same opponent still happened as games, but they do not add reward. This row has On and Unlimited. If every remaining win is blocked this way, settlement skips the row as same-opponent.
@@ -858,9 +841,9 @@ Example: Hanna never presses Ready, so the system forfeits her. Abebe is awarded
 
 Why it is there: a no-show should not become easy cash.
 
-A full picture: Abebe plays one Arena. With the seeded brakes on and limited, he needs real games of at least 8 moves. He can be paid for at most 50 of those wins. He can be paid for only 2 wins against the same person. His money from that Arena stops at 5.00 USD ($5.00) or 50.00 ETB. A forfeit win does not pay unless you turn that switch on. If admin later turns a Safety brake Unlimited, that one limit has no cap or floor, and the player card shows Unlimited for that line.
+A full picture: Abebe plays one Arena. With the seeded brakes on and limited, he needs real games of at least 8 moves. He can be paid for at most 50 of those wins from the matching Cup types cap. He can be paid for only 2 wins against the same person. His money from that Arena stops at 5.00 USD ($5.00) or 50.00 ETB from the matching Cup types money cap. A forfeit win does not pay unless you turn that switch on. If admin later turns a Safety fair-play brake or a Cup types cap Unlimited, that one limit has no cap or floor, and the player card shows Unlimited for that line.
 
-That is the whole Safety tab. The other numbers decide who qualifies and how much each win is worth. Safety decides when a win is too easy, too repeated, or too much money for one player in one Arena. On chooses whether each min or max brake is in use. Unlimited chooses whether that brake has a cap.
+That is the whole Safety tab. Safety decides when a win is too easy or too repeated. Cup types decide how many paid wins and how much money one player can take from one Arena. On chooses whether each min or max brake is in use. Unlimited chooses whether that brake has a cap.
 
 
 ---
