@@ -83,7 +83,7 @@ function MarketingShell({
       // must not rubber-band the locked shell / fixed top nav.
       if (
         t.closest(
-          "[data-dama-rail-scroll], [data-dama-rail-aside], [data-dama-chat-scroll], [role='dialog'], [data-radix-scroll-area-viewport], [data-radix-select-content]",
+          "[data-dama-rail-scroll], [data-dama-center-scroll], [data-dama-rail-aside], [data-dama-chat-scroll], [role='dialog'], [data-radix-scroll-area-viewport], [data-radix-select-content]",
         )
       ) {
         return;

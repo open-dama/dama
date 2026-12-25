@@ -1167,13 +1167,7 @@ export type ArenaWinRewardsBodyTab =
   | "payouts";
 
 function ArenaWinRewardsTabsShimmer() {
-  return (
-    <div className="grid w-full grid-cols-2 gap-1 rounded-lg border border-[var(--dama-border)] bg-[var(--dama-surface)] p-1">
-      {Array.from({ length: 8 }, (_, i) => (
-        <ShimmerBlock key={i} className="h-8 w-full rounded-md" />
-      ))}
-    </div>
-  );
+  return <TabsShimmer count={8} />;
 }
 
 function ArenaWinRewardsFormTabBody({ fields = 6 }: { fields?: number }) {
@@ -1203,7 +1197,7 @@ function ArenaWinRewardsPayoutsTabBody() {
   );
 }
 
-/** Arena win rewards console: title, two-column tabs, form or payout table. */
+/** Arena win rewards console: title, wrapping tabs, form or payout table. */
 export function ArenaWinRewardsPageSkeleton({
   tab = "program",
 }: {

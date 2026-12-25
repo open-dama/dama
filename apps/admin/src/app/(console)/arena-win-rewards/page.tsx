@@ -364,7 +364,7 @@ export default function AdminArenaWinRewardsPage() {
       <div
         role="tablist"
         aria-label={(chrome.page_title || "").trim() || undefined}
-        className="grid w-full grid-cols-2 gap-1 rounded-lg border border-[var(--dama-border)] bg-[var(--dama-surface)] p-1"
+        className="flex max-w-full flex-wrap gap-1 rounded-lg border border-[var(--dama-border)] bg-[var(--dama-surface)] p-1"
       >
         {tabs
           .filter((t) => Boolean(t.label.trim()))

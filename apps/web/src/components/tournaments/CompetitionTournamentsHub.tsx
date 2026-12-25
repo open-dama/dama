@@ -9,14 +9,13 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { TournamentCardGridSkeleton } from "@/components/ui/shimmer-skeletons";
 import { SkipPagination } from "@/components/ui/skip-pagination";
-import { restClient } from "@/lib/api";
-import { rememberOfficialJoinCode } from "@/lib/official-join-code";
 import { useHomeChromeQuery } from "@/hooks/query/useHomeChromeQuery";
 import { useTournamentsPlayerChromeQuery } from "@/hooks/query/useTournamentsPlayerChromeQuery";
 import { type TournamentEntryFilter, useTournamentsQuery } from "@/hooks/query/useTournamentsQuery";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
 import { useUrlSkip } from "@/hooks/useUrlSkip";
+import { restClient } from "@/lib/api";
 import {
   softCommunityCarouselAria,
   softCommunityChromeUnavailable,
@@ -54,10 +53,13 @@ import {
   cupLifecycleStatusLabel,
   resolveCupCardCta,
 } from "@/lib/cupLifecycle";
+import { rememberOfficialJoinCode } from "@/lib/official-join-code";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { parseSearchDebounceMs } from "@/lib/play-rail-display";
+import { tournamentsBrowseScrollClass } from "@/lib/player-shell-ui";
 import { tournamentMiniCardGridClass } from "@/lib/player-shell-ui";
 import { prizePoolCardLabelsFromHome } from "@/lib/prize-pool-lines";
+import { cn } from "@/lib/utils";
 import { useAuthHydrated, useAuthStore } from "@/store/auth";
 import { isHomeSurfaceChromeReady } from "@/types/home-chrome";
 import type { Tournament } from "@/types/tournament";
@@ -302,7 +304,8 @@ export function CompetitionTournamentsHub({
 
   return (
     <section
-      className="w-full min-h-0 space-y-3 self-start overflow-y-auto overscroll-contain"
+      data-dama-center-scroll=""
+      className={cn("space-y-3", tournamentsBrowseScrollClass)}
       aria-label={tournamentsRegionLabel || undefined}
     >
       {tournamentsChrome && showOfficial ? (
