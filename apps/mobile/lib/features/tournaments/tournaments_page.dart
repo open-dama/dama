@@ -1216,7 +1216,7 @@ class _TournamentsViewState extends State<_TournamentsView> {
                       16,
                       12,
                       16,
-                      MediaQuery.sizeOf(context).width < 1024 ? 96 : 40,
+                      MediaQuery.sizeOf(context).width < 1024 ? 128 : 48,
                     ),
                     children: [
                       if (state.loading) ...[
