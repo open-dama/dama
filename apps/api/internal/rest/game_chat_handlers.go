@@ -217,6 +217,10 @@ func (a *GameChatAPI) Post(w http.ResponseWriter, r *http.Request) {
 	if msg.Reactions == nil {
 		msg.Reactions = []store.ChatReactionAgg{}
 	}
+	seenTotal := a.gameChatAudienceSize(r.Context(), gameID)
+	attached := []store.GameChatMessage{*msg}
+	a.Chat.AttachSeenCounts(r.Context(), attached, seenTotal)
+	msg = &attached[0]
 	if a.Hub != nil {
 		a.Hub.BroadcastGame(gameID, map[string]any{
 			"type":    "game_chat_message",

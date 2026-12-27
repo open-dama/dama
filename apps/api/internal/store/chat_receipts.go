@@ -173,7 +173,33 @@ func (s *GameChatStore) MarkGameRead(ctx context.Context, gameID, userID, upToMe
 	return int(tag.RowsAffected()), nil
 }
 
-// AttachSeenCounts fills SeenCount (unique readers excluding author) on each message.
+// seenCountIncludingAuthor adds the author to the unique reader count.
+// Mark-read skips a player's own messages, so a 2-player thread otherwise
+// stays at 1/2 after every participant has the chat open.
+func seenCountIncludingAuthor(readerCount int, authorID string) int {
+	if readerCount < 0 {
+		readerCount = 0
+	}
+	if strings.TrimSpace(authorID) == "" {
+		return readerCount
+	}
+	return readerCount + 1
+}
+
+func applySeenCounts(msgs []GameChatMessage, counts map[string]int, seenTotal int) {
+	for i := range msgs {
+		msgs[i].SeenTotal = seenTotal
+		msgs[i].SeenCount = seenCountIncludingAuthor(counts[msgs[i].ID], msgs[i].UserID)
+		if seenTotal > 0 && msgs[i].SeenCount > seenTotal {
+			msgs[i].SeenTotal = msgs[i].SeenCount
+		}
+	}
+}
+
+// AttachSeenCounts fills SeenCount (unique readers, including the author) on each message.
+// A reader counts when a per-message read row exists, or when that user's thread
+// watermark already covers the message. Mark-read writes both, so a missed
+// per-message row still counts a player who opened the chat through that message.
 func (s *GameChatStore) AttachSeenCounts(ctx context.Context, msgs []GameChatMessage, seenTotal int) {
 	if len(msgs) == 0 {
 		return
@@ -184,14 +210,29 @@ func (s *GameChatStore) AttachSeenCounts(ctx context.Context, msgs []GameChatMes
 		msgs[i].SeenTotal = seenTotal
 	}
 	rows, err := s.db.Pool.Query(ctx, `
-		SELECT r.message_id::text, COUNT(*)::int
-		FROM game_chat_reads r
-		JOIN game_chat_messages m ON m.id = r.message_id
-		WHERE r.message_id = ANY($1::uuid[])
-		  AND r.user_id <> m.user_id
-		GROUP BY r.message_id
+		SELECT mid, COUNT(*)::int
+		FROM (
+			SELECT r.message_id::text AS mid, r.user_id
+			FROM game_chat_reads r
+			JOIN game_chat_messages m ON m.id = r.message_id
+			WHERE r.message_id = ANY($1::uuid[])
+			  AND r.user_id <> m.user_id
+			UNION
+			SELECT m.id::text, ur.user_id
+			FROM game_chat_messages m
+			JOIN game_chat_user_reads ur
+			  ON ur.game_id = m.game_id
+			 AND ur.user_id <> m.user_id
+			JOIN game_chat_messages lm
+			  ON lm.id = ur.last_read_message_id
+			 AND lm.game_id = m.game_id
+			WHERE m.id = ANY($1::uuid[])
+			  AND lm.created_at >= m.created_at
+		) readers
+		GROUP BY mid
 	`, ids)
 	if err != nil {
+		applySeenCounts(msgs, map[string]int{}, seenTotal)
 		return
 	}
 	defer rows.Close()
@@ -204,12 +245,7 @@ func (s *GameChatStore) AttachSeenCounts(ctx context.Context, msgs []GameChatMes
 		}
 		counts[mid] = n
 	}
-	for i := range msgs {
-		msgs[i].SeenCount = counts[msgs[i].ID]
-		if seenTotal > 0 && msgs[i].SeenCount > seenTotal {
-			msgs[i].SeenTotal = msgs[i].SeenCount
-		}
-	}
+	applySeenCounts(msgs, counts, seenTotal)
 }
 
 // DistinctReadersForGame returns how many distinct users have any read row for this game.

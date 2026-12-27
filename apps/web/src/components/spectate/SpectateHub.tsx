@@ -29,7 +29,7 @@ import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
 import {
   type GameChatMessage,
   applyIncomingGameChatMessage,
-  hasGameChatCache,
+  scheduleGameChatSeenRefresh,
   useGameChatQuery,
 } from "@/hooks/query/useGameChatQuery";
 import { gameStateQueryKey, useGameStateQuery } from "@/hooks/query/useGameStateQuery";
@@ -846,12 +846,8 @@ export default function SpectateHub({
             ) {
               return;
             }
-            if (
-              msg.type === "game_chat_read" &&
-              gid &&
-              chatToken.trim() &&
-              hasGameChatCache(queryClient, gid, chatToken)
-            ) {
+            if (msg.type === "game_chat_read" && gid) {
+              scheduleGameChatSeenRefresh(queryClient, gid);
               return;
             }
             if (gid) void queryClient.invalidateQueries({ queryKey: ["game-chat", gid] });
