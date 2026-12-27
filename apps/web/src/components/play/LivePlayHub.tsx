@@ -92,6 +92,7 @@ import {
   boardsEqual,
   isBoardPlySynced,
   isGameClosedPayload,
+  isStopClosedPayload,
   isTerminalBoardSynced,
   lastBoardAfter,
   syncTerminalBoard,
@@ -499,6 +500,11 @@ export function LivePlayHub({
 
   const [matchIntroActive, setMatchIntroActive] = useState(false);
   const [matchResultActive, setMatchResultActive] = useState(false);
+  const [matchResultDismissed, setMatchResultDismissed] = useState(false);
+  const matchResultDismissedRef = useRef(false);
+  /** Result blur waits until the board plane has painted, so refresh cannot sample an empty plane. */
+  const [boardCoverPainted, setBoardCoverPainted] = useState(false);
+  const boardCoverPaintedRef = useRef(false);
   const matchIntroSeenRef = useRef<string | null>(null);
   const resumeQuery = useGameStateQuery(gameIdParam, hydrated && Boolean(gameIdParam));
   const startGameMutation = useStartGameMutation(effectiveToken);
@@ -707,6 +713,12 @@ export function LivePlayHub({
           if (merged.id) qc.setQueryData(gameStateQueryKey(merged.id), merged);
           return merged;
         });
+        // Stop does not move pieces. Finish both seats on the same poll tick as the payload.
+        if (isStopClosedPayload(gameRef.current) && !matchResultDismissedRef.current) {
+          setMatchIntroActive(false);
+          setPhase("finished");
+          setMatchResultActive(true);
+        }
         if (rewindGhost) setSelected(null);
       } catch {
         /* keep painted; sticky ply-safety still applies */
@@ -1526,6 +1538,13 @@ export function LivePlayHub({
               gameRef.current = merged;
               return merged;
             });
+            // Opponent Stop arrives as game_state. Finish immediately so the cover is not
+            // waiting on the win/loss ply grace or the awaiting-reply poll.
+            if (isStopClosedPayload(gameRef.current) && !matchResultDismissedRef.current) {
+              setMatchIntroActive(false);
+              setPhase("finished");
+              setMatchResultActive(true);
+            }
             if (moveWaitRef.current) {
               moveWaitRef.current.resolve(incoming);
               moveWaitRef.current = null;
@@ -1632,6 +1651,8 @@ export function LivePlayHub({
     setStopConfirmOpen(false);
     setMatchIntroActive(false);
     setMatchResultActive(false);
+    setMatchResultDismissed(false);
+    matchResultDismissedRef.current = false;
     matchIntroSeenRef.current = null;
     setStopConfirmOpen(false);
     setGame(null);
@@ -1660,7 +1681,34 @@ export function LivePlayHub({
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-arm land gate on game-id swap
   useEffect(() => {
     suppressPlyLandRef.current = false;
+    setMatchResultDismissed(false);
+    matchResultDismissedRef.current = false;
   }, [game?.id]);
+
+  // New match: wait until that plane has painted before the result blur samples it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset paint latch on game swap
+  useEffect(() => {
+    boardCoverPaintedRef.current = false;
+    setBoardCoverPainted(false);
+  }, [game?.id]);
+
+  const displayBoardReady = Boolean(displayBoard && displayBoard.length > 0);
+  useEffect(() => {
+    if (boardCoverPaintedRef.current) return;
+    const ready = Boolean(game?.id) && displayBoardReady && (boardView === "2d" || boardPlaneReady);
+    if (!ready) return;
+    let inner = 0;
+    const outer = window.requestAnimationFrame(() => {
+      inner = window.requestAnimationFrame(() => {
+        boardCoverPaintedRef.current = true;
+        setBoardCoverPainted(true);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(outer);
+      if (inner) window.cancelAnimationFrame(inner);
+    };
+  }, [game?.id, displayBoardReady, boardView, boardPlaneReady]);
 
   const handlePlyAnimated = useCallback(
     (boardAfter: BoardCell[][]) => {
@@ -1989,7 +2037,7 @@ export function LivePlayHub({
     gameEndFxRef.current = true;
     // Never stack VS intro on top of the result cinematic.
     setMatchIntroActive(false);
-    setMatchResultActive(true);
+    if (!matchResultDismissedRef.current) setMatchResultActive(true);
     // Unplayed Stop and resign are not played wins. Both seats still get the finished cover.
     if (boardAborted || game.draw || boardResigned) {
       void playGameNotify("info");
@@ -2883,6 +2931,28 @@ export function LivePlayHub({
         top={pauseOverlaySeats.top}
         bottom={pauseOverlaySeats.bottom}
       />
+    ) : phase === "finished" &&
+      boardCoverPainted &&
+      !matchResultDismissed &&
+      (matchResultActive || boardAborted || boardResigned) &&
+      (onTimeResult
+        ? Boolean(outcomeMessage)
+        : Boolean(outcomeMessage || chrome.game_over_title)) ? (
+      <MatchResultOverlay
+        active
+        tone={resultTone}
+        title={(chrome.game_over_title || "").trim()}
+        message={(
+          (onTimeResult ? outcomeMessage : outcomeMessage || chrome.game_over_title) || ""
+        ).trim()}
+        ariaLabel={(resultAria || outcomeMessage || "").trim()}
+        durationMs={resultDurationMs}
+        onDone={() => {
+          matchResultDismissedRef.current = true;
+          setMatchResultDismissed(true);
+          setMatchResultActive(false);
+        }}
+      />
     ) : introVs && introAria && matchIntroActive && !game?.paused ? (
       <MatchIntroOverlay
         active={matchIntroActive}
@@ -2897,22 +2967,6 @@ export function LivePlayHub({
         // No start SFX here: match_found already cues matchmaking; game_start
         // (same asset) doubled the "piece put" thud over the VS intro on 2D/3D.
         onDone={() => setMatchIntroActive(false)}
-      />
-    ) : phase === "finished" &&
-      matchResultActive &&
-      (onTimeResult
-        ? Boolean(outcomeMessage)
-        : Boolean(outcomeMessage || chrome.game_over_title)) ? (
-      <MatchResultOverlay
-        active={matchResultActive}
-        tone={resultTone}
-        title={(chrome.game_over_title || "").trim()}
-        message={(
-          (onTimeResult ? outcomeMessage : outcomeMessage || chrome.game_over_title) || ""
-        ).trim()}
-        ariaLabel={(resultAria || outcomeMessage || "").trim()}
-        durationMs={resultDurationMs}
-        onDone={() => setMatchResultActive(false)}
       />
     ) : null;
 
@@ -3096,7 +3150,9 @@ export function LivePlayHub({
                 if (merged?.id) qc.setQueryData(gameStateQueryKey(merged.id), merged);
                 return merged;
               });
+              setMatchIntroActive(false);
               setPhase("finished");
+              if (!matchResultDismissedRef.current) setMatchResultActive(true);
               setStopConfirmOpen(false);
               clearStoredPlaySession();
               toast.success(chrome.stop_game_success);

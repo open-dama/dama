@@ -9,6 +9,14 @@ export function isGameClosedPayload(game: GamePayload | null | undefined): boole
   return game.outcome != null || game.draw === true;
 }
 
+/** Unplayed Stop (abort) or played Stop (resign). The board itself does not change. */
+export function isStopClosedPayload(game: GamePayload | null | undefined): boolean {
+  if (!game) return false;
+  if (game.aborted === true) return true;
+  const reason = (game.end_reason || "").trim();
+  return reason === "abort" || reason === "resign";
+}
+
 function countPlayer(board: BoardCell[][] | undefined, player: 1 | 2): number {
   if (!board) return 0;
   let n = 0;
