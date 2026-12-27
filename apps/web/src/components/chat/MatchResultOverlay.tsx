@@ -12,6 +12,8 @@ type Props = {
   message: string;
   ariaLabel: string;
   durationMs: number;
+  /** Stop and resign use the finished card, with light-mode text contrast. */
+  stopped?: boolean;
   onDone?: () => void;
   onShow?: () => void;
 };
@@ -24,6 +26,7 @@ export function MatchResultOverlay({
   message,
   ariaLabel,
   durationMs,
+  stopped = false,
   onDone,
   onShow,
 }: Props) {
@@ -95,7 +98,8 @@ export function MatchResultOverlay({
           win &&
             "border-[var(--dama-brand)] bg-[var(--dama-panel)]/90 shadow-[0_0_40px_color-mix(in_srgb,var(--dama-brand)_40%,transparent)]",
           loss && "border-red-900/60 bg-zinc-950/90 shadow-[0_0_36px_rgba(80,0,0,0.45)]",
-          tone === "draw" && "border-[var(--dama-border)] bg-[var(--dama-panel)]/90",
+          tone === "draw" && !stopped && "border-[var(--dama-border)] bg-[var(--dama-panel)]/90",
+          stopped && "border-[var(--dama-border)] bg-[var(--dama-card)]",
         )}
       >
         <p
@@ -103,7 +107,9 @@ export function MatchResultOverlay({
             "text-[10px] font-bold uppercase tracking-[0.3em]",
             win && "text-[var(--dama-brand)]",
             loss && "text-red-300/80",
-            tone === "draw" && "text-[var(--dama-muted)]",
+            tone === "draw" && !stopped && "text-[var(--dama-muted)]",
+            // Start card eyebrow is brand in light mode. Dark keeps the finished muted label.
+            stopped && "text-[var(--dama-brand)] dark:text-[var(--dama-muted)]",
           )}
         >
           {title}
@@ -115,8 +121,18 @@ export function MatchResultOverlay({
             win &&
               "text-[var(--dama-text)] drop-shadow-[0_0_16px_color-mix(in_srgb,var(--dama-brand)_55%,transparent)]",
             loss && "text-red-100",
-            tone === "draw" && "text-[var(--dama-text)]",
+            tone === "draw" && !stopped && "text-[var(--dama-text)]",
+            // Finished card message color, solid on the theme card so light mode stays readable.
+            stopped && "text-[var(--dama-ink)]",
           )}
+          style={
+            stopped
+              ? {
+                  WebkitTextStroke: "0.4px var(--dama-card)",
+                  paintOrder: "stroke fill",
+                }
+              : undefined
+          }
         >
           {message}
         </p>

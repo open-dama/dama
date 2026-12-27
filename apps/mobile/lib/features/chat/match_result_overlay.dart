@@ -16,6 +16,7 @@ class MatchResultOverlay extends StatefulWidget {
     required this.ariaLabel,
     required this.durationMs,
     required this.onDone,
+    this.stopped = false,
   });
 
   final MatchResultTone tone;
@@ -24,6 +25,9 @@ class MatchResultOverlay extends StatefulWidget {
   final String ariaLabel;
   final int durationMs;
   final VoidCallback onDone;
+
+  /// Stop and resign use the finished card, with light-mode text contrast.
+  final bool stopped;
 
   @override
   State<MatchResultOverlay> createState() => _MatchResultOverlayState();
@@ -77,16 +81,21 @@ class _MatchResultOverlayState extends State<MatchResultOverlay>
   @override
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
+    final theme = Theme.of(context);
     final win = widget.tone == MatchResultTone.win;
     final loss = widget.tone == MatchResultTone.loss;
+    final isLight = theme.brightness == Brightness.light;
     final accent = win
         ? tokens.brand
         : loss
             ? const Color(0xFF8B1E2D)
-            : tokens.onSurfaceMuted;
-    final theme = Theme.of(context);
+            : widget.stopped && isLight
+                ? tokens.brand
+                : tokens.onSurfaceMuted;
     final surface = theme.colorScheme.surface;
     final onSurface = theme.colorScheme.onSurface;
+    // Stop card follows the theme card. Light mode uses dark ink like the finished message.
+    final stopMessageColor = isLight ? const Color(0xFF18181B) : onSurface;
     // Same full-board cover as MatchIntroOverlay: blur 12 and 0.90 scrim.
     // The board frame clips the filter so dismiss cannot leave an edge seam.
     const blurSigma = 12.0;
@@ -155,7 +164,9 @@ class _MatchResultOverlayState extends State<MatchResultOverlay>
                           vertical: 26,
                         ),
                         decoration: BoxDecoration(
-                          color: surface.withValues(alpha: 0.92),
+                          color: widget.stopped
+                              ? tokens.card
+                              : surface.withValues(alpha: 0.92),
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(color: accent, width: 1.5),
                           boxShadow: [
@@ -185,7 +196,9 @@ class _MatchResultOverlayState extends State<MatchResultOverlay>
                                 fontSize:
                                     widget.message.trim().length > 28 ? 22 : 32,
                                 fontWeight: FontWeight.w900,
-                                color: onSurface,
+                                color: widget.stopped
+                                    ? stopMessageColor
+                                    : onSurface,
                                 shadows: win
                                     ? [
                                         Shadow(

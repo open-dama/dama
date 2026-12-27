@@ -1906,15 +1906,17 @@ export function LivePlayHub({
   // after our ply the board sits on their turn forever. Poll GET /state while waiting.
   // smart-menu: immediate refresh + ~500ms interval while AI thinks (API logs showed
   // /move then sparse /state → boards felt frozen until abandon).
+  const pollGameId = (game?.id || "").trim();
+  const pollGameClosed = isGameClosedPayload(game);
+  const pollGamePaused = Boolean(game?.paused);
   useEffect(() => {
     if (phase !== "playing" || replayIndex != null) return;
-    const gid = (game?.id || "").trim();
-    if (!gid || !effectiveToken) return;
-    if (isGameClosedPayload(game) || game?.paused) return;
+    if (!pollGameId || !effectiveToken) return;
+    if (pollGameClosed || pollGamePaused) return;
     if (isYourTurn) return;
-    void hardResyncGameState(gid);
+    void hardResyncGameState(pollGameId);
     const interval = window.setInterval(() => {
-      void hardResyncGameState(gid);
+      void hardResyncGameState(pollGameId);
     }, 500);
     return () => {
       window.clearInterval(interval);
@@ -1922,9 +1924,9 @@ export function LivePlayHub({
   }, [
     phase,
     replayIndex,
-    game?.id,
-    game,
-    game?.paused,
+    pollGameId,
+    pollGameClosed,
+    pollGamePaused,
     isYourTurn,
     effectiveToken,
     hardResyncGameState,
@@ -2941,6 +2943,7 @@ export function LivePlayHub({
       <MatchResultOverlay
         active
         tone={resultTone}
+        stopped={boardAborted || boardResigned}
         title={(chrome.game_over_title || "").trim()}
         message={(
           (onTimeResult ? outcomeMessage : outcomeMessage || chrome.game_over_title) || ""

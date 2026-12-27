@@ -1133,8 +1133,9 @@ function BoardScene({
       return;
     }
     lastFrameAtRef.current = performance.now();
-    // Cap hitch deltas (2D parity) so pieces never teleport.
-    const step = Math.min(0.05, delta);
+    // Advance by real frame time (2D parity). A 50ms cap stretched every ply
+    // toward the 5.5s fail-open whenever frames arrived slower than 20fps.
+    const step = Math.min(1, Math.max(0, delta));
     const prev = animation.progress;
     animation.progress = Math.min(1, animation.progress + step / animation.duration);
     // Never call React setState inside useFrame - schedule microtasks (Chess.com/Lichess style).
