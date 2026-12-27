@@ -305,7 +305,7 @@ export function TournamentListFilters({
           type="button"
           size="sm"
           variant="outline"
-          className="w-full justify-between gap-2 sm:w-auto"
+          className="w-full justify-between gap-2"
           aria-expanded={expanded}
           aria-controls={panelId}
           aria-label={expanded ? filtersToggleHideAria : filtersToggleShowAria}

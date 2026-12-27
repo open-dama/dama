@@ -1400,21 +1400,29 @@ export function HomePlayHub({
             isPlayBoard && mobilePlayBoardColumnClass,
           )}
         >
-          <SmartBoardHost
-            // Same smart maximize / FAB / pop flow for idle preview and live play.
-            // Lobby visible OR embedded live: keep-alive hidden surfaces must not portal FABs.
-            // Gate active only on skeleton swap - never on 3D paint hydrate (that remount-looped Canvas).
-            active={isPlayBoard && (lobbySurfaceVisible || liveActive) && !fullColumnShimmer}
-            // Re-pop on lobby enter + match start (even if shell stayed active+minimized).
-            popSignal={Boolean(liveActive || lobbySurfaceVisible)}
-            browseScroll={centerBrowse}
-            className={cn(
-              // Always overflow-hidden on phone: MaximizeFab portals to body - overflow-visible
-              // was only letting board gestures rubber-band the top header.
-              "dama-home-board-enter order-1 flex min-h-0 min-w-0 flex-col overflow-hidden overscroll-none lg:order-none",
-              centerBrowse
-                ? "h-full min-h-0 flex-1 justify-start pt-1"
-                : fullColumnHost
+          {centerBrowse ? (
+            // Keep the cup list out of SmartBoardHost. That host preventDefaults
+            // touchmove/wheel on phone and tablet, which froze tournaments browse.
+            <div className="order-1 flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden overscroll-contain justify-start pt-1 max-lg:touch-pan-y lg:order-none">
+              <CompetitionTournamentsHub
+                onEnrollTournament={onEnrollTournament}
+                onOpenOfficialLobby={(id) => cupLobby.openWith(id)}
+                localEnrolledIds={localEnrolledIds}
+              />
+            </div>
+          ) : (
+            <SmartBoardHost
+              // Same smart maximize / FAB / pop flow for idle preview and live play.
+              // Lobby visible OR embedded live: keep-alive hidden surfaces must not portal FABs.
+              // Gate active only on skeleton swap - never on 3D paint hydrate (that remount-looped Canvas).
+              active={isPlayBoard && (lobbySurfaceVisible || liveActive) && !fullColumnShimmer}
+              // Re-pop on lobby enter + match start (even if shell stayed active+minimized).
+              popSignal={Boolean(liveActive || lobbySurfaceVisible)}
+              className={cn(
+                // Always overflow-hidden on phone: MaximizeFab portals to body - overflow-visible
+                // was only letting board gestures rubber-band the top header.
+                "dama-home-board-enter order-1 flex min-h-0 min-w-0 flex-col overflow-hidden overscroll-none lg:order-none",
+                fullColumnHost
                   ? // Full seats+board column while shimmering / 3D hydrating - never 52svh stamp.
                     cn(
                       mobilePlayBoardShimmerHeightClass,
@@ -1424,126 +1432,121 @@ export function HomePlayHub({
                       mobilePlayBoardMaxHeightClass,
                       "lg:h-full lg:min-h-0 lg:flex-1 lg:justify-center",
                     ),
-            )}
-          >
-            {centerBrowse ? (
-              <CompetitionTournamentsHub
-                onEnrollTournament={onEnrollTournament}
-                onOpenOfficialLobby={(id) => cupLobby.openWith(id)}
-                localEnrolledIds={localEnrolledIds}
-              />
-            ) : fullColumnShimmer ? (
-              <BoardColumnSkeleton
-                showTopTrailing
-                bottomClockActive={false}
-                boardSize={rulesQuery.data?.size}
-              />
-            ) : (
-              // idle3dHydrating uses fullColumnHost height above + visible Scene3D here
-              // (offscreen WebGL often never paints → infinite shimmer).
-              <PlayBoardColumn
-                desktopHeader={
-                  topLabel ? (
-                    <BoardSeatBar
-                      label={topLabel}
-                      hint={liveActive ? live?.oppTurnHint : undefined}
-                      rating={liveActive ? live?.opponentRating : undefined}
-                      ratingParenOpen={railChrome.rating_paren_open}
-                      ratingParenClose={railChrome.rating_paren_close}
-                      clock={topClock}
-                      tone="muted"
-                      clockActive={Boolean(
-                        liveActive &&
-                          live?.phase === "playing" &&
-                          (live?.yourClockActive != null
-                            ? live.yourClockActive === false
-                            : live?.isYourTurn === false),
-                      )}
-                      captures={liveActive ? live?.opponentCaptures : undefined}
-                      pieceSide={liveActive && live?.yourPlayer === 2 ? "light" : "dark"}
-                      online={liveActive ? live?.opponentOnline : undefined}
-                      playing={liveActive ? live?.opponentPlaying : undefined}
-                      avatarThumbUrl={liveActive ? live?.opponentAvatarThumbUrl : undefined}
-                      countryCode={liveActive ? live?.opponentCountryCode : undefined}
-                      trailing={
-                        liveActive && live?.boardControls
-                          ? live.boardControls
-                          : boardViewToggle("horizontal")
-                      }
-                      hoverPlayer={liveActive ? live?.opponentHoverPlayer : null}
-                      railChrome={railChrome}
-                      signedIn={signedIn}
-                    />
-                  ) : (
-                    <div className="flex w-full justify-end">{boardViewToggle("horizontal")}</div>
-                  )
-                }
-                desktopFooter={
-                  bottomLabel ? (
-                    <BoardSeatBar
-                      label={bottomLabel}
-                      hint={liveActive ? live?.yourTurnHint || undefined : undefined}
-                      rating={liveActive ? live?.yourRating : undefined}
-                      ratingParenOpen={railChrome.rating_paren_open}
-                      ratingParenClose={railChrome.rating_paren_close}
-                      clock={bottomClock}
-                      tone="muted"
-                      clockActive={Boolean(
-                        liveActive &&
-                          live?.phase === "playing" &&
-                          (live?.yourClockActive != null
-                            ? live.yourClockActive === true
-                            : Boolean(live?.isYourTurn)),
-                      )}
-                      captures={liveActive ? live?.yourCaptures : undefined}
-                      pieceSide={liveActive && live?.yourPlayer === 2 ? "dark" : "light"}
-                      online={liveActive ? live?.yourOnline : undefined}
-                      playing={liveActive ? live?.yourPlaying : undefined}
-                      avatarThumbUrl={liveActive ? live?.yourAvatarThumbUrl : undefined}
-                      countryCode={liveActive ? live?.yourCountryCode : undefined}
-                      hoverPlayer={liveActive ? live?.yourHoverPlayer : null}
-                      railChrome={railChrome}
-                      signedIn={signedIn}
-                    />
-                  ) : null
-                }
-                board={
-                  liveActive && live ? (
-                    live.boardNode
-                  ) : boardView === "2d" &&
-                    rulesQuery.data?.size != null &&
-                    rulesQuery.data.size > 0 &&
-                    rulesQuery.data.setup_rows != null &&
-                    rulesQuery.data.setup_rows > 0 ? (
-                    <HomePreviewBoard
-                      opponentLabel=""
-                      playerLabel=""
-                      clockLabel=""
-                      boardSize={rulesQuery.data.size}
-                      setupRows={rulesQuery.data.setup_rows}
-                    />
-                  ) : previewBoard.length > 0 ? (
-                    <DraughtsScene3D
-                      board={previewBoard}
-                      legalMoves={[]}
-                      selected={null}
-                      onSelectSquare={() => {}}
-                      interactive={false}
-                      mustContinue={null}
-                      flipBoard={false}
-                      moveHistory={[]}
-                      yourPlayer={1}
-                      replayMode
-                      onPaintReady={onPreview3dPaintReady}
-                    />
-                  ) : (
-                    <BoardAreaSkeleton boardSize={rulesQuery.data?.size} />
-                  )
-                }
-                coverOverlay={liveActive ? live?.boardCoverOverlay : undefined}
-              />
-            )}
-          </SmartBoardHost>
+              )}
+            >
+              {fullColumnShimmer ? (
+                <BoardColumnSkeleton
+                  showTopTrailing
+                  bottomClockActive={false}
+                  boardSize={rulesQuery.data?.size}
+                />
+              ) : (
+                // idle3dHydrating uses fullColumnHost height above + visible Scene3D here
+                // (offscreen WebGL often never paints → infinite shimmer).
+                <PlayBoardColumn
+                  desktopHeader={
+                    topLabel ? (
+                      <BoardSeatBar
+                        label={topLabel}
+                        hint={liveActive ? live?.oppTurnHint : undefined}
+                        rating={liveActive ? live?.opponentRating : undefined}
+                        ratingParenOpen={railChrome.rating_paren_open}
+                        ratingParenClose={railChrome.rating_paren_close}
+                        clock={topClock}
+                        tone="muted"
+                        clockActive={Boolean(
+                          liveActive &&
+                            live?.phase === "playing" &&
+                            (live?.yourClockActive != null
+                              ? live.yourClockActive === false
+                              : live?.isYourTurn === false),
+                        )}
+                        captures={liveActive ? live?.opponentCaptures : undefined}
+                        pieceSide={liveActive && live?.yourPlayer === 2 ? "light" : "dark"}
+                        online={liveActive ? live?.opponentOnline : undefined}
+                        playing={liveActive ? live?.opponentPlaying : undefined}
+                        avatarThumbUrl={liveActive ? live?.opponentAvatarThumbUrl : undefined}
+                        countryCode={liveActive ? live?.opponentCountryCode : undefined}
+                        trailing={
+                          liveActive && live?.boardControls
+                            ? live.boardControls
+                            : boardViewToggle("horizontal")
+                        }
+                        hoverPlayer={liveActive ? live?.opponentHoverPlayer : null}
+                        railChrome={railChrome}
+                        signedIn={signedIn}
+                      />
+                    ) : (
+                      <div className="flex w-full justify-end">{boardViewToggle("horizontal")}</div>
+                    )
+                  }
+                  desktopFooter={
+                    bottomLabel ? (
+                      <BoardSeatBar
+                        label={bottomLabel}
+                        hint={liveActive ? live?.yourTurnHint || undefined : undefined}
+                        rating={liveActive ? live?.yourRating : undefined}
+                        ratingParenOpen={railChrome.rating_paren_open}
+                        ratingParenClose={railChrome.rating_paren_close}
+                        clock={bottomClock}
+                        tone="muted"
+                        clockActive={Boolean(
+                          liveActive &&
+                            live?.phase === "playing" &&
+                            (live?.yourClockActive != null
+                              ? live.yourClockActive === true
+                              : Boolean(live?.isYourTurn)),
+                        )}
+                        captures={liveActive ? live?.yourCaptures : undefined}
+                        pieceSide={liveActive && live?.yourPlayer === 2 ? "dark" : "light"}
+                        online={liveActive ? live?.yourOnline : undefined}
+                        playing={liveActive ? live?.yourPlaying : undefined}
+                        avatarThumbUrl={liveActive ? live?.yourAvatarThumbUrl : undefined}
+                        countryCode={liveActive ? live?.yourCountryCode : undefined}
+                        hoverPlayer={liveActive ? live?.yourHoverPlayer : null}
+                        railChrome={railChrome}
+                        signedIn={signedIn}
+                      />
+                    ) : null
+                  }
+                  board={
+                    liveActive && live ? (
+                      live.boardNode
+                    ) : boardView === "2d" &&
+                      rulesQuery.data?.size != null &&
+                      rulesQuery.data.size > 0 &&
+                      rulesQuery.data.setup_rows != null &&
+                      rulesQuery.data.setup_rows > 0 ? (
+                      <HomePreviewBoard
+                        opponentLabel=""
+                        playerLabel=""
+                        clockLabel=""
+                        boardSize={rulesQuery.data.size}
+                        setupRows={rulesQuery.data.setup_rows}
+                      />
+                    ) : previewBoard.length > 0 ? (
+                      <DraughtsScene3D
+                        board={previewBoard}
+                        legalMoves={[]}
+                        selected={null}
+                        onSelectSquare={() => {}}
+                        interactive={false}
+                        mustContinue={null}
+                        flipBoard={false}
+                        moveHistory={[]}
+                        yourPlayer={1}
+                        replayMode
+                        onPaintReady={onPreview3dPaintReady}
+                      />
+                    ) : (
+                      <BoardAreaSkeleton boardSize={rulesQuery.data?.size} />
+                    )
+                  }
+                  coverOverlay={liveActive ? live?.boardCoverOverlay : undefined}
+                />
+              )}
+            </SmartBoardHost>
+          )}
 
           {!compactPlayRail ? <PlayRailAside>{playRailInner}</PlayRailAside> : null}
         </div>
@@ -1631,7 +1634,7 @@ export function HomePlayHub({
       {matchKeepAlive}
       <LobbySoftInterstitial blocked={softInterstitialBlocked} />
       <div
-        className={cn("min-h-0 w-full flex-1", !homeShellVisible && "hidden")}
+        className={cn("flex h-full min-h-0 w-full flex-1 flex-col", !homeShellVisible && "hidden")}
         aria-hidden={!homeShellVisible}
       >
         {renderShell(null)}

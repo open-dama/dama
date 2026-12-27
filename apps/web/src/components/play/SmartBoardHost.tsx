@@ -281,11 +281,16 @@ export function SmartBoardHost({
       );
     };
     const onTouchMove = (event: TouchEvent) => {
-      if (!isBoardTarget(event.target)) return;
+      const target = event.target;
+      // Cup browse must keep native pan even if a board host is still mounted.
+      if (target instanceof Element && target.closest("[data-dama-center-scroll]")) return;
+      if (!isBoardTarget(target)) return;
       if (event.cancelable) event.preventDefault();
     };
     const onWheel = (event: WheelEvent) => {
-      if (!isBoardTarget(event.target)) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest("[data-dama-center-scroll]")) return;
+      if (!isBoardTarget(target)) return;
       if (event.cancelable) event.preventDefault();
     };
     window.addEventListener("touchmove", onTouchMove, { capture: true, passive: false });

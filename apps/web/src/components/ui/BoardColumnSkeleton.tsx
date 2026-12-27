@@ -189,7 +189,10 @@ export function TournamentsPlayHubSkeleton({
       <div className="order-1 flex h-full min-h-0 min-w-0 flex-col overflow-hidden justify-start pt-1 lg:order-none">
         {center}
       </div>
-      <PlayHubRailSkeleton />
+      {/* Phone/tablet browse uses the Play lobby sheet, same as the loaded cup list. */}
+      <div className="max-lg:hidden">
+        <PlayHubRailSkeleton />
+      </div>
     </div>
   );
 }

@@ -1222,6 +1222,9 @@ class _TournamentsViewState extends State<_TournamentsView> {
                 child: RefreshIndicator(
                   onRefresh: () => context.read<TournamentsCubit>().refresh(),
                   child: ListView(
+                    // All tab mounts Official and Community lists together.
+                    // primary:false keeps each list on its own controller.
+                    primary: false,
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(
                       16,
