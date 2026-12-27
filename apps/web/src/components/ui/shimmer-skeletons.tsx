@@ -437,7 +437,7 @@ export function TournamentFiltersSkeleton({
       aria-hidden
     >
       {/* Collapsed Filters toggle only (panel opens on demand at all breakpoints). */}
-      <ShimmerBlock className="h-9 w-full rounded-md sm:w-36" />
+      <ShimmerBlock className="h-9 w-full rounded-md" />
     </div>
   );
 }

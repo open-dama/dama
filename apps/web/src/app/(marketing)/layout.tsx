@@ -28,9 +28,12 @@ function footerActive(pathname: string, href: string): boolean {
 function MarketingShell({
   children,
   lockHomeViewport,
+  browseTouchScroll = false,
 }: {
   children: ReactNode;
   lockHomeViewport: boolean;
+  /** Tournaments/events browse has no board. Do not cancel finger pans. */
+  browseTouchScroll?: boolean;
 }) {
   const pathname = usePathname() || "";
   const navQuery = useClientNavFullQuery();
@@ -77,6 +80,9 @@ function MarketingShell({
     // manipulation: allow rail pan-y; board/header blocked via preventDefault below.
     root.style.touchAction = "manipulation";
     const onTouchMove = (event: TouchEvent) => {
+      // Browse lists must keep native pan. The play-shell guard below cancels touchmove
+      // and is what froze `/?view=tournaments` on phones, tablets, and Telegram.
+      if (browseTouchScroll) return;
       const t = event.target;
       if (!(t instanceof Element)) return;
       // Only intentional scrollports may scroll. Everything else (board, header, main)
@@ -99,7 +105,7 @@ function MarketingShell({
       root.style.touchAction = prevRootTouch;
       window.removeEventListener("touchmove", onTouchMove, true);
     };
-  }, [lockViewport]);
+  }, [lockViewport, browseTouchScroll]);
 
   return (
     <div
@@ -194,8 +200,13 @@ function MarketingShell({
 
 function MarketingShellWithSearch({ children }: { children: ReactNode }) {
   const searchParams = useSearchParams();
+  const view = (searchParams.get("view") || "").trim().toLowerCase();
+  const browseTouchScroll = view === "tournaments" || view === "events";
   return (
-    <MarketingShell lockHomeViewport={isHomeViewportLocked(searchParams)}>
+    <MarketingShell
+      lockHomeViewport={isHomeViewportLocked(searchParams)}
+      browseTouchScroll={browseTouchScroll}
+    >
       {children}
     </MarketingShell>
   );

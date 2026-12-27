@@ -36,7 +36,7 @@ export function GalleryCarousel({
   const [dragging, setDragging] = useState(false);
   const [viewportW, setViewportW] = useState(0);
   const slideKey = slides.join("\0");
-  const pointerStart = useRef<{ x: number; y: number } | null>(null);
+  const pointerStart = useRef<{ x: number; y: number; id: number } | null>(null);
   const rootRef = useRef<HTMLElement>(null);
   const pauseUntil = useRef(0);
 
@@ -81,11 +81,16 @@ export function GalleryCarousel({
     return () => window.clearInterval(id);
   }, [slides.length, intervalMs, slideKey]);
 
+  function releaseCarouselPointer(e: React.PointerEvent) {
+    const el = e.currentTarget as HTMLElement;
+    if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
+  }
+
   function onPointerDown(e: React.PointerEvent) {
     if (slides.length <= 1) return;
-    pointerStart.current = { x: e.clientX, y: e.clientY };
-    setDragging(true);
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    // Do not capture on press. Capture steals the pan and the tournaments list cannot scroll
+    // when the finger starts on the cup photo.
+    pointerStart.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
   }
 
   function onPointerMove(e: React.PointerEvent) {
@@ -96,9 +101,15 @@ export function GalleryCarousel({
       pointerStart.current = null;
       setDragging(false);
       setDragPx(0);
+      releaseCarouselPointer(e);
       return;
     }
-    setDragPx(dx);
+    if (Math.abs(dx) > 12 && Math.abs(dx) >= Math.abs(dy)) {
+      const el = e.currentTarget as HTMLElement;
+      if (!el.hasPointerCapture?.(e.pointerId)) el.setPointerCapture(e.pointerId);
+      setDragging(true);
+      setDragPx(dx);
+    }
   }
 
   function onPointerUp(e: React.PointerEvent) {
@@ -106,11 +117,13 @@ export function GalleryCarousel({
       pointerStart.current = null;
       setDragging(false);
       setDragPx(0);
+      releaseCarouselPointer(e);
       return;
     }
     const dx = e.clientX - pointerStart.current.x;
     pointerStart.current = null;
     setDragging(false);
+    releaseCarouselPointer(e);
     if (dx <= -SWIPE_PX) go(1);
     else if (dx >= SWIPE_PX) go(-1);
     else setDragPx(0);

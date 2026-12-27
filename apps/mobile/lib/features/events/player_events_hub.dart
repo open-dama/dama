@@ -1465,6 +1465,8 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
               child: RefreshIndicator(
                 onRefresh: () => _load(skip: _skip),
                 child: ListView(
+                  // Embedded Community list shares the Tournaments scaffold with Official.
+                  primary: false,
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.fromLTRB(
                     16,

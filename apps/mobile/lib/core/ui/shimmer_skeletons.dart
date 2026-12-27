@@ -398,49 +398,17 @@ class TournamentListSkeleton extends StatelessWidget {
   }
 }
 
-/// Sticky filter bar shimmer (toggle / entry chips + search) - web TournamentFiltersSkeleton.
+/// Collapsed Filters toggle only, full width on phone, tablet, and desktop.
+/// Matches web TournamentFiltersSkeleton and the loaded Filters row.
 class TournamentFiltersSkeleton extends StatelessWidget {
   const TournamentFiltersSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ShimmerBox(
-          height: 40,
-          width: double.infinity,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            ShimmerBox(
-              height: 32,
-              width: 56,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            const SizedBox(width: 8),
-            ShimmerBox(
-              height: 32,
-              width: 56,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            const SizedBox(width: 8),
-            ShimmerBox(
-              height: 32,
-              width: 56,
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        ShimmerBox(
-          height: 48,
-          width: double.infinity,
-          borderRadius: BorderRadius.circular(8),
-        ),
-      ],
+    return const ShimmerBox(
+      height: 40,
+      width: double.infinity,
+      borderRadius: BorderRadius.all(Radius.circular(8)),
     );
   }
 }
