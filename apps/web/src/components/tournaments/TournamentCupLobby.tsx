@@ -294,7 +294,7 @@ export function TournamentCupLobby({
         placement =
           typeof row?.placement === "number" && Number.isFinite(row.placement)
             ? row.placement
-            : arenaIdx + 1;
+            : null;
       }
     }
     if (placement == null) {

@@ -91,6 +91,7 @@ import {
   activeClockPlayer,
   boardsEqual,
   isBoardPlySynced,
+  isGameClosedPayload,
   isTerminalBoardSynced,
   lastBoardAfter,
   syncTerminalBoard,
@@ -530,7 +531,7 @@ export function LivePlayHub({
     : null;
   const [phase, setPhase] = useState<"menu" | "playing" | "finished">(() => {
     if (!cachedResumeGame) return "menu";
-    if (cachedResumeGame.outcome != null || cachedResumeGame.draw) return "finished";
+    if (isGameClosedPayload(cachedResumeGame)) return "finished";
     return "playing";
   });
   const [game, setGame] = useState<GamePayload | null>(() => cachedResumeGame);
@@ -833,9 +834,10 @@ export function LivePlayHub({
   const terminalGameId = game?.id ?? "";
   const terminalOutcome = game?.outcome ?? null;
   const terminalDraw = Boolean(game?.draw);
+  const terminalAborted = isGameClosedPayload(game) && game?.outcome == null && !game?.draw;
   const terminalBoardSynced = Boolean(game && isTerminalBoardSynced(game));
   useEffect(() => {
-    if (!terminalGameId || (terminalOutcome == null && !terminalDraw)) return;
+    if (!terminalGameId || (terminalOutcome == null && !terminalDraw && !terminalAborted)) return;
     const plyInflight =
       typeof document !== "undefined" &&
       Boolean(document.querySelector("[data-dama-ply-inflight]"));
@@ -886,14 +888,14 @@ export function LivePlayHub({
     return () => {
       if (grace != null) window.clearTimeout(grace);
     };
-  }, [terminalGameId, terminalOutcome, terminalDraw, terminalBoardSynced, qc]);
+  }, [terminalGameId, terminalOutcome, terminalDraw, terminalAborted, terminalBoardSynced, qc]);
 
   // Cup lobby cache stays warm for 60s. Mark scores stale as soon as the board ends
   // so reopening the lobby does not wait for the 8s lobby poll.
   const finishRefreshGameRef = useRef("");
   useEffect(() => {
     if (!game?.id) return;
-    if (game.outcome == null && !game.draw) return;
+    if (!isGameClosedPayload(game)) return;
     if (finishRefreshGameRef.current !== game.id) {
       finishRefreshGameRef.current = game.id;
       void refreshPlayerNotifications(qc);
@@ -919,17 +921,17 @@ export function LivePlayHub({
       window.clearTimeout(retrySoon);
       window.clearTimeout(retryLate);
     };
-  }, [game?.id, game?.outcome, game?.draw, qc, token]);
+  }, [game, qc, token]);
 
   // Keep resume cache terminal without writing from setState updaters (that
   // re-enters hydrate and can hit Maximum update depth). Session staleTime is 60s,
   // so a non-terminal cache would otherwise hide the result until the next GET.
   useEffect(() => {
     if (!game?.id) return;
-    if (game.outcome == null && !game.draw) return;
+    if (!isGameClosedPayload(game)) return;
     const key = gameStateQueryKey(game.id);
     const cached = qc.getQueryData<GamePayload>(key);
-    if (cached && (cached.outcome != null || Boolean(cached.draw))) return;
+    if (cached && isGameClosedPayload(cached)) return;
     qc.setQueryData(key, game);
   }, [game, qc]);
 
@@ -938,7 +940,7 @@ export function LivePlayHub({
   useEffect(() => {
     if (!game?.id) return;
     // Authoritative terminal: never keep session in "playing" (leave-pause would 400).
-    if (game.outcome != null || game.draw || phase === "finished") {
+    if (isGameClosedPayload(game) || phase === "finished") {
       storePlaySession({
         gameId: game.id,
         mode: game.mode,
@@ -976,8 +978,7 @@ export function LivePlayHub({
     game?.paused,
     game?.pause_kind,
     game?.pause_expires_at_unix_ms,
-    game?.outcome,
-    game?.draw,
+    game,
     phase,
   ]);
 
@@ -1006,8 +1007,7 @@ export function LivePlayHub({
       progressionQuery.data?.match_clock?.pause_enabled === true &&
       Boolean(game?.id) &&
       !game?.paused &&
-      game?.outcome == null &&
-      !game?.draw,
+      !isGameClosedPayload(game),
     gameId: game?.id || "",
     token: effectiveToken || "",
     mode: game?.mode || "",
@@ -1272,9 +1272,8 @@ export function LivePlayHub({
         gameRef.current?.turn !== next.turn;
       if (plyChanged) setSelected(null);
       const painted = gameRef.current;
-      const paintedTerminal =
-        painted?.id === next.id && (painted.outcome != null || Boolean(painted.draw));
-      setPhase(next.outcome != null || next.draw || paintedTerminal ? "finished" : "playing");
+      const paintedTerminal = painted?.id === next.id && isGameClosedPayload(painted);
+      setPhase(isGameClosedPayload(next) || paintedTerminal ? "finished" : "playing");
       setBusy(false);
       return;
     }
@@ -1602,7 +1601,7 @@ export function LivePlayHub({
   useEffect(() => {
     if (!chrome || !game?.id) return;
     if (game.end_reason !== "clock_flag" && game.end_reason !== "clock_draw") return;
-    if (game.outcome == null && !game.draw) return;
+    if (!isGameClosedPayload(game)) return;
     if (clockFlagToastGameRef.current === game.id) return;
     clockFlagToastGameRef.current = game.id;
     let label = "";
@@ -1619,7 +1618,7 @@ export function LivePlayHub({
       label = (chrome.toast_clock_flag || "").trim();
     }
     if (label) toast.message(label);
-  }, [chrome, game?.id, game?.end_reason, game?.outcome, game?.draw, yourPlayer]);
+  }, [chrome, game, yourPlayer]);
 
   const displayBoard = useMemo(() => {
     if (!game) return null;
@@ -1687,6 +1686,12 @@ export function LivePlayHub({
     if (!game) {
       if (gameIdParam) return "";
       return chrome.choose_mode_hint;
+    }
+    if (game.aborted === true || (game.end_reason || "").trim() === "abort") {
+      return (chrome.match_aborted_message || "").trim() || chrome.game_over_title;
+    }
+    if ((game.end_reason || "").trim() === "resign") {
+      return (chrome.match_resign_status_message || "").trim();
     }
     // Clock endings (incl. pre-finished grace): seat-aware on-time DB copy only -
     // never generic White/Red wins / turn hints while end_reason is clock-owned.
@@ -1766,8 +1771,7 @@ export function LivePlayHub({
   const isYourTurn =
     Boolean(game) &&
     yourPlayer != null &&
-    game?.outcome == null &&
-    !game?.draw &&
+    !isGameClosedPayload(game) &&
     !clockOwnedEnd &&
     game?.turn === yourPlayer;
 
@@ -1858,7 +1862,7 @@ export function LivePlayHub({
     if (phase !== "playing" || replayIndex != null) return;
     const gid = (game?.id || "").trim();
     if (!gid || !effectiveToken) return;
-    if (game?.outcome != null || game?.draw || game?.paused) return;
+    if (isGameClosedPayload(game) || game?.paused) return;
     if (isYourTurn) return;
     void hardResyncGameState(gid);
     const interval = window.setInterval(() => {
@@ -1871,8 +1875,7 @@ export function LivePlayHub({
     phase,
     replayIndex,
     game?.id,
-    game?.outcome,
-    game?.draw,
+    game,
     game?.paused,
     isYourTurn,
     effectiveToken,
@@ -1912,6 +1915,18 @@ export function LivePlayHub({
 
   const outcomeMessage = useMemo(() => {
     if (!chrome || !game || phase !== "finished") return null;
+    if (game.aborted === true || (game.end_reason || "").trim() === "abort") {
+      return (chrome.match_aborted_message || "").trim() || chrome.game_over_title;
+    }
+    if ((game.end_reason || "").trim() === "resign") {
+      if (yourPlayer != null && game.outcome != null && game.outcome !== yourPlayer) {
+        return (chrome.match_resigned_message || "").trim();
+      }
+      if (yourPlayer != null && game.outcome === yourPlayer) {
+        return (chrome.match_opponent_resigned_message || "").trim();
+      }
+      return (chrome.match_resign_status_message || "").trim();
+    }
     const onTime = game.end_reason === "clock_flag" || game.end_reason === "clock_draw";
     // Fail closed on clock endings: on-time DB copy only (never generic You won / status_*_wins).
     if (onTime) {
@@ -1947,24 +1962,36 @@ export function LivePlayHub({
     return chrome.game_over_title;
   }, [chrome, game, phase, yourPlayer]);
 
-  const youWon = Boolean(game) && yourPlayer != null && game?.outcome === yourPlayer && !game?.draw;
+  const boardAborted =
+    Boolean(game) && (game?.aborted === true || (game?.end_reason || "").trim() === "abort");
+  const boardResigned = Boolean(game) && (game?.end_reason || "").trim() === "resign";
+  const youWon =
+    Boolean(game) &&
+    yourPlayer != null &&
+    game?.outcome === yourPlayer &&
+    !game?.draw &&
+    !boardAborted &&
+    !boardResigned;
   const youLost =
     Boolean(game) &&
     yourPlayer != null &&
     !game?.draw &&
+    !boardAborted &&
+    !boardResigned &&
     (game?.outcome === 1 || game?.outcome === 2) &&
     game?.outcome !== yourPlayer;
 
   // Standard end-of-match FX once the result card is shown (after last land).
   useEffect(() => {
     if (phase !== "finished" || !game) return;
-    if (game.outcome == null && !game.draw) return;
+    if (!isGameClosedPayload(game)) return;
+    if (boardAborted) return;
     if (gameEndFxRef.current) return;
     gameEndFxRef.current = true;
     // Never stack VS intro on top of the result cinematic.
     setMatchIntroActive(false);
     setMatchResultActive(true);
-    if (game.draw) {
+    if (game.draw || boardResigned) {
       void playGameNotify("info");
       return;
     }
@@ -1979,7 +2006,7 @@ export function LivePlayHub({
       return;
     }
     void playGameNotify(game.outcome === 1 ? "win" : "loss");
-  }, [phase, game, youWon, youLost]);
+  }, [phase, game, youWon, youLost, boardAborted, boardResigned]);
 
   const startAi = useCallback(async () => {
     if (!chrome) return false;
@@ -2106,7 +2133,7 @@ export function LivePlayHub({
       // playable under the design without cutting the intro short.
       // Do not gate on `busy` - start/hydrate busy used to swallow taps on a painted
       // board (API logs: start → abandon with zero /move).
-      if (!chrome || !game || game.outcome != null || game.draw || game.paused) {
+      if (!chrome || !game || isGameClosedPayload(game) || game.paused) {
         if (chrome && game?.paused) {
           const raw = isOfficialPause(game) ? chrome.err_officially_paused : chrome.err_game_paused;
           const label = (raw || "").trim();
@@ -2202,7 +2229,7 @@ export function LivePlayHub({
       void submitMoveViaRest(game.id, from, to)
         .catch(() => {
           const live = gameRef.current;
-          if (live?.outcome != null || live?.draw) {
+          if (isGameClosedPayload(live)) {
             pendingLocalMoveRef.current = false;
             return;
           }
@@ -2342,11 +2369,7 @@ export function LivePlayHub({
     // Follow animating ply (activeClockPlayer) so seats don't flash mid-slide.
     turn: clockPlayer ?? (game?.turn === 1 || game?.turn === 2 ? game.turn : 1),
     running:
-      phase === "playing" &&
-      !game?.paused &&
-      game?.outcome == null &&
-      !game?.draw &&
-      clockPlayer != null,
+      phase === "playing" && !game?.paused && !isGameClosedPayload(game) && clockPlayer != null,
     paused: Boolean(game?.paused),
     onFlag: claimClockFlag,
   });
@@ -2982,7 +3005,7 @@ export function LivePlayHub({
   ) : null;
 
   const resultNode =
-    phase === "finished" && game && (game.outcome != null || game.draw) ? (
+    phase === "finished" && game && isGameClosedPayload(game) ? (
       <div className="space-y-3">
         <div>
           <h3 className="text-sm font-semibold">{chrome.game_over_title}</h3>
@@ -3038,7 +3061,11 @@ export function LivePlayHub({
           if (!abandonGameMutation.isPending) setStopConfirmOpen(open);
         }}
         title={chrome.stop_game_confirm_title}
-        description={chrome.stop_game_confirm_description}
+        description={
+          (game?.move_count ?? 0) <= 0
+            ? (chrome.stop_game_confirm_unplayed_description || "").trim()
+            : chrome.stop_game_confirm_description
+        }
         cancelLabel={chrome.stop_game_confirm_cancel}
         confirmLabel={chrome.stop_game_confirm_confirm}
         pendingLabel={chrome.stop_game_pending}
@@ -3312,7 +3339,7 @@ export function LivePlayHub({
             {watchSheetOpen ? null : (
               <div className="shrink-0 space-y-3 border-b border-[var(--dama-border)]/60 p-4 pb-3 sm:px-5">
                 <p className="text-sm text-[var(--dama-muted-foreground)]">{chrome.pvp_blurb}</p>
-                {phase === "finished" && (game.outcome != null || game.draw) ? (
+                {phase === "finished" && isGameClosedPayload(game) ? (
                   <div className="space-y-3">
                     <div>
                       <h3 className="text-sm font-semibold">{chrome.game_over_title}</h3>
@@ -3367,7 +3394,7 @@ export function LivePlayHub({
                       gameId={game.id}
                       chrome={officialPauseChrome}
                       enabled={Boolean(
-                        game.paused || Boolean(resumeBanner) || game.outcome != null || game.draw,
+                        game.paused || Boolean(resumeBanner) || isGameClosedPayload(game),
                       )}
                       refreshKey={pauseActivityRefreshKey}
                     />
@@ -3528,7 +3555,7 @@ export function LivePlayHub({
                   </p>
                 )}
 
-                {phase === "finished" && game && (game.outcome != null || game.draw) ? (
+                {phase === "finished" && game && isGameClosedPayload(game) ? (
                   <div className="space-y-3">
                     <div>
                       <h3 className="text-sm font-semibold">{chrome.game_over_title}</h3>
@@ -3709,7 +3736,7 @@ export function LivePlayHub({
                       gameId={game.id}
                       chrome={officialPauseChrome}
                       enabled={Boolean(
-                        game.paused || Boolean(resumeBanner) || game.outcome != null || game.draw,
+                        game.paused || Boolean(resumeBanner) || isGameClosedPayload(game),
                       )}
                       refreshKey={pauseActivityRefreshKey}
                     />

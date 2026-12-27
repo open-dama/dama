@@ -1,5 +1,14 @@
 import type { BoardCell, GamePayload, MoveHistoryEntry } from "@/types/game";
 
+/** True when the board is closed by a seat result, a draw, or an unplayed abort. */
+export function isGameClosedPayload(game: GamePayload | null | undefined): boolean {
+  if (!game) return false;
+  if (game.aborted === true) return true;
+  if ((game.end_reason || "").trim() === "abort") return true;
+  if ((game.end_reason || "").trim() === "resign") return true;
+  return game.outcome != null || game.draw === true;
+}
+
 function countPlayer(board: BoardCell[][] | undefined, player: 1 | 2): number {
   if (!board) return 0;
   let n = 0;
@@ -48,7 +57,7 @@ export function lastBoardAfter(history: MoveHistoryEntry[] | undefined): BoardCe
 
 /** True when live board already matches the terminal history snapshot (or there is none). */
 export function isTerminalBoardSynced(game: GamePayload): boolean {
-  if (game.outcome == null && !game.draw) return true;
+  if (!isGameClosedPayload(game)) return true;
   const after = lastBoardAfter(game.move_history);
   if (!after) return true;
   return boardsEqual(game.board, after);
@@ -73,7 +82,7 @@ export function isBoardPlySynced(game: GamePayload | null | undefined): boolean 
  */
 export function activeClockPlayer(game: GamePayload | null | undefined): 1 | 2 | null {
   if (!game) return null;
-  if (game.outcome != null || game.draw) return null;
+  if (isGameClosedPayload(game)) return null;
   const last = game.move_history?.at(-1);
   const after = last?.board_after;
   const mover = last?.player;
@@ -85,7 +94,7 @@ export function activeClockPlayer(game: GamePayload | null | undefined): 1 | 2 |
 
 /** Snap board to final ply so finished UI / replayMode never show a stale pre-move grid. */
 export function syncTerminalBoard(game: GamePayload): GamePayload {
-  if (game.outcome == null && !game.draw) return game;
+  if (!isGameClosedPayload(game)) return game;
   const after = lastBoardAfter(game.move_history);
   if (after && !boardsEqual(game.board, after)) {
     return { ...game, board: after, legal_moves: [] };
@@ -98,7 +107,10 @@ export function syncTerminalBoard(game: GamePayload): GamePayload {
 
 /** Prefer server outcome; fill wipe wins from board_after when the server payload is late. */
 export function withResolvedOutcome(game: GamePayload): GamePayload {
+  if (game.aborted === true || (game.end_reason || "").trim() === "abort") return game;
   if (game.draw) return game;
+  // Stop is not a board win. Never invent a wipe winner from a resign.
+  if ((game.end_reason || "").trim() === "resign") return game;
   if (game.outcome === 1 || game.outcome === 2) return game;
   // Clock endings: ForcedOutcome / clock_draw own the result - never invent a board wipe winner.
   const endReason = (game.end_reason || "").trim();

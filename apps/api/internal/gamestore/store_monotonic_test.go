@@ -30,3 +30,24 @@ func TestUpdateRejectsLowerMoveCountMemory(t *testing.T) {
 		t.Fatalf("tip rewound: ok=%v mc=%d", ok, mc)
 	}
 }
+
+func TestUpdateRejectsReopeningAbortedBoard(t *testing.T) {
+	t.Setenv("DAMA_ALLOW_MEMORY", "1")
+	s := New(nil)
+	open := &engine.State{MoveCount: 0, Mode: "ai", ClockActive: true}
+	if _, err := s.Create("g-abort", open); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	aborted := &engine.State{MoveCount: 0, Mode: "ai", Aborted: true, EndReason: "abort"}
+	if err := s.Update("g-abort", aborted); err != nil {
+		t.Fatalf("abort update: %v", err)
+	}
+	staleOpen := &engine.State{MoveCount: 0, Mode: "ai", ClockActive: true}
+	if err := s.Update("g-abort", staleOpen); err != ErrStaleUpdate {
+		t.Fatalf("expected closed board to stay closed, got %v", err)
+	}
+	rec, ok := s.Get("g-abort")
+	if !ok || rec.State == nil || !rec.State.Aborted || rec.State.EndReason != "abort" {
+		t.Fatal("abort must survive a later same-ply clock write")
+	}
+}

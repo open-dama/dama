@@ -1187,7 +1187,10 @@ func (s *ArenaWinRewardStore) RememberBoardEnd(ctx context.Context, in ArenaWinR
 			game_id, ended_at, winner_id, is_draw, move_count, end_reason, forfeit
 		) VALUES ($1, $2, NULLIF($3, ''), $4, $5, $6, $7)
 		ON CONFLICT (game_id) DO UPDATE SET
-			winner_id = COALESCE(NULLIF(arena_win_reward_board_ends.winner_id, ''), EXCLUDED.winner_id),
+			winner_id = CASE
+				WHEN EXCLUDED.end_reason IN ('abort', 'resign') AND NULLIF(EXCLUDED.winner_id, '') IS NULL THEN NULL
+				ELSE COALESCE(NULLIF(arena_win_reward_board_ends.winner_id, ''), EXCLUDED.winner_id)
+			END,
 			is_draw = CASE
 				WHEN NULLIF(arena_win_reward_board_ends.winner_id, '') IS NOT NULL THEN arena_win_reward_board_ends.is_draw
 				ELSE arena_win_reward_board_ends.is_draw OR EXCLUDED.is_draw

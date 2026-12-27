@@ -536,7 +536,10 @@ func (s *ActivityStore) BreakdownOutcomes(ctx context.Context, start, end time.T
 	err = s.db.Pool.QueryRow(ctx, `
 		SELECT
 			COUNT(*) FILTER (WHERE is_draw IS TRUE)::bigint,
-			COUNT(*) FILTER (WHERE is_draw IS NOT TRUE)::bigint
+			COUNT(*) FILTER (
+				WHERE is_draw IS NOT TRUE
+				  AND COALESCE(end_reason, '') NOT IN ('abort', 'resign')
+			)::bigint
 		FROM match_history
 		WHERE finished_at >= $1 AND finished_at < $2
 	`, start, end).Scan(&draw, &decisive)

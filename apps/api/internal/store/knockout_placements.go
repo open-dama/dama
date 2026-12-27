@@ -31,10 +31,9 @@ func (t entryPlacementTable) validate() error {
 
 // assignKnockoutFinalPlacementsTx writes places for a completed KO final:
 //
-//	1 = final winner, 2 = final loser, then 3+ = losers of matches that feed the final
+//	1 = final winner, 2 = final loser, then 3 = every semi-final loser
 //
-// (semis), sorted by user_id for a stable order. Missing lower places are skipped by
-// places_percent escrow (remainder folds to first allocated place).
+// Semi-final losers share place 3. user_id order must not split that tie.
 func assignKnockoutFinalPlacementsTx(
 	ctx context.Context,
 	tx pgx.Tx,
@@ -109,6 +108,9 @@ func assignKnockoutFinalPlacementsTx(
 
 	for i, uid := range ordered {
 		place := i + 1
+		if i >= 2 {
+			place = 3
+		}
 		var err error
 		if entryApproved != "" {
 			_, err = tx.Exec(ctx, fmt.Sprintf(`

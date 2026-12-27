@@ -2303,7 +2303,11 @@ class _PlayRailPanelState extends State<PlayRailPanel>
   String _historyOutcome(_HistoryRow row, String? myId) {
     final c = widget.railChrome;
     if (row.isDraw) return c.outcomeDraw;
-    if (myId == null || myId.isEmpty || row.winnerId == null) {
+    if ((row.endReason ?? '').trim() == 'abort' ||
+        (row.endReason ?? '').trim() == 'resign') {
+      return row.mode ?? '';
+    }
+    if (myId == null || myId.isEmpty || (row.winnerId ?? '').trim().isEmpty) {
       return row.mode ?? '';
     }
     return row.winnerId == myId ? c.outcomeWin : c.outcomeLoss;
@@ -5582,6 +5586,7 @@ class _HistoryRow {
     this.gameId,
     this.mode,
     this.winnerId,
+    this.endReason,
     this.isDraw = false,
     this.moveCount,
   });
@@ -5590,6 +5595,7 @@ class _HistoryRow {
   final String? gameId;
   final String? mode;
   final String? winnerId;
+  final String? endReason;
   final bool isDraw;
   final int? moveCount;
 
@@ -5602,6 +5608,7 @@ class _HistoryRow {
       gameId: gid != null && gid.isNotEmpty ? gid : null,
       mode: (json['mode'] as String?)?.trim(),
       winnerId: (json['winner_id'] as String?)?.trim(),
+      endReason: (json['end_reason'] as String?)?.trim(),
       isDraw: json['is_draw'] == true,
       moveCount: json['move_count'] is int ? json['move_count'] as int : null,
     );

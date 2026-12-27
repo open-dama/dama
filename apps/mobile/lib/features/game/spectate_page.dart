@@ -85,6 +85,7 @@ class _SpectatePageState extends State<SpectatePage> {
   List<List<dynamic>>? _liveBoard;
   int _turn = 1;
   bool _draw = false;
+  bool _aborted = false;
   bool _flipBoard = false;
   bool _manualFlipTapScheduled = false;
   bool _replaySelectScheduled = false;
@@ -97,6 +98,11 @@ class _SpectatePageState extends State<SpectatePage> {
   Map<String, dynamic>? _liveVotes;
   int? _outcome;
   String? _endReason;
+  bool get _boardClosed =>
+      _aborted ||
+      (_endReason ?? '').trim() == 'resign' ||
+      _outcome != null ||
+      _draw;
   BoardViewMode _boardView = BoardViewMode.flat2d;
   BoardPaletteId _boardPaletteId = BoardPaletteId.forest;
   PiecePaletteId _piecePaletteId = PiecePaletteId.whiteBlack;
@@ -199,7 +205,7 @@ class _SpectatePageState extends State<SpectatePage> {
 
   /// Seat clock follows animating ply, then side-to-move (web activeClockPlayer parity).
   int? get _activeClockPlayer {
-    if (_outcome != null || _draw) return null;
+    if (_boardClosed) return null;
     if (_replayIndex != null) return null;
     if (_moveHistory.isNotEmpty) {
       final last = _moveHistory.last;
@@ -644,6 +650,9 @@ class _SpectatePageState extends State<SpectatePage> {
     // match_board_page / LivePlayHub hardResync parity.
     if (!authoritative && incomingPly < localPly) {
       if (payload.draw) _draw = true;
+      if (payload.aborted || (payload.endReason ?? '').trim() == 'abort') {
+        _aborted = true;
+      }
       final incomingOutcome =
           payload.outcome is num ? (payload.outcome as num).toInt() : null;
       if (incomingOutcome != null) _outcome = incomingOutcome;
@@ -720,6 +729,7 @@ class _SpectatePageState extends State<SpectatePage> {
     }
     _turn = payload.turn;
     _draw = payload.draw;
+    _aborted = payload.aborted || (payload.endReason ?? '').trim() == 'abort';
     _outcome = payload.outcome is num ? (payload.outcome as num).toInt() : null;
     final endReason = (payload.endReason ?? '').trim();
     if (endReason.isNotEmpty) _endReason = endReason;
@@ -1055,7 +1065,7 @@ class _SpectatePageState extends State<SpectatePage> {
     _spectatePollWatch?.cancel();
     _spectatePollWatch = null;
     if (!mounted || !_connected) return;
-    if (_outcome != null || _draw) return;
+    if (_boardClosed) return;
     if (_replayIndex != null) return;
     _spectatePollWatch = Timer.periodic(const Duration(seconds: 6), (_) {
       if (!mounted || !_connected) {
@@ -1063,7 +1073,7 @@ class _SpectatePageState extends State<SpectatePage> {
         _spectatePollWatch = null;
         return;
       }
-      if (_outcome != null || _draw || _replayIndex != null) {
+      if (_boardClosed || _replayIndex != null) {
         _spectatePollWatch?.cancel();
         _spectatePollWatch = null;
         return;
@@ -1153,7 +1163,7 @@ class _SpectatePageState extends State<SpectatePage> {
     final rail = _railChrome;
     // Rail optional: play_chrome supplies VS when rail lags (web SpectateHub parity).
     if (!_gamePaused || chrome == null) return null;
-    if (_outcome != null || _draw) return null;
+    if (_boardClosed) return null;
     final aria = chrome.pauseOverlayAria.trim();
     final status =
         (_isOfficialPause ? chrome.pauseKindOfficial : chrome.pauseKindPlayer)
@@ -1499,9 +1509,19 @@ class _SpectatePageState extends State<SpectatePage> {
                 replayIndex: _replayIndex,
                 historyLength: _moveHistory.length,
                 suppressTurnHints: _gamePaused ||
+                    _boardClosed ||
                     _endReason == 'clock_flag' ||
                     _endReason == 'clock_draw',
                 statusBanner: () {
+                  if (_aborted) {
+                    final s = (_playChrome?.matchAbortedMessage ?? '').trim();
+                    return s.isEmpty ? null : s;
+                  }
+                  if ((_endReason ?? '').trim() == 'resign') {
+                    final s =
+                        (_playChrome?.matchResignStatusMessage ?? '').trim();
+                    return s.isEmpty ? null : s;
+                  }
                   final onTime =
                       _endReason == 'clock_flag' || _endReason == 'clock_draw';
                   if (!onTime) return null;
@@ -1533,7 +1553,7 @@ class _SpectatePageState extends State<SpectatePage> {
                 enabled: (widget.accessToken ?? '').trim().isNotEmpty &&
                     (_gamePaused ||
                         _resumeBanner.trim().isNotEmpty ||
-                        (_outcome != null || _draw)),
+                        _boardClosed),
                 refreshToken: _pauseActivityRefresh,
               ),
             const SizedBox(height: 12),
@@ -1576,8 +1596,7 @@ class _SpectatePageState extends State<SpectatePage> {
                       labelBlack: chrome.labelBlack,
                       seatMetaSeparator: chrome.seatMetaSeparator,
                       clockLabel: p2ClockLabel,
-                      clockActive: _outcome == null &&
-                          !_draw &&
+                      clockActive: !_boardClosed &&
                           !_gamePaused &&
                           _endReason != 'clock_flag' &&
                           _endReason != 'clock_draw' &&
@@ -1608,8 +1627,7 @@ class _SpectatePageState extends State<SpectatePage> {
                       labelBlack: chrome.labelBlack,
                       seatMetaSeparator: chrome.seatMetaSeparator,
                       clockLabel: p1ClockLabel,
-                      clockActive: _outcome == null &&
-                          !_draw &&
+                      clockActive: !_boardClosed &&
                           !_gamePaused &&
                           _endReason != 'clock_flag' &&
                           _endReason != 'clock_draw' &&
@@ -1699,7 +1717,7 @@ class _SpectatePageState extends State<SpectatePage> {
                 player1Name: '',
                 player2Name: '',
                 accessToken: widget.accessToken,
-                finished: _outcome != null,
+                finished: _boardClosed,
                 paused: _gamePaused,
                 liveVotes: _liveVotes,
                 compact: _watchFocus,
@@ -1721,6 +1739,7 @@ class _SpectatePageState extends State<SpectatePage> {
                   blackPieces: _blackPieces,
                   outcome: _outcome,
                   draw: _draw,
+                  aborted: _aborted,
                   endReason: _endReason,
                 ),
               ],
@@ -1735,7 +1754,7 @@ class _SpectatePageState extends State<SpectatePage> {
                 player1Name: '',
                 player2Name: '',
                 accessToken: widget.accessToken,
-                finished: _outcome != null,
+                finished: _boardClosed,
                 paused: _gamePaused,
                 liveVotes: _liveVotes,
               ),
@@ -1852,6 +1871,7 @@ class _SpectateInfoStrip extends StatelessWidget {
     required this.blackPieces,
     this.outcome,
     this.draw = false,
+    this.aborted = false,
     this.endReason,
   });
 
@@ -1860,9 +1880,16 @@ class _SpectateInfoStrip extends StatelessWidget {
   final int? blackPieces;
   final int? outcome;
   final bool draw;
+  final bool aborted;
   final String? endReason;
 
   String? get _resultStatus {
+    if (aborted || (endReason ?? '').trim() == 'abort') {
+      return null;
+    }
+    if ((endReason ?? '').trim() == 'resign') {
+      return null;
+    }
     final onTime = endReason == 'clock_flag' || endReason == 'clock_draw';
     if (draw || endReason == 'clock_draw') {
       return onTime ? chrome.statusDrawOnTime : chrome.statusDraw;

@@ -805,7 +805,7 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
         (r) => r.userId.trim() == myUserId,
       );
       if (arenaIdx >= 0) {
-        placement = _arenaStandings[arenaIdx].placement ?? (arenaIdx + 1);
+        placement = _arenaStandings[arenaIdx].placement;
       }
     }
     if (placement == null && !_isArena) {
@@ -1406,6 +1406,11 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
                               ..._arenaStandings.map(
                                 (r) => ListTile(
                                   dense: true,
+                                  leading: Text(
+                                    r.placement != null
+                                        ? '${r.placement}'
+                                        : empty,
+                                  ),
                                   title: Text(
                                     r.username.trim().isNotEmpty
                                         ? r.username.trim()
@@ -1445,7 +1450,9 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
                               ..._placedEntries.map(
                                 (e) => ListTile(
                                   dense: true,
-                                  leading: Text('${e.placement}'),
+                                  leading: Text(e.placement == null
+                                      ? empty
+                                      : '${e.placement}'),
                                   title: Text(
                                     e.username.trim().isNotEmpty
                                         ? e.username.trim()

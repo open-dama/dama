@@ -86,6 +86,11 @@ type Props = {
    */
   popSignal?: boolean;
   className?: string;
+  /**
+   * Home tournaments/events browse is hosted here, not a board.
+   * Phone/tablet must keep vertical pan so the center list can scroll.
+   */
+  browseScroll?: boolean;
   children: ReactNode;
 };
 
@@ -219,7 +224,13 @@ function MaximizeFabPortal({
  *   so the Live rail scrolls like the pre-game lobby.
  * - FAB: floating on the bottom edge of the board section (lobby FAB language).
  */
-export function SmartBoardHost({ active, popSignal = false, className, children }: Props) {
+export function SmartBoardHost({
+  active,
+  popSignal = false,
+  browseScroll = false,
+  className,
+  children,
+}: Props) {
   const maxLg = useMaxLg();
   const railComposeSheet = useShellChromeStore((s) => s.railComposeSheet);
   const suppressSmartBoardPop = useShellChromeStore((s) => s.suppressSmartBoardPop);
@@ -550,7 +561,9 @@ export function SmartBoardHost({ active, popSignal = false, className, children 
       <div
         ref={hostRef}
         className={cn(
-          "relative flex min-h-0 w-full min-w-0 flex-col overscroll-none max-lg:box-border max-lg:[touch-action:none]",
+          "relative flex min-h-0 w-full min-w-0 flex-col overscroll-none max-lg:box-border",
+          // Board gestures stay locked. Browse lists need pan-y; ancestor touch-none blocks descendants.
+          browseScroll ? "max-lg:[touch-action:pan-y]" : "max-lg:[touch-action:none]",
           // Inline/hug: full section width. Pop: regular side inset (feat/ad-marketplace).
           !topped && "max-lg:px-0",
           topped
@@ -598,7 +611,8 @@ export function SmartBoardHost({ active, popSignal = false, className, children 
         // let board pan/orbit rubber-band the sticky/fixed top header on iOS.
         // touch-none (not touch-pan-x): pan-x left vertical gestures free to rubber-band
         // the sticky/fixed top header on iOS while orbiting / dragging the board.
-        "overflow-hidden overscroll-none max-lg:touch-none",
+        "overflow-hidden overscroll-none",
+        browseScroll ? "max-lg:touch-pan-y" : "max-lg:touch-none",
         // Kill parent 52svh max-height when smart is live (idle letterbox source).
         // Minimized: !h-auto hug. Expanded: spacer via CSS var (!important-safe).
         // Idle/shimmer (not live): keep caller height (full-column shimmer must stick).

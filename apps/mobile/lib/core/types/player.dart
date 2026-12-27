@@ -285,6 +285,7 @@ class RestMatchSummary {
     this.isDraw = false,
     this.isFree = false,
     this.winnerId,
+    this.endReason,
     this.finishedAt,
     this.moveCount,
     this.player1,
@@ -296,6 +297,7 @@ class RestMatchSummary {
   final bool isDraw;
   final bool isFree;
   final String? winnerId;
+  final String? endReason;
   final String? finishedAt;
   final int? moveCount;
   final PublicPlayerCard? player1;
@@ -314,6 +316,8 @@ class RestMatchSummary {
       isDraw: json['is_draw'] == true || json['isDraw'] == true,
       isFree: json['is_free'] == true || json['isFree'] == true,
       winnerId: json['winner_id']?.toString() ?? json['winnerId']?.toString(),
+      endReason:
+          json['end_reason']?.toString() ?? json['endReason']?.toString(),
       finishedAt:
           json['finished_at']?.toString() ?? json['finishedAt']?.toString(),
       moveCount: (json['move_count'] as num?)?.toInt() ??
@@ -330,6 +334,8 @@ class RestMatchSummary {
     required String outcomeLoss,
   }) {
     if (isDraw) return outcomeDraw;
+    if ((endReason ?? '').trim() == 'abort') return '';
+    if ((endReason ?? '').trim() == 'resign') return '';
     final winner = winnerId;
     if (winner == null || winner.isEmpty) return '';
     if (winner == playerId) return outcomeWin;

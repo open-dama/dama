@@ -104,6 +104,9 @@ func (s *Store) loadRedis(id string) (*GameRecord, bool) {
 	if err := json.Unmarshal(raw, &st); err != nil {
 		return nil, false
 	}
+	if strings.TrimSpace(st.EndReason) == "abort" {
+		st.Aborted = true
+	}
 	rec := &GameRecord{ID: id, State: &st}
 	s.mu.Lock()
 	// Slow GET /state started before /move can finish after ApplyMoveCore wrote a
@@ -111,6 +114,11 @@ func (s *Store) loadRedis(id string) (*GameRecord, bool) {
 	// made completeDeferredAI (and later readers) miss Turn==AI → board freeze.
 	if existing, ok := s.games[id]; ok && existing != nil && existing.State != nil {
 		if existing.State.MoveCount > st.MoveCount {
+			out := existing
+			s.mu.Unlock()
+			return out, true
+		}
+		if existing.State.MoveCount == st.MoveCount && boardResultLocked(existing.State) && !boardResultLocked(&st) {
 			out := existing
 			s.mu.Unlock()
 			return out, true
@@ -147,6 +155,10 @@ func (s *Store) Update(id string, state *engine.State) error {
 		if state.MoveCount < existing.State.MoveCount {
 			return ErrStaleUpdate
 		}
+		// A finished board stays finished. Same move_count clock ticks must not reopen Stop.
+		if boardResultLocked(existing.State) {
+			return ErrStaleUpdate
+		}
 	}
 	s.games[id] = &GameRecord{ID: id, State: state}
 	return nil
@@ -154,14 +166,39 @@ func (s *Store) Update(id string, state *engine.State) error {
 
 // persistMonotonicScript SETs the tip and refreshes live/clock indexes in one round trip.
 // A lower incoming move_count returns 0 and leaves Redis unchanged.
+// A closed board also returns 0 so a same-ply clock tick cannot reopen Stop or abort.
 var persistMonotonicScript = redis.NewScript(`
+local function board_closed(decoded)
+  if type(decoded) ~= 'table' then
+    return false
+  end
+  if decoded['aborted'] == true or decoded['aborted'] == 1 then
+    return true
+  end
+  if decoded['draw'] == true or decoded['draw'] == 1 then
+    return true
+  end
+  local forced = decoded['forced_outcome']
+  if forced ~= nil and forced ~= cjson.null then
+    return true
+  end
+  local reason = decoded['end_reason']
+  if reason == 'abort' or reason == 'resign' or reason == 'clock_flag' or reason == 'clock_draw' then
+    return true
+  end
+  return false
+end
 local cur = redis.call('GET', KEYS[1])
 if cur then
   local ok, decoded = pcall(cjson.decode, cur)
-  if ok and type(decoded) == 'table' and decoded['move_count'] ~= nil then
-    if tonumber(ARGV[3]) < tonumber(decoded['move_count']) then
-      return 0
-    end
+  if not ok or type(decoded) ~= 'table' then
+    return 0
+  end
+  if decoded['move_count'] ~= nil and tonumber(ARGV[3]) < tonumber(decoded['move_count']) then
+    return 0
+  end
+  if board_closed(decoded) then
+    return 0
   end
 end
 redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
@@ -194,11 +231,14 @@ return 1
 // One EVAL replaces the old WATCH/GET/MULTI loop plus separate index writes,
 // so a move or clock debit stays one Redis round trip on remote Redis.
 func (s *Store) persistMonotonic(id string, state *engine.State) error {
+	if rec, ok := s.loadRedis(id); ok && rec.State != nil && boardResultLocked(rec.State) {
+		return ErrStaleUpdate
+	}
 	raw, err := json.Marshal(state)
 	if err != nil {
 		return err
 	}
-	finished := engine.GameOutcome(state) != nil
+	finished := engine.GameClosed(state)
 	isAI := state.Mode == "ai" || state.Mode == "practice"
 	armed := !finished && (state.ClockActive || state.Paused)
 	p1 := ""
@@ -280,7 +320,7 @@ func liveListable(rec *GameRecord) bool {
 	if rec == nil || rec.State == nil {
 		return false
 	}
-	if engine.GameOutcome(rec.State) != nil {
+	if engine.GameClosed(rec.State) {
 		return false
 	}
 	if rec.State.Mode == "ai" || rec.State.Mode == "practice" {
@@ -368,7 +408,7 @@ func (s *Store) CountPlaying(ctx context.Context) (int64, error) {
 	defer s.mu.RUnlock()
 	seen := map[string]struct{}{}
 	for _, rec := range s.games {
-		if rec == nil || rec.State == nil || engine.GameOutcome(rec.State) != nil {
+		if rec == nil || rec.State == nil || engine.GameClosed(rec.State) {
 			continue
 		}
 		if rec.State.Mode == "ai" || rec.State.Mode == "practice" {
@@ -398,7 +438,7 @@ func (s *Store) PlayingGameID(userID string) (string, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	for id, rec := range s.games {
-		if rec == nil || rec.State == nil || engine.GameOutcome(rec.State) != nil {
+		if rec == nil || rec.State == nil || engine.GameClosed(rec.State) {
 			continue
 		}
 		if rec.State.Player1ID != nil && *rec.State.Player1ID == userID {
@@ -409,6 +449,24 @@ func (s *Store) PlayingGameID(userID string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// boardResultLocked reports a stored abort, resign, clock finish, or draw.
+// Piece-count wins are left to GameClosed on the play path. Empty test boards
+// must stay writable, and those finishes already advance move_count.
+func boardResultLocked(state *engine.State) bool {
+	if state == nil {
+		return false
+	}
+	if state.Aborted || state.Draw || state.ForcedOutcome != nil {
+		return true
+	}
+	switch strings.TrimSpace(state.EndReason) {
+	case "abort", "resign", "clock_flag", "clock_draw":
+		return true
+	default:
+		return false
+	}
 }
 
 func (s *Store) persistErr(id string, state *engine.State) error {
@@ -427,7 +485,7 @@ func (s *Store) indexLive(id string, state *engine.State) {
 		return
 	}
 	ctx := context.Background()
-	finished := engine.GameOutcome(state) != nil
+	finished := engine.GameClosed(state)
 	isAI := state.Mode == "ai" || state.Mode == "practice"
 	pipe := s.rdb.RDB.Pipeline()
 	if finished || isAI {
@@ -458,7 +516,7 @@ func (s *Store) indexClockActive(id string, state *engine.State) {
 		return
 	}
 	ctx := context.Background()
-	finished := engine.GameOutcome(state) != nil
+	finished := engine.GameClosed(state)
 	// Paused games stay indexed even if the match clock is off, so the sweeper can auto-resume.
 	armed := !finished && (state.ClockActive || state.Paused)
 	if armed {
@@ -473,7 +531,7 @@ func clockActiveListable(rec *GameRecord) bool {
 	if rec == nil || rec.State == nil {
 		return false
 	}
-	if engine.GameOutcome(rec.State) != nil {
+	if engine.GameClosed(rec.State) {
 		return false
 	}
 	return rec.State.ClockActive || rec.State.Paused

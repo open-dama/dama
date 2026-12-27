@@ -83,6 +83,8 @@ type State struct {
 	MoveHistory    []map[string]any `json:"move_history"`
 	Draw           bool             `json:"draw"`
 	DrawReason     *string          `json:"draw_reason"`
+	// Aborted ends an unplayed Stop with no winner and no draw.
+	Aborted bool `json:"aborted,omitempty"`
 	// ForcedOutcome ends the match outside normal rules (e.g. abandon/resign/clock flag).
 	ForcedOutcome *int `json:"forced_outcome,omitempty"`
 	// EndReason is set when ForcedOutcome is applied (e.g. "clock_flag"); empty for board wins.
@@ -675,8 +677,27 @@ func CountPieces(board *Board, player int) int {
 	return total
 }
 
+// GameClosed reports a terminal board: seat win, draw, unplayed abort, or a stored end reason.
+func GameClosed(state *State) bool {
+	if state == nil {
+		return false
+	}
+	if state.Aborted {
+		return true
+	}
+	switch state.EndReason {
+	case "abort", "resign", "clock_flag", "clock_draw":
+		return true
+	}
+	return GameOutcome(state) != nil
+}
+
 // GameOutcome returns PlayerOne, PlayerTwo, Draw, or nil if ongoing.
+// An abort has no seat winner and is not a draw.
 func GameOutcome(state *State) *int {
+	if state == nil || state.Aborted || state.EndReason == "abort" {
+		return nil
+	}
 	if state.ForcedOutcome != nil {
 		v := *state.ForcedOutcome
 		return &v

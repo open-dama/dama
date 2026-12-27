@@ -74,7 +74,7 @@ func forceFinishLiveBoardAfterBracketWin(
 		return
 	}
 	rec, ok := games.GetAuthoritative(gid)
-	if !ok || rec.State == nil || engine.GameOutcome(rec.State) != nil {
+	if !ok || rec.State == nil || engine.GameClosed(rec.State) {
 		return
 	}
 	winnerUID := strings.TrimSpace(winnerUserID)
@@ -129,7 +129,7 @@ func abandonLiveBoardForRematch(
 		return fmt.Errorf("unable to end live board for rematch")
 	}
 	rec, ok := games.GetAuthoritative(gid)
-	if !ok || rec.State == nil || engine.GameOutcome(rec.State) != nil {
+	if !ok || rec.State == nil || engine.GameClosed(rec.State) {
 		return nil
 	}
 	auditOfficialClearOnBracketEnd(rec.State, gid, audit)

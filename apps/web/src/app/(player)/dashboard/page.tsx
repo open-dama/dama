@@ -321,8 +321,12 @@ export default function PlayerDashboardPage() {
                   ) : (
                     matches.map((m) => {
                       const draw = Boolean(m.is_draw);
-                      const won = !draw && m.winner_id && userId && m.winner_id === userId;
-                      const lost = !draw && m.winner_id && userId && m.winner_id !== userId;
+                      const stop =
+                        (m.end_reason || "").trim() === "abort" ||
+                        (m.end_reason || "").trim() === "resign";
+                      const won = !draw && !stop && m.winner_id && userId && m.winner_id === userId;
+                      const lost =
+                        !draw && !stop && m.winner_id && userId && m.winner_id !== userId;
                       const outcome = draw
                         ? outcomeDraw || emptyValue
                         : won

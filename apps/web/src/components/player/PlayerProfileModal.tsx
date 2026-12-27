@@ -441,8 +441,11 @@ export function PlayerProfileModal({ open, onOpenChange, player, onChallenge }: 
                         <>
                           <ul className="mt-2 max-h-[220px] space-y-2 overflow-y-auto overscroll-contain text-sm">
                             {matches.map((m) => {
+                              const reason = (m.end_reason || "").trim();
+                              const stop = reason === "abort" || reason === "resign";
                               let outcome = "";
                               if (m.is_draw) outcome = chrome.outcome_draw;
+                              else if (stop) outcome = chrome.empty_value;
                               else if (m.winner_id === view.id) outcome = chrome.outcome_win;
                               else if (m.winner_id) outcome = chrome.outcome_loss;
                               return (

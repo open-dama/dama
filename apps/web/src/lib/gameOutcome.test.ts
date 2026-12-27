@@ -57,4 +57,11 @@ describe("withResolvedOutcome clock ownership", () => {
     const next = withResolvedOutcome(game);
     expect(next.outcome).toBe(1);
   });
+
+  it("does not invent a wipe winner when end_reason is resign", () => {
+    const game = baseGame({ end_reason: "resign", outcome: null });
+    const next = withResolvedOutcome(game);
+    expect(next.outcome).toBeNull();
+    expect(next.end_reason).toBe("resign");
+  });
 });

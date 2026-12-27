@@ -348,32 +348,46 @@ class _PublicEventsBrowseState extends State<PublicEventsBrowse> {
           style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 13),
         ),
         const SizedBox(height: 12),
-        if (_hasFilterToggle)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () =>
-                  setState(() => _filtersVisible = !_filtersVisible),
-              icon: Icon(
-                _filtersVisible ? Icons.expand_less : Icons.expand_more,
-                size: 18,
+        TapRegion(
+          onTapOutside: _hasFilterToggle && _filtersVisible
+              ? (_) => setState(() => _filtersVisible = false)
+              : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_hasFilterToggle)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        setState(() => _filtersVisible = !_filtersVisible),
+                    icon: Icon(
+                      _filtersVisible ? Icons.expand_less : Icons.expand_more,
+                      size: 18,
+                    ),
+                    label: Text(
+                      softTournamentsFiltersToggleLabel(
+                        widget.filtersToggleLabel,
+                      ),
+                    ),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+              ClipRect(
+                child: AnimatedAlign(
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  heightFactor: (!_hasFilterToggle || _filtersVisible) ? 1 : 0,
+                  alignment: Alignment.topCenter,
+                  child: ExcludeSemantics(
+                    excluding: _hasFilterToggle && !_filtersVisible,
+                    child: _filterPanel(tokens),
+                  ),
+                ),
               ),
-              label: Text(
-                softTournamentsFiltersToggleLabel(widget.filtersToggleLabel),
-              ),
-              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-            ),
-          ),
-        ClipRect(
-          child: AnimatedAlign(
-            duration: const Duration(milliseconds: 280),
-            curve: Curves.easeOutCubic,
-            heightFactor: (!_hasFilterToggle || _filtersVisible) ? 1 : 0,
-            alignment: Alignment.topCenter,
-            child: ExcludeSemantics(
-              excluding: _hasFilterToggle && !_filtersVisible,
-              child: _filterPanel(tokens),
-            ),
+            ],
           ),
         ),
         // Reserved 2px slot - never insert/remove progress (pagination layout jump).

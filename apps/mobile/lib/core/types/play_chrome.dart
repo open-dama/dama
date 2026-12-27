@@ -67,6 +67,11 @@ class PlayChrome {
     required this.stopGameAction,
     required this.stopGameConfirmTitle,
     required this.stopGameConfirmDescription,
+    this.stopGameConfirmUnplayedDescription = '',
+    this.matchAbortedMessage = '',
+    this.matchResignedMessage = '',
+    this.matchOpponentResignedMessage = '',
+    this.matchResignStatusMessage = '',
     required this.stopGameConfirmCancel,
     required this.stopGameConfirmConfirm,
     required this.stopGamePending,
@@ -181,6 +186,11 @@ class PlayChrome {
   final String stopGameAction;
   final String stopGameConfirmTitle;
   final String stopGameConfirmDescription;
+  final String stopGameConfirmUnplayedDescription;
+  final String matchAbortedMessage;
+  final String matchResignedMessage;
+  final String matchOpponentResignedMessage;
+  final String matchResignStatusMessage;
   final String stopGameConfirmCancel;
   final String stopGameConfirmConfirm;
   final String stopGamePending;
@@ -311,6 +321,11 @@ class PlayChrome {
       stopGameAction.isNotEmpty &&
       stopGameConfirmTitle.isNotEmpty &&
       stopGameConfirmDescription.isNotEmpty &&
+      stopGameConfirmUnplayedDescription.isNotEmpty &&
+      matchAbortedMessage.isNotEmpty &&
+      matchResignedMessage.isNotEmpty &&
+      matchOpponentResignedMessage.isNotEmpty &&
+      matchResignStatusMessage.isNotEmpty &&
       stopGameConfirmCancel.isNotEmpty &&
       stopGameConfirmConfirm.isNotEmpty &&
       stopGamePending.isNotEmpty &&
@@ -407,6 +422,12 @@ class PlayChrome {
       stopGameAction: s('stop_game_action').trim(),
       stopGameConfirmTitle: s('stop_game_confirm_title').trim(),
       stopGameConfirmDescription: s('stop_game_confirm_description').trim(),
+      stopGameConfirmUnplayedDescription:
+          s('stop_game_confirm_unplayed_description').trim(),
+      matchAbortedMessage: s('match_aborted_message').trim(),
+      matchResignedMessage: s('match_resigned_message').trim(),
+      matchOpponentResignedMessage: s('match_opponent_resigned_message').trim(),
+      matchResignStatusMessage: s('match_resign_status_message').trim(),
       stopGameConfirmCancel: s('stop_game_confirm_cancel').trim(),
       stopGameConfirmConfirm: s('stop_game_confirm_confirm').trim(),
       stopGamePending: s('stop_game_pending').trim(),

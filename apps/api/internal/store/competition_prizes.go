@@ -243,6 +243,10 @@ func (s *CompetitionPrizeStore) EscrowTournamentFinish(ctx context.Context, tour
 		return err
 	}
 	if len(rows) == 0 {
+		// Nobody earned a place. Hold the frozen pot instead of paying sort order.
+		if prizePotHeldForNoEarnedPlace(placements, rows) {
+			return nil
+		}
 		// Fail closed: frozen pot with no recipients must surface for ops/repair logs.
 		if frozen > 0 && tour.PrizePoolDisplayEnabled {
 			return fmt.Errorf("prize escrow: no payout rows for frozen pot tournament_id=%s amount=%.2f", tour.ID, frozen)
@@ -376,16 +380,7 @@ func (s *CompetitionPrizeStore) listTournamentPlacements(ctx context.Context, to
 		return nil, err
 	}
 	defer rows.Close()
-	out := map[int]string{}
-	for rows.Next() {
-		var uid string
-		var place int
-		if err := rows.Scan(&uid, &place); err != nil {
-			return nil, err
-		}
-		out[place] = uid
-	}
-	return out, rows.Err()
+	return uniquePlacementMap(rows)
 }
 
 // EscrowEventFinish builds payout rows from frozen pot + placements.
@@ -417,6 +412,10 @@ func (s *CompetitionPrizeStore) EscrowEventFinish(ctx context.Context, ev *Hoste
 		}}
 	}
 	if len(rows) == 0 {
+		// Nobody earned a place. Hold the frozen pot instead of paying sort order.
+		if prizePotHeldForNoEarnedPlace(placements, rows) {
+			return nil
+		}
 		// Fail closed: a frozen pot with zero payout rows must not look like success
 		// (repair would spin forever with no dispute window).
 		if frozen > 0 && ev.PrizePoolDisplayEnabled {
@@ -624,16 +623,39 @@ func (s *CompetitionPrizeStore) listEventPlacements(ctx context.Context, eventID
 		return nil, err
 	}
 	defer rows.Close()
-	out := map[int]string{}
+	return uniquePlacementMap(rows)
+}
+
+// uniquePlacementMap pays a place only when exactly one seat holds it.
+// Shared places stay unpaid so a sort-order tie cannot take the prize.
+func uniquePlacementMap(rows pgx.Rows) (map[int]string, error) {
+	counts := map[int]int{}
+	first := map[int]string{}
 	for rows.Next() {
 		var uid string
 		var place int
 		if err := rows.Scan(&uid, &place); err != nil {
 			return nil, err
 		}
-		out[place] = uid
+		counts[place]++
+		if counts[place] == 1 {
+			first[place] = uid
+		}
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := map[int]string{}
+	for place, n := range counts {
+		if n == 1 {
+			out[place] = first[place]
+		}
+	}
+	return out, nil
+}
+
+func prizePotHeldForNoEarnedPlace(placements map[int]string, rows []PendingPayoutInput) bool {
+	return len(placements) == 0 && len(rows) == 0
 }
 
 func buildPayoutRowsFromPool(

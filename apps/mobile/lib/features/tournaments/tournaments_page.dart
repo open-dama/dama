@@ -1059,80 +1059,91 @@ class _TournamentsViewState extends State<_TournamentsView> {
     final chrome = widget.chrome;
     // Tournament page only: Live tournaments / enroll blurb - commented out.
     // final blurb = chrome.pageBlurb.trim();
-    return Material(
-      color: Theme.of(context).scaffoldBackgroundColor,
-      // Keep filter chrome above scrolling card carousels.
-      elevation: 1,
-      shadowColor: Colors.black26,
-      clipBehavior: Clip.hardEdge,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // if (blurb.isNotEmpty) ...[
-            //   Text(
-            //     blurb,
-            //     style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 13),
-            //   ),
-            //   const SizedBox(height: 10),
-            // ],
-            Semantics(
-              button: true,
-              expanded: _filtersOpen,
-              label: _filtersOpen
-                  ? softTournamentsFiltersToggleHideAria(
-                      chrome.filtersToggleHideAria,
-                    )
-                  : softTournamentsFiltersToggleShowAria(
-                      chrome.filtersToggleShowAria,
+    return TapRegion(
+      onTapOutside: _filtersOpen
+          ? (_) {
+              setState(() {
+                _filtersOpen = false;
+                _filtersVisible = true;
+              });
+              _lockScrollBriefly();
+            }
+          : null,
+      child: Material(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        // Keep filter chrome above scrolling card carousels.
+        elevation: 1,
+        shadowColor: Colors.black26,
+        clipBehavior: Clip.hardEdge,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // if (blurb.isNotEmpty) ...[
+              //   Text(
+              //     blurb,
+              //     style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 13),
+              //   ),
+              //   const SizedBox(height: 10),
+              // ],
+              Semantics(
+                button: true,
+                expanded: _filtersOpen,
+                label: _filtersOpen
+                    ? softTournamentsFiltersToggleHideAria(
+                        chrome.filtersToggleHideAria,
+                      )
+                    : softTournamentsFiltersToggleShowAria(
+                        chrome.filtersToggleShowAria,
+                      ),
+                child: OutlinedButton(
+                  onPressed: () {
+                    setState(() {
+                      _filtersOpen = !_filtersOpen;
+                      _filtersVisible = true;
+                    });
+                    _lockScrollBriefly();
+                  },
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
                     ),
-              child: OutlinedButton(
-                onPressed: () {
-                  setState(() {
-                    _filtersOpen = !_filtersOpen;
-                    _filtersVisible = true;
-                  });
-                  _lockScrollBriefly();
-                },
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.tune, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          softTournamentsFiltersToggleLabel(
+                            chrome.filtersToggleLabel,
+                          ),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      AnimatedRotation(
+                        turns: _filtersOpen ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                        child: Icon(
+                          Icons.expand_more,
+                          size: 20,
+                          color: tokens.onSurfaceMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.tune, size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        softTournamentsFiltersToggleLabel(
-                          chrome.filtersToggleLabel,
-                        ),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                    AnimatedRotation(
-                      turns: _filtersOpen ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
-                      child: Icon(
-                        Icons.expand_more,
-                        size: 20,
-                        color: tokens.onSurfaceMuted,
-                      ),
-                    ),
-                  ],
+              ),
+              if (_filtersOpen)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: _filterPanel(state, tokens),
                 ),
-              ),
-            ),
-            if (_filtersOpen)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: _filterPanel(state, tokens),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1216,7 +1227,7 @@ class _TournamentsViewState extends State<_TournamentsView> {
                       16,
                       12,
                       16,
-                      MediaQuery.sizeOf(context).width < 1024 ? 128 : 48,
+                      MediaQuery.sizeOf(context).width < 1024 ? 160 : 48,
                     ),
                     children: [
                       if (state.loading) ...[

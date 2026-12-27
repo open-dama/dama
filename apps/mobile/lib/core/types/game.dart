@@ -209,6 +209,7 @@ class GameStatePayload {
     this.mustContinue,
     this.piecesPerSide,
     this.draw = false,
+    this.aborted = false,
     this.outcome,
     this.gameId,
     this.moveHistory = const [],
@@ -251,6 +252,7 @@ class GameStatePayload {
   final List<int>? mustContinue;
   final int? piecesPerSide;
   final bool draw;
+  final bool aborted;
   final dynamic outcome;
   final String? gameId;
   final List<MoveHistoryEntry> moveHistory;
@@ -285,6 +287,14 @@ class GameStatePayload {
 
   bool get isOfficialPause => paused && pauseKind.trim() == 'official';
 
+  /// Seat result, draw, unplayed abort, or resign. Stop has no played winner.
+  bool get isClosed =>
+      aborted ||
+      (endReason ?? '').trim() == 'abort' ||
+      (endReason ?? '').trim() == 'resign' ||
+      outcome != null ||
+      draw;
+
   /// Keep painted board when caching mid pick→put (server payload often has board_after).
   GameStatePayload copyWith({List<List<dynamic>>? board}) {
     return GameStatePayload(
@@ -301,6 +311,7 @@ class GameStatePayload {
       mustContinue: mustContinue,
       piecesPerSide: piecesPerSide,
       draw: draw,
+      aborted: aborted,
       outcome: outcome,
       gameId: gameId,
       moveHistory: moveHistory,
@@ -407,6 +418,9 @@ class GameStatePayload {
       mustContinue: _parseMustContinue(map['must_continue']),
       piecesPerSide: pieces is num ? pieces.toInt() : null,
       draw: map['draw'] == true,
+      aborted: map['aborted'] == true ||
+          ((map['end_reason'] is String) &&
+              (map['end_reason'] as String).trim() == 'abort'),
       outcome: map['outcome'],
       gameId: _asId(map['id']) ?? _asId(map['game_id']),
       moveHistory: moveHistory,

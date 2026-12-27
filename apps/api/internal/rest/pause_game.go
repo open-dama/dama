@@ -149,7 +149,7 @@ func (a *API) commitPauseFieldsOntoLatest(
 		return nil, fmt.Errorf("game not found")
 	}
 	st := rec.State
-	if engine.GameOutcome(st) != nil {
+	if engine.GameClosed(st) {
 		return nil, fmt.Errorf("game already finished")
 	}
 	freshKind := strings.TrimSpace(st.PauseKind)
@@ -263,7 +263,7 @@ func (a *API) PauseGameCore(ctx context.Context, id, userID string) (map[string]
 		bindPracticeSeat(rec.State, userID)
 		return a.gamePayload(id, rec.State), nil
 	}
-	if engine.GameOutcome(rec.State) != nil {
+	if engine.GameClosed(rec.State) {
 		return nil, fmt.Errorf("game already finished")
 	}
 	durationSec, err := a.pauseDurationSeconds()

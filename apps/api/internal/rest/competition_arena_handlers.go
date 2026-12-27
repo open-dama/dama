@@ -2,6 +2,7 @@ package rest
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -156,6 +157,10 @@ func (a *TournamentAPI) ConsoleFinishArena(w http.ResponseWriter, r *http.Reques
 	bst := a.tournamentBracketStatuses(enums)
 	phase := strings.TrimSpace(enums.HostedEventPhaseArena)
 	tour, ferr := a.Tournaments.FinishArena(r.Context(), id, bst, phase)
+	if errors.Is(ferr, store.ErrArenaGamesStillLive) {
+		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusConflict, "err_start_failed")
+		return
+	}
 	if ferr != nil || tour == nil {
 		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "err_start_failed")
 		return
@@ -227,6 +232,10 @@ func (a *HostedEventsAPI) OrganizerFinishArena(w http.ResponseWriter, r *http.Re
 	}
 	phase := strings.TrimSpace(enums.HostedEventPhaseArena)
 	finished, ferr := a.Events.FinishArena(r.Context(), id, bst, est, enums.HostedEventEntryApproved, phase)
+	if errors.Is(ferr, store.ErrArenaGamesStillLive) {
+		writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusConflict, "err_start_failed")
+		return
+	}
 	if ferr != nil || finished == nil {
 		writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "err_start_failed")
 		return

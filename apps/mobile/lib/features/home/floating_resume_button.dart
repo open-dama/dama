@@ -82,7 +82,7 @@ class _FloatingResumeButtonState extends State<FloatingResumeButton>
     try {
       final payload = await fetchPausedGameState(token, session.gameId);
       if (!mounted) return;
-      if (payload.outcome != null || payload.draw || !payload.paused) {
+      if (payload.isClosed || !payload.paused) {
         await PlaySessionStore.instance.clear();
         return;
       }

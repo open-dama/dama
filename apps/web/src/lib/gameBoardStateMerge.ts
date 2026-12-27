@@ -1,4 +1,4 @@
-import { withResolvedOutcome } from "@/lib/gameOutcome";
+import { isGameClosedPayload, withResolvedOutcome } from "@/lib/gameOutcome";
 import type { GamePayload, MoveHistoryEntry } from "@/types/game";
 
 function plyCount(state: GamePayload | null | undefined): number {
@@ -64,11 +64,12 @@ export function mergeBoardStateAfterPlayerMove(
   const incomingPly = plyCount(incoming);
   if (incomingPly < previousPly) {
     // Keep newer local ply, but never drop a terminal outcome from the server.
-    if (incoming.outcome != null || incoming.draw) {
+    if (isGameClosedPayload(incoming)) {
       return withResolvedOutcome({
         ...previous,
         outcome: incoming.outcome ?? previous.outcome,
         draw: incoming.draw || previous.draw,
+        aborted: incoming.aborted || previous.aborted,
         draw_reason: incoming.draw_reason ?? previous.draw_reason,
         end_reason: incoming.end_reason ?? previous.end_reason,
         clock_active: incoming.clock_active ?? previous.clock_active,
@@ -144,11 +145,12 @@ export function mergeRemoteBoardState(
   const previousPly = plyCount(previous);
   const incomingPly = plyCount(incoming);
   if (incomingPly < previousPly) {
-    if (incoming.outcome != null || incoming.draw) {
+    if (isGameClosedPayload(incoming)) {
       return withResolvedOutcome({
         ...previous,
         outcome: incoming.outcome ?? previous.outcome,
         draw: incoming.draw || previous.draw,
+        aborted: incoming.aborted || previous.aborted,
         draw_reason: incoming.draw_reason ?? previous.draw_reason,
         end_reason: incoming.end_reason ?? previous.end_reason,
         clock_active: incoming.clock_active ?? previous.clock_active,

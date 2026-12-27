@@ -300,6 +300,8 @@ export function livePauseStatusLabel(
         pause_kind?: string;
         outcome?: number | null;
         draw?: boolean;
+        aborted?: boolean;
+        end_reason?: string;
       }
     | null
     | undefined,
@@ -312,10 +314,17 @@ export function livePauseStatusLabel(
   if (paused && (kind === "" || kind === "player")) {
     return (chrome.status_player_pause || "").trim();
   }
-  if (game && !paused && game.outcome == null && !game.draw) {
+  const closed =
+    Boolean(game) &&
+    (game?.aborted === true ||
+      (game?.end_reason || "").trim() === "abort" ||
+      (game?.end_reason || "").trim() === "resign" ||
+      game?.outcome != null ||
+      Boolean(game?.draw));
+  if (game && !paused && !closed) {
     return (chrome.status_live || "").trim();
   }
-  if (game && (game.outcome != null || game.draw)) {
+  if (closed) {
     return (chrome.status_finished || "").trim();
   }
   return "";

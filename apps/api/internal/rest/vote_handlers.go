@@ -92,7 +92,7 @@ func (a *VoteAPI) CastVote(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "game not found"})
 			return
 		}
-		if engine.GameOutcome(rec.State) != nil {
+		if engine.GameClosed(rec.State) {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "voting closed"})
 			return
 		}

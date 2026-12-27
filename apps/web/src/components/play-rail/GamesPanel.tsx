@@ -83,6 +83,8 @@ function matchOutcome(
   chrome: PlayRailChromeReady,
 ): string {
   if (m.is_draw) return chrome.outcome_draw;
+  const reason = (m.end_reason || "").trim();
+  if (reason === "abort" || reason === "resign") return modeLabel(m.mode, chrome);
   if (!myId || !m.winner_id) return modeLabel(m.mode, chrome);
   return m.winner_id === myId ? chrome.outcome_win : chrome.outcome_loss;
 }
