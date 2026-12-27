@@ -26,6 +26,16 @@ type otpStartBody struct {
 	Channel string `json:"channel"`
 }
 
+// otpGatePassedKey marks a request whose OTP window was already checked by otpGate.
+// REST /move and /abandon sit behind that gate, and ApplyMoveCore checks again for
+// raw WSS moves. A second Redis EXISTS on the same request only delays the ply.
+type otpGatePassedKey struct{}
+
+func otpAlreadyVerified(ctx context.Context) bool {
+	ok, _ := ctx.Value(otpGatePassedKey{}).(bool)
+	return ok
+}
+
 func writeOTPChromeError(w http.ResponseWriter, settings *store.SettingsStore, status int, key string) {
 	msg := ""
 	if settings != nil {
@@ -163,7 +173,7 @@ func RequireOTPWhenEnabled(flags *store.FlagStore, redisClient *redisx.Client, s
 				}
 				return
 			}
-			next.ServeHTTP(w, r)
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), otpGatePassedKey{}, true)))
 		})
 	}
 }

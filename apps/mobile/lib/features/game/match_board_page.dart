@@ -2760,17 +2760,16 @@ class _MatchBoardPageState extends State<MatchBoardPage>
         _abandoning = false;
         _aiThinking = false;
         _busy = false;
+        // The board is already painted. Do not wait for the cover latch before
+        // the same finished card PvP uses.
+        if (_board != null) _boardCoverReady = true;
       });
       if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(chrome.stopGameSuccess)));
       }
-      // Embedded VS-AI: return to Play lobby after stop (web HomePlayHub parity).
-      if (widget.mode == 'ai' && widget.onClose != null) {
-        widget.onClose!();
-        return;
-      }
+      // Stay on the finished board so AI Stop uses the same result cover as PvP.
       _scheduleGameOverIfNeeded();
     } catch (_) {
       if (mounted) {
@@ -3575,12 +3574,12 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       return null;
     }
 
-    // Intro / result: rail preferred; play chrome can supply VS label (web parity).
-    if (rail == null && chrome.matchIntroVsLabel.trim().isEmpty) return null;
-
     // Finished cover wins over a still-running VS intro, and waits until the board plane painted.
     if (_gameOverVisible) {
       if (!_boardCoverReady || !_matchResultVisible) return null;
+    } else if (rail == null && chrome.matchIntroVsLabel.trim().isEmpty) {
+      // Intro still needs a VS label. A finished Stop card must not wait on it.
+      return null;
     }
 
     if (!_gameOverVisible &&

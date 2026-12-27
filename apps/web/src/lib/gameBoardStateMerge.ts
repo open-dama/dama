@@ -69,7 +69,7 @@ export function mergeBoardStateAfterPlayerMove(
         ...previous,
         outcome: incoming.outcome ?? previous.outcome,
         draw: incoming.draw || previous.draw,
-        aborted: incoming.aborted || previous.aborted,
+        aborted: incoming.aborted === true || previous.aborted === true,
         draw_reason: incoming.draw_reason ?? previous.draw_reason,
         end_reason: incoming.end_reason ?? previous.end_reason,
         clock_active: incoming.clock_active ?? previous.clock_active,
@@ -150,7 +150,7 @@ export function mergeRemoteBoardState(
         ...previous,
         outcome: incoming.outcome ?? previous.outcome,
         draw: incoming.draw || previous.draw,
-        aborted: incoming.aborted || previous.aborted,
+        aborted: incoming.aborted === true || previous.aborted === true,
         draw_reason: incoming.draw_reason ?? previous.draw_reason,
         end_reason: incoming.end_reason ?? previous.end_reason,
         clock_active: incoming.clock_active ?? previous.clock_active,
@@ -181,6 +181,8 @@ export function mergeRemoteBoardState(
         ...previous,
         legal_moves: incoming.legal_moves ?? previous.legal_moves,
         must_continue: incoming.must_continue ?? previous.must_continue,
+        // Stop is same-ply. Keep abort even when turn, outcome, and draw did not change.
+        aborted: incoming.aborted === true || previous.aborted === true,
         // Later WS tick may add end_reason after outcome; never drop on-time framing.
         end_reason: incoming.end_reason ?? previous.end_reason,
         draw_reason: incoming.draw_reason ?? previous.draw_reason,

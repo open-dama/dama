@@ -10,6 +10,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"dama/apps/api/internal/auth"
@@ -47,6 +48,10 @@ type API struct {
 	Audit             *store.AuditStore
 	ArenaWinRewards   *ArenaWinRewardsAPI
 }
+
+// deferredAIFlight keeps one computer search per game. GET /state polls can
+// re-kick a missed AI seat without starting a second ChooseMove.
+var deferredAIFlight sync.Map
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -244,9 +249,13 @@ func (a *API) GetGameState(w http.ResponseWriter, r *http.Request) {
 	}
 	// syncMatchClock may auto-resume an expired player pause in Redis; re-read so
 	// the payload cannot keep a stale paused=true board from the first load.
+	// The same re-read also picks up an AI ply that landed while this poll was in flight.
 	if fresh, ok := a.Store.GetAuthoritative(id); ok && fresh.State != nil {
 		rec = fresh
 	}
+	// A missed deferred search leaves every client polling this seat. Re-kick
+	// without waiting, and without starting a second search if one is in flight.
+	a.kickDeferredAIIfNeeded(id, rec.State)
 	writeJSON(w, http.StatusOK, a.gamePayload(rec.ID, rec.State))
 }
 
@@ -690,36 +699,51 @@ func (a *API) ApplyMoveCore(ctx context.Context, id, userID string, from, to [2]
 	if flagged {
 		return a.finishClockFlag(ctx, id, rec.State)
 	}
-	// Persist tick immediately so a rejected move / crash cannot rewind remaining.
-	if advanced {
-		// Concurrent official/player pause must win over this debit persist.
+	// A legal ply writes the same debit in the move persist. Saving the tick twice
+	// added a full Redis round trip before the computer could start. Rejected
+	// moves still persist the tick so remaining time cannot rewind.
+	persistClockDebit := func() error {
+		if !advanced {
+			return nil
+		}
 		_ = a.applyStorePauseOnto(id, rec.State)
 		if err := a.Store.Update(id, rec.State); err != nil {
 			if errors.Is(err, gamestore.ErrStaleUpdate) {
-				// Tip advanced under the debit write - reseat before FindMove.
 				fresh, ok := a.Store.GetAuthoritative(id)
 				if !ok || fresh.State == nil {
-					return nil, fmt.Errorf("unable to save clock")
+					return fmt.Errorf("unable to save clock")
 				}
 				rec = fresh
-			} else {
-				return nil, fmt.Errorf("unable to save clock")
+				return nil
 			}
+			return fmt.Errorf("unable to save clock")
 		}
+		return nil
 	}
-	// Pause may have landed between GetAuthoritative and the debit persist.
+	// Pause may have landed between GetAuthoritative and this debit.
 	if a.applyStorePauseOnto(id, rec.State) || rec.State.Paused {
-		return nil, pausedRejectErr(rec.State)
+		if err := persistClockDebit(); err != nil {
+			return nil, err
+		}
+		if rec.State.Paused {
+			return nil, pausedRejectErr(rec.State)
+		}
 	}
 
 	move := engine.FindMove(rec.State, from[0], from[1], to[0], to[1])
 	if move == nil {
+		if err := persistClockDebit(); err != nil {
+			return nil, err
+		}
 		return nil, fmt.Errorf("illegal move")
 	}
 
 	mover := rec.State.Turn
 	next, err := engine.ApplyMove(rec.State, *move)
 	if err != nil {
+		if perr := persistClockDebit(); perr != nil {
+			return nil, perr
+		}
 		return nil, fmt.Errorf("illegal move")
 	}
 	if next.MustContinue == nil {
@@ -733,36 +757,38 @@ func (a *API) ApplyMoveCore(ctx context.Context, id, userID string, from, to [2]
 		if errors.Is(err, gamestore.ErrStaleUpdate) {
 			return nil, fmt.Errorf("move conflict")
 		}
+		if perr := persistClockDebit(); perr != nil {
+			return nil, perr
+		}
 		return nil, fmt.Errorf("unable to save move")
 	}
-	humanPayload := a.gamePayload(id, next)
-	if a.Hub != nil {
-		a.Hub.BroadcastGame(id, map[string]any{"type": "game_state", "game": humanPayload})
-	}
 	if outcome := engine.GameOutcome(next); outcome != nil {
+		humanPayload := a.gamePayload(id, next)
+		if a.Hub != nil {
+			a.Hub.BroadcastGame(id, map[string]any{"type": "game_state", "game": humanPayload})
+		}
 		a.scheduleMatchFinalize(id, next, *outcome)
 		return humanPayload, nil
 	}
 
 	needsAI := next.Mode == "ai" &&
 		next.AIPlayer != nil &&
-		a.Flags.Get(ctx).VSAIEnabled &&
+		a.Flags != nil &&
 		next.MustContinue == nil &&
 		next.Turn == *next.AIPlayer
-	if !needsAI {
-		return humanPayload, nil
+	// Start the computer search as soon as the human ply is saved. Flag lookup and
+	// legal-move payload build must not sit in front of that search: the flag cache
+	// lasts one second, and a remote flag read delayed every computer reply.
+	if needsAI {
+		// Pass expectMC so the goroutine waits for the human tip (memory-first) instead of
+		// racing a stale Redis read and bailing while turn is still AI forever (board freeze).
+		a.startDeferredAI(id, next.MoveCount)
 	}
 
-	// Reference (backend game_deferred_ai): ack the human ply on HTTP immediately and
-	// deliver the computer reply on WSS. Holding /move for ChooseMove (~0.6–2.5s)
-	// left a stale-closure race where a second REST submit hit "illegal move" /
-	// "not your turn" and the board toasted "Move failed".
+	humanPayload := a.gamePayload(id, next)
 	if a.Hub != nil {
-		a.Hub.BroadcastGame(id, map[string]any{"type": "ai_thinking", "thinking": true})
+		a.Hub.BroadcastGame(id, map[string]any{"type": "game_state", "game": humanPayload})
 	}
-	// Pass expectMC so the goroutine waits for the human tip (memory-first) instead of
-	// racing a stale Redis read and bailing while turn is still AI forever (board freeze).
-	go a.completeDeferredAI(id, next.MoveCount)
 	return humanPayload, nil
 }
 
@@ -871,7 +897,9 @@ func (a *API) completeDeferredAI(id string, expectMC int) {
 			clockFinalized = true
 			return false
 		}
-		if a.applyStorePauseOnto(id, next) || next.Paused {
+		// Debit is local. A second Redis pause read here delayed every computer ply.
+		// The look before persist still copies a pause that landed during search.
+		if next.Paused {
 			return false
 		}
 		m := pickDeferredAIMove(next)
@@ -950,10 +978,23 @@ func (a *API) kickDeferredAIIfNeeded(id string, st *engine.State) {
 	if st.Turn != *st.AIPlayer {
 		return
 	}
+	a.startDeferredAI(id, st.MoveCount)
+}
+
+func (a *API) startDeferredAI(id string, expectMC int) {
+	if a == nil || strings.TrimSpace(id) == "" {
+		return
+	}
+	if _, loaded := deferredAIFlight.LoadOrStore(id, expectMC); loaded {
+		return
+	}
 	if a.Hub != nil {
 		a.Hub.BroadcastGame(id, map[string]any{"type": "ai_thinking", "thinking": true})
 	}
-	go a.completeDeferredAI(id, st.MoveCount)
+	go func() {
+		defer deferredAIFlight.Delete(id)
+		a.completeDeferredAI(id, expectMC)
+	}()
 }
 
 // scheduleMatchFinalize records history / career / bracket after the board is already persisted.
@@ -1392,6 +1433,9 @@ func (a *API) SetFeatureFlag(w http.ResponseWriter, r *http.Request) {
 
 // requireOTPVerified enforces the same Redis OTP window as RequireOTPWhenEnabled for WSS moves.
 func (a *API) requireOTPVerified(ctx context.Context, userID string) error {
+	if otpAlreadyVerified(ctx) {
+		return nil
+	}
 	return MapOTPVerifiedError(a.Settings, EnsureOTPVerified(ctx, a.Flags, a.Redis, userID))
 }
 

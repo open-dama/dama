@@ -1164,6 +1164,7 @@ export function HomePlayHub({
     // Live boot / board plane still skeleton: full column shimmer (never hug 52svh stamp).
     const liveBoardPending =
       liveActive &&
+      !(live?.phase === "finished" && live?.game) &&
       Boolean(
         live?.bootstrapping ||
           live?.busy ||

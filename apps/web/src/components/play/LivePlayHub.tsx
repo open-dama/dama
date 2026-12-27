@@ -3156,13 +3156,16 @@ export function LivePlayHub({
               setMatchIntroActive(false);
               setPhase("finished");
               if (!matchResultDismissedRef.current) setMatchResultActive(true);
+              // The board is already on screen. Do not wait for the paint latch
+              // before the same finished cover PvP uses.
+              if (displayBoardReady) {
+                boardCoverPaintedRef.current = true;
+                setBoardCoverPainted(true);
+              }
               setStopConfirmOpen(false);
               clearStoredPlaySession();
               toast.success(chrome.stop_game_success);
-              // Embedded VS-AI: return to Play lobby (board + New Game), not a browse view.
-              if (embedded && isAiMode) {
-                endLocalSession();
-              }
+              // Stay on the finished board so AI Stop uses the same result cover as PvP.
             },
             onError: (err) => {
               const key = isApiClientError(err) ? err.errorKey || "" : "";
