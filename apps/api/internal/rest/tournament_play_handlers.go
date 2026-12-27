@@ -124,7 +124,7 @@ func (a *TournamentAPI) GetBracket(w http.ResponseWriter, r *http.Request) {
 	if !a.requireCanViewOfficialTournament(w, r, t) {
 		return
 	}
-	bracket, err := a.Tournaments.ListBracket(r.Context(), id)
+	bracket, err := a.Tournaments.ListBracketForDisplay(r.Context(), id)
 	if err != nil {
 		writeTournamentsPlayerErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "err_bracket_failed")
 		return

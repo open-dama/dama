@@ -227,100 +227,107 @@ class _ArenaWinRewardsCardState extends State<ArenaWinRewardsCard> {
                           color: tokens.onSurfaceMuted, fontSize: 13)),
                 ],
                 const SizedBox(height: 10),
-                Text(_s('account_gate_label'),
-                    style:
-                        TextStyle(color: tokens.onSurfaceMuted, fontSize: 12)),
-                Text(_fmt('wins_progress_fmt',
-                    {'done': '$accountWins', 'need': '$unlock'})),
-                const SizedBox(height: 6),
-                _bar(accountWins, unlock),
-                if (!unlocked)
-                  Text(
-                    _fmt('wins_left_fmt', {'left': '$accountLeft'}),
-                    style:
-                        TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
-                  ),
-                if ((summary['cup_entity_id'] as String?)?.trim().isNotEmpty ==
-                    true) ...[
-                  const SizedBox(height: 10),
-                  Text(_s('cup_gate_label'),
+                if (widget.compact)
+                  _compactTwoCol(
+                    summary,
+                    tokens,
+                    currency,
+                    accountWins,
+                    unlock,
+                    accountLeft,
+                    cupWins,
+                    cupGate,
+                    cupLeft,
+                    unlocked,
+                    cupCleared,
+                  )
+                else ...[
+                  Text(_s('account_gate_label'),
                       style: TextStyle(
                           color: tokens.onSurfaceMuted, fontSize: 12)),
-                  Text(((summary['cup_title'] as String?) ?? '').trim()),
                   Text(_fmt('wins_progress_fmt',
-                      {'done': '$cupWins', 'need': '$cupGate'})),
+                      {'done': '$accountWins', 'need': '$unlock'})),
                   const SizedBox(height: 6),
-                  _bar(cupWins, cupGate),
-                  if (!cupCleared)
+                  _bar(accountWins, unlock),
+                  if (!unlocked)
                     Text(
-                      _fmt('wins_left_fmt', {'left': '$cupLeft'}),
+                      _fmt('wins_left_fmt', {'left': '$accountLeft'}),
                       style:
                           TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
                     ),
-                ],
-                const SizedBox(height: 10),
-                Text(_fmt('rate_fmt', {
-                  'rate': ((summary['rate'] as num?) ?? 0).toStringAsFixed(2),
-                  'currency': currency,
-                })),
-                Text(
-                    '${_s('eligible_wins_label')} ${(summary['eligible_wins'] as num?)?.toInt() ?? 0}'),
-                if (_s('limits_title').isNotEmpty &&
-                    _s('unlimited_label').isNotEmpty &&
-                    _s('same_opponent_fmt').isNotEmpty &&
-                    _s('min_moves_fmt').isNotEmpty &&
-                    summary['same_opponent_limit'] is num &&
-                    summary['same_opponent_unlimited'] is bool &&
-                    summary['min_moves'] is num &&
-                    summary['min_moves_unlimited'] is bool) ...[
-                  const SizedBox(height: 8),
-                  Text(_s('limits_title'),
-                      style: TextStyle(
-                          color: tokens.onSurfaceMuted, fontSize: 12)),
-                  if (summary['max_paid_wins'] is num &&
-                      summary['max_paid_wins_unlimited'] is bool &&
-                      _s('max_paid_wins_fmt').isNotEmpty &&
-                      _s('max_reward_fmt').isNotEmpty) ...[
-                    Text(_fmt('max_paid_wins_fmt', {
-                      'value': summary['max_paid_wins_unlimited'] == true
+                  if ((summary['cup_entity_id'] as String?)
+                          ?.trim()
+                          .isNotEmpty ==
+                      true) ...[
+                    const SizedBox(height: 10),
+                    Text(_s('cup_gate_label'),
+                        style: TextStyle(
+                            color: tokens.onSurfaceMuted, fontSize: 12)),
+                    Text(((summary['cup_title'] as String?) ?? '').trim()),
+                    Text(_fmt('wins_progress_fmt',
+                        {'done': '$cupWins', 'need': '$cupGate'})),
+                    const SizedBox(height: 6),
+                    _bar(cupWins, cupGate),
+                    if (!cupCleared)
+                      Text(
+                        _fmt('wins_left_fmt', {'left': '$cupLeft'}),
+                        style: TextStyle(
+                            color: tokens.onSurfaceMuted, fontSize: 12),
+                      ),
+                  ],
+                  const SizedBox(height: 10),
+                  Text(_fmt('rate_fmt', {
+                    'rate': ((summary['rate'] as num?) ?? 0).toStringAsFixed(2),
+                    'currency': currency,
+                  })),
+                  Text(
+                      '${_s('eligible_wins_label')} ${(summary['eligible_wins'] as num?)?.toInt() ?? 0}'),
+                  if (_s('limits_title').isNotEmpty &&
+                      _s('unlimited_label').isNotEmpty &&
+                      _s('same_opponent_fmt').isNotEmpty &&
+                      _s('min_moves_fmt').isNotEmpty &&
+                      summary['same_opponent_limit'] is num &&
+                      summary['same_opponent_unlimited'] is bool &&
+                      summary['min_moves'] is num &&
+                      summary['min_moves_unlimited'] is bool) ...[
+                    const SizedBox(height: 8),
+                    Text(_s('limits_title'),
+                        style: TextStyle(
+                            color: tokens.onSurfaceMuted, fontSize: 12)),
+                    if (summary['max_paid_wins'] is num &&
+                        summary['max_paid_wins_unlimited'] is bool &&
+                        _s('max_paid_wins_fmt').isNotEmpty &&
+                        _s('max_reward_fmt').isNotEmpty) ...[
+                      Text(_fmt('max_paid_wins_fmt', {
+                        'value': summary['max_paid_wins_unlimited'] == true
+                            ? _s('unlimited_label')
+                            : '${(summary['max_paid_wins'] as num?)?.toInt() ?? 0}',
+                      })),
+                      Text(_fmt('max_reward_fmt', {
+                        'value': summary['max_reward_unlimited'] == true
+                            ? _s('unlimited_label')
+                            : ((summary['max_reward'] as String?) ?? '')
+                                    .trim()
+                                    .isEmpty
+                                ? '0.00'
+                                : ((summary['max_reward'] as String?) ?? '')
+                                    .trim(),
+                        'currency': currency,
+                      })),
+                    ],
+                    Text(_fmt('same_opponent_fmt', {
+                      'value': summary['same_opponent_unlimited'] == true
                           ? _s('unlimited_label')
-                          : '${(summary['max_paid_wins'] as num?)?.toInt() ?? 0}',
+                          : '${(summary['same_opponent_limit'] as num?)?.toInt() ?? 0}',
                     })),
-                    Text(_fmt('max_reward_fmt', {
-                      'value': summary['max_reward_unlimited'] == true
+                    Text(_fmt('min_moves_fmt', {
+                      'value': summary['min_moves_unlimited'] == true
                           ? _s('unlimited_label')
-                          : ((summary['max_reward'] as String?) ?? '')
-                                  .trim()
-                                  .isEmpty
-                              ? '0.00'
-                              : ((summary['max_reward'] as String?) ?? '')
-                                  .trim(),
-                      'currency': currency,
+                          : '${(summary['min_moves'] as num?)?.toInt() ?? 0}',
                     })),
                   ],
-                  Text(_fmt('same_opponent_fmt', {
-                    'value': summary['same_opponent_unlimited'] == true
-                        ? _s('unlimited_label')
-                        : '${(summary['same_opponent_limit'] as num?)?.toInt() ?? 0}',
-                  })),
-                  Text(_fmt('min_moves_fmt', {
-                    'value': summary['min_moves_unlimited'] == true
-                        ? _s('unlimited_label')
-                        : '${(summary['min_moves'] as num?)?.toInt() ?? 0}',
-                  })),
-                ],
-                Text(
-                  '${_s('pending_cup_label')} ${((summary['pending_cup_amount'] as num?) ?? 0).toStringAsFixed(2)} $currency',
-                  style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 13),
-                ),
-                if (widget.compact && summary['cup_finished'] == true) ...[
                   Text(
-                    '${_s('pending_settle_label')} ${((summary['pending_settle_amount'] as num?) ?? 0).toStringAsFixed(2)} $currency',
-                    style:
-                        TextStyle(color: tokens.onSurfaceMuted, fontSize: 13),
-                  ),
-                  Text(
-                    '${_s('settled_label')} ${((summary['settled_amount'] as num?) ?? 0).toStringAsFixed(2)} $currency',
+                    '${_s('pending_cup_label')} ${((summary['pending_cup_amount'] as num?) ?? 0).toStringAsFixed(2)} $currency',
                     style:
                         TextStyle(color: tokens.onSurfaceMuted, fontSize: 13),
                   ),
@@ -417,6 +424,160 @@ class _ArenaWinRewardsCardState extends State<ArenaWinRewardsCard> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _compactTwoCol(
+    Map<String, dynamic> summary,
+    DamaColors tokens,
+    String currency,
+    int accountWins,
+    int unlock,
+    int accountLeft,
+    int cupWins,
+    int cupGate,
+    int cupLeft,
+    bool unlocked,
+    bool cupCleared,
+  ) {
+    final muted = TextStyle(color: tokens.onSurfaceMuted, fontSize: 12);
+    final pendingStyle = TextStyle(color: tokens.onSurfaceMuted, fontSize: 13);
+    final limitsReady = _s('limits_title').isNotEmpty &&
+        _s('unlimited_label').isNotEmpty &&
+        _s('same_opponent_fmt').isNotEmpty &&
+        _s('min_moves_fmt').isNotEmpty &&
+        summary['same_opponent_limit'] is num &&
+        summary['same_opponent_unlimited'] is bool &&
+        summary['min_moves'] is num &&
+        summary['min_moves_unlimited'] is bool;
+    final maxLimitsReady = limitsReady &&
+        summary['max_paid_wins'] is num &&
+        summary['max_paid_wins_unlimited'] is bool &&
+        _s('max_paid_wins_fmt').isNotEmpty &&
+        _s('max_reward_fmt').isNotEmpty;
+    Widget cell(Widget child) => Expanded(child: child);
+    Widget pair(Widget left, Widget? right) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            cell(left),
+            const SizedBox(width: 12),
+            cell(right ?? const SizedBox.shrink()),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        pair(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_s('account_gate_label'), style: muted),
+              Text(_fmt('wins_progress_fmt',
+                  {'done': '$accountWins', 'need': '$unlock'})),
+              const SizedBox(height: 6),
+              _bar(accountWins, unlock),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_s('cup_gate_label'), style: muted),
+              if (((summary['cup_title'] as String?) ?? '').trim().isNotEmpty)
+                Text(((summary['cup_title'] as String?) ?? '').trim()),
+              Text(_fmt('wins_progress_fmt',
+                  {'done': '$cupWins', 'need': '$cupGate'})),
+              const SizedBox(height: 6),
+              _bar(cupWins, cupGate),
+            ],
+          ),
+        ),
+        pair(
+          !unlocked
+              ? Text(_fmt('wins_left_fmt', {'left': '$accountLeft'}),
+                  style: muted)
+              : (!cupCleared
+                  ? Text(_fmt('wins_left_fmt', {'left': '$cupLeft'}),
+                      style: muted)
+                  : Text(
+                      '${_s('eligible_wins_label')} ${(summary['eligible_wins'] as num?)?.toInt() ?? 0}',
+                      style: muted,
+                    )),
+          Text(
+            _fmt('rate_fmt', {
+              'rate': ((summary['rate'] as num?) ?? 0).toStringAsFixed(2),
+              'currency': currency,
+            }),
+          ),
+        ),
+        pair(
+          !unlocked || !cupCleared
+              ? Text(
+                  '${_s('eligible_wins_label')} ${(summary['eligible_wins'] as num?)?.toInt() ?? 0}',
+                  style: muted,
+                )
+              : Text(
+                  '${_s('pending_cup_label')} ${((summary['pending_cup_amount'] as num?) ?? 0).toStringAsFixed(2)} $currency',
+                  style: pendingStyle,
+                ),
+          !unlocked || !cupCleared
+              ? Text(
+                  '${_s('pending_cup_label')} ${((summary['pending_cup_amount'] as num?) ?? 0).toStringAsFixed(2)} $currency',
+                  style: pendingStyle,
+                )
+              : null,
+        ),
+        if (limitsReady) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(_s('limits_title'), style: muted),
+          ),
+          if (maxLimitsReady)
+            pair(
+              Text(_fmt('max_paid_wins_fmt', {
+                'value': summary['max_paid_wins_unlimited'] == true
+                    ? _s('unlimited_label')
+                    : '${(summary['max_paid_wins'] as num?)?.toInt() ?? 0}',
+              })),
+              Text(_fmt('max_reward_fmt', {
+                'value': summary['max_reward_unlimited'] == true
+                    ? _s('unlimited_label')
+                    : ((summary['max_reward'] as String?) ?? '').trim().isEmpty
+                        ? '0.00'
+                        : ((summary['max_reward'] as String?) ?? '').trim(),
+                'currency': currency,
+              })),
+            ),
+          pair(
+            Text(_fmt('same_opponent_fmt', {
+              'value': summary['same_opponent_unlimited'] == true
+                  ? _s('unlimited_label')
+                  : '${(summary['same_opponent_limit'] as num?)?.toInt() ?? 0}',
+            })),
+            Text(_fmt('min_moves_fmt', {
+              'value': summary['min_moves_unlimited'] == true
+                  ? _s('unlimited_label')
+                  : '${(summary['min_moves'] as num?)?.toInt() ?? 0}',
+            })),
+          ),
+        ],
+        if (summary['cup_finished'] == true)
+          pair(
+            Text(
+              '${_s('pending_settle_label')} ${((summary['pending_settle_amount'] as num?) ?? 0).toStringAsFixed(2)} $currency',
+              style: pendingStyle,
+            ),
+            Text(
+              '${_s('settled_label')} ${((summary['settled_amount'] as num?) ?? 0).toStringAsFixed(2)} $currency',
+              style: pendingStyle,
+            ),
+          ),
+      ],
     );
   }
 

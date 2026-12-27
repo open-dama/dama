@@ -13,10 +13,11 @@ import (
 )
 
 var (
-	ErrArenaNotActive   = errors.New("arena not active")
-	ErrArenaInMatch     = errors.New("arena player in live match")
-	ErrArenaQueue       = errors.New("arena queue unavailable")
-	ErrArenaScoreConfig = errors.New("arena score config invalid")
+	ErrArenaNotActive      = errors.New("arena not active")
+	ErrArenaInMatch        = errors.New("arena player in live match")
+	ErrArenaQueue          = errors.New("arena queue unavailable")
+	ErrArenaScoreConfig    = errors.New("arena score config invalid")
+	ErrArenaGamesStillLive = errors.New("arena games still live")
 )
 
 type ArenaScoreConfig struct {
@@ -388,7 +389,7 @@ func releaseArenaSeatTx(ctx context.Context, tx pgx.Tx, tbl, entityCol, entityID
 
 // ApplyArenaGameResult scores an Arena match found by board game_id.
 func (s *TournamentStore) ApplyArenaGameResult(
-	ctx context.Context, tournamentID, gameID, winnerID string, score ArenaScoreConfig, bst HostedBracketStatuses, phase string, awardPoints bool,
+	ctx context.Context, tournamentID, gameID, winnerID string, score ArenaScoreConfig, bst HostedBracketStatuses, phase string, isDraw, awardPoints bool,
 ) ([]CompetitionPointsAward, error) {
 	if !s.bracketReady() {
 		return nil, errors.New("database unavailable")
@@ -404,13 +405,14 @@ func (s *TournamentStore) ApplyArenaGameResult(
 		}
 		return nil, err
 	}
-	return s.ApplyArenaMatchResult(ctx, tournamentID, m, winnerID, score, bst, phase, awardPoints)
+	return s.ApplyArenaMatchResult(ctx, tournamentID, m, winnerID, score, bst, phase, isDraw, awardPoints)
 }
 
 // ApplyArenaMatchResult scores an Arena bracket match (board finish or ready/live forfeit).
 // awardPoints is false when the board ended by Stop: the pairing closes, points stay unchanged.
+// An empty winner is a draw only when isDraw is true. No winner and not a draw scores nothing.
 func (s *TournamentStore) ApplyArenaMatchResult(
-	ctx context.Context, tournamentID string, m *TournamentBracketMatch, winnerID string, score ArenaScoreConfig, bst HostedBracketStatuses, phase string, awardPoints bool,
+	ctx context.Context, tournamentID string, m *TournamentBracketMatch, winnerID string, score ArenaScoreConfig, bst HostedBracketStatuses, phase string, isDraw, awardPoints bool,
 ) ([]CompetitionPointsAward, error) {
 	if !s.bracketReady() || m == nil {
 		return nil, errors.New("database unavailable")
@@ -425,7 +427,12 @@ func (s *TournamentStore) ApplyArenaMatchResult(
 		return nil, ErrHostedEventInvalidInput
 	}
 	aID, bID := *m.PlayerAID, *m.PlayerBID
-	isDraw := strings.TrimSpace(winnerID) == ""
+	winnerID = strings.TrimSpace(winnerID)
+	if isDraw {
+		winnerID = ""
+	} else if winnerID == "" {
+		return nil, nil
+	}
 	if !isDraw && winnerID != aID && winnerID != bID {
 		return nil, fmt.Errorf("winner not in match")
 	}
@@ -502,6 +509,46 @@ func (s *TournamentStore) ApplyArenaMatchResult(
 	return awards, nil
 }
 
+// CloseArenaMatchNoResult ends an arena pairing with no winner, no draw, and no points.
+func (s *TournamentStore) CloseArenaMatchNoResult(
+	ctx context.Context, tournamentID string, m *TournamentBracketMatch, bst HostedBracketStatuses, phase string,
+) error {
+	if !s.bracketReady() || m == nil {
+		return errors.New("database unavailable")
+	}
+	if m.TournamentID != tournamentID || m.Phase != phase {
+		return nil
+	}
+	if m.Status == bst.Done || m.Status == bst.Bye {
+		return nil
+	}
+	if m.PlayerAID == nil || m.PlayerBID == nil {
+		return ErrHostedEventInvalidInput
+	}
+	tx, err := s.db.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	tag, err := tx.Exec(ctx, `
+		UPDATE tournament_bracket_matches
+		SET status = $2, finished_at = NOW(), updated_at = NOW(), winner_id = NULL
+		WHERE id = $1 AND status <> $2 AND status <> $3`, m.ID, bst.Done, bst.Bye)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return nil
+	}
+	if err := releaseArenaSeatTx(ctx, tx, "tournament_entries", "tournament_id", tournamentID, *m.PlayerAID); err != nil {
+		return err
+	}
+	if err := releaseArenaSeatTx(ctx, tx, "tournament_entries", "tournament_id", tournamentID, *m.PlayerBID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 func (s *TournamentStore) ListArenaStandings(ctx context.Context, tournamentID string) ([]ArenaStandingRow, error) {
 	if !s.bracketReady() {
 		return nil, errors.New("database unavailable")
@@ -532,26 +579,64 @@ func (s *TournamentStore) ListArenaStandings(ctx context.Context, tournamentID s
 	return out, rows.Err()
 }
 
+func (s *TournamentStore) countLiveArenaBoards(
+	ctx context.Context, table, entityCol, entityID, phase string, bst HostedBracketStatuses,
+) (int, error) {
+	var n int
+	err := s.db.Pool.QueryRow(ctx, fmt.Sprintf(`
+		SELECT COUNT(*) FROM %s
+		WHERE %s = $1 AND phase = $2
+		  AND status NOT IN ($3, $4)
+		  AND finished_at IS NULL
+		  AND game_id IS NOT NULL`, table, entityCol),
+		entityID, phase, bst.Done, bst.Bye).Scan(&n)
+	return n, err
+}
+
+func (s *HostedEventStore) countLiveArenaBoards(
+	ctx context.Context, eventID, phase string, bst HostedBracketStatuses,
+) (int, error) {
+	var n int
+	err := s.db.Pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM hosted_event_bracket_matches
+		WHERE event_id = $1 AND phase = $2
+		  AND status NOT IN ($3, $4)
+		  AND finished_at IS NULL
+		  AND game_id IS NOT NULL`,
+		eventID, phase, bst.Done, bst.Bye).Scan(&n)
+	return n, err
+}
+
 func (s *TournamentStore) FinishArena(ctx context.Context, tournamentID string, bst HostedBracketStatuses, phase string) (*Tournament, error) {
 	if !s.bracketReady() {
 		return nil, errors.New("database unavailable")
 	}
 	phase = strings.TrimSpace(phase)
+	live, err := s.countLiveArenaBoards(ctx, "tournament_bracket_matches", "tournament_id", tournamentID, phase, bst)
+	if err != nil {
+		return nil, err
+	}
+	if live > 0 {
+		return nil, ErrArenaGamesStillLive
+	}
 	standings, err := s.ListArenaStandings(ctx, tournamentID)
 	if err != nil {
 		return nil, err
 	}
+	assignArenaCompetitionPlaces(standings)
 	tx, err := s.db.Pool.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
+	// Pairings that never started a board close with no winner. Live boards stay live.
 	_, err = tx.Exec(ctx, `
 		UPDATE tournament_bracket_matches
 		SET status = $3, finished_at = NOW(), updated_at = NOW(), winner_id = NULL
 		WHERE tournament_id = $1 AND phase = $2
 		  AND status NOT IN ($3, $4)
-		  AND finished_at IS NULL`,
+		  AND finished_at IS NULL
+		  AND game_id IS NULL`,
 		tournamentID, phase, bst.Done, bst.Bye)
 	if err != nil {
 		return nil, err
@@ -585,6 +670,7 @@ func arenaStandingsToHosted(rows []ArenaStandingRow) []HostedStandingRow {
 		out = append(out, HostedStandingRow{
 			UserID: r.UserID, Username: r.Username,
 			Points: pts, Wins: r.Wins, Losses: r.Losses, Played: r.Wins + r.Losses + r.Draws,
+			Placement: r.Placement,
 		})
 	}
 	return out
@@ -893,7 +979,7 @@ func (s *HostedEventStore) PairArenaPlayers(
 
 // ApplyArenaGameResult scores an Arena match found by board game_id.
 func (s *HostedEventStore) ApplyArenaGameResult(
-	ctx context.Context, eventID, gameID, winnerID string, score ArenaScoreConfig, bst HostedBracketStatuses, phase string, awardPoints bool,
+	ctx context.Context, eventID, gameID, winnerID string, score ArenaScoreConfig, bst HostedBracketStatuses, phase string, isDraw, awardPoints bool,
 ) ([]CompetitionPointsAward, error) {
 	if !s.ready() {
 		return nil, errors.New("database unavailable")
@@ -909,13 +995,14 @@ func (s *HostedEventStore) ApplyArenaGameResult(
 		}
 		return nil, err
 	}
-	return s.ApplyArenaMatchResult(ctx, eventID, m, winnerID, score, bst, phase, awardPoints)
+	return s.ApplyArenaMatchResult(ctx, eventID, m, winnerID, score, bst, phase, isDraw, awardPoints)
 }
 
 // ApplyArenaMatchResult scores an Arena bracket match (board finish or ready/live forfeit).
 // awardPoints is false when the board ended by Stop: the pairing closes, points stay unchanged.
+// An empty winner is a draw only when isDraw is true. No winner and not a draw scores nothing.
 func (s *HostedEventStore) ApplyArenaMatchResult(
-	ctx context.Context, eventID string, m *HostedBracketMatch, winnerID string, score ArenaScoreConfig, bst HostedBracketStatuses, phase string, awardPoints bool,
+	ctx context.Context, eventID string, m *HostedBracketMatch, winnerID string, score ArenaScoreConfig, bst HostedBracketStatuses, phase string, isDraw, awardPoints bool,
 ) ([]CompetitionPointsAward, error) {
 	if !s.ready() || m == nil {
 		return nil, errors.New("database unavailable")
@@ -930,7 +1017,12 @@ func (s *HostedEventStore) ApplyArenaMatchResult(
 		return nil, ErrHostedEventInvalidInput
 	}
 	aID, bID := *m.PlayerAID, *m.PlayerBID
-	isDraw := strings.TrimSpace(winnerID) == ""
+	winnerID = strings.TrimSpace(winnerID)
+	if isDraw {
+		winnerID = ""
+	} else if winnerID == "" {
+		return nil, nil
+	}
 	if !isDraw && winnerID != aID && winnerID != bID {
 		return nil, fmt.Errorf("winner not in match")
 	}
@@ -1005,6 +1097,46 @@ func (s *HostedEventStore) ApplyArenaMatchResult(
 		return nil, err
 	}
 	return awards, nil
+}
+
+// CloseArenaMatchNoResult ends an arena pairing with no winner, no draw, and no points.
+func (s *HostedEventStore) CloseArenaMatchNoResult(
+	ctx context.Context, eventID string, m *HostedBracketMatch, bst HostedBracketStatuses, phase string,
+) error {
+	if !s.ready() || m == nil {
+		return errors.New("database unavailable")
+	}
+	if m.EventID != eventID || m.Phase != phase {
+		return nil
+	}
+	if m.Status == bst.Done || m.Status == bst.Bye {
+		return nil
+	}
+	if m.PlayerAID == nil || m.PlayerBID == nil {
+		return ErrHostedEventInvalidInput
+	}
+	tx, err := s.db.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	tag, err := tx.Exec(ctx, `
+		UPDATE hosted_event_bracket_matches
+		SET status = $2, finished_at = NOW(), updated_at = NOW(), winner_id = NULL
+		WHERE id = $1 AND status <> $2 AND status <> $3`, m.ID, bst.Done, bst.Bye)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return nil
+	}
+	if err := releaseArenaSeatTx(ctx, tx, "hosted_event_entries", "event_id", eventID, *m.PlayerAID); err != nil {
+		return err
+	}
+	if err := releaseArenaSeatTx(ctx, tx, "hosted_event_entries", "event_id", eventID, *m.PlayerBID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 func (s *HostedEventStore) applyArenaEntryScoresTx(
@@ -1089,10 +1221,18 @@ func (s *HostedEventStore) FinishArena(
 		return nil, errors.New("database unavailable")
 	}
 	phase = strings.TrimSpace(phase)
+	live, err := s.countLiveArenaBoards(ctx, eventID, phase, bst)
+	if err != nil {
+		return nil, err
+	}
+	if live > 0 {
+		return nil, ErrArenaGamesStillLive
+	}
 	standings, err := s.ListArenaStandings(ctx, eventID)
 	if err != nil {
 		return nil, err
 	}
+	assignArenaCompetitionPlaces(standings)
 	tx, err := s.db.Pool.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -1103,7 +1243,8 @@ func (s *HostedEventStore) FinishArena(
 		SET status = $3, finished_at = NOW(), updated_at = NOW(), winner_id = NULL
 		WHERE event_id = $1 AND phase = $2
 		  AND status NOT IN ($3, $4)
-		  AND finished_at IS NULL`,
+		  AND finished_at IS NULL
+		  AND game_id IS NULL`,
 		eventID, phase, bst.Done, bst.Bye)
 	if err != nil {
 		return nil, err

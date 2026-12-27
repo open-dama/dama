@@ -68,9 +68,9 @@ func DropResignCompetitionPointNotifications(ctx context.Context, h *db.Handle) 
 		DELETE FROM app_notifications n
 		USING match_history mh
 		WHERE n.kind_code = 'player.competition_points_awarded'
-		  AND mh.end_reason = $1
+		  AND mh.end_reason IN ($1, $2)
 		  AND n.dedupe_key = 'competition_points:' || mh.game_id::text || ':' || n.recipient_id::text`,
-		StopEndReasonResign)
+		StopEndReasonResign, StopEndReasonAbort)
 	if err != nil {
 		return 0, err
 	}
@@ -83,6 +83,7 @@ type arenaReplayMatch struct {
 	winnerID   string
 	finishedAt time.Time
 	endReason  string
+	isDraw     bool
 }
 
 // RebuildUnsettledArenaScoresSkippingResign recomputes arena points for cups whose
@@ -167,7 +168,7 @@ func rebuildOneArena(
 	rows, err := h.Pool.Query(ctx, fmt.Sprintf(`
 		SELECT COALESCE(m.player_a_id::text, ''), COALESCE(m.player_b_id::text, ''),
 		       COALESCE(m.winner_id::text, ''), COALESCE(m.finished_at, m.updated_at),
-		       COALESCE(mh.end_reason, '')
+		       COALESCE(mh.end_reason, ''), COALESCE(mh.is_draw, false)
 		FROM %s m
 		LEFT JOIN match_history mh ON mh.game_id = m.game_id
 		WHERE m.%s = $1::uuid
@@ -184,10 +185,10 @@ func rebuildOneArena(
 	hasResign := false
 	for rows.Next() {
 		var m arenaReplayMatch
-		if err := rows.Scan(&m.playerA, &m.playerB, &m.winnerID, &m.finishedAt, &m.endReason); err != nil {
+		if err := rows.Scan(&m.playerA, &m.playerB, &m.winnerID, &m.finishedAt, &m.endReason, &m.isDraw); err != nil {
 			return false, err
 		}
-		if StopResign(m.endReason) {
+		if StopResign(m.endReason) || StopAbort(m.endReason) {
 			hasResign = true
 		}
 		matches = append(matches, m)
@@ -219,11 +220,14 @@ func rebuildOneArena(
 		return false, err
 	}
 	for _, m := range matches {
-		if StopResign(m.endReason) {
+		if StopResign(m.endReason) || StopAbort(m.endReason) {
 			continue
 		}
 		winner := strings.TrimSpace(m.winnerID)
 		if winner == "" {
+			if !m.isDraw {
+				continue
+			}
 			if events != nil {
 				if _, err := events.applyArenaEntryScoresTx(ctx, tx, entryTable, entityCol, entityID, m.playerA, false, false, true, score); err != nil {
 					return false, err

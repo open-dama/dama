@@ -92,6 +92,11 @@ export type PlayChrome = {
   stop_game_action?: string;
   stop_game_confirm_title?: string;
   stop_game_confirm_description?: string;
+  stop_game_confirm_unplayed_description?: string;
+  match_aborted_message?: string;
+  match_resigned_message?: string;
+  match_opponent_resigned_message?: string;
+  match_resign_status_message?: string;
   stop_game_confirm_cancel?: string;
   stop_game_confirm_confirm?: string;
   stop_game_pending?: string;
@@ -253,6 +258,11 @@ const PLAY_CHROME_KEYS: (keyof PlayChrome)[] = [
   "stop_game_action",
   "stop_game_confirm_title",
   "stop_game_confirm_description",
+  "stop_game_confirm_unplayed_description",
+  "match_aborted_message",
+  "match_resigned_message",
+  "match_opponent_resigned_message",
+  "match_resign_status_message",
   "stop_game_confirm_cancel",
   "stop_game_confirm_confirm",
   "stop_game_pending",

@@ -130,6 +130,25 @@ func (s *TournamentStore) ListBracket(ctx context.Context, tournamentID string) 
 	return out, rows.Err()
 }
 
+// ListBracketForDisplay returns bracket rows for clients.
+// Stop and abort pairings do not expose a match winner.
+func (s *TournamentStore) ListBracketForDisplay(ctx context.Context, tournamentID string) ([]TournamentBracketMatch, error) {
+	matches, err := s.ListBracket(ctx, tournamentID)
+	if err != nil {
+		return nil, err
+	}
+	shaped := hostedShapeFromTournamentMatches(matches)
+	if err := annotateResignEndReasons(ctx, s.db, shaped); err != nil {
+		return nil, err
+	}
+	HideStopPairingWinners(shaped)
+	for i := range matches {
+		matches[i].WinnerID = shaped[i].WinnerID
+		matches[i].WinnerUsername = shaped[i].WinnerUsername
+	}
+	return matches, nil
+}
+
 func (s *TournamentStore) GetBracketMatch(ctx context.Context, tournamentID, matchID string) (*TournamentBracketMatch, error) {
 	if !s.bracketReady() {
 		return nil, fmt.Errorf("database unavailable")

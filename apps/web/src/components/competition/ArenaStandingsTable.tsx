@@ -51,10 +51,10 @@ export function ArenaStandingsTable({ standings, chrome }: Props) {
                 </td>
               </tr>
             ) : (
-              standings.map((r, i) => (
+              standings.map((r) => (
                 <tr key={r.user_id} className="border-t border-[var(--dama-border)]">
                   <td className="px-2 py-1.5 tabular-nums text-[var(--dama-gold)]">
-                    {typeof r.placement === "number" ? r.placement : i + 1}
+                    {typeof r.placement === "number" ? r.placement : empty}
                   </td>
                   <td className="px-2 py-1.5">{(r.username || "").trim() || empty}</td>
                   <td className="px-2 py-1.5 tabular-nums font-medium text-[var(--dama-gold)]">

@@ -2,6 +2,7 @@ import { gameStateQueryKey } from "@/hooks/query/useGameStateQuery";
 import { authHeaders, restClient } from "@/lib/api";
 import { ApiClientError } from "@/lib/api-client-error";
 import { mergeRemoteBoardState } from "@/lib/gameBoardStateMerge";
+import { isGameClosedPayload } from "@/lib/gameOutcome";
 import {
   clearStoredPlaySession,
   patchStoredPlayPaused,
@@ -22,7 +23,7 @@ function setGameStateMerged(qc: QueryClient, payload: GamePayload) {
 /** True when the match already has a decisive/draw result (leave-pause must no-op). */
 export function isGameFinishedPayload(game: GamePayload | null | undefined): boolean {
   if (!game) return false;
-  return game.outcome != null || game.draw === true;
+  return isGameClosedPayload(game);
 }
 
 /** Leave-pause errors that must not toast (match ended / wrong seat / auth / OTP). */

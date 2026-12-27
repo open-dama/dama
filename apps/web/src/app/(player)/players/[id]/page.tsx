@@ -224,11 +224,18 @@ export default function PublicPlayerPage() {
             </tr>
           ) : (
             matches.map((m) => {
+              const winnerId = (m.winner_id || "").trim();
+              const aborted = (m.end_reason || "").trim() === "abort";
+              const resigned = (m.end_reason || "").trim() === "resign";
+              const noWinner =
+                aborted || resigned || (!m.is_draw && !winnerId && (m.mode || "").trim() !== "ai");
               const outcome = m.is_draw
                 ? chrome.outcome_draw
-                : m.winner_id === player.id
-                  ? chrome.outcome_win
-                  : chrome.outcome_loss;
+                : noWinner
+                  ? chrome.empty_value
+                  : winnerId === player.id
+                    ? chrome.outcome_win
+                    : chrome.outcome_loss;
               return (
                 <tr
                   key={m.id}
@@ -248,21 +255,21 @@ export default function PublicPlayerPage() {
                       <span
                         className={cn(
                           "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-xs font-bold text-white",
-                          m.is_draw
+                          m.is_draw || noWinner
                             ? "bg-[var(--dama-muted)]"
-                            : m.winner_id === player.id
+                            : winnerId === player.id
                               ? "bg-[var(--dama-online)]"
                               : "bg-[var(--dama-danger)]",
                         )}
                         aria-hidden
                       >
-                        {m.is_draw ? "=" : m.winner_id === player.id ? "+" : "−"}
+                        {m.is_draw ? "=" : noWinner ? "" : winnerId === player.id ? "+" : "−"}
                       </span>
                       <span
                         className={cn(
-                          m.is_draw
+                          m.is_draw || noWinner
                             ? "text-[var(--dama-muted)]"
-                            : m.winner_id === player.id
+                            : winnerId === player.id
                               ? "text-[var(--dama-online)]"
                               : "text-[var(--dama-danger)]",
                         )}

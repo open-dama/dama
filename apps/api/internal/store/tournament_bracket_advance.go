@@ -47,22 +47,39 @@ func (s *TournamentStore) finishTournamentByStandingsTx(
 	standings []HostedStandingRow,
 ) error {
 	if len(standings) == 0 {
-		return ErrHostedEventInvalidInput
+		_, err := tx.Exec(ctx, `
+			UPDATE tournaments
+			SET winner_id = NULL, finished_at = NOW(), updated_at = NOW()
+			WHERE id = $1`, tournamentID)
+		return err
 	}
-	winner := standings[0].UserID
+	placesReady := false
+	for _, row := range standings {
+		if row.Placement != nil {
+			placesReady = true
+			break
+		}
+	}
+	if !placesReady {
+		assignCompetitionPlaces(standings)
+	}
+	winner := uniquePlaceOneWinner(standings)
+	var winnerArg any
+	if winner != "" {
+		winnerArg = winner
+	}
 	_, err := tx.Exec(ctx, `
 		UPDATE tournaments
 		SET winner_id = $2, finished_at = NOW(), updated_at = NOW()
-		WHERE id = $1`, tournamentID, winner)
+		WHERE id = $1`, tournamentID, winnerArg)
 	if err != nil {
 		return err
 	}
-	for i, row := range standings {
-		place := i + 1
+	for _, row := range standings {
 		_, err := tx.Exec(ctx, `
 			UPDATE tournament_entries SET placement = $3
 			WHERE tournament_id = $1 AND user_id = $2`,
-			tournamentID, row.UserID, place)
+			tournamentID, row.UserID, placementSQLValue(row.Placement))
 		if err != nil {
 			return err
 		}
@@ -127,12 +144,17 @@ func (s *TournamentStore) AdvanceOnGameFinish(
 		return nil, err
 	}
 	arena := strings.TrimSpace(tour.FormatID) == formatIDs.Arena && m.Phase == phases.Arena
-	// Stop before any move is an abort. Do not award the opponent the match.
-	if UnplayedStop(endReason, moveCount) && !arena {
+	// Stop is not a board result. Unplayed Stop is an abort. Played Stop is a resign.
+	// Neither awards the opponent, advances a knockout seat, or stores a pairing winner.
+	stopNoResult := UnplayedStop(endReason, moveCount) || StopResign(endReason)
+	if stopNoResult && !arena {
 		_, err := s.ResetMatchForRematch(ctx, m.ID, bst.Ready)
 		return nil, err
 	}
 	if arena {
+		if stopNoResult {
+			return nil, s.CloseArenaMatchNoResult(ctx, m.TournamentID, m, bst, phases.Arena)
+		}
 		w := strings.TrimSpace(winnerID)
 		if isDraw {
 			w = ""
@@ -143,7 +165,7 @@ func (s *TournamentStore) AdvanceOnGameFinish(
 		if !isDraw && m.PlayerAID != nil && m.PlayerBID != nil && w != *m.PlayerAID && w != *m.PlayerBID {
 			return nil, fmt.Errorf("winner not in match")
 		}
-		return s.ApplyArenaGameResult(ctx, m.TournamentID, gameID, w, arenaScore, bst, phases.Arena, !StopResign(endReason))
+		return s.ApplyArenaGameResult(ctx, m.TournamentID, gameID, w, arenaScore, bst, phases.Arena, isDraw, !StopResign(endReason))
 	}
 	if isDraw || strings.TrimSpace(winnerID) == "" {
 		_, err := s.ResetMatchForRematch(ctx, m.ID, bst.Ready)
@@ -160,10 +182,6 @@ func (s *TournamentStore) AdvanceOnGameFinish(
 			return nil, nil
 		}
 		return nil, err
-	}
-	// Stop/resign finishes the bracket seat, but it does not earn standings points.
-	if StopResign(endReason) {
-		return nil, nil
 	}
 	return ClassicCupEngagementAwards(tour.FormatID, formatIDs, winnerID, standingsPointsWin), nil
 }
@@ -464,7 +482,14 @@ func (s *TournamentStore) maybePromoteTournamentGroupsToKnockout(
 		if n > len(rows) {
 			n = len(rows)
 		}
+		if groupCutoffTied(rows, n) {
+			// Tied cutoff stays unresolved. Do not pick advancers by user_id.
+			return nil
+		}
 		for i := 0; i < n; i++ {
+			if rows[i].Placement == nil {
+				return nil
+			}
 			advancers = append(advancers, rows[i].UserID)
 		}
 	}

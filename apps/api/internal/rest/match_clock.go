@@ -66,7 +66,7 @@ func (a *API) syncMatchClock(ctx context.Context, id string, state *engine.State
 // GET /state passes false: ClockSnapshot still shows live remaining from the last tick,
 // and flag-fall / pause resume still persist. Sweeper and move keep persistDebit true.
 func (a *API) syncMatchClockPersist(ctx context.Context, id string, state *engine.State, persistDebit bool) (map[string]any, bool, error) {
-	if state == nil || engine.GameOutcome(state) != nil {
+	if state == nil || engine.GameClosed(state) {
 		return nil, false, nil
 	}
 	now := time.Now().UnixMilli()
@@ -101,7 +101,7 @@ func (a *API) syncMatchClockPersist(ctx context.Context, id string, state *engin
 				// Concurrent /move or deferred AI advanced the tip. Never rewind
 				// move_count - rebase the debit onto the fresher board once.
 				fresh, ok := a.Store.GetAuthoritative(id)
-				if !ok || fresh.State == nil || engine.GameOutcome(fresh.State) != nil {
+				if !ok || fresh.State == nil || engine.GameClosed(fresh.State) {
 					return nil, false, nil
 				}
 				flagged2, advanced2 := engine.DebitActiveClock(fresh.State, time.Now().UnixMilli())
@@ -137,7 +137,7 @@ func (a *API) ClaimClockFlagCore(ctx context.Context, id, userID string) (map[st
 	if !ok {
 		return nil, fmt.Errorf("game not found")
 	}
-	if outcome := engine.GameOutcome(rec.State); outcome != nil {
+	if engine.GameClosed(rec.State) {
 		return a.gamePayload(id, rec.State), nil
 	}
 	if !rec.State.ClockActive {
@@ -198,7 +198,7 @@ func (a *API) finishClockFlag(ctx context.Context, id string, state *engine.Stat
 		ok, err := a.Redis.RDB.SetNX(ctx, clockFlagClaimKey(id), "1", 2*time.Minute).Result()
 		if err == nil && !ok {
 			for i := 0; i < 15; i++ {
-				if rec, found := a.Store.GetAuthoritative(id); found && rec.State != nil && engine.GameOutcome(rec.State) != nil {
+				if rec, found := a.Store.GetAuthoritative(id); found && rec.State != nil && engine.GameClosed(rec.State) {
 					return a.gamePayload(id, rec.State), nil
 				}
 				time.Sleep(20 * time.Millisecond)
@@ -223,7 +223,7 @@ func (a *API) finishClockFlag(ctx context.Context, id string, state *engine.Stat
 	if rec, ok := a.Store.GetAuthoritative(id); ok && rec.State != nil {
 		state = rec.State
 	}
-	if outcome := engine.GameOutcome(state); outcome != nil {
+	if engine.GameClosed(state) {
 		success = true
 		return a.gamePayload(id, state), nil
 	}
@@ -324,7 +324,7 @@ func (a *API) sweepMatchClocks() {
 		if !ok || rec.State == nil {
 			continue
 		}
-		if engine.GameOutcome(rec.State) != nil {
+		if engine.GameClosed(rec.State) {
 			continue
 		}
 		if !rec.State.ClockActive && !rec.State.Paused {
@@ -374,7 +374,7 @@ func (a *API) E2EBareKingsBoard(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "game not found"})
 		return
 	}
-	if engine.GameOutcome(rec.State) != nil {
+	if engine.GameClosed(rec.State) {
 		writeJSON(w, http.StatusOK, a.gamePayload(id, rec.State))
 		return
 	}
@@ -408,7 +408,7 @@ func (a *API) E2EExpireActiveClock(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "game not found"})
 		return
 	}
-	if engine.GameOutcome(rec.State) != nil {
+	if engine.GameClosed(rec.State) {
 		writeJSON(w, http.StatusOK, a.gamePayload(id, rec.State))
 		return
 	}

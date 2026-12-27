@@ -51,6 +51,7 @@ func (a *HistoryAPI) MyMatches(w http.ResponseWriter, r *http.Request) {
 			"is_free":     m.IsFree,
 			"rated":       m.Rated,
 			"finished_at": m.FinishedAt,
+			"end_reason":  m.EndReason,
 		}
 		if m.GameID != "" {
 			row["game_id"] = m.GameID
@@ -310,6 +311,7 @@ func (a *HistoryAPI) mapPublicMatchRows(ctx context.Context, history []store.Mat
 			"move_count":  m.MoveCount,
 			"player1_id":  m.Player1ID,
 			"player2_id":  m.Player2ID,
+			"end_reason":  m.EndReason,
 		}
 		if m.GameID != "" {
 			row["game_id"] = m.GameID

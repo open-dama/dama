@@ -32,7 +32,7 @@ func ClockSnapshot(state *State, nowMs int64) (p1, p2 int64) {
 	if state.Paused {
 		return p1, p2
 	}
-	if GameOutcome(state) != nil {
+	if GameClosed(state) {
 		return p1, p2
 	}
 	if state.ClockLastTickUnixMs <= 0 || nowMs <= state.ClockLastTickUnixMs {
@@ -63,7 +63,7 @@ func DebitActiveClock(state *State, nowMs int64) (flagged bool, advanced bool) {
 	if state.Paused {
 		return false, false
 	}
-	if GameOutcome(state) != nil {
+	if GameClosed(state) {
 		return false, false
 	}
 	if state.ClockLastTickUnixMs <= 0 {

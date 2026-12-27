@@ -106,7 +106,9 @@ class EventStandingsView extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.all(4),
                     child: Text(
-                      '${rows[i].placement ?? (i + 1)}',
+                      rows[i].placement != null
+                          ? '${rows[i].placement}'
+                          : emptyValue,
                       style: TextStyle(
                         color: tokens.gold,
                         fontWeight: FontWeight.w600,

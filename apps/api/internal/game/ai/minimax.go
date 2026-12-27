@@ -87,6 +87,9 @@ func negamax(state *engine.State, depth int, alpha, beta float64, aiPlayer int, 
 	if time.Now().After(deadline) {
 		return evaluate(state, aiPlayer)
 	}
+	if state.Aborted {
+		return 0
+	}
 	if outcome := engine.GameOutcome(state); outcome != nil {
 		if *outcome == engine.Draw {
 			return 0

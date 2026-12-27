@@ -1407,6 +1407,7 @@ export function HomePlayHub({
             active={isPlayBoard && (lobbySurfaceVisible || liveActive) && !fullColumnShimmer}
             // Re-pop on lobby enter + match start (even if shell stayed active+minimized).
             popSignal={Boolean(liveActive || lobbySurfaceVisible)}
+            browseScroll={centerBrowse}
             className={cn(
               // Always overflow-hidden on phone: MaximizeFab portals to body - overflow-visible
               // was only letting board gestures rubber-band the top header.

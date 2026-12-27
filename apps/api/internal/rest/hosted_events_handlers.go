@@ -3303,7 +3303,7 @@ func (a *HostedEventsAPI) GetBracket(w http.ResponseWriter, r *http.Request) {
 	if !a.requireCanViewEvent(w, r, ev, enums) {
 		return
 	}
-	bracket, err := a.Events.ListBracket(r.Context(), id)
+	bracket, err := a.Events.ListBracketForDisplay(r.Context(), id)
 	if err != nil {
 		writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "err_bracket_failed")
 		return

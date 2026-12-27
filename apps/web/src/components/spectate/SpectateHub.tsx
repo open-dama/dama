@@ -64,6 +64,7 @@ import {
   activeClockPlayer,
   boardsEqual,
   isBoardPlySynced,
+  isGameClosedPayload,
   lastBoardAfter,
 } from "@/lib/gameOutcome";
 import { buildInitialBoard } from "@/lib/initial-board";
@@ -551,6 +552,12 @@ export default function SpectateHub({
   const statusText = useMemo(() => {
     if (!chrome) return "";
     if (!game) return connected ? chrome.waiting_game_state : chrome.enter_game_prompt;
+    if (game.aborted === true || (game.end_reason || "").trim() === "abort") {
+      return (playChrome?.match_aborted_message || "").trim();
+    }
+    if ((game.end_reason || "").trim() === "resign") {
+      return (playChrome?.match_resign_status_message || "").trim();
+    }
     const onTime = game.end_reason === "clock_flag" || game.end_reason === "clock_draw";
     // Clock endings: on-time DB status only (never turn/move copy while outcome is delayed).
     if (onTime) {
@@ -579,13 +586,18 @@ export default function SpectateHub({
       return "";
     }
     return game.turn === 1 ? chrome.status_white_to_move : chrome.status_black_to_move;
-  }, [game, connected, chrome]);
+  }, [
+    game,
+    connected,
+    chrome,
+    playChrome?.match_aborted_message,
+    playChrome?.match_resign_status_message,
+  ]);
 
   const livePlaying =
     Boolean(game) &&
     !game?.paused &&
-    game?.outcome == null &&
-    !game?.draw &&
+    !isGameClosedPayload(game) &&
     game?.end_reason !== "clock_flag" &&
     game?.end_reason !== "clock_draw";
 
@@ -630,12 +642,12 @@ export default function SpectateHub({
   // Half-open spectate WSS stops live plies with no onclose - poll /state so watch unfreezes.
   useEffect(() => {
     if (!connected || !gameId || replayIndex != null) return;
-    if (game?.outcome != null || game?.draw) return;
+    if (isGameClosedPayload(game)) return;
     const interval = window.setInterval(() => {
       void queryClient.refetchQueries({ queryKey: gameStateQueryKey(gameId) });
     }, 6000);
     return () => window.clearInterval(interval);
-  }, [connected, gameId, game?.outcome, game?.draw, replayIndex, queryClient]);
+  }, [connected, gameId, game, replayIndex, queryClient]);
 
   // Re-apply REST hydrate whenever we (re)connect - cached query data may not change
   // identity after connect() clears local `game`, which previously left a forever skeleton.
@@ -881,7 +893,7 @@ export default function SpectateHub({
 
   // Must stay above chrome early-returns (Rules of Hooks).
   // Dual authoritative clocks; spectators interpolate only (no flag claim).
-  const gameFinished = Boolean(game && (game.outcome != null || game.draw));
+  const gameFinished = Boolean(game && isGameClosedPayload(game));
   // Trust server clock_active (armed from DB match_clock); do not wait on progression hydrate.
   const clockEnabled = Boolean(game?.clock_active);
   // Follow animating ply so remote moves don't flash the next seat's clock mid-slide.
@@ -1472,7 +1484,7 @@ export default function SpectateHub({
               enabled={Boolean(
                 connected &&
                   token &&
-                  (game?.paused || Boolean(resumeBanner) || game?.outcome != null || game?.draw),
+                  (game?.paused || Boolean(resumeBanner) || isGameClosedPayload(game)),
               )}
               refreshKey={[
                 game?.id || "",

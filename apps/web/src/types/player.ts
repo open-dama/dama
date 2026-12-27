@@ -156,6 +156,7 @@ export type PublicPlayerResponse = {
     mode?: string;
     is_draw?: boolean;
     winner_id?: string | null;
+    end_reason?: string | null;
     finished_at?: string | null;
     move_count?: number;
     game_id?: string;

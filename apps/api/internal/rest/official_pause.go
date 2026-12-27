@@ -181,7 +181,7 @@ func (a *API) OfficialPauseGameCore(
 	if !ok || rec.State == nil {
 		return nil, fmt.Errorf("game not found")
 	}
-	if engine.GameOutcome(rec.State) != nil {
+	if engine.GameClosed(rec.State) {
 		return nil, errOfficialPause("err_game_finished")
 	}
 	authz, err := a.resolveOfficialPauseAuthz(ctx, userID, id)

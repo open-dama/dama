@@ -64,10 +64,10 @@ export function EventStandingsTable({ standings, chrome }: Props) {
               </td>
             </tr>
           ) : (
-            rows.map((r, i) => (
+            rows.map((r) => (
               <tr key={r.user_id} className="border-t border-[var(--dama-border)]">
                 <td className="px-2 py-1.5 tabular-nums text-[var(--dama-gold)]">
-                  {typeof r.placement === "number" ? r.placement : i + 1}
+                  {typeof r.placement === "number" ? r.placement : empty}
                 </td>
                 <td className="px-2 py-1.5">{(r.username || "").trim() || empty}</td>
                 <td className="px-2 py-1.5 tabular-nums">{r.played}</td>

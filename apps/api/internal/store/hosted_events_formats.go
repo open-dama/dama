@@ -475,12 +475,16 @@ func computeStandingsFromMatches(matches []HostedBracketMatch, usernames map[str
 			continue
 		}
 		aID, bID := *m.PlayerAID, *m.PlayerBID
-		// Stop/resign is not an earned result. The match can still finish the round.
-		if StopResign(m.EndReason) {
+		// Stop/resign is not an earned result. Keep both seats on the table with no points.
+		if StopResign(m.EndReason) || StopAbort(m.EndReason) {
+			touch(aID, m.GroupIndex)
+			touch(bID, m.GroupIndex)
 			continue
 		}
 		if m.WinnerID == nil {
-			if m.FinishedAt == nil {
+			if !m.IsDraw {
+				touch(aID, m.GroupIndex)
+				touch(bID, m.GroupIndex)
 				continue
 			}
 			wa, wb := touch(aID, m.GroupIndex), touch(bID, m.GroupIndex)
@@ -528,14 +532,8 @@ func computeStandingsFromMatches(matches []HostedBracketMatch, usernames map[str
 		return out[i].UserID < out[j].UserID
 	})
 	// Rank within each group (or overall when group_index is uniform).
-	placeInGroup := map[int]int{}
-	for i := range out {
-		g := out[i].GroupIndex
-		placeInGroup[g]++
-		p := placeInGroup[g]
-		placement := p
-		out[i].Placement = &placement
-	}
+	// Tied scores share a place. Zero scores stay blank until someone has a result.
+	assignCompetitionPlaces(out)
 	return out
 }
 
@@ -627,25 +625,42 @@ func (s *HostedEventStore) finishEventByStandingsTx(
 	entryApproved string,
 ) error {
 	if len(standings) == 0 {
-		return ErrHostedEventInvalidInput
+		_, err := tx.Exec(ctx, `
+			UPDATE hosted_events
+			SET status = $2, winner_id = NULL, finished_at = NOW(), updated_at = NOW()
+			WHERE id = $1`, eventID, est.Finished)
+		return err
 	}
-	winner := standings[0].UserID
+	placesReady := false
+	for _, row := range standings {
+		if row.Placement != nil {
+			placesReady = true
+			break
+		}
+	}
+	if !placesReady {
+		assignCompetitionPlaces(standings)
+	}
+	winner := uniquePlaceOneWinner(standings)
+	var winnerArg any
+	if winner != "" {
+		winnerArg = winner
+	}
 	_, err := tx.Exec(ctx, `
 		UPDATE hosted_events
 		SET status = $2, winner_id = $3, finished_at = NOW(), updated_at = NOW()
-		WHERE id = $1`, eventID, est.Finished, winner)
+		WHERE id = $1`, eventID, est.Finished, winnerArg)
 	if err != nil {
 		return err
 	}
 	if entryApproved == "" {
 		return nil
 	}
-	for i, row := range standings {
-		place := i + 1
+	for _, row := range standings {
 		_, err := tx.Exec(ctx, `
 			UPDATE hosted_event_entries SET placement = $3
 			WHERE event_id = $1 AND user_id = $2 AND status = $4`,
-			eventID, row.UserID, place, entryApproved)
+			eventID, row.UserID, placementSQLValue(row.Placement), entryApproved)
 		if err != nil {
 			return err
 		}
@@ -730,12 +745,17 @@ func (s *HostedEventStore) AdvanceOnGameFinish(
 		return nil, err
 	}
 	arena := strings.TrimSpace(ev.FormatID) == formatIDs.Arena && m.Phase == phases.Arena
-	// Stop before any move is an abort. Do not award the opponent the match.
-	if UnplayedStop(endReason, moveCount) && !arena {
+	// Stop is not a board result. Unplayed Stop is an abort. Played Stop is a resign.
+	// Neither awards the opponent, advances a knockout seat, or stores a pairing winner.
+	stopNoResult := UnplayedStop(endReason, moveCount) || StopResign(endReason)
+	if stopNoResult && !arena {
 		_, err := s.ResetMatchForRematch(ctx, m.ID, bst.Ready)
 		return nil, err
 	}
 	if arena {
+		if stopNoResult {
+			return nil, s.CloseArenaMatchNoResult(ctx, m.EventID, m, bst, phases.Arena)
+		}
 		w := strings.TrimSpace(winnerID)
 		if isDraw {
 			w = ""
@@ -746,7 +766,7 @@ func (s *HostedEventStore) AdvanceOnGameFinish(
 		if !isDraw && m.PlayerAID != nil && m.PlayerBID != nil && w != *m.PlayerAID && w != *m.PlayerBID {
 			return nil, fmt.Errorf("winner not in match")
 		}
-		return s.ApplyArenaGameResult(ctx, m.EventID, gameID, w, arenaScore, bst, phases.Arena, !StopResign(endReason))
+		return s.ApplyArenaGameResult(ctx, m.EventID, gameID, w, arenaScore, bst, phases.Arena, isDraw, !StopResign(endReason))
 	}
 	if isDraw || strings.TrimSpace(winnerID) == "" {
 		_, err := s.ResetMatchForRematch(ctx, m.ID, bst.Ready)
@@ -763,10 +783,6 @@ func (s *HostedEventStore) AdvanceOnGameFinish(
 			return nil, nil
 		}
 		return nil, err
-	}
-	// Stop/resign finishes the bracket seat, but it does not earn standings points.
-	if StopResign(endReason) {
-		return nil, nil
 	}
 	return ClassicCupEngagementAwards(ev.FormatID, formatIDs, winnerID, standingsPointsWin), nil
 }
@@ -1079,7 +1095,14 @@ func (s *HostedEventStore) maybePromoteGroupsToKnockout(
 		if n > len(rows) {
 			n = len(rows)
 		}
+		if groupCutoffTied(rows, n) {
+			// Tied cutoff stays unresolved. Do not pick advancers by user_id.
+			return nil
+		}
 		for i := 0; i < n; i++ {
+			if rows[i].Placement == nil {
+				return nil
+			}
 			advancers = append(advancers, rows[i].UserID)
 		}
 	}

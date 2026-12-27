@@ -245,9 +245,10 @@ func BuildPayoutRowsPlacesPercent(
 	if len(allocated) == 0 {
 		return nil
 	}
-	// Penny remainder to the first allocated place (usually 1st).
+	// Penny remainder only when every configured place had a unique earner.
+	// Unpaid tied or missing places stay held. They are not folded onto another seat.
 	diff := roundMoney2(frozen - sumPaid)
-	if diff != 0 {
+	if diff != 0 && len(allocated) == len(places) {
 		allocated[0].amount = roundMoney2(allocated[0].amount + diff)
 	}
 	out := make([]PendingPayoutInput, 0, len(allocated))
@@ -291,14 +292,22 @@ func BuildPayoutRowsScoreShare(frozen float64, scores []ScoreShareRow) []Pending
 	})
 	out := make([]PendingPayoutInput, 0, len(filtered))
 	sumPaid := 0.0
-	for i, s := range filtered {
+	place := 0
+	seen := 0
+	prevPoints := -1.0
+	for _, s := range filtered {
 		amt := roundMoney2(frozen * s.Points / total)
 		if amt <= 0 {
 			continue
 		}
+		seen++
+		if prevPoints < 0 || s.Points != prevPoints {
+			place = seen
+		}
+		prevPoints = s.Points
 		out = append(out, PendingPayoutInput{
 			UserID:    s.UserID,
-			Placement: i + 1,
+			Placement: place,
 			Amount:    amt,
 		})
 		sumPaid = roundMoney2(sumPaid + amt)
@@ -306,9 +315,13 @@ func BuildPayoutRowsScoreShare(frozen float64, scores []ScoreShareRow) []Pending
 	if len(out) == 0 {
 		return nil
 	}
+	// Penny remainder goes only to a unique top score. A tied top score stays unpaid.
 	diff := roundMoney2(frozen - sumPaid)
-	if diff != 0 {
-		out[0].Amount = roundMoney2(out[0].Amount + diff)
+	if diff != 0 && len(out) > 0 {
+		uniqueTop := len(out) == 1 || out[0].Placement != out[1].Placement
+		if uniqueTop {
+			out[0].Amount = roundMoney2(out[0].Amount + diff)
+		}
 	}
 	return out
 }

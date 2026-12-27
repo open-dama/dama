@@ -126,6 +126,8 @@ func (a *PaymentsAPI) PlayChrome(w http.ResponseWriter, r *http.Request) {
 			"live_label", "history_label", "status_replay",
 			"game_over_title", "you_won_message", "you_lost_message", "restart_action",
 			"stop_game_action", "stop_game_confirm_title", "stop_game_confirm_description",
+			"stop_game_confirm_unplayed_description", "match_aborted_message",
+			"match_resigned_message", "match_opponent_resigned_message", "match_resign_status_message",
 			"stop_game_confirm_cancel", "stop_game_confirm_confirm", "stop_game_pending",
 			"stop_game_success", "stop_game_failed", "captures_your_label", "captures_opponent_label",
 			"pause_game_action", "resume_game_action", "pause_game_pending", "resume_game_pending",

@@ -2,6 +2,7 @@ package rest
 
 import (
 	"context"
+	"errors"
 	"log"
 	"strings"
 	"time"
@@ -165,6 +166,9 @@ func (a *CompetitionArenaAPI) finishExpiredArenas(ctx context.Context, enums sto
 					continue
 				}
 				tour, ferr := a.Tournaments.FinishArena(ctx, tid, bstTour, phase)
+				if errors.Is(ferr, store.ErrArenaGamesStillLive) {
+					continue
+				}
 				if ferr != nil || tour == nil {
 					log.Printf("arena-finish: tournament FinishArena %s: %v", tid, ferr)
 					continue
@@ -199,6 +203,9 @@ func (a *CompetitionArenaAPI) finishExpiredArenas(ctx context.Context, enums sto
 					continue
 				}
 				ev, ferr := a.Events.FinishArena(ctx, eid, bstEvent, est, enums.HostedEventEntryApproved, phase)
+				if errors.Is(ferr, store.ErrArenaGamesStillLive) {
+					continue
+				}
 				if ferr != nil || ev == nil {
 					log.Printf("arena-finish: event FinishArena %s: %v", eid, ferr)
 					continue

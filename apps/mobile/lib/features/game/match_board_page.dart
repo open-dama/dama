@@ -199,10 +199,13 @@ class _MatchBoardPageState extends State<MatchBoardPage>
   int _pauseActivityRefresh = 0;
 
   bool get _isOfficialPause => _paused && _pauseKind.trim() == 'official';
+  bool get _boardClosed =>
+      _aborted || _endReason == 'resign' || _outcome != null || _draw;
   String? _boundActiveId;
   String? _pendingAutoResumeToast;
   int? _outcome;
   bool _draw = false;
+  bool _aborted = false;
   bool _careerProfileCleared = false;
   String? _endReason;
   bool _gameOverVisible = false;
@@ -249,8 +252,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       _replayIndex == null &&
       _isYourTurn &&
       !_paused &&
-      _outcome == null &&
-      !_draw &&
+      !_boardClosed &&
       !_gameOverVisible;
 
   /// Hard fail-open: intro cover must never outlive its cap (stuck active → freeze).
@@ -327,7 +329,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       if (epoch != _plyLandEpoch) return;
       final clockOwned =
           _endReason == 'clock_flag' || _endReason == 'clock_draw';
-      if (_outcome == null && !_draw && !clockOwned) {
+      if (!_boardClosed && !clockOwned) {
         final wipe = winnerFromBoard(boardAfter);
         if (wipe != null) {
           setState(() => _outcome = wipe);
@@ -342,7 +344,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       _liveBoard = boardAfter;
       final clockOwned =
           _endReason == 'clock_flag' || _endReason == 'clock_draw';
-      if (_outcome == null && !_draw && !clockOwned) {
+      if (!_boardClosed && !clockOwned) {
         final wipe = winnerFromBoard(boardAfter);
         if (wipe != null) _outcome = wipe;
       }
@@ -354,7 +356,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
   /// Seat clock follows animating ply (board behind board_after), then side-to-move.
   /// Prevents AI/server turn flips from lighting your clock mid-slide.
   int? get _activeClockPlayer {
-    if (_outcome != null || _draw) return null;
+    if (_boardClosed) return null;
     if (_replayIndex != null) return null;
     if (_moveHistory.isNotEmpty) {
       final last = _moveHistory.last;
@@ -711,6 +713,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     if (!authoritative && incomingPly < _moveCount) {
       _observePause(payload);
       if (payload.draw) _draw = true;
+      if (payload.isClosed && payload.aborted) _aborted = true;
       final incomingOutcome =
           payload.outcome is num ? (payload.outcome as num).toInt() : null;
       if (incomingOutcome != null) _outcome = incomingOutcome;
@@ -835,7 +838,11 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     final incomingOutcome =
         payload.outcome is num ? (payload.outcome as num).toInt() : _outcome;
     if (payload.draw) _draw = true;
-    if (incomingOutcome != null) _outcome = incomingOutcome;
+    if (payload.aborted || (payload.endReason ?? '').trim() == 'abort') {
+      _aborted = true;
+      _outcome = null;
+    }
+    if (!_aborted && incomingOutcome != null) _outcome = incomingOutcome;
     final endReason = (payload.endReason ?? '').trim();
     if (endReason.isNotEmpty) _endReason = endReason;
     _clearCareerProfileCache();
@@ -874,7 +881,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     // Wipe fallback when server outcome is briefly missing.
     // Clock endings: ForcedOutcome / clock_draw own the result - never invent a board wipe winner.
     final clockOwned = _endReason == 'clock_flag' || _endReason == 'clock_draw';
-    if (_outcome == null && !_draw && !clockOwned) {
+    if (!_boardClosed && !clockOwned) {
       final after = incomingHist.isNotEmpty
           ? incomingHist.last.boardAfter
           : payload.board;
@@ -934,8 +941,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     final pauseId = (_gameId ?? '').trim();
     final shouldPause = pauseId.isNotEmpty &&
         _pauseEnabled &&
-        _outcome == null &&
-        !_draw &&
+        !_boardClosed &&
         !_isOfficialPause &&
         !_paused;
     final token = widget.accessToken.trim();
@@ -1190,7 +1196,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
   void _syncStoredSession() {
     final id = (_gameId ?? '').trim();
     if (id.isEmpty) return;
-    final finished = _outcome != null || _draw;
+    final finished = _boardClosed;
     final mode = widget.mode.toLowerCase() == 'pvp' ? 'pvp' : 'ai';
     var paused = !finished && (_paused || isPauseInflight(id));
     // Covered / leave-pause may set session before local _paused catches WS.
@@ -1223,7 +1229,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
   Future<void> _pauseGame(PlayChrome chrome) async {
     final id = (_gameId ?? '').trim();
     if (!_pauseEnabled) return;
-    if (id.isEmpty || _pausing || _paused || _outcome != null || _draw) return;
+    if (id.isEmpty || _pausing || _paused || _boardClosed) return;
     setState(() => _pausing = true);
     try {
       final payload = await postGamePause(widget.accessToken, id);
@@ -1314,10 +1320,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
   }
 
   Widget _pauseControls(PlayChrome chrome) {
-    final playing = (_gameId ?? '').isNotEmpty &&
-        _outcome == null &&
-        !_draw &&
-        !_gameOverVisible;
+    final playing =
+        (_gameId ?? '').isNotEmpty && !_boardClosed && !_gameOverVisible;
     if (!playing) return const SizedBox.shrink();
     final tokens = damaColorsOf(context);
     // MatchPauseOverlay owns pause copy when cover chrome + VS are ready (rail optional).
@@ -1420,7 +1424,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
   }
 
   bool _terminalBoardSynced() {
-    if (_outcome == null && !_draw) return true;
+    if (!_boardClosed) return true;
     if (_moveHistory.isEmpty) return true;
     final after = _moveHistory.last.boardAfter;
     if (after == null || after.isEmpty || _board == null) return true;
@@ -1428,7 +1432,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
   }
 
   void _scheduleGameOverIfNeeded() {
-    if (_outcome == null && !_draw) return;
+    if (!_boardClosed) return;
     if (_terminalBoardSynced()) {
       _gameOverGrace?.cancel();
       _gameOverGrace = null;
@@ -1549,7 +1553,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
   void _playGameEndFxOnce() {
     if (_gameEndFxPlayed) return;
     _gameEndFxPlayed = true;
-    if (_draw) {
+    if (_draw || _aborted || _endReason == 'resign') {
       unawaited(GameNotify.play('info'));
       return;
     }
@@ -1587,6 +1591,24 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     // Fail closed on clock endings: on-time DB copy only (never generic You won / gameOverTitle).
     if (onTime) {
       return _clockOwnedStatusBanner(chrome);
+    }
+    if (_aborted) {
+      final aborted = chrome.matchAbortedMessage.trim();
+      return aborted.isEmpty ? chrome.gameOverTitle : aborted;
+    }
+    if (_endReason == 'resign') {
+      final yp = _yourPlayer;
+      final outcome = _outcome;
+      if (yp != null && outcome != null && outcome != yp) {
+        final resigned = chrome.matchResignedMessage.trim();
+        return resigned.isEmpty ? chrome.gameOverTitle : resigned;
+      }
+      if (yp != null && outcome == yp) {
+        final opp = chrome.matchOpponentResignedMessage.trim();
+        return opp.isEmpty ? chrome.gameOverTitle : opp;
+      }
+      final status = chrome.matchResignStatusMessage.trim();
+      return status.isEmpty ? chrome.gameOverTitle : status;
     }
     if (_draw) return chrome.statusDraw;
     final yp = _yourPlayer;
@@ -1812,7 +1834,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     _awaitingReplyWatch?.cancel();
     _awaitingReplyWatch = null;
     if (!mounted) return;
-    if (_outcome != null || _draw || _paused) return;
+    if (_boardClosed || _paused) return;
     if (_replayIndex != null) return;
     final id = (_gameId ?? '').trim();
     if (id.isEmpty) return;
@@ -1821,7 +1843,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     // smart-menu / web parity: immediate + ~500ms while awaiting AI/opponent.
     void tick() {
       if (!mounted) return;
-      if (_outcome != null || _draw || _paused || _replayIndex != null) {
+      if (_boardClosed || _paused || _replayIndex != null) {
         _awaitingReplyWatch?.cancel();
         _awaitingReplyWatch = null;
         return;
@@ -2324,9 +2346,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
 
   void _restartClockTimer() {
     _clockTimer?.cancel();
-    if (!_clockEnabled || _outcome != null || _draw || _paused) return;
+    if (!_clockEnabled || _boardClosed || _paused) return;
     _clockTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (!mounted || _outcome != null || _draw || _paused) return;
+      if (!mounted || _boardClosed || _paused) return;
       final activeSeat = _activeClockPlayer;
       final elapsed = DateTime.now().difference(_clockSyncedAt).inMilliseconds;
       var p1 = _clockSyncP1Ms;
@@ -2350,7 +2372,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
         _claimClockFlag();
         // Server may reject a premature tick; allow another claim after 2s.
         Future.delayed(const Duration(seconds: 2), () {
-          if (mounted && _outcome == null && !_draw) {
+          if (mounted && !_boardClosed) {
             _clockFlagClaimed = false;
           }
         });
@@ -2512,7 +2534,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     }
     if (msg['type'] == 'error') {
       // Terminal board already applied - do not surface ledger/finish errors as a failed move.
-      if (_outcome != null || _draw) {
+      if (_boardClosed) {
         setState(() {
           _busy = false;
           _aiThinking = false;
@@ -2621,7 +2643,11 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(chrome.stopGameConfirmTitle),
-        content: Text(chrome.stopGameConfirmDescription),
+        content: Text(
+          _moveCount <= 0
+              ? chrome.stopGameConfirmUnplayedDescription
+              : chrome.stopGameConfirmDescription,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -3028,6 +3054,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                                       setState(() {
                                         _outcome = null;
                                         _draw = false;
+                                        _aborted = false;
                                         _gameOverVisible = false;
                                         _gameEndFxPlayed = false;
                                         _replayIndex = null;
@@ -3113,7 +3140,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                       chrome: _officialPauseChrome,
                       enabled: _paused ||
                           _resumeBanner.trim().isNotEmpty ||
-                          (_outcome != null || _draw),
+                          _boardClosed,
                       refreshToken: _pauseActivityRefresh,
                     ),
                   const SizedBox(height: 12),
@@ -3449,7 +3476,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
         );
 
     if (_paused &&
-        (_outcome == null && !_draw) &&
+        !_boardClosed &&
         (widget.mode == 'pvp' || widget.mode == 'ai')) {
       final aria = chrome.pauseOverlayAria.trim();
       final status =
@@ -3550,8 +3577,13 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       if (onTime && (outcomeMsg == null || outcomeMsg.trim().isEmpty)) {
         return null;
       }
+      // Abort has no winner. Do not play a win or loss cinematic.
+      if (_aborted) {
+        return null;
+      }
+      final resigned = _endReason == 'resign';
       return MatchResultOverlay(
-        tone: _draw
+        tone: _draw || resigned
             ? MatchResultTone.draw
             : (_yourPlayer != null && _outcome == _yourPlayer)
                 ? MatchResultTone.win
@@ -3578,7 +3610,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                 ? railAria
                 : chrome.matchResultLossOnTimeAria.trim();
           }
-          if (_draw) return (rail?.matchResultDrawAria ?? '').trim();
+          if (_draw || resigned)
+            return (rail?.matchResultDrawAria ?? '').trim();
           if (_yourPlayer != null && _outcome == _yourPlayer) {
             return (rail?.matchResultWinAria ?? '').trim();
           }

@@ -13,6 +13,7 @@ export type MyMatchRow = {
   player2_id?: string;
   winner_id?: string | null;
   is_draw?: boolean;
+  end_reason?: string | null;
   move_count?: number;
   is_free?: boolean;
   finished_at?: string;

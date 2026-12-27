@@ -20,10 +20,17 @@ export function livePauseStatusLabel(
   if (!chrome) return "";
   if (isOfficialPause(game)) return (chrome.status_official_pause || "").trim();
   if (isPlayerPause(game)) return (chrome.status_player_pause || "").trim();
-  if (game && !game.paused && game.outcome == null && !game.draw) {
+  const closed =
+    Boolean(game) &&
+    (game?.aborted === true ||
+      (game?.end_reason || "").trim() === "abort" ||
+      (game?.end_reason || "").trim() === "resign" ||
+      game?.outcome != null ||
+      Boolean(game?.draw));
+  if (game && !game.paused && !closed) {
     return (chrome.status_live || "").trim();
   }
-  if (game && (game.outcome != null || game.draw)) {
+  if (closed) {
     return (chrome.status_finished || "").trim();
   }
   return "";

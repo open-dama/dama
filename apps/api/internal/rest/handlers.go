@@ -271,7 +271,7 @@ func (a *API) ListLiveGames(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		rec, ok := a.Store.Get(id)
-		if !ok || rec.State == nil || engine.GameOutcome(rec.State) != nil {
+		if !ok || rec.State == nil || engine.GameClosed(rec.State) {
 			continue
 		}
 		if rec.State.Mode == "ai" || rec.State.Mode == "practice" {
@@ -294,7 +294,7 @@ func (a *API) ListLiveGames(w http.ResponseWriter, r *http.Request) {
 	out := make([]map[string]any, 0, len(ids))
 	for _, id := range ids {
 		rec, ok := a.Store.Get(id)
-		if !ok || rec.State == nil || engine.GameOutcome(rec.State) != nil {
+		if !ok || rec.State == nil || engine.GameClosed(rec.State) {
 			continue
 		}
 		if rec.State.Mode == "ai" || rec.State.Mode == "practice" {
@@ -558,7 +558,7 @@ func (a *API) ApplyMove(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, payload)
 }
 
-// AbandonGame resigns the authenticated seat (opponent wins; VS-AI counts as a loss for the human).
+// AbandonGame stops the authenticated seat. Unplayed Stop is an abort. Played Stop is a resign.
 func (a *API) AbandonGame(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	payload, err := a.AbandonGameCore(r.Context(), id, auth.UserIDFromContext(r.Context()))
@@ -598,22 +598,32 @@ func (a *API) AbandonGameCore(ctx context.Context, id, userID string) (map[strin
 		return nil, fmt.Errorf("not a seat in this game")
 	}
 	// Idempotent stop: board already finished (double-click / clock race) → same success payload.
-	if outcome := engine.GameOutcome(rec.State); outcome != nil {
+	if engine.GameClosed(rec.State) {
 		return a.gamePayload(id, rec.State), nil
 	}
 	// Official pause locks resign; admin force-result stays a separate privileged path.
 	if rec.State.Paused && strings.TrimSpace(rec.State.PauseKind) == engine.PauseKindOfficial {
 		return nil, fmt.Errorf("officially paused")
 	}
-	winner := engine.PlayerTwo
-	if seat == engine.PlayerTwo {
-		winner = engine.PlayerOne
-	}
 	next := *rec.State
-	next.ForcedOutcome = &winner
 	next.MustContinue = nil
-	next.EndReason = "resign"
 	clearPauseFields(&next)
+	winner := 0
+	if rec.State.MoveCount <= 0 {
+		// Stop before any move is an abort. No seat wins and the board is not a draw.
+		next.Aborted = true
+		next.ForcedOutcome = nil
+		next.EndReason = store.StopEndReasonAbort
+		next.ClockActive = false
+	} else {
+		winner = engine.PlayerTwo
+		if seat == engine.PlayerTwo {
+			winner = engine.PlayerOne
+		}
+		next.ForcedOutcome = &winner
+		next.EndReason = store.StopEndReasonResign
+		next.ClockActive = false
+	}
 	// Concurrent official pause must win over Stop. Player pause still allows resign.
 	if a.applyStorePauseOnto(id, &next) {
 		if strings.TrimSpace(next.PauseKind) == engine.PauseKindOfficial {
@@ -622,6 +632,9 @@ func (a *API) AbandonGameCore(ctx context.Context, id, userID string) (map[strin
 		clearPauseFields(&next)
 	}
 	if err := a.Store.Update(id, &next); err != nil {
+		if fresh, ok := a.Store.GetAuthoritative(id); ok && fresh.State != nil && engine.GameClosed(fresh.State) {
+			return a.gamePayload(id, fresh.State), nil
+		}
 		return nil, fmt.Errorf("unable to abandon game")
 	}
 	// Ack/broadcast first. History must never gate Stop - guest practice JWTs have no
@@ -648,7 +661,7 @@ func (a *API) ApplyMoveCore(ctx context.Context, id, userID string, from, to [2]
 		return nil, fmt.Errorf("game not found")
 	}
 
-	if outcome := engine.GameOutcome(rec.State); outcome != nil {
+	if engine.GameClosed(rec.State) {
 		return nil, fmt.Errorf("game already finished")
 	}
 	// Expired pause must auto-resume before rejecting moves (same path as GET/sweeper).
@@ -815,7 +828,7 @@ func (a *API) completeDeferredAI(id string, expectMC int) {
 			return
 		}
 		st := rec.State
-		if engine.GameOutcome(st) != nil {
+		if engine.GameClosed(st) {
 			return
 		}
 		if st.Mode != "ai" || st.AIPlayer == nil {
@@ -877,7 +890,7 @@ func (a *API) completeDeferredAI(id string, expectMC int) {
 		return true
 	}
 
-	for engine.GameOutcome(next) == nil && next.AIPlayer != nil && next.Turn == *next.AIPlayer {
+	for !engine.GameClosed(next) && next.AIPlayer != nil && next.Turn == *next.AIPlayer {
 		if time.Now().After(deadline) {
 			log.Printf("deferred AI deadline game=%s; fail-open drain", id)
 			break
@@ -892,7 +905,7 @@ func (a *API) completeDeferredAI(id string, expectMC int) {
 
 	// Fail-open drain: finish remaining AI seat / multi-jump so clients unlock.
 	// Caps multi-capture chains; never persist with turn still on the computer.
-	for i := 0; i < 32 && !clockFinalized && engine.GameOutcome(next) == nil && next.AIPlayer != nil && next.Turn == *next.AIPlayer && !next.Paused; i++ {
+	for i := 0; i < 32 && !clockFinalized && !engine.GameClosed(next) && next.AIPlayer != nil && next.Turn == *next.AIPlayer && !next.Paused; i++ {
 		if !applyOneAI() {
 			break
 		}
@@ -931,7 +944,7 @@ func (a *API) kickDeferredAIIfNeeded(id string, st *engine.State) {
 	if st.Mode != "ai" || st.AIPlayer == nil {
 		return
 	}
-	if engine.GameOutcome(st) != nil || st.Paused {
+	if engine.GameClosed(st) || st.Paused {
 		return
 	}
 	if st.Turn != *st.AIPlayer {
@@ -960,7 +973,11 @@ func (a *API) scheduleMatchFinalize(gameID string, state *engine.State, outcome 
 	}
 	winnerID := ""
 	isDraw := state.Draw || outcome == engine.Draw
-	if !isDraw {
+	aborted := state.Aborted || store.StopAbort(state.EndReason)
+	if aborted {
+		isDraw = false
+		winnerID = ""
+	} else if !isDraw {
 		switch outcome {
 		case engine.PlayerOne:
 			winnerID = p1
@@ -986,7 +1003,7 @@ func (a *API) scheduleMatchFinalize(gameID string, state *engine.State, outcome 
 	endReason := strings.TrimSpace(state.EndReason)
 	boardEndedAt := time.Now().UTC()
 	persistWinner := winnerID
-	if store.UnplayedStop(endReason, state.MoveCount) {
+	if aborted || store.UnplayedStop(endReason, state.MoveCount) || store.StopResign(endReason) {
 		persistWinner = ""
 	}
 	persistArenaBoardEnd(a.ArenaWinRewards, store.ArenaWinRewardBoardEnd{
@@ -1021,15 +1038,15 @@ func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInp
 		in.Player2ID = resolveDBUser(in.Player2ID)
 		in.WinnerID = resolveDBUser(in.WinnerID)
 	}
-	// Unplayed Stop is an abort: history must not record a winner who did not play.
-	// Keep the board winner for arena pairing close; knockout Stop resets the match instead.
-	boardWinnerID := in.WinnerID
-	if store.UnplayedStop(endReason, in.MoveCount) {
+	// Stop is not a board result. History must not record a winner from abort or resign.
+	stopNoResult := store.UnplayedStop(endReason, in.MoveCount) || store.StopResign(endReason)
+	resignWinner := in.WinnerID
+	if stopNoResult {
 		in.WinnerID = ""
 		in.IsDraw = false
 	}
-	persistWinner := boardWinnerID
-	if store.UnplayedStop(endReason, in.MoveCount) {
+	persistWinner := in.WinnerID
+	if stopNoResult {
 		persistWinner = ""
 	}
 	persistArenaBoardEnd(a.ArenaWinRewards, store.ArenaWinRewardBoardEnd{
@@ -1070,7 +1087,36 @@ func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInp
 		}
 		resultLabel := drawLabel
 		p2Result := drawLabel
-		if !isDraw {
+		aborted := store.UnplayedStop(endReason, in.MoveCount)
+		resigned := store.StopResign(endReason) && !aborted
+		notifyWinner := winnerID
+		if resigned && notifyWinner == "" {
+			notifyWinner = resignWinner
+		}
+		if aborted {
+			abortLabel := ""
+			if a.Settings != nil {
+				abortLabel = strings.TrimSpace(a.Settings.PlayChromeField(ctx, "notif_result_aborted"))
+			}
+			resultLabel = abortLabel
+			p2Result = abortLabel
+		} else if resigned {
+			resignLabel := ""
+			oppResignLabel := ""
+			if a.Settings != nil {
+				resignLabel = strings.TrimSpace(a.Settings.PlayChromeField(ctx, "notif_result_resigned"))
+				oppResignLabel = strings.TrimSpace(a.Settings.PlayChromeField(ctx, "notif_result_opponent_resigned"))
+			}
+			resultLabel = resignLabel
+			p2Result = resignLabel
+			if notifyWinner == p1 {
+				resultLabel = oppResignLabel
+				p2Result = resignLabel
+			} else if notifyWinner == p2 {
+				resultLabel = resignLabel
+				p2Result = oppResignLabel
+			}
+		} else if !isDraw {
 			if onTime {
 				// Fail closed: empty string if chrome missing (never invent "finished"/"win").
 				resultLabel = ""
@@ -1094,19 +1140,31 @@ func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInp
 				}
 			}
 		}
-		// On-time: skip emit when DB chrome labels are empty (never blank "%s ended ()").
-		if !onTime || strings.TrimSpace(resultLabel) != "" {
+		// On-time and abort: skip emit when DB chrome labels are empty (never blank "%s ended ()").
+		if aborted || resigned {
+			if strings.TrimSpace(resultLabel) != "" {
+				notifications.EmitPlayer(ctx, a.DB.Pool, p1, notifications.KindPlayerGameFinished,
+					"game_finished:"+id+":"+p1, id, p2Name, resultLabel)
+			}
+		} else if !onTime || strings.TrimSpace(resultLabel) != "" {
 			notifications.EmitPlayer(ctx, a.DB.Pool, p1, notifications.KindPlayerGameFinished,
 				"game_finished:"+id+":"+p1, id, p2Name, resultLabel)
 		}
-		if !onTime || strings.TrimSpace(p2Result) != "" {
+		if aborted || resigned {
+			if strings.TrimSpace(p2Result) != "" {
+				notifications.EmitPlayer(ctx, a.DB.Pool, p2, notifications.KindPlayerGameFinished,
+					"game_finished:"+id+":"+p2, id, p1Name, p2Result)
+			}
+		} else if !onTime || strings.TrimSpace(p2Result) != "" {
 			notifications.EmitPlayer(ctx, a.DB.Pool, p2, notifications.KindPlayerGameFinished,
 				"game_finished:"+id+":"+p2, id, p1Name, p2Result)
 		}
 	}
-	// Stop before any move is an abort. It must not change XP, rating, wins, or losses.
+	// Stop is not a board result. Abort and resign must not change XP, rating, wins, or losses.
 	unplayedStop := store.UnplayedStop(endReason, in.MoveCount)
-	if !isAI && !unplayedStop && a.shouldApplyCareerForGame(ctx, id, rated) && a.Users != nil && a.Settings != nil {
+	resignedStop := store.StopResign(endReason)
+	noBoardWinner := !isDraw && strings.TrimSpace(winnerID) == ""
+	if !isAI && !unplayedStop && !resignedStop && !noBoardWinner && a.shouldApplyCareerForGame(ctx, id, rated) && a.Users != nil && a.Settings != nil {
 		rewards := a.Settings.FreshMatchRewards(ctx)
 		if rewards.Source == "database" {
 			applySeat := func(uid string) {
@@ -1146,11 +1204,11 @@ func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInp
 		}
 	}
 	if !isAI {
-		bracketWinner := winnerID
-		if store.UnplayedStop(endReason, in.MoveCount) {
-			bracketWinner = boardWinnerID
+		advanceWinner := winnerID
+		if store.UnplayedStop(endReason, in.MoveCount) || store.StopResign(endReason) {
+			advanceWinner = ""
 		}
-		a.AdvanceBracketFromGame(ctx, id, bracketWinner, isDraw, endReason, in.MoveCount, boardEndedAt)
+		a.AdvanceBracketFromGame(ctx, id, advanceWinner, isDraw, endReason, in.MoveCount, boardEndedAt)
 	}
 }
 
@@ -1351,6 +1409,11 @@ func buildGamePayload(id string, state *engine.State) map[string]any {
 	if outcome != nil {
 		outcomeVal = *outcome
 	}
+	aborted := state.Aborted || store.StopAbort(state.EndReason)
+	legal := engine.LegalMoves(state)
+	if engine.GameClosed(state) {
+		legal = nil
+	}
 	nowMs := time.Now().UnixMilli()
 	p1Ms, p2Ms := engine.ClockSnapshot(state, nowMs)
 	return map[string]any{
@@ -1365,9 +1428,10 @@ func buildGamePayload(id string, state *engine.State) map[string]any {
 		"halfmove_clock":           state.HalfmoveClock,
 		"draw":                     state.Draw,
 		"draw_reason":              state.DrawReason,
-		"legal_moves":              engine.LegalMoves(state),
+		"legal_moves":              legal,
 		"move_history":             state.MoveHistory,
 		"outcome":                  outcomeVal,
+		"aborted":                  aborted,
 		"ai_player":                state.AIPlayer,
 		"ai_search_depth":          state.AISearchDepth,
 		"player1_id":               state.Player1ID,

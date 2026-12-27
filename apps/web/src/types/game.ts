@@ -31,6 +31,8 @@ export type GamePayload = {
   legal_moves: LegalMove[];
   move_history?: MoveHistoryEntry[];
   outcome: number | null;
+  /** Unplayed Stop. The board is closed with no winner and no draw. */
+  aborted?: boolean;
   ai_player: number | null;
   ai_search_depth: number;
   player1_id?: string | null;

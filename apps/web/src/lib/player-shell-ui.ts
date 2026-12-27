@@ -25,7 +25,7 @@ export const homePlayMainPadClass =
  * tablet, and desktop.
  */
 export const tournamentsBrowseScrollClass =
-  "h-full min-h-0 w-full flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] pb-[calc(var(--dama-bottom-nav-height,0px)+env(safe-area-inset-bottom,0px)+8rem)] lg:pb-12";
+  "h-full min-h-0 w-full flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] max-lg:touch-pan-y pb-[calc(var(--dama-bottom-nav-height,0px)+env(safe-area-inset-bottom,0px)+10rem)] lg:pb-12";
 
 /**
  * Mobile/tablet board + rail column (Chess.com locked play hub).

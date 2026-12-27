@@ -305,7 +305,7 @@ func (a *API) ConsoleListOfficialPauseLive(w http.ResponseWriter, r *http.Reques
 	officialCount := 0
 	for _, id := range all {
 		rec, ok := a.Store.GetAuthoritative(id)
-		if !ok || rec.State == nil || engine.GameOutcome(rec.State) != nil {
+		if !ok || rec.State == nil || engine.GameClosed(rec.State) {
 			continue
 		}
 		if rec.State.Mode == "ai" || rec.State.Mode == "practice" {

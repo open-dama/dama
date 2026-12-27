@@ -678,12 +678,16 @@ class _DashboardPageState extends State<DashboardPage> {
           else
             ..._matches.map((m) {
               final draw = m.isDraw;
+              final stop = (m.endReason ?? '').trim() == 'abort' ||
+                  (m.endReason ?? '').trim() == 'resign';
               final won = !draw &&
+                  !stop &&
                   m.winnerId != null &&
                   m.winnerId!.isNotEmpty &&
                   _userId != null &&
                   m.winnerId == _userId;
               final lost = !draw &&
+                  !stop &&
                   m.winnerId != null &&
                   m.winnerId!.isNotEmpty &&
                   _userId != null &&
@@ -732,6 +736,7 @@ class _MyMatchRow {
     required this.id,
     this.mode,
     this.winnerId,
+    this.endReason,
     this.isDraw = false,
     this.moveCount,
     this.finishedAt,
@@ -740,6 +745,7 @@ class _MyMatchRow {
   final String id;
   final String? mode;
   final String? winnerId;
+  final String? endReason;
   final bool isDraw;
   final int? moveCount;
   final String? finishedAt;
@@ -749,6 +755,7 @@ class _MyMatchRow {
       id: (json['id'] as String?)?.trim() ?? '',
       mode: (json['mode'] as String?)?.trim(),
       winnerId: (json['winner_id'] as String?)?.trim(),
+      endReason: (json['end_reason'] as String?)?.trim(),
       isDraw: json['is_draw'] == true,
       moveCount: json['move_count'] is int ? json['move_count'] as int : null,
       finishedAt: (json['finished_at'] as String?)?.trim(),

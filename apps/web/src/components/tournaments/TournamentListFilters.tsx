@@ -7,7 +7,7 @@ import type { TournamentEntryFilter } from "@/hooks/query/useTournamentsQuery";
 import { useHideOnScrollDown } from "@/hooks/useHideOnScrollDown";
 import { cn } from "@/lib/utils";
 import { ListFilter } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 export type TournamentFilterOption = {
   id: TournamentEntryFilter;
@@ -122,6 +122,20 @@ export function TournamentListFilters({
     setOpen((v) => !v);
     setSettleToken((n) => n + 1);
   }
+
+  // Any pointer outside the filter chrome closes the expanded panel.
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const root = barRef.current;
+      const target = event.target;
+      if (!root || !(target instanceof Node) || root.contains(target)) return;
+      setOpen(false);
+      setSettleToken((n) => n + 1);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [open]);
 
   // Tournament page title/blurb commented out (Live tournaments / enroll copy).
   // const title = (sectionTitle || "").trim();

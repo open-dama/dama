@@ -27,6 +27,7 @@ type MatchHistory struct {
 	IsFree        bool      `json:"is_free"`
 	Rated         bool      `json:"rated"`
 	FinishedAt    time.Time `json:"finished_at"`
+	EndReason     string    `json:"end_reason,omitempty"`
 }
 
 type MatchHistoryStore struct {
@@ -108,14 +109,15 @@ func (s *MatchHistoryStore) ByGameID(ctx context.Context, gameID string) (*Match
 		var m MatchHistory
 		err := s.db.Pool.QueryRow(ctx, `
 			SELECT id, COALESCE(game_id::text,''), mode, COALESCE(player1_id::text,''), COALESCE(player2_id::text,''),
-			       COALESCE(winner_id::text,''), is_draw, move_count, COALESCE(ai_search_depth,0), is_free, rated, finished_at
+			       COALESCE(winner_id::text,''), is_draw, move_count, COALESCE(ai_search_depth,0), is_free, rated, finished_at,
+			       COALESCE(end_reason,'')
 			FROM match_history
 			WHERE game_id = $1::uuid
 			ORDER BY finished_at DESC
 			LIMIT 1
 		`, gameID).Scan(
 			&m.ID, &m.GameID, &m.Mode, &m.Player1ID, &m.Player2ID, &m.WinnerID,
-			&m.IsDraw, &m.MoveCount, &m.AISearchDepth, &m.IsFree, &m.Rated, &m.FinishedAt,
+			&m.IsDraw, &m.MoveCount, &m.AISearchDepth, &m.IsFree, &m.Rated, &m.FinishedAt, &m.EndReason,
 		)
 		if err != nil {
 			return nil, err
@@ -170,7 +172,8 @@ func (s *MatchHistoryStore) ListForUserPaged(ctx context.Context, userID string,
 		}
 		rows, err := s.db.Pool.Query(ctx, `
 			SELECT mh.id, COALESCE(mh.game_id::text,''), mh.mode, COALESCE(mh.player1_id::text,''), COALESCE(mh.player2_id::text,''),
-			       COALESCE(mh.winner_id::text,''), mh.is_draw, mh.move_count, COALESCE(mh.ai_search_depth,0), mh.is_free, mh.rated, mh.finished_at
+			       COALESCE(mh.winner_id::text,''), mh.is_draw, mh.move_count, COALESCE(mh.ai_search_depth,0), mh.is_free, mh.rated, mh.finished_at,
+			       COALESCE(mh.end_reason,'')
 			FROM match_history mh
 			WHERE (mh.player1_id::text = $1 OR mh.player2_id::text = $1)
 			  AND (
@@ -195,7 +198,7 @@ func (s *MatchHistoryStore) ListForUserPaged(ctx context.Context, userID string,
 		out := []MatchHistory{}
 		for rows.Next() {
 			var m MatchHistory
-			if err := rows.Scan(&m.ID, &m.GameID, &m.Mode, &m.Player1ID, &m.Player2ID, &m.WinnerID, &m.IsDraw, &m.MoveCount, &m.AISearchDepth, &m.IsFree, &m.Rated, &m.FinishedAt); err != nil {
+			if err := rows.Scan(&m.ID, &m.GameID, &m.Mode, &m.Player1ID, &m.Player2ID, &m.WinnerID, &m.IsDraw, &m.MoveCount, &m.AISearchDepth, &m.IsFree, &m.Rated, &m.FinishedAt, &m.EndReason); err != nil {
 				return nil, 0, err
 			}
 			out = append(out, m)
@@ -315,6 +318,7 @@ func (s *MatchHistoryStore) HallOfFamePaged(ctx context.Context, period PeriodKi
 		WHERE mh.is_draw = FALSE
 		  AND mh.rated = TRUE
 		  AND mh.winner_id IS NOT NULL
+		  AND COALESCE(mh.end_reason, '') NOT IN ('abort', 'resign')
 		  AND mh.finished_at >= $1
 		  AND u.is_active = TRUE
 		  AND u.role = $2
@@ -331,6 +335,7 @@ func (s *MatchHistoryStore) HallOfFamePaged(ctx context.Context, period PeriodKi
 		WHERE mh.is_draw = FALSE
 		  AND mh.rated = TRUE
 		  AND mh.winner_id IS NOT NULL
+		  AND COALESCE(mh.end_reason, '') NOT IN ('abort', 'resign')
 		  AND mh.finished_at >= $1
 		  AND u.is_active = TRUE
 		  AND u.role = $4
@@ -377,6 +382,7 @@ func (s *MatchHistoryStore) HallOfFameRank(ctx context.Context, period PeriodKin
 			WHERE mh.is_draw = FALSE
 			  AND mh.rated = TRUE
 			  AND mh.winner_id IS NOT NULL
+			  AND COALESCE(mh.end_reason, '') NOT IN ('abort', 'resign')
 			  AND mh.finished_at >= $1
 			  AND u.is_active = TRUE
 			  AND u.role = $2

@@ -36,19 +36,25 @@ func TestAbandonGameCoreGuestAIDoesNotGateOnHistory(t *testing.T) {
 	if payload == nil {
 		t.Fatal("expected payload")
 	}
-	if payload["end_reason"] != "resign" {
-		t.Fatalf("end_reason=%v want resign", payload["end_reason"])
+	if payload["end_reason"] != "abort" {
+		t.Fatalf("end_reason=%v want abort", payload["end_reason"])
 	}
-	if payload["outcome"] == nil {
-		t.Fatal("expected outcome after resign")
+	if payload["outcome"] != nil {
+		t.Fatal("unplayed stop must not name a winner")
+	}
+	if payload["aborted"] != true {
+		t.Fatal("expected aborted payload")
+	}
+	if payload["draw"] == true {
+		t.Fatal("unplayed stop is not a draw")
 	}
 	// Idempotent second stop (double-click / client retry).
 	payload2, err := api.AbandonGameCore(context.Background(), "guest-ai-1", guestID)
 	if err != nil {
 		t.Fatalf("idempotent AbandonGameCore: %v", err)
 	}
-	if payload2["outcome"] == nil {
-		t.Fatal("expected outcome on idempotent abandon")
+	if payload2["aborted"] != true {
+		t.Fatal("expected aborted payload on idempotent abandon")
 	}
 	// Allow async finalize goroutine to finish without panicking.
 	time.Sleep(50 * time.Millisecond)

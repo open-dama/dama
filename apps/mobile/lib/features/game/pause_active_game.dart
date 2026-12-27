@@ -202,8 +202,7 @@ Future<GameStatePayload?> pauseGameOnLeave(
   );
   // Official pause: players cannot leave-pause or clear it.
   if (cached != null && cached.isOfficialPause) return null;
-  if (cached != null &&
-      (cached.outcome != null || cached.draw || session?.phase == 'finished')) {
+  if (cached != null && (cached.isClosed || session?.phase == 'finished')) {
     await store.store(
       StoredPlaySession(
         gameId: id,
@@ -230,7 +229,7 @@ Future<GameStatePayload?> pauseGameOnLeave(
   }
   try {
     final payload = await postGamePause(token, id);
-    if (payload.outcome != null || payload.draw) {
+    if (payload.isClosed) {
       await store.store(
         StoredPlaySession(
           gameId: id,

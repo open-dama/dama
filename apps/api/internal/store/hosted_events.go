@@ -134,6 +134,7 @@ type HostedBracketMatch struct {
 	StatusLabel     string     `json:"status_label,omitempty"` // DB label; not a column
 	IsBye           bool       `json:"is_bye"`
 	EndReason       string     `json:"-"` // from match_history; Stop/resign is not a scored win
+	IsDraw          bool       `json:"-"` // from match_history; only a real draw scores draw points
 	PlayerAReadyAt  *time.Time `json:"player_a_ready_at,omitempty"`
 	PlayerBReadyAt  *time.Time `json:"player_b_ready_at,omitempty"`
 	StartedAt       *time.Time `json:"started_at,omitempty"`
@@ -2203,6 +2204,20 @@ func (s *HostedEventStore) ListApprovedUserIDs(ctx context.Context, eventID, app
 		out = append(out, id)
 	}
 	return out, rows.Err()
+}
+
+// ListBracketForDisplay returns bracket rows for clients.
+// Stop and abort pairings do not expose a match winner.
+func (s *HostedEventStore) ListBracketForDisplay(ctx context.Context, eventID string) ([]HostedBracketMatch, error) {
+	matches, err := s.ListBracket(ctx, eventID)
+	if err != nil {
+		return nil, err
+	}
+	if err := annotateResignEndReasons(ctx, s.db, matches); err != nil {
+		return nil, err
+	}
+	HideStopPairingWinners(matches)
+	return matches, nil
 }
 
 func (s *HostedEventStore) HasBracket(ctx context.Context, eventID string) (bool, error) {

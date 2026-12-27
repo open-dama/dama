@@ -125,7 +125,14 @@ export function FloatingResumeFab() {
           { headers: authHeaders(token) },
         );
         if (cancelled || !data) return;
-        if (data.outcome != null || data.draw === true || !data.paused) {
+        if (
+          data.aborted === true ||
+          (data.end_reason || "").trim() === "abort" ||
+          (data.end_reason || "").trim() === "resign" ||
+          data.outcome != null ||
+          data.draw === true ||
+          !data.paused
+        ) {
           clearStoredPlaySession();
           return;
         }
