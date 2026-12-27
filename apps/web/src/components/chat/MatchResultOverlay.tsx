@@ -27,7 +27,11 @@ export function MatchResultOverlay({
   onDone,
   onShow,
 }: Props) {
-  const [visible, setVisible] = useState(false);
+  // Paint the cover on the first active frame. Waiting for the effect left a blank
+  // beat after Stop, and a later backdrop-filter frame sampled an empty plane.
+  const [visible, setVisible] = useState(
+    () => Boolean(active) && Number.isFinite(durationMs) && durationMs > 0,
+  );
   const onDoneRef = useRef(onDone);
   const onShowRef = useRef(onShow);
   onDoneRef.current = onDone;

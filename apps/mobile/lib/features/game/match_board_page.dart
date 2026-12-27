@@ -122,6 +122,10 @@ class _MatchBoardPageState extends State<MatchBoardPage>
   bool _shareCopied = false;
   bool _matchIntroVisible = false;
   bool _matchResultVisible = false;
+
+  /// Result blur waits until the board plane has painted (refresh must not sample empty).
+  bool _boardCoverReady = false;
+  bool _board3dPainted = false;
   String? _matchIntroSeenGameId;
   String? _matchIntroPendingGameId;
 
@@ -201,6 +205,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
   bool get _isOfficialPause => _paused && _pauseKind.trim() == 'official';
   bool get _boardClosed =>
       _aborted || _endReason == 'resign' || _outcome != null || _draw;
+  bool get _isStopClosed => _aborted || _endReason == 'resign';
   String? _boundActiveId;
   String? _pendingAutoResumeToast;
   int? _outcome;
@@ -1431,8 +1436,26 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     return _boardsMatch(_board, after);
   }
 
+  void _armBoardCoverReady() {
+    if (_boardCoverReady) return;
+    final planeReady = _boardView == BoardViewMode.flat2d || _board3dPainted;
+    if (!planeReady || _displayBoard == null || _boardSize <= 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _boardCoverReady) return;
+      setState(() => _boardCoverReady = true);
+    });
+  }
+
   void _scheduleGameOverIfNeeded() {
     if (!_boardClosed) return;
+    // Stop does not move pieces. Reveal both seats on this tick, without the
+    // win/loss land grace or an extra post-frame wait.
+    if (_isStopClosed) {
+      _gameOverGrace?.cancel();
+      _gameOverGrace = null;
+      _revealGameOver();
+      return;
+    }
     if (_terminalBoardSynced()) {
       _gameOverGrace?.cancel();
       _gameOverGrace = null;
@@ -2421,6 +2444,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     setState(() {
       _error = null;
       _gameId = id;
+      _boardCoverReady = false;
+      _board3dPainted = false;
     });
     _bindActiveBoard(id);
     // Session-tier paint (web useGameStateQuery / lists parity): show cache first.
@@ -2438,6 +2463,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
           _gameStartedAt ??= DateTime.now();
         }
       });
+      // Paint the cached board first. Stop cover waits until that plane is ready.
+      _scheduleGameOverIfNeeded();
     } else if (mounted) {
       setState(() => _busy = true);
     }
@@ -2808,6 +2835,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       final id = payload.gameId;
       setState(() {
         _gameId = id;
+        _boardCoverReady = false;
+        _board3dPainted = false;
         _bindActiveBoard(id);
         _applyBoardPayload(payload);
         if (_boardSize <= 0) {
@@ -2896,6 +2925,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
         ),
       );
     }
+    _armBoardCoverReady();
     final titleSize = _boardSize > 0 ? _boardSize : null;
     final sep = chrome.seatMetaSeparator;
     final authed = context.watch<AuthCubit>().state.isAuthenticated;
@@ -3061,6 +3091,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                                         _board = null;
                                         _matchResultVisible = false;
                                         _matchIntroVisible = false;
+                                        _boardCoverReady = false;
+                                        _board3dPainted = false;
                                         _matchIntroSeenGameId = null;
                                         _matchIntroPendingGameId = null;
                                         _moveHistory = const [];
@@ -3343,6 +3375,14 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                                       // replay scrub - displayBoard is historical; tip
                                       // must still land in `_board`/`_liveBoard`.
                                       onPlyAnimated: _handlePlyAnimated,
+                                      onPaintReady: (ready) {
+                                        if (!ready ||
+                                            !mounted ||
+                                            _board3dPainted) {
+                                          return;
+                                        }
+                                        setState(() => _board3dPainted = true);
+                                      },
                                     ),
                             ),
                           ),
@@ -3530,7 +3570,14 @@ class _MatchBoardPageState extends State<MatchBoardPage>
     // Intro / result: rail preferred; play chrome can supply VS label (web parity).
     if (rail == null && chrome.matchIntroVsLabel.trim().isEmpty) return null;
 
-    if (_matchIntroVisible && (widget.mode == 'pvp' || widget.mode == 'ai')) {
+    // Finished cover wins over a still-running VS intro, and waits until the board plane painted.
+    if (_gameOverVisible) {
+      if (!_boardCoverReady || !_matchResultVisible) return null;
+    }
+
+    if (!_gameOverVisible &&
+        _matchIntroVisible &&
+        (widget.mode == 'pvp' || widget.mode == 'ai')) {
       // Hard fail-open: intro cover must never outlive its cap (stuck active → freeze).
       // Overlay is IgnorePointer (timed) so the board stays tappable under the VS design.
       final introVs = (rail?.matchIntroVsLabel.trim().isNotEmpty == true
@@ -3570,7 +3617,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       );
     }
 
-    if (_matchResultVisible && _gameOverVisible) {
+    if (_matchResultVisible && _gameOverVisible && _boardCoverReady) {
       final onTime = _endReason == 'clock_flag' || _endReason == 'clock_draw';
       final outcomeMsg = _outcomeMessage(chrome);
       // Clock endings: require on-time DB message (never invent gameOverTitle as the headline).

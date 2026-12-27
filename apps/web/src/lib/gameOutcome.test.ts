@@ -1,6 +1,6 @@
 import type { BoardCell, GamePayload } from "@/types/game";
 import { describe, expect, it } from "vitest";
-import { winnerFromBoard, withResolvedOutcome } from "./gameOutcome";
+import { isStopClosedPayload, winnerFromBoard, withResolvedOutcome } from "./gameOutcome";
 
 function cell(p: 1 | 2, k = false): BoardCell {
   return { p, k };
@@ -63,5 +63,18 @@ describe("withResolvedOutcome clock ownership", () => {
     const next = withResolvedOutcome(game);
     expect(next.outcome).toBeNull();
     expect(next.end_reason).toBe("resign");
+  });
+});
+
+describe("isStopClosedPayload", () => {
+  it("treats abort and resign as stop closes", () => {
+    expect(isStopClosedPayload(baseGame({ aborted: true, end_reason: "abort" }))).toBe(true);
+    expect(isStopClosedPayload(baseGame({ end_reason: "resign", outcome: 2 }))).toBe(true);
+  });
+
+  it("leaves played wins and draws off the stop path", () => {
+    expect(isStopClosedPayload(baseGame({ outcome: 1 }))).toBe(false);
+    expect(isStopClosedPayload(baseGame({ draw: true, end_reason: "agreement" }))).toBe(false);
+    expect(isStopClosedPayload(null)).toBe(false);
   });
 });
