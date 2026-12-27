@@ -138,6 +138,16 @@ func (s *Store) Update(id string, state *engine.State) error {
 		// Without this, GET /state + AFK sweeper clock debit race ApplyMoveCore /
 		// completeDeferredAI and leave Redis at tip-1 while HTTP acked tip
 		// (boards freeze waiting for an AI reply that never sees Turn==AI).
+		// Same-process Stop must stay closed even before Redis answers. The Lua
+		// write still rejects a closed or older tip from another replica.
+		s.mu.RLock()
+		if existing, ok := s.games[id]; ok && existing != nil && existing.State != nil {
+			if state.MoveCount < existing.State.MoveCount || boardResultLocked(existing.State) {
+				s.mu.RUnlock()
+				return ErrStaleUpdate
+			}
+		}
+		s.mu.RUnlock()
 		if err := s.persistMonotonic(id, state); err != nil {
 			return err
 		}
@@ -230,10 +240,8 @@ return 1
 // persistMonotonic SETs only when incoming move_count >= Redis tip.
 // One EVAL replaces the old WATCH/GET/MULTI loop plus separate index writes,
 // so a move or clock debit stays one Redis round trip on remote Redis.
+// The script itself rejects a closed board, so a preflight GET is not required.
 func (s *Store) persistMonotonic(id string, state *engine.State) error {
-	if rec, ok := s.loadRedis(id); ok && rec.State != nil && boardResultLocked(rec.State) {
-		return ErrStaleUpdate
-	}
 	raw, err := json.Marshal(state)
 	if err != nil {
 		return err

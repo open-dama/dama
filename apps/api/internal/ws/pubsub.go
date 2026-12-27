@@ -83,7 +83,11 @@ func (h *Hub) publish(channel, kind, gameID string, payload any) {
 	if err != nil {
 		return
 	}
-	if err := h.rdb.RDB.Publish(context.Background(), channel, env).Err(); err != nil {
-		log.Printf("ws redis publish: %v", err)
-	}
+	// Local sockets already received the ply. Do not hold /move or the AI reply
+	// on a remote Redis PUBLISH round trip; other replicas still get the fanout.
+	go func(channel string, env []byte) {
+		if err := h.rdb.RDB.Publish(context.Background(), channel, env).Err(); err != nil {
+			log.Printf("ws redis publish: %v", err)
+		}
+	}(channel, env)
 }
