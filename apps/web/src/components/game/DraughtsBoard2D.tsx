@@ -488,7 +488,9 @@ export default function DraughtsBoard2D({
       }
       lastFrameAtRef.current = performance.now();
       const prevTs = lastTsRef.current ?? ts;
-      const delta = Math.min(0.05, (ts - prevTs) / 1000);
+      // Advance by real frame time so a slow visible frame cannot stretch a
+      // 0.34-0.82s ply out to the 5.5s fail-open. Hidden tabs still freeze above.
+      const delta = Math.min(1, Math.max(0, (ts - prevTs) / 1000));
       lastTsRef.current = ts;
       const prev = anim.progress;
       anim.progress = Math.min(1, anim.progress + delta / anim.duration);

@@ -640,14 +640,15 @@ export default function SpectateHub({
   }, [searchParams, urlBootstrapped]);
 
   // Half-open spectate WSS stops live plies with no onclose - poll /state so watch unfreezes.
+  const gameClosed = isGameClosedPayload(game);
   useEffect(() => {
     if (!connected || !gameId || replayIndex != null) return;
-    if (isGameClosedPayload(game)) return;
+    if (gameClosed) return;
     const interval = window.setInterval(() => {
       void queryClient.refetchQueries({ queryKey: gameStateQueryKey(gameId) });
     }, 6000);
     return () => window.clearInterval(interval);
-  }, [connected, gameId, game, replayIndex, queryClient]);
+  }, [connected, gameId, gameClosed, replayIndex, queryClient]);
 
   // Re-apply REST hydrate whenever we (re)connect - cached query data may not change
   // identity after connect() clears local `game`, which previously left a forever skeleton.

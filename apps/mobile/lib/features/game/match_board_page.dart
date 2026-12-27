@@ -1854,15 +1854,23 @@ class _MatchBoardPageState extends State<MatchBoardPage>
 
   /// Poll GET /state while awaiting AI/opponent - half-open WSS never delivers their ply.
   void _armAwaitingReplyWatch() {
-    _awaitingReplyWatch?.cancel();
-    _awaitingReplyWatch = null;
     if (!mounted) return;
-    if (_boardClosed || _paused) return;
-    if (_replayIndex != null) return;
     final id = (_gameId ?? '').trim();
-    if (id.isEmpty) return;
     final yp = _yourPlayer;
-    if (yp == null || _turn == yp) return;
+    final awaiting = id.isNotEmpty &&
+        !_boardClosed &&
+        !_paused &&
+        _replayIndex == null &&
+        yp != null &&
+        _turn != yp;
+    // Payload apply used to cancel this watch and GET /state again immediately.
+    // That chained one poll into the next for the whole reply wait and stalled the board.
+    if (!awaiting) {
+      _awaitingReplyWatch?.cancel();
+      _awaitingReplyWatch = null;
+      return;
+    }
+    if (_awaitingReplyWatch?.isActive ?? false) return;
     // smart-menu / web parity: immediate + ~500ms while awaiting AI/opponent.
     void tick() {
       if (!mounted) return;
@@ -3635,6 +3643,7 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                 : MatchResultTone.loss,
         title: chrome.gameOverTitle,
         message: outcomeMsg ?? chrome.gameOverTitle,
+        stopped: stopped,
         ariaLabel: () {
           // Clock endings: rail on-time aria preferred (web LivePlayHub parity), else play_chrome.
           if (onTime) {
