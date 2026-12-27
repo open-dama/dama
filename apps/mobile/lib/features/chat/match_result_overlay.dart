@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:flutter/material.dart';
@@ -86,119 +87,123 @@ class _MatchResultOverlayState extends State<MatchResultOverlay>
     final theme = Theme.of(context);
     final surface = theme.colorScheme.surface;
     final onSurface = theme.colorScheme.onSurface;
-    // Web parity: no BackdropFilter on game-over (avoids seam glitch). Tone scrims only.
-    final scrim = loss
-        ? Colors.black.withValues(alpha: 0.80)
-        : theme.scaffoldBackgroundColor.withValues(
-            alpha: win ? 0.88 : 0.90,
-          );
+    // Same full-board cover as MatchIntroOverlay: blur 12 and 0.90 scrim.
+    // The board frame clips the filter so dismiss cannot leave an edge seam.
+    const blurSigma = 12.0;
+    const scrimAlpha = 0.90;
 
     return Semantics(
       label: widget.ariaLabel,
       child: AbsorbPointer(
         child: SizedBox.expand(
-          child: ColoredBox(
-            color: scrim,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: RadialGradient(
-                        center: Alignment.center,
-                        radius: 0.85,
-                        colors: [
-                          accent.withValues(alpha: win ? 0.4 : 0.22),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                if (win)
-                  Positioned.fill(
-                    child: AnimatedBuilder(
-                      animation: _burst,
-                      builder: (context, _) {
-                        return CustomPaint(
-                          painter: _WinBurstPainter(
-                            progress: _burst.value,
-                            sparks: _sparks,
-                            color: tokens.brand,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                if (win)
-                  Center(
-                    child: ScaleTransition(
-                      scale: Tween(begin: 0.9, end: 1.35).animate(_pulse),
-                      child: Container(
-                        width: 160,
-                        height: 160,
+          child: ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+              child: ColoredBox(
+                color:
+                    theme.scaffoldBackgroundColor.withValues(alpha: scrimAlpha),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: DecoratedBox(
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: tokens.brand.withValues(alpha: 0.12),
+                          gradient: RadialGradient(
+                            center: Alignment.center,
+                            radius: 0.85,
+                            colors: [
+                              accent.withValues(alpha: win ? 0.4 : 0.22),
+                              Colors.transparent,
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                Center(
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 28),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 28,
-                      vertical: 26,
-                    ),
-                    decoration: BoxDecoration(
-                      color: surface.withValues(alpha: 0.92),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: accent, width: 1.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: accent.withValues(alpha: 0.35),
-                          blurRadius: 28,
+                    if (win)
+                      Positioned.fill(
+                        child: AnimatedBuilder(
+                          animation: _burst,
+                          builder: (context, _) {
+                            return CustomPaint(
+                              painter: _WinBurstPainter(
+                                progress: _burst.value,
+                                sparks: _sparks,
+                                color: tokens.brand,
+                              ),
+                            );
+                          },
                         ),
-                      ],
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          widget.title.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 2.8,
-                            color: accent,
+                      ),
+                    if (win)
+                      Center(
+                        child: ScaleTransition(
+                          scale: Tween(begin: 0.9, end: 1.35).animate(_pulse),
+                          child: Container(
+                            width: 160,
+                            height: 160,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: tokens.brand.withValues(alpha: 0.12),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        Text(
-                          widget.message,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w900,
-                            color: onSurface,
-                            shadows: win
-                                ? [
-                                    Shadow(
-                                      color: tokens.brand.withValues(
-                                        alpha: 0.55,
-                                      ),
-                                      blurRadius: 16,
-                                    ),
-                                  ]
-                                : null,
-                          ),
+                      ),
+                    Center(
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 28),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 28,
+                          vertical: 26,
                         ),
-                      ],
+                        decoration: BoxDecoration(
+                          color: surface.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: accent, width: 1.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: accent.withValues(alpha: 0.35),
+                              blurRadius: 28,
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              widget.title.toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 2.8,
+                                color: accent,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              widget.message,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 32,
+                                fontWeight: FontWeight.w900,
+                                color: onSurface,
+                                shadows: win
+                                    ? [
+                                        Shadow(
+                                          color: tokens.brand.withValues(
+                                            alpha: 0.55,
+                                          ),
+                                          blurRadius: 16,
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

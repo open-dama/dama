@@ -60,11 +60,9 @@ export function MatchResultOverlay({
   return (
     <output
       className={cn(
-        // No backdrop-blur - that caused the top/edge seam glitch on dismiss.
-        "pointer-events-auto absolute inset-0 z-50 flex h-full min-h-full w-full min-w-full flex-col items-center justify-center overflow-hidden",
-        win && "bg-[var(--dama-bg)]/88",
-        loss && "bg-black/80",
-        tone === "draw" && "bg-[var(--dama-bg)]/90",
+        // Same full-board cover as MatchIntroOverlay: /90 scrim + backdrop blur.
+        // Parent board plane clips overflow so dismiss cannot paint a seam.
+        "pointer-events-auto absolute inset-0 z-50 flex h-full min-h-full w-full min-w-full flex-col items-center justify-center overflow-hidden bg-[var(--dama-bg)]/90 backdrop-blur-md",
       )}
       aria-label={ariaLabel || message || title}
     >

@@ -479,6 +479,9 @@ export function MatchmakingRealtimeProvider({ children }: { children: ReactNode 
             player2Id: msg.player2_id,
           });
           if (chrome?.toast_match_found) toast.success(chrome.toast_match_found);
+          // Cup lobbies wait on bracket poll unless this handoff refreshes them now.
+          void qc.invalidateQueries({ queryKey: ["tournament-bracket"] });
+          void qc.invalidateQueries({ queryKey: ["event-bracket"] });
           window.setTimeout(() => {
             router.push(`/?gameId=${msg.game_id}&mode=pvp`);
             // Fallback; HomePlayHub clearEnteringMatch runs when board URL owns surface.

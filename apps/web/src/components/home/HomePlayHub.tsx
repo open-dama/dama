@@ -849,6 +849,9 @@ export function HomePlayHub({
   const tournaments = tournamentsQuery.data?.tournaments ?? [];
 
   useEffect(() => {
+    // A started board owns the surface. Reopening the cup modal would cover it.
+    // Check before taking the session latch so a later lobby open can still use it.
+    if ((gameIdParam || "").trim()) return;
     const fromProp = (enrolledTournamentIdLatch || "").trim();
     const fromSession = takeEnrolledTournamentLatch();
     const latched = fromProp || fromSession;
@@ -856,7 +859,7 @@ export function HomePlayHub({
     markLocalEnrolled(latched);
     focusedTournamentIdRef.current = latched;
     cupLobby.openWith(latched);
-  }, [enrolledTournamentIdLatch, markLocalEnrolled, cupLobby.openWith]);
+  }, [enrolledTournamentIdLatch, markLocalEnrolled, cupLobby.openWith, gameIdParam]);
 
   useEffect(() => {
     if (publicView !== "tournaments") return;
@@ -899,16 +902,27 @@ export function HomePlayHub({
     if (openId) focusedTournamentIdRef.current = openId;
     // open→false first; selectedId clears after exit animation (no content flash).
     cupLobby.close();
+    // A started board URL must stay put. Rewriting to the tournaments list leaves
+    // the play surface and leave-pause freezes the match.
+    if ((gameIdParam || "").trim()) return;
     router.replace(hrefWithQueryPatch("/", searchParams, { view: "tournaments", id: null }), {
       scroll: false,
     });
-  }, [cupLobby.close, cupLobby.selectedId, router, searchParams]);
+  }, [cupLobby.close, cupLobby.selectedId, router, searchParams, gameIdParam]);
   const leaveCupLobby = useCallback(() => {
     // Board, spectate, and report keep the destination URL. Do not replace back to the list.
     const openId = (cupLobby.selectedId || "").trim();
     if (openId) focusedTournamentIdRef.current = openId;
     cupLobby.close();
   }, [cupLobby.close, cupLobby.selectedId]);
+
+  // match_found opens the board while the cup dialog can still be mounted above it.
+  // Close that dialog as soon as the play URL owns the surface.
+  useEffect(() => {
+    if (!(gameIdParam || "").trim()) return;
+    if (!cupLobby.open) return;
+    leaveCupLobby();
+  }, [gameIdParam, cupLobby.open, leaveCupLobby]);
   // Cache-first: soft refetch (isFetching) must not remount PlayHubSkeleton (lists/tables parity).
   const loading =
     (playQuery.isLoading && !playQuery.data) ||

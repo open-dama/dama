@@ -22,7 +22,9 @@ import 'package:dama_mobile/features/events/hosting_organizer_chrome_soft.dart';
 import 'package:dama_mobile/features/events/event_report_dialog.dart';
 import 'package:dama_mobile/features/events/event_standings.dart';
 import 'package:dama_mobile/features/home/arena_win_rewards_card.dart';
+import 'package:dama_mobile/core/prefs/play_session_store.dart';
 import 'package:dama_mobile/features/game/match_board_page.dart';
+import 'package:dama_mobile/features/game/matchmaking_realtime.dart';
 import 'package:dama_mobile/features/game/spectate_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -173,7 +175,9 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
   bool _startGameBusy = false;
   String? _loadError;
   Timer? _pollTimer;
+  Timer? _startWatch;
   String _autoOpenedGameId = '';
+  MatchmakingRealtimeController? _mm;
 
   /// Stop poll/setState while the sheet exit animation runs (web close-flicker parity).
   bool _closing = false;
@@ -188,12 +192,54 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
     super.initState();
     unawaited(_load());
     _startPoll();
+    _startWatch = Timer.periodic(const Duration(milliseconds: 1500), (_) {
+      if (!mounted || _closing || _loading || _autoOpenedGameId.isNotEmpty) {
+        return;
+      }
+      unawaited(_load(silent: true));
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = MatchmakingRealtimeScope.maybeOf(context);
+    if (identical(next, _mm)) return;
+    _mm?.removeListener(_onMatchRealtime);
+    _mm = next;
+    _mm?.addListener(_onMatchRealtime);
+    _onMatchRealtime();
   }
 
   @override
   void dispose() {
+    _mm?.removeListener(_onMatchRealtime);
     _pollTimer?.cancel();
+    _startWatch?.cancel();
     super.dispose();
+  }
+
+  void _onMatchRealtime() {
+    if (!mounted || _closing) return;
+    final gid = (_mm?.enteringGameId ?? '').trim();
+    final cup = (_mm?.enteringCupId ?? '').trim();
+    if (gid.isEmpty) return;
+    if (cup.isNotEmpty && cup != widget.eventId.trim()) return;
+    if (cup.isEmpty) {
+      unawaited(_load(silent: true));
+      return;
+    }
+    _queueAutoOpen(gid);
+  }
+
+  void _queueAutoOpen(String gameId) {
+    final gid = gameId.trim();
+    if (gid.isEmpty || gid == _autoOpenedGameId) return;
+    _autoOpenedGameId = gid;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _openBoard(gid);
+    });
   }
 
   void _startPoll() {
@@ -210,6 +256,7 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
     if (_closing) return;
     _closing = true;
     _pollTimer?.cancel();
+    _startWatch?.cancel();
   }
 
   Future<void> _load({bool silent = false}) async {
@@ -460,12 +507,7 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
     if (uid.isEmpty) return;
     final next = _pickNextMatch(bracket, uid);
     final gid = (next?.gameId ?? '').trim();
-    if (gid.isEmpty || gid == _autoOpenedGameId) return;
-    _autoOpenedGameId = gid;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _openBoard(gid);
-    });
+    _queueAutoOpen(gid);
   }
 
   Future<void> _startMatchGame(HostedBracketMatch match) async {
@@ -842,15 +884,26 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
 
   void _leaveLobbyThen(void Function(NavigatorState nav) next) {
     final nav = Navigator.of(context);
-    if (nav.canPop()) nav.pop();
+    final route = ModalRoute.of(context);
+    // Pop only this lobby. If match_found already pushed the board, popping
+    // would remove the started game and leave-pause would freeze it.
+    if (route != null && route.isCurrent && nav.canPop()) nav.pop();
     next(nav);
   }
 
   void _openBoard(String gameId) {
     final gid = gameId.trim();
     if (gid.isEmpty) return;
+    if (PlaySessionStore.instance.boardOpenOrOpening(gid)) {
+      final route = ModalRoute.of(context);
+      final nav = Navigator.of(context);
+      if (route != null && route.isCurrent && nav.canPop()) nav.pop();
+      return;
+    }
+    if (!PlaySessionStore.instance.claimOpeningBoard(gid)) return;
     _leaveLobbyThen((nav) {
-      nav.push(
+      nav
+          .push(
         MaterialPageRoute<void>(
           builder: (_) => MatchBoardPage(
             accessToken: widget.accessToken,
@@ -858,7 +911,11 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
             mode: 'pvp',
           ),
         ),
-      );
+      )
+          .whenComplete(() {
+        PlaySessionStore.instance.clearOpeningBoard(gid);
+        _mm?.clearEnteringMatch();
+      });
     });
   }
 

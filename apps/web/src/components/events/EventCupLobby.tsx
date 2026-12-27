@@ -1,12 +1,13 @@
 "use client";
 
-import { ArenaWinRewardsLobbyStrip } from "@/components/tournaments/ArenaWinRewardsLobbyStrip";
 import { ArenaClock } from "@/components/competition/ArenaClock";
 import { ArenaStandingsTable } from "@/components/competition/ArenaStandingsTable";
 import { eventGalleryImages } from "@/components/events/EventMiniCard";
 import { EventStandingsTable } from "@/components/events/EventStandingsTable";
 import { ReportEventDialog } from "@/components/events/ReportEventDialog";
+import { useOptionalMatchmakingRealtime } from "@/components/matchmaking/MatchmakingRealtimeProvider";
 import { GalleryCarousel } from "@/components/media/GalleryCarousel";
+import { ArenaWinRewardsLobbyStrip } from "@/components/tournaments/ArenaWinRewardsLobbyStrip";
 import { Button } from "@/components/ui/button";
 import { ShimmerBlock } from "@/components/ui/shimmer-skeletons";
 import { SkipPagination } from "@/components/ui/skip-pagination";
@@ -173,6 +174,10 @@ export function EventCupLobby({
   const arenaLeave = useEventArenaLeaveQueueMutation(token);
   const [arenaQueued, setArenaQueued] = useState(false);
   const autoOpenedGameRef = useRef("");
+  const mmRealtime = useOptionalMatchmakingRealtime();
+  // match_found lands before the lobby bracket poll, so the started game id is known here first.
+  const liveMatchGameId =
+    mmRealtime?.enteringMatch === true ? (mmRealtime.lastMatch?.gameId || "").trim() : "";
 
   const ev = detailQuery.data;
   useEffect(() => {
@@ -235,13 +240,13 @@ export function EventCupLobby({
 
   useEffect(() => {
     if (!open || !joined || !started) return;
-    const gid = (nextMatch?.game_id || "").trim();
+    const gid = (nextMatch?.game_id || liveMatchGameId || "").trim();
     if (!gid || gid === autoOpenedGameRef.current) return;
     autoOpenedGameRef.current = gid;
     setArenaQueued(false);
     leaveLobby();
     router.push(`/?gameId=${encodeURIComponent(gid)}&mode=pvp`);
-  }, [open, joined, started, nextMatch?.game_id, router, leaveLobby]);
+  }, [open, joined, started, nextMatch?.game_id, liveMatchGameId, router, leaveLobby]);
 
   const formatLabel = useMemo(() => {
     const label = (ev?.format_label || "").trim();

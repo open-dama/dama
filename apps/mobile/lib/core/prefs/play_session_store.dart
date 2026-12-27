@@ -98,6 +98,7 @@ class PlaySessionStore extends ChangeNotifier {
 
   StoredPlaySession? _session;
   String? _activeBoardGameId;
+  String? _openingBoardGameId;
   int _writeGen = 0;
   Future<void>? _loadFuture;
   bool _manualResume = false;
@@ -107,6 +108,25 @@ class PlaySessionStore extends ChangeNotifier {
 
   /// Game id of the match board currently mounted, if any.
   String? get activeBoardGameId => _activeBoardGameId;
+
+  /// True when this game's board is already mounted or a push is in flight.
+  bool boardOpenOrOpening(String gameId) {
+    final gid = gameId.trim();
+    if (gid.isEmpty) return false;
+    return _activeBoardGameId == gid || _openingBoardGameId == gid;
+  }
+
+  /// Claim the next board push so lobby auto-open and match_found cannot stack two boards.
+  bool claimOpeningBoard(String gameId) {
+    final gid = gameId.trim();
+    if (gid.isEmpty || boardOpenOrOpening(gid)) return false;
+    _openingBoardGameId = gid;
+    return true;
+  }
+
+  void clearOpeningBoard(String gameId) {
+    if (_openingBoardGameId == gameId.trim()) _openingBoardGameId = null;
+  }
 
   Future<void> ensureLoaded() {
     return _loadFuture ??= _load();
@@ -208,6 +228,8 @@ class PlaySessionStore extends ChangeNotifier {
     final value = next.isEmpty ? null : next;
     if (_activeBoardGameId == value) return;
     _activeBoardGameId = value;
+    if (value != null && _openingBoardGameId == value)
+      _openingBoardGameId = null;
     _notify();
   }
 
