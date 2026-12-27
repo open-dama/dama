@@ -1985,13 +1985,13 @@ export function LivePlayHub({
   useEffect(() => {
     if (phase !== "finished" || !game) return;
     if (!isGameClosedPayload(game)) return;
-    if (boardAborted) return;
     if (gameEndFxRef.current) return;
     gameEndFxRef.current = true;
     // Never stack VS intro on top of the result cinematic.
     setMatchIntroActive(false);
     setMatchResultActive(true);
-    if (game.draw || boardResigned) {
+    // Unplayed Stop and resign are not played wins. Both seats still get the finished cover.
+    if (boardAborted || game.draw || boardResigned) {
       void playGameNotify("info");
       return;
     }
@@ -2724,18 +2724,20 @@ export function LivePlayHub({
   const resultTone = game?.draw ? "draw" : youWon ? "win" : youLost ? "loss" : "draw";
   // Clock endings: on-time aria only (never generic You won / You lost aria).
   const resultAria =
-    (onTimeResult
-      ? resultTone === "win"
-        ? railChrome?.match_result_win_on_time_aria || chrome.match_result_win_on_time_aria
-        : resultTone === "loss"
-          ? railChrome?.match_result_loss_on_time_aria || chrome.match_result_loss_on_time_aria
-          : railChrome?.match_result_draw_on_time_aria || chrome.match_result_draw_on_time_aria
-      : resultTone === "win"
-        ? railChrome?.match_result_win_aria || chrome.match_result_win_aria
-        : resultTone === "loss"
-          ? railChrome?.match_result_loss_aria || chrome.match_result_loss_aria
-          : railChrome?.match_result_draw_aria || chrome.match_result_draw_aria
-    )?.trim() || "";
+    boardAborted || boardResigned
+      ? (outcomeMessage || chrome.game_over_title || "").trim()
+      : (onTimeResult
+          ? resultTone === "win"
+            ? railChrome?.match_result_win_on_time_aria || chrome.match_result_win_on_time_aria
+            : resultTone === "loss"
+              ? railChrome?.match_result_loss_on_time_aria || chrome.match_result_loss_on_time_aria
+              : railChrome?.match_result_draw_on_time_aria || chrome.match_result_draw_on_time_aria
+          : resultTone === "win"
+            ? railChrome?.match_result_win_aria || chrome.match_result_win_aria
+            : resultTone === "loss"
+              ? railChrome?.match_result_loss_aria || chrome.match_result_loss_aria
+              : railChrome?.match_result_draw_aria || chrome.match_result_draw_aria
+        )?.trim() || "";
 
   const boardNode =
     game && displayBoard && displayBoard.length > 0 ? (

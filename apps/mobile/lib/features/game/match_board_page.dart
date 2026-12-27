@@ -3577,13 +3577,11 @@ class _MatchBoardPageState extends State<MatchBoardPage>
       if (onTime && (outcomeMsg == null || outcomeMsg.trim().isEmpty)) {
         return null;
       }
-      // Abort has no winner. Do not play a win or loss cinematic.
-      if (_aborted) {
-        return null;
-      }
+      // Unplayed Stop and resign are not played wins. Both seats still get the finished cover.
       final resigned = _endReason == 'resign';
+      final stopped = _aborted || resigned;
       return MatchResultOverlay(
-        tone: _draw || resigned
+        tone: _draw || stopped
             ? MatchResultTone.draw
             : (_yourPlayer != null && _outcome == _yourPlayer)
                 ? MatchResultTone.win
@@ -3609,6 +3607,9 @@ class _MatchBoardPageState extends State<MatchBoardPage>
             return railAria.isNotEmpty
                 ? railAria
                 : chrome.matchResultLossOnTimeAria.trim();
+          }
+          if (_aborted) {
+            return (outcomeMsg ?? chrome.gameOverTitle).trim();
           }
           if (_draw || resigned)
             return (rail?.matchResultDrawAria ?? '').trim();

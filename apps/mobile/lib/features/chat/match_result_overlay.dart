@@ -182,7 +182,8 @@ class _MatchResultOverlayState extends State<MatchResultOverlay>
                               widget.message,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontSize: 32,
+                                fontSize:
+                                    widget.message.trim().length > 28 ? 22 : 32,
                                 fontWeight: FontWeight.w900,
                                 color: onSurface,
                                 shadows: win
