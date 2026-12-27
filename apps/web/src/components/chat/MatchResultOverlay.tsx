@@ -106,7 +106,8 @@ export function MatchResultOverlay({
         </p>
         <p
           className={cn(
-            "font-display text-3xl font-black tracking-tight sm:text-4xl",
+            "font-display font-black tracking-tight break-words",
+            message.trim().length > 28 ? "text-xl sm:text-2xl" : "text-3xl sm:text-4xl",
             win &&
               "text-[var(--dama-text)] drop-shadow-[0_0_16px_color-mix(in_srgb,var(--dama-brand)_55%,transparent)]",
             loss && "text-red-100",
