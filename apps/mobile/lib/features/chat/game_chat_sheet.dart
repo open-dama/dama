@@ -468,9 +468,16 @@ class _GameChatBodyState extends State<_GameChatBody> {
     }
     if (bestId == null || bestId == _lastMarkedId) return;
     _lastMarkedId = bestId;
-    unawaited(
-      markGameChatRead(token: token, gameId: widget.gameId, messageId: bestId),
-    );
+    unawaited(() async {
+      final ok = await markGameChatRead(
+        token: token,
+        gameId: widget.gameId,
+        messageId: bestId,
+      );
+      // Pull fresh seen counts for this reader. The peer still updates from
+      // the live game_chat_read event.
+      if (ok && mounted) await _load();
+    }());
   }
 
   Future<void> _load({bool forceStick = false}) async {

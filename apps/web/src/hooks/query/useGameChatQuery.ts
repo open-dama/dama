@@ -5,6 +5,7 @@ import {
   commitOptimisticGameChatMessage,
   failOptimisticGameChatMessage,
   gameChatWriteToken,
+  scheduleGameChatSeenRefresh,
   upsertOptimisticGameChatMessage,
 } from "@/lib/chat-optimistic";
 import { dropChatOutboxMatchingServer } from "@/lib/chat-outbox";
@@ -15,7 +16,11 @@ import { isPlayRailChromeReady } from "@/types/play-rail-chrome";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export { mergeGameChatOutbox } from "@/lib/chat-dm-merge";
-export { applyIncomingGameChatMessage, hasGameChatCache } from "@/lib/chat-optimistic";
+export {
+  applyIncomingGameChatMessage,
+  hasGameChatCache,
+  scheduleGameChatSeenRefresh,
+} from "@/lib/chat-optimistic";
 
 export type ChatReactionAgg = {
   emoji: string;
@@ -225,8 +230,8 @@ export function useMarkGameChatReadMutation(token: string | null | undefined, ga
       return data;
     },
     onSuccess: () => {
-      // Patch the open thread in place. Invalidating here refetch-races the
-      // just-committed bubble and storms GET /chat after every visible mark.
+      // Clear the unread badge in place, then refresh seen counts once.
+      // The refresh is debounced so visible marks cannot storm GET /chat.
       const gid = gameId.trim();
       if (!token || !gid) return;
       const cacheTokens = token.trim() === token ? [token] : [token, token.trim()];
@@ -237,6 +242,7 @@ export function useMarkGameChatReadMutation(token: string | null | undefined, ga
           return { ...old, unread_count: 0 };
         });
       }
+      scheduleGameChatSeenRefresh(qc, gid);
     },
   });
 }

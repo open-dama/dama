@@ -187,10 +187,29 @@ export function applyIncomingGameChatMessage(
       mine || already
         ? old.unread_count
         : (typeof old.unread_count === "number" ? old.unread_count : 0) + 1;
+    const prevHit = prev.find(
+      (m) =>
+        Boolean(m?.id) &&
+        (m.id === msg.id || (clientId && (m.id === clientId || m.client_id === clientId))),
+    );
+    // Live message payloads can omit receipt counts. Keep the painted seen
+    // badge until the debounced read refresh replaces it with server counts.
+    const incomingSeen = typeof msg.seen_count === "number" ? msg.seen_count : 0;
+    const prevSeen = typeof prevHit?.seen_count === "number" ? prevHit.seen_count : 0;
+    const incomingTotal = typeof msg.seen_total === "number" ? msg.seen_total : 0;
+    const prevTotal = typeof prevHit?.seen_total === "number" ? prevHit.seen_total : 0;
     return {
       ...old,
       unread_count: unread,
-      messages: sortByCreatedAt([...rest, { ...msg, local_status: null }]),
+      messages: sortByCreatedAt([
+        ...rest,
+        {
+          ...msg,
+          local_status: null,
+          seen_count: incomingSeen > 0 ? incomingSeen : prevSeen,
+          seen_total: incomingTotal > 0 ? incomingTotal : prevTotal,
+        },
+      ]),
     };
   });
   return applied;
@@ -199,6 +218,26 @@ export function applyIncomingGameChatMessage(
 /** True when the open game-chat query already has a painted payload. */
 export function hasGameChatCache(qc: QueryClient, gameId: string, token: string): boolean {
   return Boolean(findGameChatCacheToken(qc, gameId, token));
+}
+
+const gameChatSeenRefreshTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+/**
+ * Read receipts must refresh seen counts on the open thread.
+ * Debounce so a mark-read burst cannot storm GET /chat or wipe an in-flight send.
+ */
+export function scheduleGameChatSeenRefresh(qc: QueryClient, gameId: string) {
+  const gid = gameId.trim();
+  if (!gid) return;
+  const prev = gameChatSeenRefreshTimers.get(gid);
+  if (prev) clearTimeout(prev);
+  gameChatSeenRefreshTimers.set(
+    gid,
+    setTimeout(() => {
+      gameChatSeenRefreshTimers.delete(gid);
+      void qc.invalidateQueries({ queryKey: ["game-chat", gid] });
+    }, 200),
+  );
 }
 
 export function commitOptimisticGameChatMessage(
@@ -222,8 +261,23 @@ export function commitOptimisticGameChatMessage(
       };
     }
     const prev = Array.isArray(old.messages) ? old.messages : [];
+    const prevHit = prev.find((m) => m?.id && (m.id === clientId || m.id === serverMsg.id));
     const rest = prev.filter((m) => m?.id && m.id !== clientId && m.id !== serverMsg.id);
-    return { ...old, messages: sortByCreatedAt([...rest, serverMsg]) };
+    const incomingSeen = typeof serverMsg.seen_count === "number" ? serverMsg.seen_count : 0;
+    const prevSeen = typeof prevHit?.seen_count === "number" ? prevHit.seen_count : 0;
+    const incomingTotal = typeof serverMsg.seen_total === "number" ? serverMsg.seen_total : 0;
+    const prevTotal = typeof prevHit?.seen_total === "number" ? prevHit.seen_total : 0;
+    return {
+      ...old,
+      messages: sortByCreatedAt([
+        ...rest,
+        {
+          ...serverMsg,
+          seen_count: incomingSeen > 0 ? incomingSeen : prevSeen,
+          seen_total: incomingTotal > 0 ? incomingTotal : prevTotal,
+        },
+      ]),
+    };
   });
 }
 

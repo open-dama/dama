@@ -47,7 +47,7 @@ import { useBoardRulesQuery } from "@/hooks/query/useBoardRulesQuery";
 import {
   type GameChatMessage,
   applyIncomingGameChatMessage,
-  hasGameChatCache,
+  scheduleGameChatSeenRefresh,
   useGameChatQuery,
 } from "@/hooks/query/useGameChatQuery";
 import { gameStateQueryKey, useGameStateQuery } from "@/hooks/query/useGameStateQuery";
@@ -1457,14 +1457,10 @@ export function LivePlayHub({
             ) {
               return;
             }
-            // Open thread already painted: do not refetch on read receipts.
-            // Mark-read + WS read used to storm GET /chat and crash after send.
-            if (
-              msg.type === "game_chat_read" &&
-              gid &&
-              chatToken.trim() &&
-              hasGameChatCache(qc, gid, chatToken)
-            ) {
+            // Read receipts change seen counts. Refresh once after the burst
+            // instead of ignoring the event until the next tab open or reload.
+            if (msg.type === "game_chat_read" && gid) {
+              scheduleGameChatSeenRefresh(qc, gid);
               return;
             }
             if (gid) void qc.invalidateQueries({ queryKey: ["game-chat", gid] });
