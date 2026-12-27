@@ -619,6 +619,14 @@ export function EventsPlayerHub({
         onOpenChange={(next) => {
           if (!next) {
             setCupLobbyDismissed(true);
+            // Board navigation already replaced the cup URL. Do not rewrite it
+            // back to the list, or leave-pause treats the started match as abandoned.
+            const boardGameId = (
+              searchParams.get("gameId") ||
+              searchParams.get("game_id") ||
+              ""
+            ).trim();
+            if (boardGameId) return;
             window.setTimeout(() => closeDetail(), 200);
           }
         }}

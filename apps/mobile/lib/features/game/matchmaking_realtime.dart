@@ -9,6 +9,7 @@ import 'package:dama_mobile/core/types/types.dart';
 import 'package:dama_mobile/features/auth/auth_cubit.dart';
 import 'package:dama_mobile/features/chat/chat_message_notify.dart';
 import 'package:dama_mobile/features/chat/dm_thread_live.dart';
+import 'package:dama_mobile/core/prefs/play_session_store.dart';
 import 'package:dama_mobile/features/game/match_board_page.dart';
 import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
@@ -40,6 +41,12 @@ class MatchmakingRealtimeController extends ChangeNotifier {
   String? lastStatusToast;
   String? matchedP1;
   String? matchedP2;
+
+  /// Game id from the in-flight match_found / invite handoff. Cup lobbies close on this.
+  String? enteringGameId;
+
+  /// tournament_id or event_id from that same handoff, when the server sent one.
+  String? enteringCupId;
   bool inviteActionBusy = false;
   Timer? _outgoingPoll;
   bool _enteringMatch = false;
@@ -295,11 +302,20 @@ class MatchmakingRealtimeController extends ChangeNotifier {
 
   /// Soft + seat latch for queue/REST instant match (home softBlocked parity).
   /// Returns false when a match-start latch is already in flight (coalesce).
-  bool latchEnteringMatch({String? player1Id, String? player2Id}) {
+  bool latchEnteringMatch({
+    String? player1Id,
+    String? player2Id,
+    String? gameId,
+    String? cupId,
+  }) {
     if (_enteringMatch) return false;
     _enteringMatch = true;
     matchedP1 = player1Id;
     matchedP2 = player2Id;
+    final gid = (gameId ?? '').trim();
+    enteringGameId = gid.isEmpty ? null : gid;
+    final cup = (cupId ?? '').trim();
+    enteringCupId = cup.isEmpty ? null : cup;
     viewerQueued = false;
     outgoingInviteId = null;
     outgoingToUsername = null;
@@ -314,6 +330,8 @@ class MatchmakingRealtimeController extends ChangeNotifier {
     _enteringMatch = false;
     matchedP1 = null;
     matchedP2 = null;
+    enteringGameId = null;
+    enteringCupId = null;
     notifyListeners();
   }
 
@@ -324,6 +342,8 @@ class MatchmakingRealtimeController extends ChangeNotifier {
       if (gen != _enteringGen) return;
       if (!_enteringMatch) return;
       _enteringMatch = false;
+      enteringGameId = null;
+      enteringCupId = null;
       if (clearSeats) {
         matchedP1 = null;
         matchedP2 = null;
@@ -406,9 +426,12 @@ class MatchmakingRealtimeController extends ChangeNotifier {
             // Navigate only - no game-start.mp3 over VS intro / board open.
             // Soft: coalesce latch (invite _enterAcceptedMatch parity); ignore
             // duplicate/delayed WS so an early clear cannot unblock mid handoff.
+            final cupId = (msg['tournament_id'] ?? msg['event_id'])?.toString();
             if (!latchEnteringMatch(
               player1Id: msg['player1_id']?.toString(),
               player2Id: msg['player2_id']?.toString(),
+              gameId: gid,
+              cupId: cupId,
             )) {
               break;
             }
@@ -685,19 +708,27 @@ class _MatchmakingRealtimeHostState extends State<MatchmakingRealtimeHost> {
 
   void _openMatch(String gameId) {
     if (!mounted) return;
+    final gid = gameId.trim();
+    if (gid.isEmpty) return;
+    // Cup lobby may already have opened this board from the same match_found.
+    if (!PlaySessionStore.instance.claimOpeningBoard(gid)) return;
     final token = context.read<AuthCubit>().state.token;
-    if (token == null || token.isEmpty) return;
+    if (token == null || token.isEmpty) {
+      PlaySessionStore.instance.clearOpeningBoard(gid);
+      return;
+    }
     Navigator.of(context)
         .push(
       MaterialPageRoute(
         builder: (_) => MatchBoardPage(
           accessToken: token,
-          gameId: gameId,
+          gameId: gid,
           mode: 'pvp',
         ),
       ),
     )
         .whenComplete(() {
+      PlaySessionStore.instance.clearOpeningBoard(gid);
       // Board route owned soft via ModalRoute; drop latch when returning to lobby.
       _controller.clearEnteringMatch();
     });

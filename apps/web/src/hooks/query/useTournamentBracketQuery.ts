@@ -22,7 +22,8 @@ export function useTournamentBracketQuery(
   const id = (tournamentId || "").trim();
   const pollMs = Number.isFinite(pollIntervalMs) && pollIntervalMs > 0 ? pollIntervalMs : 0;
   return useQuery({
-    staleTime: QueryStale.session,
+    // Lobby poll must not sit on the 60s session cache after a match starts.
+    staleTime: pollMs > 0 ? 0 : QueryStale.session,
     queryKey: tournamentBracketQueryKey(id),
     enabled: enabled && Boolean(id),
     refetchInterval: pollMs > 0 ? pollMs : false,

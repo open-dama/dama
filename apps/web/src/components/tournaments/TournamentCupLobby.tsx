@@ -1,10 +1,11 @@
 "use client";
 
-import { ArenaWinRewardsLobbyStrip } from "@/components/tournaments/ArenaWinRewardsLobbyStrip";
 import { ArenaClock } from "@/components/competition/ArenaClock";
 import { ArenaStandingsTable } from "@/components/competition/ArenaStandingsTable";
 import { EventStandingsTable } from "@/components/events/EventStandingsTable";
 import { ReportEventDialog } from "@/components/events/ReportEventDialog";
+import { useOptionalMatchmakingRealtime } from "@/components/matchmaking/MatchmakingRealtimeProvider";
+import { ArenaWinRewardsLobbyStrip } from "@/components/tournaments/ArenaWinRewardsLobbyStrip";
 import { Button } from "@/components/ui/button";
 import { ShimmerBlock } from "@/components/ui/shimmer-skeletons";
 import { SkipPagination } from "@/components/ui/skip-pagination";
@@ -216,6 +217,10 @@ export function TournamentCupLobby({
   const empty = (lobbyChrome?.empty_value || "").trim();
   const sep = chromeSeparator(lobbyChrome?.meta_separator);
   const autoOpenedGameRef = useRef("");
+  const mmRealtime = useOptionalMatchmakingRealtime();
+  // match_found lands before the lobby bracket poll, so the started game id is known here first.
+  const liveMatchGameId =
+    mmRealtime?.enteringMatch === true ? (mmRealtime.lastMatch?.gameId || "").trim() : "";
 
   const nextMatch = useMemo(
     () => pickNextMatch(bracketQuery.data ?? [], myUserId),
@@ -232,13 +237,13 @@ export function TournamentCupLobby({
 
   useEffect(() => {
     if (!open || !enrolled || !started) return;
-    const gid = (nextMatch?.game_id || "").trim();
+    const gid = (nextMatch?.game_id || liveMatchGameId || "").trim();
     if (!gid || gid === autoOpenedGameRef.current) return;
     autoOpenedGameRef.current = gid;
     setArenaQueued(false);
     leaveLobby();
     router.push(`/?gameId=${encodeURIComponent(gid)}&mode=pvp`);
-  }, [open, enrolled, started, nextMatch?.game_id, router, leaveLobby]);
+  }, [open, enrolled, started, nextMatch?.game_id, liveMatchGameId, router, leaveLobby]);
 
   const formatLabel = useMemo(() => {
     const fid = (t?.format_id || "").trim();
