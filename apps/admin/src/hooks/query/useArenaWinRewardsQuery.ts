@@ -156,7 +156,9 @@ export function useArenaWinRewardPayoutsQuery(
   const q = (filters.q || "").trim();
   const status = (filters.status || "").trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryKey: arenaWinRewardPayoutsQueryKey(token, skip, limit, { q, status }),
     enabled: hydrated && Boolean(token) && enabled && limit > 0 && skip >= 0,
     placeholderData: (prev) => prev,

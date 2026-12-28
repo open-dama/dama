@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:dama_mobile/features/notifications/notification_href_nav.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -34,6 +35,7 @@ class _ArenaWinRewardsCardState extends State<ArenaWinRewardsCard> {
   Map<String, dynamic>? _summary;
   double _wallet = 0;
   Timer? _refresh;
+  StreamSubscription<void>? _live;
 
   @override
   void initState() {
@@ -42,11 +44,17 @@ class _ArenaWinRewardsCardState extends State<ArenaWinRewardsCard> {
     _refresh = Timer.periodic(const Duration(seconds: 8), (_) {
       if (mounted) unawaited(_load());
     });
+    // Cup points and Arena wins land after the board ends. Reload on that ping
+    // instead of waiting for the next 8s poll.
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (mounted) unawaited(_load());
+    });
   }
 
   @override
   void dispose() {
     _refresh?.cancel();
+    unawaited(_live?.cancel());
     super.dispose();
   }
 

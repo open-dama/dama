@@ -1,5 +1,4 @@
 import { authHeaders, restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import type { TournamentBracketMatch } from "@/types/tournament-bracket";
 import { useQuery } from "@tanstack/react-query";
 
@@ -14,7 +13,9 @@ export function useAdminTournamentBracketQuery(
 ) {
   const id = (tournamentId || "").trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryKey: adminTournamentBracketQueryKey(id),
     enabled: enabled && Boolean(token) && Boolean(id),
     queryFn: async () => {

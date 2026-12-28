@@ -12,6 +12,7 @@ import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
 import 'package:dama_mobile/features/auth/auth_cubit.dart';
 import 'package:dama_mobile/features/chat/compose_message_sheet.dart';
 import 'package:dama_mobile/features/game/matchmaking_realtime.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/features/game/spectate_page.dart';
 import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
     show SkipMeta;
@@ -79,6 +80,7 @@ class _PlayerInspectBodyState extends State<_PlayerInspectBody> {
   bool _placementsLoading = false;
   MatchmakingRealtimeController? _avatarRt;
   int _seenAvatarSeq = 0;
+  StreamSubscription<void>? _live;
 
   @override
   void initState() {
@@ -97,6 +99,21 @@ class _PlayerInspectBodyState extends State<_PlayerInspectBody> {
       unawaited(_load(showSkeleton: true));
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _bindAvatarRt());
+    // Career, matches, and placements land after the board ends. Reload on that ping.
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (!mounted) return;
+      QueryCache.invalidate(CacheKeys.player(widget.playerId));
+      unawaited(_load(showSkeleton: false));
+      final limit = _chrome?.listPageSizeInt ?? 0;
+      if (limit > 0) {
+        unawaited(_loadMatches(
+            SkipStore.read('inspect_matches_${widget.playerId.trim()}')));
+        unawaited(
+          _loadPlacements(
+              SkipStore.read('inspect_placements_${widget.playerId.trim()}')),
+        );
+      }
+    });
   }
 
   void _bindAvatarRt() {
@@ -152,6 +169,7 @@ class _PlayerInspectBodyState extends State<_PlayerInspectBody> {
 
   @override
   void dispose() {
+    unawaited(_live?.cancel());
     _avatarRt?.removeListener(_onAvatarRt);
     _avatarRt = null;
     super.dispose();

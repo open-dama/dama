@@ -11,6 +11,7 @@ import 'package:dama_mobile/features/game/matchmaking_realtime.dart';
 import 'package:dama_mobile/features/home/arena_win_rewards_card.dart';
 import 'package:dama_mobile/features/notifications/notification_bell.dart';
 import 'package:dama_mobile/features/notifications/notification_href_nav.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/features/profile/my_tournaments_panel.dart';
 import 'package:dama_mobile/features/profile/profile_page.dart';
 import 'package:dama_mobile/widgets/dama_brand_mark.dart';
@@ -56,6 +57,10 @@ class _DashboardPageState extends State<DashboardPage> {
   String? _userId;
   MatchmakingRealtimeController? _avatarRt;
   int _seenAvatarSeq = 0;
+  StreamSubscription<void>? _live;
+  Timer? _livePoll;
+  final GlobalKey<MyTournamentsPanelState> _cupsKey =
+      GlobalKey<MyTournamentsPanelState>();
 
   @override
   void initState() {
@@ -64,11 +69,25 @@ class _DashboardPageState extends State<DashboardPage> {
     unawaited(_loadMatches());
     unawaited(_loadMe());
     unawaited(_loadWallet());
+    _live = NotificationInboxLive.changes.listen((_) => _reloadLiveSurfaces());
+    // Finish writes can land after the first paint. Reload while this page stays open.
+    _livePoll = Timer.periodic(
+        const Duration(seconds: 8), (_) => _reloadLiveSurfaces());
     WidgetsBinding.instance.addPostFrameCallback((_) => _bindAvatarRt());
+  }
+
+  void _reloadLiveSurfaces() {
+    if (!mounted) return;
+    unawaited(_loadMatches());
+    unawaited(_loadMe());
+    unawaited(_loadWallet());
+    unawaited(_cupsKey.currentState?.reload());
   }
 
   @override
   void dispose() {
+    unawaited(_live?.cancel());
+    _livePoll?.cancel();
     _avatarRt?.removeListener(_onAvatarRt);
     _avatarRt = null;
     super.dispose();
@@ -634,6 +653,7 @@ class _DashboardPageState extends State<DashboardPage> {
             currency: (_walletCurrency ?? '').trim(),
           ),
           MyTournamentsPanel(
+            key: _cupsKey,
             accessToken: widget.accessToken,
             config: widget.config,
             skipStoreKey: 'dashboard_my_cups',

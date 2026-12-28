@@ -116,6 +116,8 @@ export function ArenaWinRewardsCard({
   const query = useQuery({
     queryKey: ["arena-win-rewards-me", token ?? "", currency],
     enabled: Boolean(token),
+    staleTime: 0,
+    refetchOnMount: "always",
     refetchInterval: 8000,
     queryFn: async () => {
       const { data } = await restClient.get<{

@@ -9,6 +9,7 @@ import 'package:dama_mobile/core/types/types.dart';
 import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
 import 'package:dama_mobile/core/utils/payment_status_display.dart';
 import 'package:dama_mobile/features/notifications/notification_app_bar_actions.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/features/wallet/manual_transfer_page.dart';
 import 'package:dama_mobile/features/wallet/receipts_page.dart';
 import 'package:flutter/material.dart';
@@ -39,6 +40,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   final _items = <_TxnRow>[];
   final _searchCtrl = TextEditingController();
   Timer? _searchDebounce;
+  StreamSubscription<void>? _live;
   String _debouncedQ = '';
   WalletChrome? _chrome;
   PayoutHistoryMeta? _meta;
@@ -61,10 +63,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
       _skip = SkipStore.read(_skipKey);
     }
     unawaited(_load());
+    // Cup settle can write a ledger row after the board ends.
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (!mounted) return;
+      unawaited(_load());
+    });
   }
 
   @override
   void dispose() {
+    unawaited(_live?.cancel());
     _searchDebounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();

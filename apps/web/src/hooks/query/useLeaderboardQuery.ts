@@ -1,6 +1,5 @@
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
 import { authHeaders, restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import { useAuthStore } from "@/store/auth";
 import type { LeaderboardPlayer } from "@/types/player";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -99,7 +98,9 @@ export function useLeaderboardQuery(
   const token = useAuthStore((s) => s.token);
   const authKey = (token || "").trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    // Career rating and W/L change when a rated game finishes.
+    staleTime: 0,
+    refetchOnMount: "always",
     enabled: enabled && limit > 0 && Boolean(period),
     queryKey: leaderboardQueryKey(skip, limit, period, authKey),
     queryFn: async () => {

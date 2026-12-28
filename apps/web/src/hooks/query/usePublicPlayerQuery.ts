@@ -11,6 +11,7 @@ export function usePublicPlayerQuery(playerId: string | null | undefined, enable
   return useQuery({
     /** Online status and seat cards must not stay stale across remounts. */
     staleTime: QueryStale.live,
+    refetchOnMount: "always",
     /** Never paint the previous player's profile when playerId changes. */
     placeholderData: () => undefined,
     queryKey: publicPlayerQueryKey(playerId),

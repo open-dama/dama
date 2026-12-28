@@ -1,6 +1,5 @@
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
 import { restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import { useAuthHydrated } from "@/store/auth";
 import type { AdminTournament } from "@/types";
 import { useQuery } from "@tanstack/react-query";
@@ -159,7 +158,9 @@ export function useAdminTournamentsQuery(
   const hydrated = useAuthHydrated();
   const qTrim = q.trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryKey: adminTournamentsQueryKey(token, skip, limit, entry, qTrim),
     enabled: hydrated && Boolean(token) && limit > 0,
     queryFn: async (): Promise<AdminTournamentsListResponse> => {

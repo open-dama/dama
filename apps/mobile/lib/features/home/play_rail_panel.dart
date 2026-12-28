@@ -20,6 +20,7 @@ import 'package:dama_mobile/features/chat/dm_thread_sheet.dart';
 import 'package:dama_mobile/features/game/cubit/feature_flags_cubit.dart';
 import 'package:dama_mobile/features/game/match_board_page.dart';
 import 'package:dama_mobile/features/game/matchmaking_realtime.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/features/game/palace_piece.dart';
 import 'package:dama_mobile/features/game/spectate_page.dart';
 import 'package:dama_mobile/features/player/player_inspect_sheet.dart';
@@ -271,6 +272,7 @@ class _PlayRailPanelState extends State<PlayRailPanel>
   Timer? _liveViewerSearchDebounce;
   List<_HistoryRow> _history = const [];
   bool _historyLoading = false;
+  bool _historyReloadQueued = false;
   bool _historyLoadingMore = false;
   bool _historyHasMore = false;
   int _historyNextSkip = 0;
@@ -312,6 +314,8 @@ class _PlayRailPanelState extends State<PlayRailPanel>
   bool _dmDeepLinkOpened = false;
   bool _composeOutboxResumed = false;
   MatchmakingRealtimeController? _avatarRt;
+  StreamSubscription<void>? _historyLive;
+  Timer? _historyPoll;
   int _seenAvatarSeq = 0;
 
   /// Blocks Matchmaking / other rail actions that can receive a ghost tap when
@@ -332,6 +336,11 @@ class _PlayRailPanelState extends State<PlayRailPanel>
     }
     _applyInitialOpponent(fromInit: true);
     _scheduleTabLoads();
+    _historyLive =
+        NotificationInboxLive.changes.listen((_) => _reloadHistoryIfVisible());
+    // Finish writes can land after the first paint. Reload while history stays open.
+    _historyPoll = Timer.periodic(
+        const Duration(seconds: 8), (_) => _reloadHistoryIfVisible());
     unawaited(_loadBoardRules());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _bindAvatarRt();
@@ -665,9 +674,22 @@ class _PlayRailPanelState extends State<PlayRailPanel>
     _friendRequestsPoll = null;
   }
 
+  void _reloadHistoryIfVisible() {
+    if (!mounted) return;
+    if (widget.tab == 1 && _gamesSub == 1) {
+      if (_historyLoading) {
+        _historyReloadQueued = true;
+        return;
+      }
+      unawaited(_loadHistory());
+    }
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_historyLive?.cancel());
+    _historyPoll?.cancel();
     _avatarRt?.removeListener(_onAvatarRt);
     _avatarRt = null;
     _opponentQueryCtrl.dispose();
@@ -1609,6 +1631,10 @@ class _PlayRailPanelState extends State<PlayRailPanel>
           _historyLoading = false;
           _historyLoadingMore = false;
         });
+        if (_historyReloadQueued) {
+          _historyReloadQueued = false;
+          unawaited(_loadHistory());
+        }
       }
     }
   }

@@ -24,6 +24,7 @@ import 'package:dama_mobile/features/tournaments/official_join_code.dart';
 import 'package:dama_mobile/features/tournaments/tournament_report_dialog.dart';
 import 'package:dama_mobile/features/auth/auth_cubit.dart';
 import 'package:dama_mobile/features/home/arena_win_rewards_card.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/core/prefs/play_session_store.dart';
 import 'package:dama_mobile/features/game/match_board_page.dart';
 import 'package:dama_mobile/features/game/matchmaking_realtime.dart';
@@ -179,6 +180,7 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
   String? _loadError;
   Timer? _pollTimer;
   Timer? _startWatch;
+  StreamSubscription<void>? _live;
   String _autoOpenedGameId = '';
   MatchmakingRealtimeController? _mm;
 
@@ -195,6 +197,11 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
     super.initState();
     unawaited(_load());
     _startPoll();
+    // Cup points and standings land after the board ends. Reload on that ping.
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (!mounted || _closing) return;
+      unawaited(_load(silent: true));
+    });
     _startWatch = Timer.periodic(const Duration(milliseconds: 1500), (_) {
       if (!mounted || _closing || _loading || _autoOpenedGameId.isNotEmpty) {
         return;
@@ -219,6 +226,7 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
     _mm?.removeListener(_onMatchRealtime);
     _pollTimer?.cancel();
     _startWatch?.cancel();
+    unawaited(_live?.cancel());
     super.dispose();
   }
 

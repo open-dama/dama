@@ -28,6 +28,7 @@ type HistoryAPI struct {
 
 func (a *HistoryAPI) MyMatches(w http.ResponseWriter, r *http.Request) {
 	userID := auth.UserIDFromContext(r.Context())
+	w.Header().Set("Cache-Control", "no-store")
 	params, labels, skipCap, ok := parseListPagination(w, r, a.Settings)
 	if !ok {
 		return
@@ -64,6 +65,7 @@ func (a *HistoryAPI) MyMatches(w http.ResponseWriter, r *http.Request) {
 
 // ListPlayers returns searchable active players with online/playing flags.
 func (a *HistoryAPI) ListPlayers(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	params, labels, skipCap, ok := parseListPagination(w, r, a.Settings)
 	if !ok {
 		return
@@ -132,6 +134,7 @@ func (a *HistoryAPI) ListPlayers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *HistoryAPI) Leaderboard(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	params, labels, skipCap, ok := parseListPagination(w, r, a.Settings)
 	if !ok {
 		return
@@ -343,6 +346,7 @@ func (a *HistoryAPI) mapPublicMatchRows(ctx context.Context, history []store.Mat
 
 // PublicPlayerMatches returns paginated match history for a public player card.
 func (a *HistoryAPI) PublicPlayerMatches(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	user, ok := a.publicPlayerOrNotFound(w, r)
 	if !ok {
 		return
@@ -366,6 +370,7 @@ func (a *HistoryAPI) PublicPlayerMatches(w http.ResponseWriter, r *http.Request)
 
 // PublicPlayerPlacements returns paginated tournament placements for a public player card.
 func (a *HistoryAPI) PublicPlayerPlacements(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	user, ok := a.publicPlayerOrNotFound(w, r)
 	if !ok {
 		return
@@ -395,6 +400,7 @@ func (a *HistoryAPI) PublicPlayerPlacements(w http.ResponseWriter, r *http.Reque
 }
 
 func (a *HistoryAPI) PublicPlayer(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	user, ok := a.publicPlayerOrNotFound(w, r)
 	if !ok {
 		return

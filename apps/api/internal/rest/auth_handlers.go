@@ -28,6 +28,7 @@ type AuthAPI struct {
 }
 
 func (a *AuthAPI) Me(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	uid := auth.UserIDFromContext(r.Context())
 	user, err := a.Users.GetByID(r.Context(), uid)
 	if err != nil {

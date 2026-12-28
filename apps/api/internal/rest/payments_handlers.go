@@ -349,6 +349,7 @@ func (a *PaymentsAPI) ConsoleGeoPaymentPut(w http.ResponseWriter, r *http.Reques
 }
 
 func (a *PaymentsAPI) Wallet(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	userID := auth.UserIDFromContext(r.Context())
 	if userID == "" {
 		writeWalletChromeError(w, a.Settings, r.Context(), http.StatusUnauthorized, "err_unauthorized")
@@ -617,6 +618,7 @@ func (a *PaymentsAPI) ListMyReceipts(w http.ResponseWriter, r *http.Request) {
 
 // ListConsoleTransactions returns platform-wide money movements for console OpsDataTable.
 func (a *PaymentsAPI) ListConsoleTransactions(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	params, labels, skipCap, ok := parseListPagination(w, r, a.Settings)
 	if !ok {
 		return
@@ -662,6 +664,7 @@ func (a *PaymentsAPI) ListConsoleTransactions(w http.ResponseWriter, r *http.Req
 
 // ListMyTransactions returns top-ups + payouts for the signed-in player.
 func (a *PaymentsAPI) ListMyTransactions(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	userID := auth.UserIDFromContext(r.Context())
 	if userID == "" {
 		writeWalletChromeError(w, a.Settings, r.Context(), http.StatusUnauthorized, "err_unauthorized")

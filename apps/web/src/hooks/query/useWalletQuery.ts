@@ -1,5 +1,4 @@
 import { authHeaders, restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import { useAuthHydrated } from "@/store/auth";
 import type { Wallet } from "@/types/payments";
 import { useQuery } from "@tanstack/react-query";
@@ -12,7 +11,9 @@ export function walletQueryKey(token: string | null | undefined) {
 export function useWalletQuery(token: string | null | undefined, enabled: boolean) {
   const hydrated = useAuthHydrated();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryKey: walletQueryKey(token),
     enabled: hydrated && enabled && Boolean(token),
     queryFn: async (): Promise<Wallet> => {

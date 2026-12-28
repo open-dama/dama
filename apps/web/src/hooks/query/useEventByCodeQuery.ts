@@ -1,5 +1,4 @@
 import { restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import type { HostedEvent } from "@/types/events";
 import { useQuery } from "@tanstack/react-query";
 
@@ -10,7 +9,8 @@ export function eventByCodeQueryKey(code: string | null | undefined) {
 export function useEventByCodeQuery(code: string | null | undefined, enabled = true) {
   const normalized = (code || "").trim().toUpperCase();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryKey: eventByCodeQueryKey(normalized),
     enabled: enabled && Boolean(normalized),
     queryFn: async () => {

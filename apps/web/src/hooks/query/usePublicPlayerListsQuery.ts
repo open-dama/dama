@@ -17,6 +17,7 @@ export function usePublicPlayerMatchesQuery(
 ) {
   return useQuery({
     staleTime: QueryStale.live,
+    refetchOnMount: "always",
     placeholderData: (prev) => prev,
     queryKey: ["public-player-matches", playerId, skip, limit] as const,
     enabled: Boolean(playerId) && enabled && limit > 0,
@@ -44,6 +45,7 @@ export function usePublicPlayerPlacementsQuery(
 ) {
   return useQuery({
     staleTime: QueryStale.live,
+    refetchOnMount: "always",
     placeholderData: (prev) => prev,
     queryKey: ["public-player-placements", playerId, skip, limit] as const,
     enabled: Boolean(playerId) && enabled && limit > 0,

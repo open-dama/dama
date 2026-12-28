@@ -1,5 +1,4 @@
 import { restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import type { HostedBracketMatch } from "@/types/events";
 import { useQuery } from "@tanstack/react-query";
 
@@ -14,8 +13,9 @@ export function useEventBracketQuery(
 ) {
   const pollMs = Number.isFinite(pollIntervalMs) && pollIntervalMs > 0 ? pollIntervalMs : 0;
   return useQuery({
-    // Lobby poll must not sit on the 60s session cache after a match starts.
-    staleTime: pollMs > 0 ? 0 : QueryStale.session,
+    // Bracket results land when the board ends. Do not keep the 60s session cache.
+    staleTime: 0,
+    refetchOnMount: "always",
     queryKey: eventBracketQueryKey(eventId),
     enabled: enabled && Boolean(eventId),
     refetchInterval: pollMs > 0 ? pollMs : false,

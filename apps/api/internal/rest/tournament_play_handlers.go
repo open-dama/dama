@@ -55,6 +55,7 @@ func (a *TournamentAPI) labelTournamentBracket(bracket []store.TournamentBracket
 }
 
 func (a *TournamentAPI) Get(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	enums, _, ok := a.requireTournamentEnums(w, r)
 	if !ok {
 		return
@@ -111,6 +112,7 @@ func (a *TournamentAPI) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *TournamentAPI) GetBracket(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	enums, _, ok := a.requireTournamentEnums(w, r)
 	if !ok {
 		return
@@ -134,6 +136,7 @@ func (a *TournamentAPI) GetBracket(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *TournamentAPI) GetStandings(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	enums, _, ok := a.requireTournamentEnums(w, r)
 	if !ok {
 		return
@@ -172,6 +175,7 @@ func (a *TournamentAPI) GetStandings(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *TournamentAPI) ListEntries(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	_, _, ok := a.requireTournamentEnums(w, r)
 	if !ok {
 		return
@@ -223,6 +227,7 @@ func (a *TournamentAPI) ListEntries(w http.ResponseWriter, r *http.Request) {
 
 // ConsoleListEntries returns a paged official cup roster for admin detail.
 func (a *TournamentAPI) ConsoleListEntries(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	_, _, ok := a.requireTournamentEnums(w, r)
 	if !ok {
 		return

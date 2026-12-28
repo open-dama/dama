@@ -14,12 +14,14 @@ const (
 	channelGame         = "dama:ws:game"
 	channelMatchmaking  = "dama:ws:matchmaking"
 	channelFeatureFlags = "dama:ws:feature_flags"
+	channelUsers        = "dama:ws:users"
 )
 
 type redisEnvelope struct {
 	Origin  string          `json:"origin"`
 	Kind    string          `json:"kind"`
 	GameID  string          `json:"game_id,omitempty"`
+	UserIDs []string        `json:"user_ids,omitempty"`
 	Payload json.RawMessage `json:"payload"`
 }
 
@@ -34,7 +36,7 @@ func (h *Hub) StartRedisFanout(ctx context.Context) {
 	if h.rdb == nil || !h.rdb.Ready() {
 		return
 	}
-	pubsub := h.rdb.RDB.Subscribe(ctx, channelGame, channelMatchmaking, channelFeatureFlags)
+	pubsub := h.rdb.RDB.Subscribe(ctx, channelGame, channelMatchmaking, channelFeatureFlags, channelUsers)
 	go func() {
 		defer pubsub.Close()
 		ch := pubsub.Channel()
@@ -64,6 +66,8 @@ func (h *Hub) StartRedisFanout(ctx context.Context) {
 					h.localBroadcastMatchmaking(payload)
 				case channelFeatureFlags:
 					h.localBroadcastFeatureFlags(payload)
+				case channelUsers:
+					h.localBroadcastToUsers(env.UserIDs, payload)
 				}
 			}
 		}
@@ -90,4 +94,33 @@ func (h *Hub) publish(channel, kind, gameID string, payload any) {
 			log.Printf("ws redis publish: %v", err)
 		}
 	}(channel, env)
+}
+
+func (h *Hub) publishUsers(userIDs []string, payload any) {
+	if h.rdb == nil || !h.rdb.Ready() {
+		return
+	}
+	ids := make([]string, 0, len(userIDs))
+	for _, id := range userIDs {
+		if id == "" {
+			continue
+		}
+		ids = append(ids, id)
+	}
+	if len(ids) == 0 {
+		return
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return
+	}
+	env, err := json.Marshal(redisEnvelope{Origin: h.originID, Kind: "users", UserIDs: ids, Payload: raw})
+	if err != nil {
+		return
+	}
+	go func(env []byte) {
+		if err := h.rdb.RDB.Publish(context.Background(), channelUsers, env).Err(); err != nil {
+			log.Printf("ws redis publish: %v", err)
+		}
+	}(env)
 }

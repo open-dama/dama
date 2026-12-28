@@ -1,6 +1,5 @@
 import { authHeaders, restClient } from "@/lib/api";
 import { officialJoinCodeFor, officialJoinCodeParams } from "@/lib/official-join-code";
-import { QueryStale } from "@/lib/query-policy";
 import { useAuthStore } from "@/store/auth";
 import type { TournamentRosterEntry } from "@/types/tournament";
 import { useQuery } from "@tanstack/react-query";
@@ -17,7 +16,8 @@ export function tournamentEntriesQueryKey(tournamentId: string | null | undefine
 export function useTournamentEntriesQuery(tournamentId: string | null | undefined, enabled = true) {
   const id = (tournamentId || "").trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryKey: tournamentEntriesQueryKey(id),
     enabled: enabled && Boolean(id),
     queryFn: async () => {

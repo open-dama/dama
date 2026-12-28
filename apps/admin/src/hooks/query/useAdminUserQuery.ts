@@ -1,5 +1,4 @@
 import { restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import { useAuthHydrated } from "@/store/auth";
 import type { AdminUserDetail } from "@/types";
 import { useQuery } from "@tanstack/react-query";
@@ -16,7 +15,9 @@ export function useAdminUserQuery(
   const hydrated = useAuthHydrated();
   const userId = (id || "").trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryKey: adminUserQueryKey(token, userId),
     enabled: hydrated && Boolean(token) && Boolean(userId) && enabled,
     queryFn: async () => {

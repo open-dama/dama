@@ -1,5 +1,4 @@
 import { restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import { useAuthHydrated } from "@/store/auth";
 import type { HostedEventEntry } from "@/types/events";
 import { useQuery } from "@tanstack/react-query";
@@ -23,7 +22,8 @@ export function useEventEntriesQuery(
   const hydrated = useAuthHydrated();
   const auth = (token || "").trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryKey: eventEntriesQueryKey(auth || null, eventId),
     enabled: hydrated && enabled && Boolean(eventId),
     queryFn: async () => {

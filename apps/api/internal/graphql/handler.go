@@ -239,6 +239,7 @@ func Handler(deps Deps) http.Handler {
 			_, _ = w.Write([]byte(playgroundHTML))
 			return
 		}
+		w.Header().Set("Cache-Control", "no-store")
 		if r.Method != http.MethodPost {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return

@@ -1,5 +1,4 @@
 import { authHeaders, restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import { useQuery } from "@tanstack/react-query";
 
 export type AdminScoreboardRow = {
@@ -24,7 +23,10 @@ export function useAdminTournamentScoreboardQuery(
 ) {
   const id = (tournamentId || "").trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    // Projected share uses live cup points. Do not hold the 60s session cache.
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryKey: adminTournamentScoreboardQueryKey(id, mode),
     enabled: enabled && Boolean(token) && Boolean(id) && Boolean(mode),
     queryFn: async (): Promise<AdminScoreboardRow[]> => {

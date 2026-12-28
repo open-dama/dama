@@ -1,6 +1,5 @@
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
 import { authHeaders, restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import { useAuthHydrated } from "@/store/auth";
 import type { ConsoleTransaction } from "@/types/console";
 import { useQuery } from "@tanstack/react-query";
@@ -35,7 +34,9 @@ export function useAdminTransactionsQuery(
   const statusF = status.trim();
   const kindF = kind.trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryKey: adminTransactionsQueryKey(token, skip, limit, query, statusF, kindF),
     enabled: hydrated && Boolean(token) && enabled && limit > 0,
     queryFn: async (): Promise<AdminTransactionsListResponse> => {

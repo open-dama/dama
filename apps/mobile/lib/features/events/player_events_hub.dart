@@ -23,6 +23,7 @@ import 'package:dama_mobile/features/events/public_events_browse.dart'
 import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
     show SkipMeta;
 import 'package:dama_mobile/features/notifications/notification_app_bar_actions.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/features/notifications/notification_href_nav.dart';
 import 'package:dama_mobile/features/player/player_inspect_sheet.dart';
 import 'package:dama_mobile/features/wallet/portal_wallet_focus.dart';
@@ -448,6 +449,7 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
   final _codeFocus = FocusNode();
   Timer? _searchDebounce;
   Timer? _scrollLockTimer;
+  StreamSubscription<void>? _live;
   late bool _filtersOpen;
   bool _filtersVisible = true;
   bool _scrollLock = false;
@@ -570,6 +572,11 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
     } else {
       _loading = false;
     }
+    // Cup status and mine points land after the board ends. Reload on that ping.
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (!mounted || _hostedKnownOff || !_publicEnabled) return;
+      unawaited(_load(soft: true));
+    });
   }
 
   @override
@@ -607,6 +614,7 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
 
   @override
   void dispose() {
+    unawaited(_live?.cancel());
     _searchDebounce?.cancel();
     _scrollLockTimer?.cancel();
     _searchCtrl.dispose();

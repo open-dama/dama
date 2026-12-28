@@ -54,6 +54,7 @@ type AdminAPI struct {
 }
 
 func (a *AdminAPI) ListUsers(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	params, labels, skipCap, ok := parseListPagination(w, r, a.Settings)
 	if !ok {
 		return
@@ -110,6 +111,7 @@ func (a *AdminAPI) ListUsers(w http.ResponseWriter, r *http.Request) {
 
 // GetUser returns one console user profile (Trim /users/{id} + smart-menu staff detail parity).
 func (a *AdminAPI) GetUser(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	id := strings.TrimSpace(chi.URLParam(r, "id"))
 	if id == "" {
 		writeClientError(w, http.StatusNotFound, "user not found")

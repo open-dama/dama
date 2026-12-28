@@ -7,6 +7,7 @@ import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:dama_mobile/features/notifications/notification_app_bar_actions.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/core/types/types.dart';
 import 'package:dama_mobile/core/network/game_ws_client.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
@@ -965,6 +966,7 @@ class _SpectatePageState extends State<SpectatePage> {
           // Snapshot only; UI menus hydrate from REST/GraphQL.
         }
         if (msg['type'] == 'notifications_refresh') {
+          NotificationInboxLive.notify();
           final p1 = (_player1Id ?? '').trim();
           final p2 = (_player2Id ?? '').trim();
           if (p1.isNotEmpty) QueryCache.invalidate(CacheKeys.player(p1));

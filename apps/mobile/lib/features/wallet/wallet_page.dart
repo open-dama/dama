@@ -15,6 +15,7 @@ import 'package:dama_mobile/features/compliance/cash_compliance_panel.dart';
 import 'package:dama_mobile/features/compliance/document_kyc_panel.dart';
 import 'package:dama_mobile/features/notifications/notification_app_bar_actions.dart';
 import 'package:dama_mobile/features/notifications/notification_href_nav.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/features/wallet/wallet_cubit.dart';
 import 'package:dama_mobile/widgets/dama_brand_mark.dart';
 import 'package:flutter/material.dart';
@@ -131,6 +132,7 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
   bool _ageAttempted = false;
   bool _payoutAttempted = false;
   bool _payoutMethodAttempted = false;
+  StreamSubscription<void>? _live;
 
   static final _decimalFormatters = <TextInputFormatter>[
     FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
@@ -146,6 +148,11 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
     _phoneCtrl = TextEditingController();
     _payoutAmountCtrl = TextEditingController();
     _dobCtrl = TextEditingController();
+    // Finish writes can credit or settle wallet after the board ends.
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (!mounted) return;
+      unawaited(context.read<WalletCubit>().refresh(force: true));
+    });
   }
 
   @override
@@ -197,6 +204,7 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_live?.cancel());
     _amountCtrl.dispose();
     _providerCtrl.dispose();
     _accountCtrl.dispose();
