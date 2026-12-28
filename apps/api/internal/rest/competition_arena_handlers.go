@@ -55,6 +55,7 @@ func (a *TournamentAPI) ArenaLeaveQueue(w http.ResponseWriter, r *http.Request) 
 }
 
 func (a *TournamentAPI) ArenaStandings(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	_, _, ok := a.requireTournamentEnums(w, r)
 	if !ok {
 		return
@@ -252,6 +253,7 @@ func (a *HostedEventsAPI) OrganizerFinishArena(w http.ResponseWriter, r *http.Re
 }
 
 func (a *HostedEventsAPI) ArenaStandings(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if !a.requireEventsEnabled(w, r) {
 		return
 	}

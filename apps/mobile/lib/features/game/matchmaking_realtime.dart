@@ -363,6 +363,8 @@ class MatchmakingRealtimeController extends ChangeNotifier {
           final meToken = (_token ?? '').trim();
           if (meToken.isNotEmpty) QueryCache.invalidate(CacheKeys.me(meToken));
           QueryCache.invalidatePrefix('session:player');
+          QueryCache.invalidatePrefix('session:leaderboard');
+          QueryCache.invalidate(CacheKeys.tournaments);
         case 'invite_received':
           final inv = msg['invite'];
           if (inv is Map<String, dynamic> && inv['id'] != null) {

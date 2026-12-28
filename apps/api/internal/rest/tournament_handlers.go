@@ -67,6 +67,7 @@ func parseTournamentEntryFilter(r *http.Request) *bool {
 }
 
 func (a *TournamentAPI) List(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	// Public player surface: lifecycle + enrollable status from platform_settings.client_enums.
 	enrollable := ""
 	var allStatuses []string
@@ -246,6 +247,7 @@ func (a *TournamentAPI) List(w http.ResponseWriter, r *http.Request) {
 
 // ConsoleList returns all tournament statuses with Trim skip/limit meta (admin OpsDataTable).
 func (a *TournamentAPI) ConsoleList(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	params, labels, skipCap, ok := parseListPagination(w, r, a.Settings)
 	if !ok {
 		return

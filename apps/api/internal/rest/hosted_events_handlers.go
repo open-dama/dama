@@ -1346,6 +1346,7 @@ func (a *HostedEventsAPI) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *HostedEventsAPI) Dashboard(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if !a.requireEventsEnabled(w, r) {
 		return
 	}
@@ -1674,6 +1675,7 @@ func parseHostedEventListFilter(r *http.Request) store.HostedEventListFilter {
 }
 
 func (a *HostedEventsAPI) ListPublic(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if !a.requireEventsEnabled(w, r) {
 		return
 	}
@@ -2054,6 +2056,7 @@ func (a *HostedEventsAPI) RemoveGalleryImage(w http.ResponseWriter, r *http.Requ
 }
 
 func (a *HostedEventsAPI) ListMine(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if !a.requireEventsEnabled(w, r) {
 		return
 	}
@@ -2090,6 +2093,7 @@ func (a *HostedEventsAPI) ListMine(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *HostedEventsAPI) ListJoined(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if !a.requireEventsEnabled(w, r) {
 		return
 	}
@@ -2173,6 +2177,7 @@ func (a *HostedEventsAPI) requireCanViewEvent(w http.ResponseWriter, r *http.Req
 }
 
 func (a *HostedEventsAPI) Get(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if !a.requireEventsEnabled(w, r) {
 		return
 	}
@@ -2224,6 +2229,7 @@ func (a *HostedEventsAPI) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *HostedEventsAPI) GetByCode(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if !a.requireEventsEnabled(w, r) {
 		return
 	}
@@ -2470,6 +2476,7 @@ func (a *HostedEventsAPI) requireOrganizer(w http.ResponseWriter, r *http.Reques
 }
 
 func (a *HostedEventsAPI) ListEntries(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if !a.requireEventsEnabled(w, r) {
 		return
 	}
@@ -3287,6 +3294,7 @@ func (a *HostedEventsAPI) Start(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *HostedEventsAPI) GetBracket(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if !a.requireEventsEnabled(w, r) {
 		return
 	}
@@ -3315,6 +3323,7 @@ func (a *HostedEventsAPI) GetBracket(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *HostedEventsAPI) GetStandings(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if !a.requireEventsEnabled(w, r) {
 		return
 	}
@@ -4387,6 +4396,7 @@ func (a *HostedEventsAPI) Report(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *HostedEventsAPI) ConsoleListEvents(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	params, labels, skipCap, ok := parseListPagination(w, r, a.Settings)
 	if !ok {
 		return
@@ -4426,6 +4436,7 @@ func (a *HostedEventsAPI) ConsoleListEvents(w http.ResponseWriter, r *http.Reque
 
 // ConsoleGetEvent returns one cup for admin notification deep-links (?id= off current page).
 func (a *HostedEventsAPI) ConsoleGetEvent(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	enums, _, enumsOK := a.requireEnumsCatalog(w, r)
 	if !enumsOK {
 		return
@@ -4458,6 +4469,7 @@ func (a *HostedEventsAPI) ConsoleGetEvent(w http.ResponseWriter, r *http.Request
 
 // ConsoleListEventEntries returns a paged hosted-event roster for admin (all statuses).
 func (a *HostedEventsAPI) ConsoleListEventEntries(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	enums, _, enumsOK := a.requireEnumsCatalog(w, r)
 	if !enumsOK {
 		return

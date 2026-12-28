@@ -1,5 +1,4 @@
 import { restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import { useAuthHydrated } from "@/store/auth";
 import type { HostedEventsConsoleListResponse } from "@/types/hosted-events-console";
 import { useQuery } from "@tanstack/react-query";
@@ -28,7 +27,9 @@ export function useConsoleHostedEventsQuery(
   const hydrated = useAuthHydrated();
   const qTrim = q.trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryKey: consoleHostedEventsQueryKey(token, skip, limit, entry, qTrim),
     enabled: hydrated && Boolean(token) && enabled && limit > 0,
     queryFn: async (): Promise<HostedEventsConsoleListResponse> => {

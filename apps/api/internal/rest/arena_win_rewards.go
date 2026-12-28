@@ -451,6 +451,7 @@ func (a *ArenaWinRewardsAPI) settleDue(ctx context.Context) (due, settled, faile
 
 func (a *ArenaWinRewardsAPI) PlayerSummary(w http.ResponseWriter, r *http.Request) {
 	userID := auth.UserIDFromContext(r.Context())
+	w.Header().Set("Cache-Control", "no-store")
 	if userID == "" {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 		return
@@ -582,6 +583,7 @@ func (a *ArenaWinRewardsAPI) ConsolePutChrome(w http.ResponseWriter, r *http.Req
 }
 
 func (a *ArenaWinRewardsAPI) ConsolePayouts(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if a == nil || a.Rewards == nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "unavailable"})
 		return
@@ -621,6 +623,7 @@ func (a *ArenaWinRewardsAPI) ConsolePayouts(w http.ResponseWriter, r *http.Reque
 }
 
 func (a *ArenaWinRewardsAPI) ConsoleProgress(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if a == nil || a.Rewards == nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "unavailable"})
 		return

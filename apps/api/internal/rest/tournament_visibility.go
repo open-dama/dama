@@ -212,6 +212,7 @@ func readEnrollJoinCode(r *http.Request) string {
 
 // GetByCode opens an Official cup from its join code. Private cups stay hidden without that code.
 func (a *TournamentAPI) GetByCode(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	_, _, ok := a.requireTournamentEnums(w, r)
 	if !ok {
 		return

@@ -20,6 +20,7 @@ import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
     show SkipMeta;
 import 'package:dama_mobile/features/legal/legal_page.dart';
 import 'package:dama_mobile/features/notifications/notification_app_bar_actions.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/features/player/player_inspect_sheet.dart';
 import 'package:dama_mobile/features/profile/my_tournaments_panel.dart';
 import 'package:dama_mobile/widgets/dama_user_avatar.dart';
@@ -61,6 +62,8 @@ class _ProfilePageState extends State<ProfilePage> {
   SkipMeta? _matchesMeta;
   bool _matchesLoading = false;
   final _myTournamentsKey = GlobalKey<MyTournamentsPanelState>();
+  StreamSubscription<void>? _live;
+  Timer? _livePoll;
 
   @override
   void initState() {
@@ -77,10 +80,26 @@ class _ProfilePageState extends State<ProfilePage> {
       _loading = false;
     }
     _load(force: cached == null);
+    _live = NotificationInboxLive.changes.listen((_) => _reloadLiveSurfaces());
+    // Finish writes can land after the first paint. Reload while this page stays open.
+    _livePoll = Timer.periodic(
+        const Duration(seconds: 8), (_) => _reloadLiveSurfaces());
+  }
+
+  void _reloadLiveSurfaces() {
+    if (!mounted) return;
+    unawaited(_load(force: true));
+    final limit = _chrome?.listPageSizeInt ?? 0;
+    if (limit > 0) {
+      unawaited(_loadMatches(SkipStore.read('profile_matches')));
+    }
+    unawaited(_myTournamentsKey.currentState?.reload());
   }
 
   @override
   void dispose() {
+    unawaited(_live?.cancel());
+    _livePoll?.cancel();
     _confirmController.dispose();
     super.dispose();
   }

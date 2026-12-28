@@ -1,7 +1,6 @@
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
 import { authHeaders, restClient } from "@/lib/api";
 import type { CupLifecycleListFilter } from "@/lib/cupLifecycle";
-import { QueryStale } from "@/lib/query-policy";
 import type { Tournament } from "@/types/tournament";
 import { useQuery } from "@tanstack/react-query";
 
@@ -46,7 +45,10 @@ export function useTournamentsQuery(
 ) {
   const qTrim = q.trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    // Cup status and arena points change when a game or cup finishes.
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: mine ? 8000 : false,
     queryKey: tournamentsQueryKey(skip, limit, entry, qTrim, lifecycle, mine, token),
     enabled: enabled && limit > 0 && (!mine || Boolean(token)),
     queryFn: async () => {

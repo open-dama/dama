@@ -1,6 +1,5 @@
 import { authHeaders, restClient } from "@/lib/api";
 import { officialJoinCodeFor, officialJoinCodeParams } from "@/lib/official-join-code";
-import { QueryStale } from "@/lib/query-policy";
 import { useAuthStore } from "@/store/auth";
 import type { HostedStandingRow } from "@/types/events";
 import { useQuery } from "@tanstack/react-query";
@@ -26,7 +25,8 @@ export function useTournamentStandingsQuery(
 ) {
   const pollMs = Number.isFinite(pollIntervalMs) && pollIntervalMs > 0 ? pollIntervalMs : 0;
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryKey: tournamentStandingsQueryKey(tournamentId),
     enabled: enabled && Boolean(tournamentId),
     refetchInterval: pollMs > 0 ? pollMs : false,

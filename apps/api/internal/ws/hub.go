@@ -491,6 +491,12 @@ func (h *Hub) localBroadcastMatchmaking(payload any) {
 }
 
 func (h *Hub) BroadcastToUsers(userIDs []string, payload any) {
+	h.localBroadcastToUsers(userIDs, payload)
+	// Dashboard and lobby sockets can sit on another replica. Fan the same ping out.
+	h.publishUsers(userIDs, payload)
+}
+
+func (h *Hub) localBroadcastToUsers(userIDs []string, payload any) {
 	want := map[string]struct{}{}
 	for _, id := range userIDs {
 		want[id] = struct{}{}

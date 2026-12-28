@@ -1,7 +1,6 @@
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
 import { restClient } from "@/lib/api";
 import { nextSkipFromMeta } from "@/lib/infinite-page-param";
-import { QueryStale } from "@/lib/query-policy";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 export type MyMatchRow = {
@@ -26,7 +25,9 @@ export function useMyMatchesQuery(token: string | null | undefined, limit = 0) {
   return useQuery({
     queryKey: ["matches", "me", token ?? "", pageSize] as const,
     enabled: Boolean(token) && pageSize > 0,
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryFn: async () => {
       const { data } = await restClient.get<{ matches?: MyMatchRow[] }>("/matches/me", {
         params: { skip: 0, limit: pageSize },
@@ -48,7 +49,9 @@ export function useMyMatchesPagedQuery(
   return useQuery({
     queryKey: ["matches", "me", "paged", token ?? "", skip, pageSize] as const,
     enabled: Boolean(token) && pageSize > 0 && enabled,
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     placeholderData: (prev) => prev,
     queryFn: async () => {
       const { data } = await restClient.get<{
@@ -82,7 +85,9 @@ export function useMyMatchesInfinite(
   return useInfiniteQuery({
     queryKey: myMatchesInfiniteQueryKey(token, pageSize, needle),
     enabled: Boolean(token) && pageSize > 0 && enabled,
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       const { data } = await restClient.get<{

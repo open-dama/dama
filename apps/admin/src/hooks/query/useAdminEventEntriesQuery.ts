@@ -1,6 +1,5 @@
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
 import { authHeaders, restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import { requireApiSkipMeta } from "@/lib/skip-pagination";
 import { useAuthHydrated } from "@/store/auth";
 import { useQuery } from "@tanstack/react-query";
@@ -61,7 +60,9 @@ export function useAdminEventEntriesQuery(
   const status = (filters.status || "").trim();
   const checkedIn = (filters.checkedIn || "").trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryKey: adminEventEntriesQueryKey(token, id, skip, limit, { status, checkedIn }),
     enabled: hydrated && Boolean(token) && enabled && Boolean(id) && limit > 0 && skip >= 0,
     placeholderData: (prev) => prev,

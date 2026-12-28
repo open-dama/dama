@@ -12,6 +12,7 @@ import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
 import 'package:dama_mobile/features/auth/auth_cubit.dart';
 import 'package:dama_mobile/features/auth/sign_in_dialog.dart';
 import 'package:dama_mobile/features/notifications/notification_app_bar_actions.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/events/player_events_hub.dart';
 import 'package:dama_mobile/features/events/public_events_browse.dart'
@@ -619,6 +620,7 @@ class _TournamentsViewState extends State<_TournamentsView> {
   final _searchCtrl = TextEditingController();
   Timer? _searchDebounce;
   Timer? _scrollLockTimer;
+  StreamSubscription<void>? _live;
   late bool _filtersOpen;
   bool _filtersVisible = true;
   bool _scrollLock = false;
@@ -684,10 +686,16 @@ class _TournamentsViewState extends State<_TournamentsView> {
     super.initState();
     // Collapsed behind Filters CTA on all widths (web TournamentListFilters parity).
     _filtersOpen = false;
+    // Cup points and status land after the board ends. Reload on that ping.
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (!mounted) return;
+      unawaited(context.read<TournamentsCubit>().refresh());
+    });
   }
 
   @override
   void dispose() {
+    unawaited(_live?.cancel());
     _searchDebounce?.cancel();
     _scrollLockTimer?.cancel();
     _searchCtrl.dispose();

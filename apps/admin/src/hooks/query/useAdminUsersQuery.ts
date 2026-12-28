@@ -1,6 +1,5 @@
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
 import { restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import { useAuthHydrated } from "@/store/auth";
 import type { AdminUser } from "@/types";
 import { useQuery } from "@tanstack/react-query";
@@ -48,7 +47,9 @@ export function useAdminUsersQuery(
   const createdFrom = (filters.createdFrom || "").trim();
   const createdTo = (filters.createdTo || "").trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryKey: adminUsersQueryKey(token, skip, limit, {
       q,
       status,

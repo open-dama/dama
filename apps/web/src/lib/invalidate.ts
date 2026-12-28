@@ -137,9 +137,17 @@ export function invalidateFeatureFlags(qc: QueryClient) {
 }
 
 export function invalidatePublicPlayer(qc: QueryClient, playerId?: string | null) {
-  return playerId
-    ? qc.invalidateQueries({ queryKey: ["public-player", playerId] })
-    : qc.invalidateQueries({ queryKey: ["public-player"] });
+  return Promise.all([
+    playerId
+      ? qc.invalidateQueries({ queryKey: ["public-player", playerId] })
+      : qc.invalidateQueries({ queryKey: ["public-player"] }),
+    playerId
+      ? qc.invalidateQueries({ queryKey: ["public-player-matches", playerId] })
+      : qc.invalidateQueries({ queryKey: ["public-player-matches"] }),
+    playerId
+      ? qc.invalidateQueries({ queryKey: ["public-player-placements", playerId] })
+      : qc.invalidateQueries({ queryKey: ["public-player-placements"] }),
+  ]);
 }
 
 /** Surfaces that embed avatar URLs (lists, seats, friends, chat) after upload or WS. */

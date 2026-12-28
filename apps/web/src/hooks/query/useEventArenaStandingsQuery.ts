@@ -1,5 +1,4 @@
 import { authHeaders, restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import type { ArenaStandingRow } from "@/types/tournament";
 import { useQuery } from "@tanstack/react-query";
 
@@ -20,7 +19,8 @@ export function useEventArenaStandingsQuery(
   const pollMs = Number.isFinite(pollIntervalMs) && pollIntervalMs > 0 ? pollIntervalMs : 0;
   const id = (eventId || "").trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryKey: eventArenaStandingsQueryKey(id),
     enabled: enabled && Boolean(id) && Boolean(token),
     refetchInterval: pollMs > 0 ? pollMs : false,

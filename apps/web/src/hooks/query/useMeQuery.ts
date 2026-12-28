@@ -1,7 +1,6 @@
 import { MeDocument } from "@/gql/graphql";
 import { clientNavFullQueryKey } from "@/hooks/query/useClientNavFullQuery";
 import { graphqlRequest } from "@/lib/graphql";
-import { QueryStale } from "@/lib/query-policy";
 import { useAuthHydrated } from "@/store/auth";
 import type { ClientNavPayload } from "@/types/platform";
 import type { MeProfile } from "@/types/player";
@@ -17,7 +16,10 @@ export function useMeQuery(token: string | null | undefined) {
   const hydrated = useAuthHydrated();
   const qc = useQueryClient();
   return useQuery({
-    staleTime: QueryStale.session,
+    // Career rating, XP, and W/L change when a rated game finishes. Do not hold the 60s session cache.
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryKey: meQueryKey(token),
     enabled: hydrated && Boolean(token),
     queryFn: async (): Promise<MeProfile | null> => {

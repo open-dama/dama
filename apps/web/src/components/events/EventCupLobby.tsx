@@ -131,8 +131,9 @@ export function EventCupLobby({
   const token = useAuthStore((s) => s.token);
   const myUserId = (useAuthStore((s) => s.user?.id) || "").trim();
   const router = useRouter();
+  const lobbyPollMs = parseLobbyPollMs(chromeRaw?.lobby_poll_interval_ms);
   // Enable on id (not open): keep cache warm through close animation (deferred id clear).
-  const detailQuery = useEventQuery(id, Boolean(id));
+  const detailQuery = useEventQuery(id, Boolean(id), lobbyPollMs);
   const catalogQuery = useEventsCatalogQuery(Boolean(id));
   const enumsQuery = useClientEnumsQuery(Boolean(id));
 
@@ -158,7 +159,6 @@ export function EventCupLobby({
   );
   const [placedSkip, setPlacedSkip] = useState(0);
   useResetSkipOnChange(setPlacedSkip, [id]);
-  const lobbyPollMs = parseLobbyPollMs(chromeRaw?.lobby_poll_interval_ms);
   const bracketQuery = useEventBracketQuery(id, Boolean(id), lobbyPollMs);
 
   const [reportOpen, setReportOpen] = useState(false);

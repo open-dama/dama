@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show FontFeature;
 
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:dama_mobile/features/notifications/notification_app_bar_actions.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/core/types/types.dart';
 import 'package:dama_mobile/core/ui/country_flag.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
@@ -150,11 +152,17 @@ class _LeaderboardView extends StatefulWidget {
 class _LeaderboardViewState extends State<_LeaderboardView> {
   MatchmakingRealtimeController? _avatarRt;
   int _seenAvatarSeq = 0;
+  StreamSubscription<void>? _live;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _bindAvatarRt());
+    // Career rating lands after the board ends. Reload Hall of Fame on that ping.
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (!mounted) return;
+      unawaited(context.read<LeaderboardCubit>().refresh());
+    });
   }
 
   void _bindAvatarRt() {
@@ -183,6 +191,7 @@ class _LeaderboardViewState extends State<_LeaderboardView> {
 
   @override
   void dispose() {
+    unawaited(_live?.cancel());
     _avatarRt?.removeListener(_onAvatarRt);
     _avatarRt = null;
     super.dispose();

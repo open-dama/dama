@@ -131,8 +131,9 @@ export function TournamentCupLobby({
   const token = useAuthStore((s) => s.token);
   const myUserId = (useAuthStore((s) => s.user?.id) || "").trim();
   const router = useRouter();
+  const lobbyPollMs = parseLobbyPollMs(chromeRaw?.lobby_poll_interval_ms);
   // Enable on id (not open): keep cache warm through close animation (deferred id clear).
-  const detailQuery = useTournamentDetailQuery(token, id, Boolean(id));
+  const detailQuery = useTournamentDetailQuery(token, id, Boolean(id), lobbyPollMs);
   const catalogQuery = useEventsCatalogQuery(Boolean(id));
   const enumsQuery = useClientEnumsQuery(Boolean(id));
 
@@ -180,7 +181,6 @@ export function TournamentCupLobby({
   // Seat latch: prop / detail flag (viewer fields are stamped on GET - not the paged roster page).
   const enrolled = viewerEnrolled || t?.viewer_enrolled === true;
   const started = tournamentCupStarted(t);
-  const lobbyPollMs = parseLobbyPollMs(chromeRaw?.lobby_poll_interval_ms);
   const bracketQuery = useTournamentBracketQuery(id, Boolean(id), lobbyPollMs);
   const canReport =
     Boolean(token) && enrolled && started && reportChromeReady && reasonCodes.length > 0;

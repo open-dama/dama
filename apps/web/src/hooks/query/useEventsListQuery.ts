@@ -1,5 +1,4 @@
 import { restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import { useAuthHydrated } from "@/store/auth";
 import type { EventsListResponse } from "@/types/events";
 import { useQuery } from "@tanstack/react-query";
@@ -30,7 +29,9 @@ export function useEventsListQuery(
   const qTrim = q.trim();
   const statusTrim = status.trim();
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryKey: eventsListQueryKey(token, skip, limit, entry, qTrim, statusTrim),
     enabled: hydrated && Boolean(token) && limit > 0,
     queryFn: async () => {

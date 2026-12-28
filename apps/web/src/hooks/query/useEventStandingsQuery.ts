@@ -1,5 +1,4 @@
 import { restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import type { HostedStandingRow } from "@/types/events";
 import { useQuery } from "@tanstack/react-query";
 
@@ -19,7 +18,8 @@ export function useEventStandingsQuery(
 ) {
   const pollMs = Number.isFinite(pollIntervalMs) && pollIntervalMs > 0 ? pollIntervalMs : 0;
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryKey: eventStandingsQueryKey(eventId),
     enabled: enabled && Boolean(eventId),
     refetchInterval: pollMs > 0 ? pollMs : false,

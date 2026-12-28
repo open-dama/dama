@@ -2564,6 +2564,8 @@ class _MatchBoardPageState extends State<MatchBoardPage>
         _careerProfileCleared = false;
         QueryCache.invalidate(CacheKeys.me(token));
       }
+      QueryCache.invalidate(CacheKeys.tournaments);
+      QueryCache.invalidatePrefix('session:leaderboard');
       _invalidateSeatPlayerCache();
       return;
     }

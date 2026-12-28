@@ -1,7 +1,6 @@
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
 import { authHeaders, restClient } from "@/lib/api";
 import { officialJoinCodeFor, officialJoinCodeParams } from "@/lib/official-join-code";
-import { QueryStale } from "@/lib/query-policy";
 import { requireApiSkipMeta } from "@/lib/skip-pagination";
 import { useAuthStore } from "@/store/auth";
 import type { TournamentRosterEntry } from "@/types/tournament";
@@ -53,7 +52,8 @@ export function useTournamentEntriesPagedQuery(
   const checkedIn = (filters.checkedIn || "").trim();
   const placed = filters.placed === true;
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryKey: tournamentEntriesPagedQueryKey(id, skip, limit, {
       status,
       checkedIn,

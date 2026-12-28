@@ -42,6 +42,8 @@ export function ArenaWinRewardsLobbyStrip({
   const query = useQuery({
     queryKey: ["arena-win-rewards-lobby", token ?? "", entityKind, entityId ?? ""],
     enabled: Boolean(token) && Boolean((entityId || "").trim()),
+    staleTime: 0,
+    refetchOnMount: "always",
     refetchInterval: 8000,
     queryFn: async () => {
       const { data } = await restClient.get<{

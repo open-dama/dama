@@ -34,6 +34,7 @@ import {
 } from "@/hooks/query/useGameChatQuery";
 import { gameStateQueryKey, useGameStateQuery } from "@/hooks/query/useGameStateQuery";
 import { type MatchVotesPayload, matchVotesQueryKey } from "@/hooks/query/useMatchVotesQuery";
+import { refreshPlayerNotifications } from "@/hooks/query/useNotificationsQuery";
 import { useOfficialPauseChromeQuery } from "@/hooks/query/useOfficialPauseChromeQuery";
 import { usePlayChromeQuery } from "@/hooks/query/usePlayChromeQuery";
 import { usePlayRailChromeQuery } from "@/hooks/query/usePlayRailChromeQuery";
@@ -723,6 +724,7 @@ export default function SpectateHub({
           const msg = JSON.parse(String(ev.data)) as GameWsMessage;
           setEvents((prev) => [msg, ...prev].slice(0, 40));
           if (msg.type === "notifications_refresh") {
+            void refreshPlayerNotifications(queryClient);
             void invalidatePublicPlayer(queryClient);
             return;
           }

@@ -30,6 +30,7 @@ export async function graphqlRequest<TResult, TVariables = Record<string, unknow
     headers,
     body: JSON.stringify({ query, variables }),
     credentials: "include",
+    cache: "no-store",
   });
   if (res.status === 401 && token) {
     clearSessionAndBounceToLogin();

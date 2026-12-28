@@ -1250,6 +1250,22 @@ func (a *API) finalizeRecordedMatch(ctx context.Context, in store.RecordMatchInp
 			advanceWinner = ""
 		}
 		a.AdvanceBracketFromGame(ctx, id, advanceWinner, isDraw, endReason, in.MoveCount, boardEndedAt)
+		// Cup points and Arena win rows land after the career ping. Ping again so
+		// dashboard, lobby, and match history reload the stored result.
+		if a.Hub != nil {
+			ids := make([]string, 0, 2)
+			if p1 != "" {
+				ids = append(ids, p1)
+			}
+			if p2 != "" {
+				ids = append(ids, p2)
+			}
+			if len(ids) > 0 {
+				payload := map[string]any{"type": "notifications_refresh"}
+				a.Hub.BroadcastToUsers(ids, payload)
+				a.Hub.BroadcastGame(id, payload)
+			}
+		}
 	}
 }
 

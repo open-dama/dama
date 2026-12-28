@@ -1,6 +1,5 @@
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
 import { restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import { useQuery } from "@tanstack/react-query";
 
 export type WalletTransaction = {
@@ -37,7 +36,9 @@ export function useMyTransactionsQuery(
   return useQuery({
     queryKey: myTransactionsQueryKey(token, skip, limit, q),
     enabled: Boolean(token) && enabled,
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryFn: async (): Promise<{ transactions: WalletTransaction[]; meta: SkipPaginationMeta }> => {
       const { data } = await restClient.get<{
         transactions: WalletTransaction[];

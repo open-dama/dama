@@ -1,6 +1,5 @@
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
 import { restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import { requireApiSkipMeta } from "@/lib/skip-pagination";
 import { useAuthHydrated } from "@/store/auth";
 import type { HostedEventEntry } from "@/types/events";
@@ -69,7 +68,8 @@ export function useEventEntriesPagedQuery(
   const placed = filters.placed === true;
   const requireFeeTotals = options.requireFeeTotals === true;
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryKey: eventEntriesPagedQueryKey(
       auth || null,
       eventId,

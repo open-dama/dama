@@ -1,5 +1,4 @@
 import { authHeaders, restClient } from "@/lib/api";
-import { QueryStale } from "@/lib/query-policy";
 import type { EventsListResponse } from "@/types/events";
 import { useQuery } from "@tanstack/react-query";
 
@@ -18,7 +17,9 @@ export function useJoinedEventsQuery(
   enabled = true,
 ) {
   return useQuery({
-    staleTime: QueryStale.session,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 8000,
     queryKey: joinedEventsQueryKey(token, 0, limit),
     enabled: Boolean(token) && enabled && limit > 0,
     queryFn: async () => {
