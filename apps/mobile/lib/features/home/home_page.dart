@@ -21,6 +21,7 @@ import 'package:dama_mobile/features/auth/sign_in_dialog.dart';
 import 'package:dama_mobile/features/auth/otp_session.dart';
 import 'package:dama_mobile/features/auth/practice_token.dart';
 import 'package:dama_mobile/features/campaign/cup_invite_ref.dart';
+import 'package:dama_mobile/features/campaign/cup_offers_page.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/events/events_shell.dart';
 import 'package:dama_mobile/features/game/cubit/feature_flags_cubit.dart';
@@ -83,6 +84,8 @@ class _HomePageState extends State<HomePage> {
   String _tournamentsOfficialBadge = '';
   List<ClientNavLink> _marketingFooterLinks = const [];
   String _dashboardNavTitle = '';
+  String _cupOffersNavTitle = '';
+  String _walletNavTitle = '';
   String _profileNavTitle = '';
   PlayChrome? _playChrome;
   bool _playChromeLoading = true;
@@ -694,7 +697,9 @@ class _HomePageState extends State<HomePage> {
       // Prefer client_nav.dashboard_page_title (web PlayerUserMenu parity).
       String dash = payload.dashboardPageTitle.trim();
       String profile = '';
-      for (final l in all) {
+      String cupOffers = '';
+      String wallet = '';
+      for (final l in [...all, ...payload.dashboard]) {
         if (dash.isEmpty &&
             l.routeKey == 'dashboard' &&
             l.title.trim().isNotEmpty) {
@@ -702,6 +707,17 @@ class _HomePageState extends State<HomePage> {
         }
         if (l.routeKey == 'profile' && l.title.trim().isNotEmpty) {
           profile = l.title.trim();
+        }
+        if (cupOffers.isEmpty &&
+            l.routeKey == 'cup_offers' &&
+            l.title.trim().isNotEmpty) {
+          cupOffers = l.title.trim();
+        }
+        if (wallet.isEmpty &&
+            l.routeKey == 'wallet' &&
+            l.title.trim().isNotEmpty &&
+            (l.href ?? '').trim().isNotEmpty) {
+          wallet = l.title.trim();
         }
       }
       // Footer: marketing surface - remap Event-sport titles (web marketing layout parity).
@@ -724,6 +740,8 @@ class _HomePageState extends State<HomePage> {
         _marketingFooterLinks = marketing;
         _dashboardNavTitle = dash;
         _profileNavTitle = profile;
+        _cupOffersNavTitle = cupOffers;
+        _walletNavTitle = wallet;
       });
     } catch (_) {}
   }
@@ -771,6 +789,7 @@ class _HomePageState extends State<HomePage> {
     final needsAuth = {
       'matchmaking',
       'wallet',
+      'cup_offers',
       'profile',
       'avatar',
       'ads',
@@ -827,6 +846,12 @@ class _HomePageState extends State<HomePage> {
         break;
       case 'wallet':
         page = WalletPage(token: token!);
+        break;
+      case 'cup_offers':
+        page = CupOffersPage(
+          accessToken: token!,
+          config: ApiConfig.defaults,
+        );
         break;
       case 'profile':
         page = ProfilePage(accessToken: token!);
@@ -1236,6 +1261,34 @@ class _HomePageState extends State<HomePage> {
                                 );
                                 return;
                               }
+                              if (value == 'dashboard') {
+                                final tok = await _ensureToken();
+                                if (!mounted || tok == null) return;
+                                await _withSoftAdBlocked(
+                                  () => nav.push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          DashboardPage(accessToken: tok),
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+                              if (value == 'cup_offers') {
+                                final tok = await _ensureToken();
+                                if (!mounted || tok == null) return;
+                                await _withSoftAdBlocked(
+                                  () => nav.push(
+                                    MaterialPageRoute(
+                                      builder: (_) => CupOffersPage(
+                                        accessToken: tok,
+                                        config: ApiConfig.defaults,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
                               if (value == 'wallet') {
                                 final tok = await _ensureToken();
                                 if (!mounted || tok == null) return;
@@ -1260,8 +1313,18 @@ class _HomePageState extends State<HomePage> {
                                 ),
                               if (_dashboardNavTitle.isNotEmpty)
                                 PopupMenuItem(
-                                  value: 'wallet',
+                                  value: 'dashboard',
                                   child: Text(_dashboardNavTitle),
+                                ),
+                              if (_cupOffersNavTitle.isNotEmpty)
+                                PopupMenuItem(
+                                  value: 'cup_offers',
+                                  child: Text(_cupOffersNavTitle),
+                                ),
+                              if (_walletNavTitle.isNotEmpty)
+                                PopupMenuItem(
+                                  value: 'wallet',
+                                  child: Text(_walletNavTitle),
                                 ),
                               if (signOutLabel.isNotEmpty)
                                 PopupMenuItem(

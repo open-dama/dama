@@ -22,6 +22,7 @@ import { useProfileInspectChromeQuery } from "@/hooks/query/useProfileInspectChr
 import { useWalletChromeQuery } from "@/hooks/query/useWalletChromeQuery";
 import { useWalletQuery } from "@/hooks/query/useWalletQuery";
 import { CountryFlag } from "@/lib/country-flag";
+import { pickOpsPlayerNavLinks } from "@/lib/player-nav";
 import { useAuthHydrated, useAuthStore } from "@/store/auth";
 import { isPlayerDashboardChromeReady } from "@/types/platform";
 import { isPlayRailChromeReady } from "@/types/play-rail-chrome";
@@ -60,6 +61,11 @@ export default function PlayerDashboardPage() {
   const inspectChrome = isProfileInspectChromeReady(inspectChromeQuery.data)
     ? inspectChromeQuery.data
     : undefined;
+  const cupOffersLink = nav
+    ? pickOpsPlayerNavLinks(nav).find((link) => (link.route_key || "").trim() === "cup_offers")
+    : undefined;
+  const cupOffersTitle = (cupOffersLink?.title || "").trim();
+  const cupOffersHref = (cupOffersLink?.href || "").trim();
 
   if (navQuery.isLoading || inspectChromeQuery.isLoading) {
     return <PlayerDashboardSkeleton />;
@@ -132,6 +138,11 @@ export default function PlayerDashboardPage() {
               {(nav.dashboard_profile_action || "").trim()}
             </Link>
           </Button>
+          {cupOffersTitle && cupOffersHref ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href={cupOffersHref}>{cupOffersTitle}</Link>
+            </Button>
+          ) : null}
           <Button asChild variant="gold" size="sm">
             <Link href={(nav.dashboard_play_href || "").trim()}>
               {(nav.dashboard_play_action || "").trim()}

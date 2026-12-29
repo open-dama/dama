@@ -16,8 +16,8 @@ import { filterManualTransferNavLinks } from "@/lib/manual-transfer-nav";
 import {
   isPlayerNavActive,
   isPlayerPortalPath,
-  pickDesktopRailLinks,
   pickPortalRailLinks,
+  pickSignedInPlayRailLinks,
   resolvePlayerNavHref,
 } from "@/lib/player-nav";
 import { cn } from "@/lib/utils";
@@ -41,6 +41,7 @@ import {
   PlusCircle,
   Receipt,
   Settings,
+  Ticket,
   Trophy,
   User,
   Users,
@@ -64,6 +65,7 @@ const ICONS: Record<string, LucideIcon> = {
   events: Trophy,
   events_dashboard: Trophy,
   wallet: Wallet,
+  cup_offers: Ticket,
   profile: User,
   avatar: User,
   ads: Megaphone,
@@ -128,9 +130,11 @@ export function PlayerDesktopRail() {
   const portal = isPlayerPortalPath(pathname);
   const links = useMemo(() => {
     if (!nav) return [];
-    const raw = portal ? pickPortalRailLinks(nav) : pickDesktopRailLinks(nav);
+    const raw = portal
+      ? pickPortalRailLinks(nav)
+      : pickSignedInPlayRailLinks(nav, Boolean(authHydrated && token));
     return filterManualTransferNavLinks(raw, isManual);
-  }, [nav, portal, isManual]);
+  }, [nav, portal, isManual, authHydrated, token]);
   const signOutLabel = (providersQuery.data?.sign_out_action_label || "").trim();
   const signOutPending = (providersQuery.data?.sign_out_pending || "").trim();
   const [collapsed, setCollapsed] = useState(false);

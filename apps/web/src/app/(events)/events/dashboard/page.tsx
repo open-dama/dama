@@ -5,6 +5,7 @@ import { HostTrustBadge } from "@/components/trust/HostTrustBadge";
 import { Button } from "@/components/ui/button";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { PortalDashboardSkeleton, StatGridSkeleton } from "@/components/ui/shimmer-skeletons";
+import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
 import { useDetectBrowserCountryQuery } from "@/hooks/query/useDetectBrowserCountryQuery";
 import { useEventsCatalogQuery } from "@/hooks/query/useEventsCatalogQuery";
 import { useEventsDashboardQuery } from "@/hooks/query/useEventsDashboardQuery";
@@ -55,6 +56,16 @@ export default function EventsDashboardPage() {
       return data;
     },
   });
+  const navQuery = useClientNavFullQuery(Boolean(token));
+  const campaignsHref = (
+    (navQuery.data?.events ?? []).find(
+      (link) => (link.route_key || "").trim() === "events_campaigns",
+    )?.href || ""
+  ).trim();
+  const redeemHref = (
+    (navQuery.data?.events ?? []).find((link) => (link.route_key || "").trim() === "events_redeem")
+      ?.href || ""
+  ).trim();
 
   if (!hydrated) {
     return (
@@ -192,11 +203,16 @@ export default function EventsDashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {campaignOn && (campaignChromeQuery.data?.redeem_nav || "").trim() ? (
+          {campaignOn && (campaignChromeQuery.data?.campaigns_nav || "").trim() && campaignsHref ? (
             <Button asChild variant="outline">
-              <Link href="/events/redeem">
-                {(campaignChromeQuery.data?.redeem_nav || "").trim()}
+              <Link href={campaignsHref}>
+                {(campaignChromeQuery.data?.campaigns_nav || "").trim()}
               </Link>
+            </Button>
+          ) : null}
+          {campaignOn && (campaignChromeQuery.data?.redeem_nav || "").trim() && redeemHref ? (
+            <Button asChild variant="outline">
+              <Link href={redeemHref}>{(campaignChromeQuery.data?.redeem_nav || "").trim()}</Link>
             </Button>
           ) : null}
           <Button asChild variant="gold">

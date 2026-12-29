@@ -28,6 +28,18 @@ export function removeAccountScopedQueries(qc: QueryClient) {
     "event-live-boards",
     "event-bracket",
     "event-share",
+    "cup-campaign-manage",
+    "cup-campaign-passes",
+    "cup-campaign-passes-paged",
+    "cup-campaign-members-paged",
+    "cup-campaign-invites-paged",
+    "cup-campaign-ledger-paged",
+    "cup-campaign-cup",
+    "cup-campaign-lobby",
+    "cup-campaign-game",
+    "cup-campaign-mine",
+    "cup-campaign-player-cups",
+    "cup-campaign-history",
   ] as const;
   for (const root of roots) {
     void qc.removeQueries({ queryKey: [root] });
@@ -100,6 +112,26 @@ export function invalidateAdPublisher(qc: QueryClient, token?: string | null) {
   return Promise.all([
     invalidateAdPublisherStats(qc),
     qc.invalidateQueries({ queryKey: ["ads-serve"] }),
+  ]);
+}
+
+export function invalidateCupCampaign(qc: QueryClient) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-chrome"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-passes"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-passes-paged"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-members-paged"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-invites-paged"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-ledger-paged"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-cup"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-lobby"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-game"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-mine"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-player-cups"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-history"] }),
+    qc.invalidateQueries({ queryKey: ["events-dashboard"] }),
+    qc.invalidateQueries({ queryKey: ["events-analytics"] }),
   ]);
 }
 

@@ -10,6 +10,7 @@ import 'package:dama_mobile/core/types/types.dart';
 import 'package:dama_mobile/core/ui/collapsible_bottom_nav_fab.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
 import 'package:dama_mobile/features/ads/publisher_shell.dart';
+import 'package:dama_mobile/features/campaign/cup_offers_page.dart';
 import 'package:dama_mobile/features/auth/auth_cubit.dart';
 import 'package:dama_mobile/features/auth/auth_providers.dart';
 import 'package:dama_mobile/features/auth/sign_in_dialog.dart';
@@ -46,6 +47,7 @@ class PlayerShell extends StatefulWidget {
 class _PlayerShellState extends State<PlayerShell> {
   List<ClientNavLink> _tabs = const [];
   List<ClientNavLink> _railLinks = const [];
+  ClientNavLink? _cupOffersRailLink;
   String _brandName = '';
   String _navUnavailable = '';
   int _index = 0;
@@ -170,6 +172,7 @@ class _PlayerShellState extends State<PlayerShell> {
         setState(() {
           _tabs = const [];
           _railLinks = const [];
+          _cupOffersRailLink = null;
           _brandName = '';
           _navUnavailable = payload.mobileNavUnavailable;
           _loading = false;
@@ -219,10 +222,20 @@ class _PlayerShellState extends State<PlayerShell> {
         pickDesktopRailLinks(payload),
         isManual,
       );
+      ClientNavLink? cupOffers;
+      for (final link in [...payload.player, ...payload.dashboard]) {
+        if (link.routeKey.trim() != 'cup_offers') continue;
+        if (link.title.trim().isEmpty || (link.href ?? '').trim().isEmpty) {
+          continue;
+        }
+        cupOffers = link;
+        break;
+      }
       if (!mounted) return;
       setState(() {
         _tabs = tabs;
         _railLinks = rail;
+        _cupOffersRailLink = cupOffers;
         _brandName = payload.brandName.trim();
         _navUnavailable = payload.mobileNavUnavailable;
         _loading = false;
@@ -270,6 +283,8 @@ class _PlayerShellState extends State<PlayerShell> {
         return selected
             ? Icons.account_balance_wallet
             : Icons.account_balance_wallet_outlined;
+      case 'cup_offers':
+        return selected ? Icons.card_giftcard : Icons.card_giftcard_outlined;
       case 'transfer':
         return selected
             ? Icons.account_balance
@@ -336,6 +351,14 @@ class _PlayerShellState extends State<PlayerShell> {
           return const _AuthRequiredPlaceholder();
         }
         return WalletPage(token: token);
+      case 'cup_offers':
+        if (token == null || token.isEmpty) {
+          return const _AuthRequiredPlaceholder();
+        }
+        return CupOffersPage(
+          accessToken: token,
+          config: ApiConfig.defaults,
+        );
       case 'profile':
         if (token == null || token.isEmpty) {
           return const _AuthRequiredPlaceholder();
@@ -435,6 +458,7 @@ class _PlayerShellState extends State<PlayerShell> {
       'matchmaking',
       // tournaments: guest browse + Host CTA sign-in (web parity); Hosting portal stays gated.
       'wallet',
+      'cup_offers',
       'profile',
       'avatar',
       'ads',
@@ -456,8 +480,19 @@ class _PlayerShellState extends State<PlayerShell> {
     PlayerShellController.instance.setActiveRouteKey(key);
   }
 
+  List<ClientNavLink> _railLinksFor(bool signedIn) {
+    final cup = _cupOffersRailLink;
+    if (!signedIn || cup == null) return _railLinks;
+    if (_railLinks.any((link) => link.routeKey.trim() == 'cup_offers')) {
+      return _railLinks;
+    }
+    return [..._railLinks, cup];
+  }
+
   void _openRailMenu() {
-    if (_railLinks.isEmpty) return;
+    final signedIn = context.read<AuthCubit>().state.isAuthenticated;
+    final links = _railLinksFor(signedIn);
+    if (links.isEmpty) return;
     final selected = _tabs.isEmpty
         ? null
         : _tabs[_index.clamp(0, _tabs.length - 1)].routeKey;
@@ -465,7 +500,7 @@ class _PlayerShellState extends State<PlayerShell> {
       showPlayerDesktopRailSheet(
         context: context,
         brandName: _brandName,
-        links: _railLinks,
+        links: links,
         selectedRouteKey: selected,
         onSelect: _openRailLink,
       ),
@@ -525,6 +560,21 @@ class _PlayerShellState extends State<PlayerShell> {
         () => Navigator.of(
           context,
         ).push(MaterialPageRoute(builder: (_) => WalletPage(token: tok))),
+      );
+      return;
+    }
+    if (key == 'cup_offers') {
+      final tok = await _ensureToken();
+      if (!mounted || tok == null || tok.isEmpty) return;
+      await PlayerShellController.instance.withCriticalFlowOverlay(
+        () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => CupOffersPage(
+              accessToken: tok,
+              config: ApiConfig.defaults,
+            ),
+          ),
+        ),
       );
       return;
     }
@@ -594,12 +644,12 @@ class _PlayerShellState extends State<PlayerShell> {
     }
   }
 
-  Widget _buildWideRail(int selectedRailIndex) {
+  Widget _buildWideRail(int selectedRailIndex, List<ClientNavLink> railLinks) {
     return NavigationRail(
       selectedIndex: selectedRailIndex < 0 ? null : selectedRailIndex,
       onDestinationSelected: (i) {
-        if (i < 0 || i >= _railLinks.length) return;
-        unawaited(_openRailLink(_railLinks[i]));
+        if (i < 0 || i >= railLinks.length) return;
+        unawaited(_openRailLink(railLinks[i]));
       },
       labelType: NavigationRailLabelType.all,
       leading: Padding(
@@ -609,7 +659,7 @@ class _PlayerShellState extends State<PlayerShell> {
             : const DamaBrandMark(size: 26),
       ),
       destinations: [
-        for (final link in _railLinks)
+        for (final link in railLinks)
           NavigationRailDestination(
             icon: Icon(_iconFor(link.routeKey, selected: false)),
             selectedIcon: Icon(_iconFor(link.routeKey, selected: true)),
@@ -647,7 +697,8 @@ class _PlayerShellState extends State<PlayerShell> {
             final token = auth.isAuthenticated ? auth.token : null;
             final idx = _index.clamp(0, _tabs.length - 1);
             final current = _tabs[idx];
-            final selectedRail = _railLinks.indexWhere(
+            final railLinks = _railLinksFor(token != null);
+            final selectedRail = railLinks.indexWhere(
               (l) => l.routeKey.trim() == current.routeKey.trim(),
             );
             return PlayerShellRailAccess(
@@ -655,7 +706,7 @@ class _PlayerShellState extends State<PlayerShell> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final wide =
-                      constraints.maxWidth >= 720 && _railLinks.isNotEmpty;
+                      constraints.maxWidth >= 720 && railLinks.isNotEmpty;
                   // IndexedStack keep-alive (web HomePlayHub boardsKeepAlive parity):
                   // tab switches must not remount play/spectate/matchmaking boards.
                   final body = IndexedStack(
@@ -673,7 +724,7 @@ class _PlayerShellState extends State<PlayerShell> {
                       ? Scaffold(
                           body: Row(
                             children: [
-                              _buildWideRail(selectedRail),
+                              _buildWideRail(selectedRail, railLinks),
                               const VerticalDivider(width: 1),
                               Expanded(child: body),
                             ],

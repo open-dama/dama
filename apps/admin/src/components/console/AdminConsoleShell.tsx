@@ -18,17 +18,32 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-function navItemActive(pathname: string, href: string): boolean {
+function navItemActive(pathname: string, href: string, siblingHrefs: string[] = []): boolean {
   if (pathname === href) return true;
-  if (href !== "/" && pathname.startsWith(`${href}/`)) return true;
-  return false;
+  if (href === "/" || !pathname.startsWith(`${href}/`)) return false;
+  return !siblingHrefs.some((other) => {
+    const next = (other || "").trim();
+    if (!next || next === href) return false;
+    return pathname === next || pathname.startsWith(`${next}/`);
+  });
+}
+
+function sectionHrefs(sections: ConsoleNavSection[]): string[] {
+  const hrefs: string[] = [];
+  for (const section of sections) {
+    for (const item of section.items ?? []) {
+      const href = (item.href || "").trim();
+      if (href) hrefs.push(href);
+    }
+  }
+  return hrefs;
 }
 
 function findActiveSectionId(pathname: string, sections: ConsoleNavSection[]): string {
   for (const section of sections) {
     for (const item of section.items ?? []) {
       const href = (item.href || "").trim();
-      if (href && navItemActive(pathname, href)) return section.id;
+      if (href && navItemActive(pathname, href, sectionHrefs(sections))) return section.id;
     }
   }
   return (sections[0]?.id || "").trim();
@@ -75,7 +90,7 @@ function NavAccordion({
           const href = (only.href || "").trim();
           if (!href) return null;
           const Icon = adminNavIconForHref(href);
-          const active = navItemActive(pathname, href);
+          const active = navItemActive(pathname, href, sectionHrefs(sections));
           return (
             <div key={id} className="border-b border-[var(--dama-border)]/80">
               <Link
@@ -125,7 +140,7 @@ function NavAccordion({
                     const href = (item.href || "").trim();
                     const itemLabel = (item.label || "").trim();
                     const Icon = adminNavIconForHref(href);
-                    const active = navItemActive(pathname, href);
+                    const active = navItemActive(pathname, href, sectionHrefs(sections));
                     return (
                       <li key={item.id || href}>
                         <Link
@@ -176,7 +191,11 @@ function FlatNav({
     >
       {modules.map((item) => {
         if (!item.href) return null;
-        const active = navItemActive(pathname, item.href);
+        const active = navItemActive(
+          pathname,
+          item.href,
+          modules.map((mod) => (mod.href || "").trim()).filter(Boolean),
+        );
         const Icon = adminNavIconForHref(item.href);
         return (
           <Link
@@ -375,7 +394,11 @@ export function AdminConsoleShell({ children }: { children: React.ReactNode }) {
                   ))
                 : mobileChips.map((item) => {
                     const Icon = adminNavIconForHref(item.href);
-                    const active = navItemActive(pathname, item.href);
+                    const active = navItemActive(
+                      pathname,
+                      item.href,
+                      mobileChips.map((chip) => (chip.href || "").trim()).filter(Boolean),
+                    );
                     return (
                       <Link
                         key={`${item.href}-${item.label}`}

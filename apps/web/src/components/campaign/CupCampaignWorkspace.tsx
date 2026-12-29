@@ -1,13 +1,18 @@
 "use client";
 
 import { CupCampaignCloseoutCard } from "@/components/campaign/CupCampaignCloseoutCard";
+import { CupCampaignPagedTables } from "@/components/campaign/CupCampaignPagedTables";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { KpiCard } from "@/components/ui/kpi-card";
+import { CupCampaignWorkspaceSkeleton } from "@/components/ui/shimmer-skeletons";
 import { authHeaders, restClient } from "@/lib/api";
+import { invalidateCupCampaign } from "@/lib/invalidate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -98,6 +103,9 @@ type ManagePayload = {
     points?: number;
   }[];
   platform_enabled?: boolean;
+  entity_kind?: string;
+  entity_id?: string;
+  entity_title?: string;
 };
 
 const REQUIRED = [
@@ -144,14 +152,6 @@ function joinMeta(chrome: Chrome | undefined, parts: Array<string | undefined>):
   return clean.join(sep);
 }
 
-function passStatusLabel(chrome: Chrome | undefined, status: string | undefined): string {
-  const raw = (status || "").trim();
-  if (raw === "used") return label(chrome, "pass_used");
-  if (raw === "expired") return label(chrome, "pass_expired");
-  if (raw === "active") return label(chrome, "pass_active");
-  return "";
-}
-
 function toLocalInput(iso?: string | null): string {
   const raw = (iso || "").trim();
   if (!raw) return "";
@@ -169,12 +169,21 @@ export function CupCampaignWorkspace({
   token,
   entityKind,
   entityId,
+  redeemHref,
 }: {
   token?: string | null;
   entityKind: "tournament" | "event";
   entityId: string;
+  redeemHref?: string;
 }) {
   const qc = useQueryClient();
+  const chromeQuery = useQuery({
+    queryKey: ["cup-campaign-chrome"],
+    queryFn: async () => {
+      const { data } = await restClient.get<Chrome>("/public/cup-campaign-chrome");
+      return data;
+    },
+  });
   const query = useQuery({
     queryKey: ["cup-campaign-manage", token ?? "", entityKind, entityId],
     enabled: Boolean(token) && Boolean(entityId),
@@ -187,7 +196,7 @@ export function CupCampaignWorkspace({
     },
   });
 
-  const chrome = query.data?.chrome;
+  const chrome = query.data?.chrome || chromeQuery.data;
   const campaign = query.data?.campaign;
   const [draft, setDraft] = useState<Campaign>({});
   const [offer, setOffer] = useState<Offer>({
@@ -196,7 +205,18 @@ export function CupCampaignWorkspace({
     one_per_player: true,
     active: true,
   });
-  const [tab, setTab] = useState("setup");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const tabRaw = (searchParams.get("cup_campaign_tab") || "").trim();
+  const tab = tabRaw === "offers" || tabRaw === "passes" || tabRaw === "report" ? tabRaw : "setup";
+  const setTab = (next: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === "setup") params.delete("cup_campaign_tab");
+    else params.set("cup_campaign_tab", next);
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
   const [code, setCode] = useState("");
   const [flashId, setFlashId] = useState("");
   const [flashTitle, setFlashTitle] = useState("");
@@ -279,7 +299,7 @@ export function CupCampaignWorkspace({
     },
     onSuccess: async () => {
       setDraft({});
-      await qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] });
+      await invalidateCupCampaign(qc);
       const msg = label(chrome, "saved");
       if (msg) toast.success(msg);
     },
@@ -303,7 +323,7 @@ export function CupCampaignWorkspace({
     },
     onSuccess: async () => {
       setOffer({ title: "", offer_type: "", one_per_player: true, active: true });
-      await qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] });
+      await invalidateCupCampaign(qc);
     },
     onError: () => {
       const msg = label(chrome, "err_offer_invalid");
@@ -335,7 +355,7 @@ export function CupCampaignWorkspace({
       setFlashEnd("");
       setFlashDays([]);
       setFlashActive(true);
-      await qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] });
+      await invalidateCupCampaign(qc);
     },
     onError: () => {
       const msg = label(chrome, "save_failed");
@@ -355,7 +375,7 @@ export function CupCampaignWorkspace({
       setAdjustUser("");
       setAdjustDelta("");
       setAdjustReason("");
-      await qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] });
+      await invalidateCupCampaign(qc);
     },
     onError: () => {
       const msg = label(chrome, "save_failed");
@@ -363,7 +383,15 @@ export function CupCampaignWorkspace({
     },
   });
 
-  if (!chromeReady(chrome) || query.data?.platform_enabled !== true) return null;
+  if (query.isError || chromeQuery.isError) {
+    const msg = label(chrome, "load_failed") || label(chrome, "unavailable");
+    return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
+  }
+  if (query.isLoading || chromeQuery.isLoading || !chrome) return <CupCampaignWorkspaceSkeleton />;
+  if (!chromeReady(chrome) || query.data?.platform_enabled !== true) {
+    const msg = label(chrome, "unavailable") || label(chrome, "campaign_off");
+    return msg ? <p className="text-sm text-[var(--dama-muted)]">{msg}</p> : null;
+  }
   const insights = query.data?.insights || {};
   const kpi = (key: string) => (typeof insights[key] === "number" ? String(insights[key]) : "");
   const showSetup = tab === "setup";
@@ -371,8 +399,10 @@ export function CupCampaignWorkspace({
   const showPasses = tab === "passes";
   const showReport = tab === "report";
 
+  const cupTitle = (query.data?.entity_title || "").trim();
   return (
     <div className="space-y-6">
+      {cupTitle ? <h1 className="text-xl font-semibold tracking-tight">{cupTitle}</h1> : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {kpi("joined") && label(chrome, "kpi_joined") ? (
           <KpiCard label={label(chrome, "kpi_joined")} value={kpi("joined")} />
@@ -979,6 +1009,11 @@ export function CupCampaignWorkspace({
 
           {showPasses ? (
             <section className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4">
+              {label(chrome, "redeem_nav") && (redeemHref || "").trim() ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={(redeemHref || "").trim()}>{label(chrome, "redeem_nav")}</Link>
+                </Button>
+              ) : null}
               {token ? (
                 <CupCampaignCloseoutCard
                   token={token}
@@ -987,7 +1022,7 @@ export function CupCampaignWorkspace({
                   showBlurb={false}
                   onCodeChange={setCode}
                   onRedeemed={async () => {
-                    await qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] });
+                    await invalidateCupCampaign(qc);
                   }}
                 />
               ) : null}
@@ -1004,7 +1039,7 @@ export function CupCampaignWorkspace({
                         );
                         const msg = label(chrome, "expire_ok");
                         if (msg) toast.success(msg);
-                        await qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] });
+                        await invalidateCupCampaign(qc);
                       } catch {
                         const msg = label(chrome, "redeem_used");
                         if (msg) toast.error(msg);
@@ -1036,7 +1071,7 @@ export function CupCampaignWorkspace({
                         const msg = label(chrome, "reverse_ok");
                         if (msg) toast.success(msg);
                         setReverseReason("");
-                        await qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] });
+                        await invalidateCupCampaign(qc);
                       } catch {
                         const msg = label(chrome, "save_failed");
                         if (msg) toast.error(msg);
@@ -1047,89 +1082,23 @@ export function CupCampaignWorkspace({
                   </Button>
                 </div>
               ) : null}
-              <ul className="space-y-2">
-                {(query.data?.passes || []).map((pass) => (
-                  <li
-                    key={pass.id}
-                    className="rounded-md border border-[var(--dama-border)] px-3 py-2 text-sm"
-                  >
-                    {joinMeta(chrome, [
-                      pass.title,
-                      passStatusLabel(chrome, pass.status),
-                      pass.code,
-                    ])}
-                  </li>
-                ))}
-              </ul>
+              <CupCampaignPagedTables
+                token={token}
+                chrome={chrome}
+                entityKind={entityKind}
+                entityId={entityId}
+                mode="passes"
+              />
             </section>
           ) : null}
-          {label(chrome, "members_title") ? (
-            <section className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4">
-              <h2 className="text-lg font-semibold">{label(chrome, "members_title")}</h2>
-              <ul className="space-y-2">
-                {(query.data?.members || []).map((row) => (
-                  <li
-                    key={row.user_id}
-                    className="rounded-md border border-[var(--dama-border)] px-3 py-2 text-sm"
-                  >
-                    {joinMeta(chrome, [
-                      row.username,
-                      typeof row.wins === "number" && label(chrome, "member_wins_label")
-                        ? joinMeta(chrome, [label(chrome, "member_wins_label"), String(row.wins)])
-                        : "",
-                      typeof row.points_balance === "number" && label(chrome, "member_points_label")
-                        ? joinMeta(chrome, [
-                            label(chrome, "member_points_label"),
-                            String(row.points_balance),
-                          ])
-                        : "",
-                    ])}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {label(chrome, "invites_title") ? (
-            <section className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4">
-              <h2 className="text-lg font-semibold">{label(chrome, "invites_title")}</h2>
-              <ul className="space-y-2">
-                {(query.data?.invites || []).map((row) => (
-                  <li
-                    key={`${row.inviter_id}-${row.invitee_id}`}
-                    className="rounded-md border border-[var(--dama-border)] px-3 py-2 text-sm"
-                  >
-                    {joinMeta(chrome, [row.inviter_username, row.invitee_username])}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {label(chrome, "ledger_title") ? (
-            <section className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4">
-              <h2 className="text-lg font-semibold">{label(chrome, "ledger_title")}</h2>
-              <ul className="space-y-2">
-                {(query.data?.ledger || []).map((row, idx) => (
-                  <li
-                    key={`${row.user_id}-${row.source || ""}-${idx}`}
-                    className="rounded-md border border-[var(--dama-border)] px-3 py-2 text-sm"
-                  >
-                    {joinMeta(chrome, [
-                      row.username,
-                      row.source && label(chrome, "ledger_source_label")
-                        ? joinMeta(chrome, [label(chrome, "ledger_source_label"), row.source])
-                        : "",
-                      typeof row.points === "number" && label(chrome, "ledger_points_label")
-                        ? joinMeta(chrome, [
-                            label(chrome, "ledger_points_label"),
-                            String(row.points),
-                          ])
-                        : "",
-                      row.source === "adjust" ? row.source_id : "",
-                    ])}
-                  </li>
-                ))}
-              </ul>
-            </section>
+          {showReport ? (
+            <CupCampaignPagedTables
+              token={token}
+              chrome={chrome}
+              entityKind={entityKind}
+              entityId={entityId}
+              mode="report"
+            />
           ) : null}
         </>
       ) : null}

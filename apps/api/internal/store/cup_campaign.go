@@ -105,6 +105,7 @@ type CupCampaignPass struct {
 	SponsorName string     `json:"sponsor_name,omitempty"`
 	EntityKind  string     `json:"entity_kind,omitempty"`
 	EntityID    string     `json:"entity_id,omitempty"`
+	EntityTitle string     `json:"entity_title,omitempty"`
 }
 
 type CupCampaignFlash struct {
@@ -235,6 +236,32 @@ func (s *CupCampaignStore) GetByEntity(ctx context.Context, kind, entityID strin
 		return nil, ErrCupCampaignNotFound
 	}
 	return c, err
+}
+
+// EntityTitle returns the cup title for a campaign entity. Missing cups return "".
+func (s *CupCampaignStore) EntityTitle(ctx context.Context, kind, entityID string) (string, error) {
+	if !s.ready() {
+		return "", ErrCupCampaignUnavailable
+	}
+	kind = strings.TrimSpace(kind)
+	entityID = strings.TrimSpace(entityID)
+	if entityID == "" {
+		return "", nil
+	}
+	var title string
+	var err error
+	switch kind {
+	case CompetitionEntityTournament:
+		err = s.db.Pool.QueryRow(ctx, `SELECT COALESCE(title,'') FROM tournaments WHERE id=$1::uuid`, entityID).Scan(&title)
+	case CompetitionEntityEvent:
+		err = s.db.Pool.QueryRow(ctx, `SELECT COALESCE(title,'') FROM hosted_events WHERE id=$1::uuid`, entityID).Scan(&title)
+	default:
+		return "", nil
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return title, err
 }
 
 func (s *CupCampaignStore) GetByID(ctx context.Context, id string) (*CupCampaign, error) {
@@ -1061,16 +1088,18 @@ func scanPass(row pgx.Row) (*CupCampaignPass, error) {
 	var p CupCampaignPass
 	var usedBy *string
 	err := row.Scan(&p.ID, &p.CampaignID, &p.OfferID, &p.UserID, &p.Code, &p.Status, &p.PointsSpent, &p.ExpiresAt, &p.UsedAt, &usedBy, &p.CreatedAt,
-		&p.Title, &p.OfferType, &p.ClaimNote, &p.SponsorName, &p.EntityKind, &p.EntityID)
+		&p.Title, &p.OfferType, &p.ClaimNote, &p.SponsorName, &p.EntityKind, &p.EntityID, &p.EntityTitle)
 	if usedBy != nil {
 		p.UsedBy = *usedBy
 	}
 	return &p, err
 }
 
+const passEntityTitleSQL = `COALESCE(CASE WHEN c.entity_kind='tournament' THEN (SELECT COALESCE(t.title,'') FROM tournaments t WHERE t.id=c.entity_id) WHEN c.entity_kind='event' THEN (SELECT COALESCE(ev.title,'') FROM hosted_events ev WHERE ev.id=c.entity_id) ELSE '' END,'')`
+
 const passSelect = `
 	p.id::text, p.campaign_id::text, p.offer_id::text, p.user_id::text, p.code, p.status, p.points_spent, p.expires_at, p.used_at, p.used_by::text, p.created_at,
-	o.title, o.offer_type, o.claim_note, c.sponsor_name, c.entity_kind, c.entity_id::text
+	o.title, o.offer_type, o.claim_note, c.sponsor_name, c.entity_kind, c.entity_id::text, ` + passEntityTitleSQL + `
 	FROM cup_campaign_passes p
 	JOIN cup_campaign_offers o ON o.id = p.offer_id
 	JOIN cup_campaigns c ON c.id = p.campaign_id`

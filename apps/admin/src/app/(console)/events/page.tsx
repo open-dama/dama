@@ -53,6 +53,7 @@ import {
   useClientEnumsQuery,
   useConsoleFeatureFlagsQuery,
   useConsoleHostedEventsQuery,
+  useConsoleNavQuery,
   useEventReportsQuery,
   useEventsAdminChromeQuery,
   useEventsCatalogQuery,
@@ -147,6 +148,15 @@ function cloneCatalog(data: EventsCatalogConfig): EventsCatalogConfig {
 
 export default function ConsoleEventsCatalogPage() {
   const token = useAuthStore((s) => s.token);
+  const navQuery = useConsoleNavQuery(Boolean(token));
+  const campaignListHref = (() => {
+    for (const section of navQuery.data?.sections ?? []) {
+      for (const item of section.items ?? []) {
+        if ((item.id || "").trim() === "cup-campaigns") return (item.href || "").trim();
+      }
+    }
+    return "";
+  })();
   const searchParams = useSearchParams();
   const focusReportId = (searchParams.get("report") || "").trim();
   const focusEventId = (searchParams.get("id") || "").trim();
@@ -1248,11 +1258,12 @@ export default function ConsoleEventsCatalogPage() {
                 />
                 {flagsQuery.data?.cupCampaignEnabled === true &&
                 detailEvent.id &&
+                campaignListHref &&
                 (chrome.open_campaign || "").trim() ? (
                   <p className="text-sm sm:col-span-2">
                     <a
                       className="text-[var(--dama-gold)] underline"
-                      href={`/cup-campaigns?kind=event&id=${encodeURIComponent(detailEvent.id)}`}
+                      href={`${campaignListHref}?kind=event&id=${encodeURIComponent(detailEvent.id)}`}
                     >
                       {(chrome.open_campaign || "").trim()}
                     </a>

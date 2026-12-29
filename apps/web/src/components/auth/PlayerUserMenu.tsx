@@ -20,7 +20,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuthHydrated, useAuthStore } from "@/store/auth";
 import { isAvatarChromeReady } from "@/types/avatar-chrome";
 import { isPlayerDashboardChromeReady } from "@/types/platform";
-import { ChevronDown, LayoutDashboard, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Ticket, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -81,7 +81,7 @@ function useBrowserOAuthProfile(): {
   return profile;
 }
 
-/** Trim UserMenu: Google avatar/name when available; Dashboard / Profile / Sign out. */
+/** Signed-in UserMenu: Dashboard / Profile / ops links / Sign out. Labels and hrefs come from DB nav. */
 export function PlayerUserMenu() {
   const hydrated = useAuthHydrated();
   const token = useAuthStore((s) => s.token);
@@ -134,6 +134,10 @@ export function PlayerUserMenu() {
     opsLinks.find((l) => (l.route_key || "").trim() === "profile")?.href ||
     ""
   ).trim();
+  const accountLinks = opsLinks.filter((link) => {
+    const key = (link.route_key || "").trim();
+    return key !== "dashboard" && key !== "profile";
+  });
   // Google / OAuth display only - never fall back to account username.
   const name = (stored?.name || oauth.name || "").trim();
   const email = (stored?.email || oauth.email || "").trim();
@@ -210,6 +214,20 @@ export function PlayerUserMenu() {
             </Link>
           </DropdownMenuItem>
         ) : null}
+        {accountLinks.map((link) => {
+          const href = (link.href || "").trim();
+          const title = (link.title || "").trim();
+          if (!href || !title) return null;
+          const key = (link.route_key || "").trim();
+          return (
+            <DropdownMenuItem key={`${key}-${href}`} asChild>
+              <Link href={href} className="flex cursor-pointer items-center gap-2">
+                {key === "cup_offers" ? <Ticket className="h-4 w-4" aria-hidden /> : null}
+                {title}
+              </Link>
+            </DropdownMenuItem>
+          );
+        })}
         {signOutLabel ? (
           <DropdownMenuItem
             disabled={signOut.isPending}

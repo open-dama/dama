@@ -80,6 +80,7 @@ import {
   useAdminTournamentsQuery,
   useClientEnumsQuery,
   useConsoleFeatureFlagsQuery,
+  useConsoleNavQuery,
   useEventsCatalogQuery,
   useMyPermissionsQuery,
   useOfficialPauseChromeQuery,
@@ -1345,6 +1346,15 @@ function TournamentFormFields({
 export default function AdminTournamentsPage() {
   const token = useAuthStore((s) => s.token);
   const { isConsole: isAdmin, isLoading: roleLoading } = useIsConsoleRole();
+  const navQuery = useConsoleNavQuery(Boolean(token));
+  const campaignListHref = (() => {
+    for (const section of navQuery.data?.sections ?? []) {
+      for (const item of section.items ?? []) {
+        if ((item.id || "").trim() === "cup-campaigns") return (item.href || "").trim();
+      }
+    }
+    return "";
+  })();
   const chromeQuery = useTournamentChromeQuery(true);
   const chrome = isTournamentChromeReady(chromeQuery.data) ? chromeQuery.data : undefined;
   const boardRulesQuery = usePublicBoardRulesQuery(Boolean(token));
@@ -2874,11 +2884,12 @@ export default function AdminTournamentsPage() {
               })()}
               {flagsQuery.data?.cupCampaignEnabled === true &&
               detailTournament.id &&
+              campaignListHref &&
               (chrome.open_campaign || "").trim() ? (
                 <p className="text-sm">
                   <a
                     className="text-[var(--dama-gold)] underline"
-                    href={`/cup-campaigns?kind=tournament&id=${encodeURIComponent(detailTournament.id)}`}
+                    href={`${campaignListHref}?kind=tournament&id=${encodeURIComponent(detailTournament.id)}`}
                   >
                     {(chrome.open_campaign || "").trim()}
                   </a>

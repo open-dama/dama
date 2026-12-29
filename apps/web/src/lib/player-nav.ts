@@ -20,6 +20,7 @@ const OPS_ROUTE_KEYS = new Set([
   "receipts",
   "transactions",
   "transfer",
+  "cup_offers",
   "settings",
   "history",
   "matches",
@@ -33,6 +34,7 @@ const PORTAL_RAIL_CANONICAL: { route_key: string }[] = [
   { route_key: "dashboard" },
   { route_key: "profile" },
   { route_key: "wallet" },
+  { route_key: "cup_offers" },
   { route_key: "transactions" },
   { route_key: "receipts" },
   { route_key: "transfer" },
@@ -254,6 +256,24 @@ export function pickDesktopRailLinks(nav: ClientNavPayload): ClientNavLink[] {
   return mapPlayerNavDisplayTitles(
     filterPlayerNavLinks(dedupeByRouteKey(nav.bottom_nav?.player ?? [])),
   );
+}
+
+/**
+ * Signed-in Play rail/hamburger: keep public discovery, then append Cup offers from DB ops nav.
+ * Guests keep the public rail. Portal paths keep pickPortalRailLinks.
+ */
+export function pickSignedInPlayRailLinks(
+  nav: ClientNavPayload,
+  signedIn: boolean,
+): ClientNavLink[] {
+  const rail = pickDesktopRailLinks(nav);
+  if (!signedIn) return rail;
+  const cup = pickOpsPlayerNavLinks(nav).find(
+    (link) => (link.route_key || "").trim() === "cup_offers",
+  );
+  if (!cup) return rail;
+  if (rail.some((link) => (link.route_key || "").trim() === "cup_offers")) return rail;
+  return [...rail, cup];
 }
 
 /**

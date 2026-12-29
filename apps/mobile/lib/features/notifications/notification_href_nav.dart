@@ -1,5 +1,7 @@
+import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/features/ads/publisher_shell.dart';
 import 'package:dama_mobile/features/campaign/cup_invite_ref.dart';
+import 'package:dama_mobile/features/campaign/cup_offers_page.dart';
 import 'package:dama_mobile/features/app/not_found_page.dart';
 import 'package:dama_mobile/features/events/events_shell.dart';
 import 'package:dama_mobile/features/game/match_board_page.dart';
@@ -151,6 +153,13 @@ Future<void> navigateNotificationHref(
       focusPayoutHistoryId:
           routeKey == 'ads_wallet' && focusId.isNotEmpty ? focusId : null,
     );
+  } else if (path == '/cup-offers' || path.startsWith('/cup-offers/')) {
+    page = CupOffersPage(
+      accessToken: token,
+      config: ApiConfig.defaults,
+      entityKind: (uri.queryParameters['kind'] ?? '').trim(),
+      entityId: (uri.queryParameters['id'] ?? '').trim(),
+    );
   } else if (path.startsWith('/events')) {
     // Organizer Hosting portal (auth): /events/events?create=1, list, wallet, …
     String routeKey = 'events_dashboard';
@@ -159,6 +168,10 @@ Future<void> navigateNotificationHref(
         path.endsWith('/events/list') ||
         path.contains('/list')) {
       routeKey = 'events_list';
+    } else if (path.contains('/redeem')) {
+      routeKey = 'events_redeem';
+    } else if (path.contains('/campaign')) {
+      routeKey = 'events_campaigns';
     } else if (path.contains('/analytics')) {
       routeKey = 'events_analytics';
     } else if (path.contains('/wallet')) {
