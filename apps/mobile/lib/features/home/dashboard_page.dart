@@ -55,6 +55,26 @@ class _DashboardPageState extends State<DashboardPage> {
   String? _walletBalance;
   String? _walletBalLabel;
   String? _walletCurrency;
+
+  String get _cupOffersTitle {
+    for (final link in _nav?.dashboard ?? const <ClientNavLink>[]) {
+      if (link.routeKey.trim() == 'cup_offers' &&
+          link.title.trim().isNotEmpty) {
+        return link.title.trim();
+      }
+    }
+    return '';
+  }
+
+  String get _cupOffersHref {
+    for (final link in _nav?.dashboard ?? const <ClientNavLink>[]) {
+      if (link.routeKey.trim() == 'cup_offers') {
+        return (link.href ?? '').trim();
+      }
+    }
+    return '';
+  }
+
   String? _userId;
   MatchmakingRealtimeController? _avatarRt;
   int _seenAvatarSeq = 0;
@@ -653,6 +673,24 @@ class _DashboardPageState extends State<DashboardPage> {
             config: widget.config,
             currency: (_walletCurrency ?? '').trim(),
           ),
+          if (_cupOffersTitle.isNotEmpty && _cupOffersHref.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: () {
+                  unawaited(
+                    navigateNotificationHref(
+                      context,
+                      href: _cupOffersHref,
+                      accessToken: widget.accessToken,
+                    ),
+                  );
+                },
+                child: Text(_cupOffersTitle),
+              ),
+            ),
+          ],
           CupCampaignOffersCard(
             accessToken: widget.accessToken,
             config: widget.config,

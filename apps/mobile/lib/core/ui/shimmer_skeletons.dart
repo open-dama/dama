@@ -1715,6 +1715,264 @@ class BoardGridSkeleton extends StatelessWidget {
   }
 }
 
+/// Searchable campaign/pass list loading shell (title, search, rows).
+class CampaignListPageSkeleton extends StatelessWidget {
+  const CampaignListPageSkeleton({
+    super.key,
+    this.itemCount = 6,
+    this.showStatusFilter = false,
+  });
+
+  final int itemCount;
+  final bool showStatusFilter;
+
+  @override
+  Widget build(BuildContext context) {
+    return _shimmerRoot(
+      ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          ShimmerBox(
+            height: 22,
+            width: 180,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 12),
+          ShimmerBox(
+            height: 44,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          if (showStatusFilter) ...[
+            const SizedBox(height: 12),
+            ShimmerBox(
+              height: 44,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ],
+          const SizedBox(height: 16),
+          for (var i = 0; i < itemCount; i++) ...[
+            ShimmerBox(
+              height: 64,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Player Cup offers: title, Your cups cards, then Offer wallet cards.
+class CupOffersPageSkeleton extends StatelessWidget {
+  const CupOffersPageSkeleton({
+    super.key,
+    this.itemCount = 4,
+    this.viewingCup = false,
+  });
+
+  final int itemCount;
+  final bool viewingCup;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget card() => ShimmerBox(
+          height: 72,
+          width: double.infinity,
+          borderRadius: BorderRadius.circular(12),
+        );
+    return _shimmerRoot(
+      ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          ShimmerBox(
+            height: 16,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 16),
+          if (!viewingCup) ...[
+            ShimmerBox(
+              height: 18,
+              width: 120,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            const SizedBox(height: 8),
+            ShimmerBox(
+              height: 44,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            const SizedBox(height: 8),
+            for (var i = 0; i < itemCount; i++) ...[
+              card(),
+              const SizedBox(height: 8),
+            ],
+            const SizedBox(height: 8),
+          ] else ...[
+            for (var i = 0; i < 3; i++) ...[
+              ShimmerBox(
+                height: 96,
+                width: double.infinity,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ],
+          ShimmerBox(
+            height: 18,
+            width: 140,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 8),
+          ShimmerBox(
+            height: 44,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < itemCount; i++) ...[
+            card(),
+            const SizedBox(height: 8),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Redeem pass: title, Scan QR / Verify card, then history search and rows.
+class CampaignRedeemPageSkeleton extends StatelessWidget {
+  const CampaignRedeemPageSkeleton({super.key, this.itemCount = 4});
+
+  final int itemCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return _shimmerRoot(
+      ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          ShimmerBox(
+            height: 22,
+            width: 160,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 8),
+          ShimmerBox(
+            height: 14,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 16),
+          ShimmerBox(
+            height: 44,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          const SizedBox(height: 12),
+          ShimmerBox(
+            height: 44,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          const SizedBox(height: 12),
+          ShimmerBox(
+            height: 44,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          const SizedBox(height: 24),
+          ShimmerBox(
+            height: 18,
+            width: 180,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 8),
+          ShimmerBox(
+            height: 44,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < itemCount; i++) ...[
+            ShimmerBox(
+              height: 56,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Host campaign workspace: KPI chips, tabs, then setup form.
+class CampaignWorkspaceSkeleton extends StatelessWidget {
+  const CampaignWorkspaceSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _shimmerRoot(
+      ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < 6; i++)
+                ShimmerBox(
+                  height: 28,
+                  width: 88,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < 4; i++)
+                ShimmerBox(
+                  height: 32,
+                  width: 72,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          for (var i = 0; i < 6; i++) ...[
+            ShimmerBox(
+              height: 12,
+              width: 80,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            const SizedBox(height: 8),
+            ShimmerBox(
+              height: 44,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            const SizedBox(height: 16),
+          ],
+          ShimmerBox(
+            height: 44,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class FormCardSkeleton extends StatelessWidget {
   const FormCardSkeleton({super.key, this.fields = 3});
 

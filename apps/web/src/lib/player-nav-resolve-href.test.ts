@@ -9,8 +9,10 @@ import {
   mapHostingNavDisplayTitles,
   mapPlayerNavDisplayTitles,
   pickBottomNavLinks,
+  pickDesktopRailLinks,
   pickHostingNavLinks,
   pickOpsPlayerNavLinks,
+  pickSignedInPlayRailLinks,
   resolvePlayerNavHref,
 } from "./player-nav";
 
@@ -215,5 +217,34 @@ describe("pickOpsPlayerNavLinks Hosting title", () => {
     const host = pickOpsPlayerNavLinks(nav).find((l) => l.route_key === "events_dashboard");
     expect(host?.title).toBe("Hosting");
     expect(host?.href).toBe("/events/dashboard");
+  });
+});
+
+describe("pickSignedInPlayRailLinks Cup offers", () => {
+  const nav = {
+    dashboard_page_title: "Overview",
+    player: [
+      { route_key: "play", title: "Play", href: "/" },
+      { route_key: "cup_offers", title: "Cup offers", href: "/cup-offers" },
+      { route_key: "wallet", title: "Wallet", href: "/wallet" },
+    ],
+    dashboard: [{ route_key: "cup_offers", title: "Cup offers", href: "/cup-offers" }],
+    mobile: [],
+  } as ClientNavPayload;
+
+  it("keeps Cup offers off the guest Play rail", () => {
+    const keys = pickDesktopRailLinks(nav).map((l) => l.route_key);
+    expect(keys).toContain("play");
+    expect(keys).not.toContain("cup_offers");
+    expect(pickSignedInPlayRailLinks(nav, false).map((l) => l.route_key)).not.toContain(
+      "cup_offers",
+    );
+  });
+
+  it("appends DB Cup offers on the signed-in Play rail", () => {
+    const links = pickSignedInPlayRailLinks(nav, true);
+    expect(links.map((l) => l.route_key)).toContain("play");
+    expect(links.find((l) => l.route_key === "cup_offers")?.href).toBe("/cup-offers");
+    expect(links.find((l) => l.route_key === "cup_offers")?.title).toBe("Cup offers");
   });
 });

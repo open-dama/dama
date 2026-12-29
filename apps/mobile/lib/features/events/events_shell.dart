@@ -7,6 +7,8 @@ import 'package:dama_mobile/core/theme/theme_toggle_button.dart';
 import 'package:dama_mobile/core/types/types.dart';
 import 'package:dama_mobile/core/ui/collapsible_bottom_nav_fab.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
+import 'package:dama_mobile/features/campaign/cup_campaign_redeem_page.dart';
+import 'package:dama_mobile/features/campaign/cup_campaigns_list_page.dart';
 import 'package:dama_mobile/features/events/analytics_page.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/events/dashboard_page.dart';
@@ -211,6 +213,17 @@ class _EventsShellState extends State<EventsShell> {
 
   Widget _pageFor(String routeKey) {
     switch (routeKey) {
+      case 'events_campaigns':
+        return CupCampaignsListPage(
+          accessToken: widget.accessToken,
+          config: ApiConfig.defaults,
+        );
+      case 'events_redeem':
+        return CupCampaignRedeemPage(
+          accessToken: widget.accessToken,
+          config: ApiConfig.defaults,
+          embedded: true,
+        );
       case 'events_list':
         return EventsPage(
           accessToken: widget.accessToken,
@@ -259,6 +272,12 @@ class _EventsShellState extends State<EventsShell> {
       case 'events_list':
         // Trophy = Tournament parity (not calendar Event sport).
         return selected ? Icons.emoji_events : Icons.emoji_events_outlined;
+      case 'events_campaigns':
+        return selected ? Icons.card_giftcard : Icons.card_giftcard_outlined;
+      case 'events_redeem':
+        return selected
+            ? Icons.qr_code_scanner
+            : Icons.qr_code_scanner_outlined;
       case 'events_analytics':
         return selected ? Icons.analytics : Icons.analytics_outlined;
       case 'events_join':

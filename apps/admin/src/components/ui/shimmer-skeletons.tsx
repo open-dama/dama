@@ -24,10 +24,11 @@ export function ListRowsSkeleton({ count = 5 }: { count?: number }) {
   );
 }
 
-export function FormCardSkeleton() {
+export function FormCardSkeleton({ fields = 3 }: { fields?: number } = {}) {
+  const n = Math.max(1, Math.floor(fields));
   return (
     <div className="space-y-4 rounded-xl border border-[var(--dama-border)] bg-[var(--dama-card)] p-5">
-      {Array.from({ length: 3 }, (_, i) => (
+      {Array.from({ length: n }, (_, i) => (
         <div key={i} className="space-y-2">
           <ShimmerBlock className="h-3 w-20" />
           <ShimmerBlock className="h-10 w-full rounded-md" />
@@ -392,6 +393,60 @@ export function UsersListSkeleton() {
         <ShimmerBlock className="h-4 w-full max-w-xl" />
       </div>
       <UsersListBodySkeleton />
+    </div>
+  );
+}
+
+/** Cup workspace: title + KPI grid + tabs + setup form. */
+export function CupCampaignWorkspaceSkeleton() {
+  return (
+    <div className="space-y-6" aria-hidden>
+      <ShimmerBlock className="h-8 w-48" />
+      <MetricCardsSkeleton count={6} columns={3} showIcon={false} />
+      <TabsShimmer count={4} />
+      <FormCardSkeleton />
+    </div>
+  );
+}
+
+/** Redeem pass: title, Scan QR / Verify card, then history table. */
+export function CupCampaignRedeemPageSkeleton() {
+  return (
+    <div className="space-y-6" aria-hidden>
+      <div className="space-y-2">
+        <ShimmerBlock className="h-7 w-40" />
+        <ShimmerBlock className="h-4 w-full max-w-xl" />
+      </div>
+      <FormCardSkeleton />
+      <FilterBarSkeleton count={1} />
+      <OpsDataTableSkeleton columns={6} rows={6} />
+    </div>
+  );
+}
+
+/** Console Cup campaigns list: title, Redeem CTA, search/kind/status, 7-col table. */
+export function CupCampaignsListPageSkeleton() {
+  return (
+    <div className="space-y-6" aria-hidden>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-2">
+          <ShimmerBlock className="h-7 w-40" />
+          <ShimmerBlock className="h-4 w-full max-w-xl" />
+        </div>
+        <ShimmerBlock className="h-9 w-32 rounded-md" />
+      </div>
+      <FilterBarSkeleton count={3} />
+      <OpsDataTableSkeleton columns={7} rows={8} />
+    </div>
+  );
+}
+
+/** Campaign settings: title + six fields. */
+export function CupCampaignSettingsPageSkeleton() {
+  return (
+    <div className="space-y-6" aria-hidden>
+      <ShimmerBlock className="h-7 w-48" />
+      <FormCardSkeleton fields={6} />
     </div>
   );
 }

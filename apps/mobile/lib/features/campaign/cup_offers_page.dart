@@ -1,8 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dama_mobile/core/cache/skip_store.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
+import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
+import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
+import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
+    show SkipMeta;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -29,12 +34,32 @@ class _CupOffersPageState extends State<CupOffersPage> {
   Map<String, dynamic>? _chrome;
   Map<String, dynamic>? _cup;
   List<dynamic> _passes = const [];
+  List<dynamic> _cups = const [];
+  SkipMeta? _meta;
+  SkipMeta? _cupMeta;
   bool _passesEnabled = false;
+  bool _loading = true;
+  String _error = '';
+  int _skip = 0;
+  int _cupSkip = 0;
+  String _cupQ = '';
+  String _passQ = '';
   Timer? _refresh;
+  Timer? _cupSearchDebounce;
+  Timer? _passSearchDebounce;
+  final _cupSearch = TextEditingController();
+  final _passSearch = TextEditingController();
+  static const _skipKey = 'cup_offers';
+  static const _cupSkipKey = 'cup_offers_cups';
+
+  bool get _hasCup =>
+      widget.entityKind.trim().isNotEmpty && widget.entityId.trim().isNotEmpty;
 
   @override
   void initState() {
     super.initState();
+    _skip = SkipStore.read(_skipKey);
+    _cupSkip = SkipStore.read(_cupSkipKey);
     _load();
     _refresh = Timer.periodic(const Duration(seconds: 8), (_) {
       if (mounted) unawaited(_load());
@@ -44,6 +69,10 @@ class _CupOffersPageState extends State<CupOffersPage> {
   @override
   void dispose() {
     _refresh?.cancel();
+    _cupSearchDebounce?.cancel();
+    _passSearchDebounce?.cancel();
+    _cupSearch.dispose();
+    _passSearch.dispose();
     super.dispose();
   }
 
@@ -57,20 +86,33 @@ class _CupOffersPageState extends State<CupOffersPage> {
   }
 
   bool get _ready =>
-      _t('card_title').isNotEmpty &&
+      _t('player_offers_title').isNotEmpty &&
+      _t('player_offers_blurb').isNotEmpty &&
       _t('claim_action').isNotEmpty &&
       _t('show_qr').isNotEmpty &&
       _t('copy_code').isNotEmpty &&
       _t('copied').isNotEmpty &&
       _t('empty_offers').isNotEmpty &&
+      _t('empty_player_passes').isNotEmpty &&
       _t('empty_passes').isNotEmpty &&
+      _t('empty_player_cups').isNotEmpty &&
+      _t('player_cups_title').isNotEmpty &&
       _t('wallet_passes_title').isNotEmpty &&
+      _t('view_offers').isNotEmpty &&
+      _t('col_cup').isNotEmpty &&
+      _t('col_sponsor').isNotEmpty &&
+      _t('col_wins').isNotEmpty &&
+      _t('col_open').isNotEmpty &&
       _t('pass_active').isNotEmpty &&
       _t('pass_used').isNotEmpty &&
       _t('pass_expired').isNotEmpty &&
       _t('meta_separator').isNotEmpty;
 
-  Future<void> _load() async {
+  int get _pageSize => int.tryParse(_t('list_page_size')) ?? 0;
+
+  Future<void> _load({int? skip, int? cupSkip}) async {
+    final nextSkip = skip ?? _skip;
+    final nextCupSkip = cupSkip ?? _cupSkip;
     try {
       final headers = {'Authorization': 'Bearer ${widget.accessToken}'};
       final chromeRes = await http.get(
@@ -79,22 +121,94 @@ class _CupOffersPageState extends State<CupOffersPage> {
       if (chromeRes.statusCode < 300) {
         _chrome = jsonDecode(chromeRes.body) as Map<String, dynamic>;
       }
+      final pageSize = _pageSize;
+      if (pageSize < 1) {
+        if (mounted) {
+          setState(() {
+            _loading = false;
+            _error = _t('chrome_unavailable').isNotEmpty
+                ? _t('chrome_unavailable')
+                : _t('unavailable');
+          });
+        }
+        return;
+      }
+      final passUri = Uri.parse(
+        '${widget.config.restUrl}/me/cup-campaign-passes',
+      ).replace(queryParameters: {
+        'skip': '$nextSkip',
+        'limit': '$pageSize',
+        'status': 'all',
+        if (_hasCup) 'kind': widget.entityKind.trim(),
+        if (_hasCup) 'id': widget.entityId.trim(),
+        if (_passQ.trim().isNotEmpty) 'q': _passQ.trim(),
+      });
       final passRes = await http.get(
-        Uri.parse('${widget.config.restUrl}/me/cup-campaign-passes'),
+        passUri,
         headers: headers,
       );
-      if (passRes.statusCode < 300) {
-        final map = jsonDecode(passRes.body) as Map<String, dynamic>;
-        _chrome = (map['chrome'] as Map<String, dynamic>?) ?? _chrome;
-        _passes = map['passes'] as List<dynamic>? ?? const [];
-        _passesEnabled = map['enabled'] == true;
-        if (!_passesEnabled && widget.entityKind.trim().isEmpty) {
-          _passes = const [];
+      if (passRes.statusCode >= 300) {
+        if (mounted) {
+          setState(() {
+            _loading = false;
+            _error = _t('load_failed').isNotEmpty
+                ? _t('load_failed')
+                : _t('unavailable');
+          });
         }
+        return;
       }
-      final kind = widget.entityKind.trim();
-      final id = widget.entityId.trim();
-      if (kind.isNotEmpty && id.isNotEmpty) {
+      final map = jsonDecode(passRes.body) as Map<String, dynamic>;
+      _chrome = (map['chrome'] as Map<String, dynamic>?) ?? _chrome;
+      _passes = map['passes'] as List<dynamic>? ?? const [];
+      _passesEnabled = map['enabled'] == true;
+      final metaRaw = map['meta'];
+      _meta = metaRaw is Map
+          ? SkipMeta.fromJson(Map<String, dynamic>.from(metaRaw))
+          : null;
+      _skip = nextSkip;
+      unawaited(SkipStore.write(_skipKey, nextSkip));
+      if (!_passesEnabled && !_hasCup) {
+        _passes = const [];
+      }
+      if (!_hasCup) {
+        final cupsRes = await http.get(
+          Uri.parse('${widget.config.restUrl}/me/cup-campaign-cups').replace(
+            queryParameters: {
+              'skip': '$nextCupSkip',
+              'limit': '$pageSize',
+              if (_cupQ.trim().isNotEmpty) 'q': _cupQ.trim(),
+            },
+          ),
+          headers: headers,
+        );
+        if (cupsRes.statusCode >= 300) {
+          if (mounted) {
+            setState(() {
+              _loading = false;
+              _error = _t('load_failed').isNotEmpty
+                  ? _t('load_failed')
+                  : _t('unavailable');
+            });
+          }
+          return;
+        }
+        final cupsMap = jsonDecode(cupsRes.body) as Map<String, dynamic>;
+        _chrome = (cupsMap['chrome'] as Map<String, dynamic>?) ?? _chrome;
+        _cups = cupsMap['cups'] as List<dynamic>? ?? const [];
+        if (cupsMap['enabled'] == false) {
+          _passesEnabled = false;
+          _cups = const [];
+        }
+        final cupMetaRaw = cupsMap['meta'];
+        _cupMeta = cupMetaRaw is Map
+            ? SkipMeta.fromJson(Map<String, dynamic>.from(cupMetaRaw))
+            : null;
+        _cupSkip = nextCupSkip;
+        unawaited(SkipStore.write(_cupSkipKey, nextCupSkip));
+      } else {
+        final kind = widget.entityKind.trim();
+        final id = widget.entityId.trim();
         final cupRes = await http.get(
           Uri.parse('${widget.config.restUrl}/cup-campaigns/$kind/$id'),
           headers: headers,
@@ -102,11 +216,32 @@ class _CupOffersPageState extends State<CupOffersPage> {
         if (cupRes.statusCode < 300) {
           _cup = jsonDecode(cupRes.body) as Map<String, dynamic>;
           _chrome = (_cup?['chrome'] as Map<String, dynamic>?) ?? _chrome;
-          _passes = (_cup?['passes'] as List<dynamic>?) ?? _passes;
+        } else if (mounted) {
+          setState(() {
+            _loading = false;
+            _error = _t('load_failed').isNotEmpty
+                ? _t('load_failed')
+                : _t('unavailable');
+          });
+          return;
         }
       }
-      if (mounted) setState(() {});
-    } catch (_) {}
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = '';
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = _t('load_failed').isNotEmpty
+              ? _t('load_failed')
+              : _t('unavailable');
+        });
+      }
+    }
   }
 
   Future<void> _claim(String offerId) async {
@@ -208,19 +343,57 @@ class _CupOffersPageState extends State<CupOffersPage> {
     return '';
   }
 
+  void _openCup(Map<String, dynamic> row) {
+    final kind = (row['entity_kind'] ?? '').toString().trim();
+    final id = (row['entity_id'] ?? '').toString().trim();
+    if (kind.isEmpty || id.isEmpty) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CupOffersPage(
+          accessToken: widget.accessToken,
+          config: widget.config,
+          entityKind: kind,
+          entityId: id,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
-    if (!_ready) {
+    if (_loading) {
       return Scaffold(
         appBar: AppBar(),
-        body: const SizedBox.shrink(),
+        body: CupOffersPageSkeleton(viewingCup: _hasCup),
       );
     }
-    if (!_passesEnabled && _cup?['enabled'] != true) {
+    if (_error.isNotEmpty) {
       return Scaffold(
         appBar: AppBar(),
-        body: const SizedBox.shrink(),
+        body: Center(child: Text(_error, textAlign: TextAlign.center)),
+      );
+    }
+    if (!_ready) {
+      final msg = _t('chrome_unavailable').isNotEmpty
+          ? _t('chrome_unavailable')
+          : _t('unavailable');
+      return Scaffold(
+        appBar: AppBar(),
+        body: msg.isEmpty
+            ? CupOffersPageSkeleton(viewingCup: _hasCup)
+            : Center(child: Text(msg, textAlign: TextAlign.center)),
+      );
+    }
+    if (!_passesEnabled && (!_hasCup || _cup?['enabled'] != true)) {
+      final msg = _t('campaign_off').isNotEmpty
+          ? _t('campaign_off')
+          : _t('unavailable');
+      return Scaffold(
+        appBar: AppBar(),
+        body: msg.isEmpty
+            ? CupOffersPageSkeleton(viewingCup: _hasCup)
+            : Center(child: Text(msg, textAlign: TextAlign.center)),
       );
     }
     final offers = (_cup?['offers'] as List<dynamic>? ?? const [])
@@ -228,19 +401,92 @@ class _CupOffersPageState extends State<CupOffersPage> {
         .toList();
     final wins = (_cup?['wins'] as num?)?.toInt();
     final balance = (_cup?['balance'] as num?)?.toInt();
+    final cupTitle =
+        ((_cup?['entity_title'] ?? '') as Object).toString().trim();
+    final pageTitle = _hasCup
+        ? (cupTitle.isNotEmpty ? cupTitle : _t('player_offers_title'))
+        : _t('player_offers_title');
     return Scaffold(
-      appBar: AppBar(title: Text(_t('card_title'))),
+      appBar: AppBar(title: Text(pageTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if ((_t('wallet_passes_blurb')).isNotEmpty)
-            Text(_t('wallet_passes_blurb'),
-                style: TextStyle(color: tokens.onSurfaceMuted)),
-          if (widget.entityKind.trim().isNotEmpty &&
-              _cup?['enabled'] == true) ...[
+          Text(_t('player_offers_blurb'),
+              style: TextStyle(color: tokens.onSurfaceMuted)),
+          if (_hasCup && _t('player_offers_title').isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: Text(_t('player_offers_title')),
+              ),
+            ),
+          if (_hasCup && _cup?['enabled'] != true)
+            Text(
+              _t('campaign_off').isNotEmpty
+                  ? _t('campaign_off')
+                  : _t('unavailable'),
+              style: TextStyle(color: tokens.onSurfaceMuted),
+            ),
+          if (!_hasCup) ...[
             const SizedBox(height: 16),
-            Text(_t('view_offers'),
-                style: Theme.of(context).textTheme.titleMedium),
+            if (_t('player_cups_title').isNotEmpty)
+              Text(_t('player_cups_title'),
+                  style: Theme.of(context).textTheme.titleMedium),
+            if (_t('search_placeholder').isNotEmpty) ...[
+              const SizedBox(height: 8),
+              TextField(
+                controller: _cupSearch,
+                decoration: InputDecoration(hintText: _t('search_placeholder')),
+                onChanged: (value) {
+                  _cupSearchDebounce?.cancel();
+                  _cupSearchDebounce =
+                      Timer(const Duration(milliseconds: 250), () {
+                    if (!mounted) return;
+                    _cupQ = value;
+                    unawaited(SkipStore.clear(_cupSkipKey));
+                    unawaited(_load(cupSkip: 0));
+                  });
+                },
+              ),
+            ],
+            const SizedBox(height: 8),
+            if (_cups.isEmpty)
+              Text(_t('empty_player_cups'),
+                  style: TextStyle(color: tokens.onSurfaceMuted))
+            else
+              ..._cups.whereType<Map>().map((raw) {
+                final row = Map<String, dynamic>.from(raw);
+                final cup =
+                    (row['entity_title'] ?? row['entity_id'] ?? '').toString();
+                final sponsor = (row['sponsor_name'] ?? '').toString();
+                final winsVal = row['wins'];
+                final winsText =
+                    winsVal is num ? '${_t('col_wins')} $winsVal' : '';
+                return Card(
+                  child: ListTile(
+                    title: Text(cup.isNotEmpty ? cup : _t('col_cup')),
+                    subtitle: Text(
+                      _join([
+                        sponsor.isNotEmpty
+                            ? '${_t('col_sponsor')} $sponsor'
+                            : '',
+                        winsText,
+                      ]),
+                    ),
+                    trailing: Text(_t('view_offers')),
+                    onTap: () => _openCup(row),
+                  ),
+                );
+              }),
+            if (_cupMeta != null && _cupMeta!.totalPages > 1)
+              SkipPaginationBar(
+                meta: _cupMeta!,
+                onSkip: (skip) => unawaited(_load(cupSkip: skip)),
+              ),
+          ],
+          if (_hasCup && _cup?['enabled'] == true) ...[
+            const SizedBox(height: 16),
             if (_cup?['campaign'] is Map &&
                 (_cup!['campaign'] as Map)['points_enabled'] == true &&
                 balance != null &&
@@ -406,8 +652,26 @@ class _CupOffersPageState extends State<CupOffersPage> {
           const SizedBox(height: 16),
           Text(_t('wallet_passes_title'),
               style: Theme.of(context).textTheme.titleMedium),
+          if (_t('search_passes_placeholder').isNotEmpty) ...[
+            const SizedBox(height: 8),
+            TextField(
+              controller: _passSearch,
+              decoration:
+                  InputDecoration(hintText: _t('search_passes_placeholder')),
+              onChanged: (value) {
+                _passSearchDebounce?.cancel();
+                _passSearchDebounce =
+                    Timer(const Duration(milliseconds: 250), () {
+                  if (!mounted) return;
+                  _passQ = value;
+                  unawaited(SkipStore.clear(_skipKey));
+                  unawaited(_load(skip: 0));
+                });
+              },
+            ),
+          ],
           if (_passes.isEmpty)
-            Text(_t('empty_passes'),
+            Text(_hasCup ? _t('empty_passes') : _t('empty_player_passes'),
                 style: TextStyle(color: tokens.onSurfaceMuted))
           else
             ..._passes.whereType<Map<String, dynamic>>().map((pass) {
@@ -421,6 +685,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
                       Text((pass['title'] ?? '').toString()),
                       Text(
                         _join([
+                          if (!_hasCup) (pass['entity_title'] ?? '').toString(),
                           (pass['sponsor_name'] ?? '').toString(),
                           _status((pass['status'] ?? '').toString()),
                         ]),
@@ -489,6 +754,11 @@ class _CupOffersPageState extends State<CupOffersPage> {
                 ),
               );
             }),
+          if (_meta != null && _meta!.totalPages > 1)
+            SkipPaginationBar(
+              meta: _meta!,
+              onSkip: (skip) => unawaited(_load(skip: skip)),
+            ),
         ],
       ),
     );

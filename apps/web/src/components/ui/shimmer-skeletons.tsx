@@ -697,6 +697,79 @@ export function CampaignListSkeleton({ columns = 5 }: { columns?: number } = {})
   return <SearchableListPageSkeleton columns={columns} showCreateCta showStatusFilter />;
 }
 
+/** Host/admin cup workspace: title + KPI grid + tabs + setup form. */
+export function CupCampaignWorkspaceSkeleton() {
+  return (
+    <div className="space-y-6" aria-hidden>
+      <ShimmerBlock className="h-8 w-48" />
+      <StatGridSkeleton count={6} cols={3} />
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: 4 }, (_, i) => (
+          <ShimmerBlock key={i} className="h-9 w-24 rounded-md" />
+        ))}
+      </div>
+      <FormCardSkeleton />
+    </div>
+  );
+}
+
+/** Redeem pass: title, Scan QR / Verify card, then searchable history table. */
+export function CupCampaignRedeemPageSkeleton() {
+  return (
+    <div className="space-y-6" aria-hidden>
+      <div>
+        <ShimmerBlock className="h-8 w-48" />
+        <ShimmerBlock className="mt-1 h-4 w-80 max-w-full" />
+      </div>
+      <FormCardSkeleton />
+      <SearchableListPageSkeleton columns={6} showBlurb={false} />
+    </div>
+  );
+}
+
+/** Player Cup offers: title, Your cups table, then Offer wallet table. */
+export function CupOffersPageSkeleton({ viewingCup = false }: { viewingCup?: boolean } = {}) {
+  return (
+    <div className="w-full space-y-6" aria-hidden>
+      <div>
+        <ShimmerBlock className="h-8 w-48 sm:h-9" />
+        <ShimmerBlock className="mt-1 h-4 w-80 max-w-full" />
+      </div>
+      {viewingCup ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div
+              key={i}
+              className="space-y-2 rounded-lg border border-[var(--dama-border)] bg-[var(--dama-card)] p-4"
+            >
+              <ShimmerBlock className="h-5 w-40" />
+              <ShimmerBlock className="h-4 w-full" />
+              <ShimmerBlock className="h-8 w-24 rounded-md" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <ShimmerBlock className="h-6 w-32" />
+          <div className="w-full space-y-1.5 sm:max-w-md">
+            <ShimmerBlock className="h-4 w-24" />
+            <ShimmerBlock className="h-10 w-full rounded-md" />
+          </div>
+          <OpsDataTableSkeleton columns={4} rows={6} />
+        </div>
+      )}
+      <div className="space-y-3">
+        <ShimmerBlock className="h-6 w-36" />
+        <div className="w-full space-y-1.5 sm:max-w-md">
+          <ShimmerBlock className="h-4 w-28" />
+          <ShimmerBlock className="h-10 w-full rounded-md" />
+        </div>
+        <OpsDataTableSkeleton columns={viewingCup ? 4 : 6} rows={6} />
+      </div>
+    </div>
+  );
+}
+
 /** Events my-events: title + create CTA + entry pills + full-width search + status + table. */
 export function EventsListSkeleton({ columns = 5 }: { columns?: number } = {}) {
   return (
@@ -1243,6 +1316,9 @@ export function portalRouteSkeleton(pathname: string) {
   if (p === "/profile" || p.startsWith("/profile/")) return <ProfilePageSkeleton />;
   if (p === "/settings" || p.startsWith("/settings/")) return <SettingsPageSkeleton />;
   if (p === "/wallet" || p.startsWith("/wallet/")) return <WalletPanelSkeleton />;
+  if (p === "/cup-offers" || p.startsWith("/cup-offers/")) {
+    return <CupOffersPageSkeleton />;
+  }
   if (p === "/transactions" || p.startsWith("/transactions/")) {
     return <SearchableListPageSkeleton columns={7} showBlurb />;
   }
@@ -1306,6 +1382,15 @@ export function portalRouteSkeleton(pathname: string) {
     );
   }
   if (p === "/events/events" || p.startsWith("/events/events/")) return <EventsListSkeleton />;
+  if (p === "/events/campaigns" || p.startsWith("/events/campaigns/")) {
+    return <SearchableListPageSkeleton columns={6} showCreateCta showStatusFilter />;
+  }
+  if (p === "/events/campaign" || p.startsWith("/events/campaign/")) {
+    return <CupCampaignWorkspaceSkeleton />;
+  }
+  if (p === "/events/redeem" || p.startsWith("/events/redeem/")) {
+    return <CupCampaignRedeemPageSkeleton />;
+  }
   if (p === "/events/join" || p.startsWith("/events/join/")) return <EventsJoinSkeleton />;
   if (p === "/events/analytics" || p.startsWith("/events/analytics/")) {
     return (

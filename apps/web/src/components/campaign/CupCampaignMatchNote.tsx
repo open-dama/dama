@@ -1,7 +1,9 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
 import { authHeaders, restClient } from "@/lib/api";
+import { pickOpsPlayerNavLinks } from "@/lib/player-nav";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
@@ -60,6 +62,14 @@ export function CupCampaignMatchNote({
   token?: string | null;
   gameId?: string | null;
 }) {
+  const navQuery = useClientNavFullQuery(Boolean(token));
+  const offersHref = navQuery.data
+    ? (
+        pickOpsPlayerNavLinks(navQuery.data).find(
+          (link) => (link.route_key || "").trim() === "cup_offers",
+        )?.href || ""
+      ).trim()
+    : "";
   const query = useQuery({
     queryKey: ["cup-campaign-game", token ?? "", gameId ?? ""],
     enabled: Boolean(token) && Boolean((gameId || "").trim()),
@@ -111,9 +121,9 @@ export function CupCampaignMatchNote({
   const kind = (data.entity_kind || "").trim();
   const id = (data.entity_id || "").trim();
   const href =
-    kind && id
-      ? `/cup-offers?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`
-      : "/cup-offers";
+    offersHref && kind && id
+      ? `${offersHref}?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`
+      : offersHref;
 
   return (
     <section className="space-y-2 rounded-lg border border-[var(--dama-border)] bg-[var(--dama-card)] p-3">
@@ -157,14 +167,18 @@ export function CupCampaignMatchNote({
           })}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button asChild size="sm">
-          <Link href={href}>{(chrome?.view_offers || "").trim()}</Link>
-        </Button>
-        <Button asChild size="sm" variant="outline">
-          <Link href="/cup-offers">{(chrome?.view_passes || "").trim()}</Link>
-        </Button>
-      </div>
+      {offersHref ? (
+        <div className="flex flex-wrap gap-2">
+          {href ? (
+            <Button asChild size="sm">
+              <Link href={href}>{(chrome?.view_offers || "").trim()}</Link>
+            </Button>
+          ) : null}
+          <Button asChild size="sm" variant="outline">
+            <Link href={offersHref}>{(chrome?.view_passes || "").trim()}</Link>
+          </Button>
+        </div>
+      ) : null}
     </section>
   );
 }

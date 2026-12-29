@@ -1,8 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
 import { authHeaders, restClient } from "@/lib/api";
 import { rememberCupInviteRef } from "@/lib/cup-invite-ref";
+import { pickOpsPlayerNavLinks } from "@/lib/player-nav";
 import { useAuthStore } from "@/store/auth";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -69,6 +71,14 @@ export function CupCampaignLobbyStrip({
   shareUrl?: string | null;
 }) {
   const meId = useAuthStore((s) => s.user?.id);
+  const navQuery = useClientNavFullQuery(Boolean(token));
+  const offersHref = navQuery.data
+    ? (
+        pickOpsPlayerNavLinks(navQuery.data).find(
+          (link) => (link.route_key || "").trim() === "cup_offers",
+        )?.href || ""
+      ).trim()
+    : "";
   useEffect(() => {
     rememberCupInviteRef(new URLSearchParams(window.location.search).get("ref"));
   }, []);
@@ -120,7 +130,9 @@ export function CupCampaignLobbyStrip({
       : ready
         ? (chrome?.progress_ready || "").trim()
         : "";
-  const href = `/cup-offers?kind=${encodeURIComponent(entityKind)}&id=${encodeURIComponent(entityId || "")}`;
+  const href = offersHref
+    ? `${offersHref}?kind=${encodeURIComponent(entityKind)}&id=${encodeURIComponent(entityId || "")}`
+    : "";
   const baseShare = (shareUrl || "").trim();
   const inviteHref =
     meId && baseShare
@@ -183,14 +195,18 @@ export function CupCampaignLobbyStrip({
           })}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button asChild size="sm">
-          <Link href={href}>{(chrome?.view_offers || "").trim()}</Link>
-        </Button>
-        <Button asChild size="sm" variant="outline">
-          <Link href="/cup-offers">{(chrome?.view_passes || "").trim()}</Link>
-        </Button>
-      </div>
+      {offersHref ? (
+        <div className="flex flex-wrap gap-2">
+          {href ? (
+            <Button asChild size="sm">
+              <Link href={href}>{(chrome?.view_offers || "").trim()}</Link>
+            </Button>
+          ) : null}
+          <Button asChild size="sm" variant="outline">
+            <Link href={offersHref}>{(chrome?.view_passes || "").trim()}</Link>
+          </Button>
+        </div>
+      ) : null}
       {inviteHref && (chrome?.invite_title || "").trim() ? (
         <div className="space-y-1">
           <p className="text-xs text-[var(--dama-muted)]">{chrome?.invite_blurb}</p>

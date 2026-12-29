@@ -26,10 +26,34 @@ export function removeAccountScopedQueries(qc: QueryClient) {
     "console-me-permissions",
     "console-ad-playback",
     "console-ad-campaigns",
+    "console-cup-campaigns",
+    "console-cup-campaign-settings",
+    "cup-campaign-manage",
+    "cup-campaign-passes-paged",
+    "cup-campaign-members-paged",
+    "cup-campaign-invites-paged",
+    "cup-campaign-ledger-paged",
+    "cup-campaign-history",
   ] as const;
   for (const root of roots) {
     void qc.removeQueries({ queryKey: [root] });
   }
+}
+
+export function invalidateCupCampaign(qc: QueryClient) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: ["console-cup-campaigns"] }),
+    qc.invalidateQueries({ queryKey: ["console-cup-campaign-settings"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-chrome"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-passes-paged"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-members-paged"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-invites-paged"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-ledger-paged"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-history"] }),
+    qc.invalidateQueries({ queryKey: ["tournaments"] }),
+    qc.invalidateQueries({ queryKey: ["console-hosted-events"] }),
+  ]);
 }
 
 export function invalidateAdminTournaments(qc: QueryClient) {

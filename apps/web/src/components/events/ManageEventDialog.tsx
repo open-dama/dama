@@ -1,6 +1,5 @@
 "use client";
 
-import { CupCampaignWorkspace } from "@/components/campaign/CupCampaignWorkspace";
 import { EventStandingsTable } from "@/components/events/EventStandingsTable";
 import { GoLivePanel } from "@/components/events/GoLivePanel";
 import { OfficialPauseConfirmDialog } from "@/components/events/OfficialPauseConfirmDialog";
@@ -49,6 +48,7 @@ import { useUploadHostedEventGalleryMutation } from "@/hooks/mutation/useUploadH
 import { useUploadHostedEventLogoMutation } from "@/hooks/mutation/useUploadHostedEventLogoMutation";
 import { useUploadHostedEventPrizeImageMutation } from "@/hooks/mutation/useUploadHostedEventPrizeImageMutation";
 import { useClientEnumsQuery } from "@/hooks/query/useClientEnumsQuery";
+import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
 import { useEventBracketQuery } from "@/hooks/query/useEventBracketQuery";
 import { useEventEntriesPagedQuery } from "@/hooks/query/useEventEntriesPagedQuery";
 import { useEventEntriesQuery } from "@/hooks/query/useEventEntriesQuery";
@@ -79,6 +79,7 @@ import {
   payoutModeOptions,
   placePercentsSumInvalid,
 } from "@/lib/competition-payout";
+import { hostCampaignWorkspaceHref } from "@/lib/cup-campaign-href";
 import { apiRestUrl } from "@/lib/env";
 import { resolveEventInviteShareUrl } from "@/lib/event-invite-share-url";
 import { bracketChromeFrom } from "@/lib/events-bracket-chrome";
@@ -183,6 +184,17 @@ export function ManageEventDialog({
     },
   });
   const campaignNav = (campaignChromeQuery.data?.host_nav || "").trim();
+  const navQuery = useClientNavFullQuery(open);
+  const redeemHref = (
+    (navQuery.data?.events ?? []).find((link) => (link.route_key || "").trim() === "events_redeem")
+      ?.href || ""
+  ).trim();
+  const campaignsHref = (
+    (navQuery.data?.events ?? []).find(
+      (link) => (link.route_key || "").trim() === "events_campaigns",
+    )?.href || ""
+  ).trim();
+  const campaignWorkspaceHref = hostCampaignWorkspaceHref(campaignsHref, "event", event?.id || "");
   const [editTitle, setEditTitle] = useState("");
   const [description, setDescription] = useState("");
   const [sponsorName, setSponsorName] = useState("");
@@ -1565,15 +1577,27 @@ export function ManageEventDialog({
 
               {tab === "campaign" && event?.id ? (
                 <div className="space-y-3">
-                  {(campaignChromeQuery.data?.redeem_nav || "").trim() ? (
-                    <Link
-                      className="text-sm text-[var(--dama-gold)] underline"
-                      href="/events/redeem"
-                    >
-                      {(campaignChromeQuery.data?.redeem_nav || "").trim()}
-                    </Link>
+                  {(campaignChromeQuery.data?.host_campaigns_blurb || "").trim() ? (
+                    <p className="text-sm text-[var(--dama-muted)]">
+                      {(campaignChromeQuery.data?.host_campaigns_blurb || "").trim()}
+                    </p>
                   ) : null}
-                  <CupCampaignWorkspace token={token} entityKind="event" entityId={event.id} />
+                  <div className="flex flex-wrap gap-3">
+                    {(campaignChromeQuery.data?.open_campaign || "").trim() &&
+                    campaignWorkspaceHref ? (
+                      <Link
+                        className="text-sm text-[var(--dama-gold)] underline"
+                        href={campaignWorkspaceHref}
+                      >
+                        {(campaignChromeQuery.data?.open_campaign || "").trim()}
+                      </Link>
+                    ) : null}
+                    {(campaignChromeQuery.data?.redeem_nav || "").trim() && redeemHref ? (
+                      <Link className="text-sm text-[var(--dama-gold)] underline" href={redeemHref}>
+                        {(campaignChromeQuery.data?.redeem_nav || "").trim()}
+                      </Link>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
 

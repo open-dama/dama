@@ -13,6 +13,7 @@ const _opsRouteKeys = <String>{
   'avatar',
   'receipts',
   'transactions',
+  'cup_offers',
   'settings',
   'history',
   'matches',

@@ -1,6 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dama_mobile/core/network/api_config.dart';
+import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
+import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
+import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
+    show SkipMeta;
 import 'package:dama_mobile/features/campaign/cup_campaign_closeout.dart';
 import 'package:dama_mobile/features/campaign/cup_campaign_redeem_page.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +39,14 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   List<dynamic> _members = const [];
   List<dynamic> _invites = const [];
   List<dynamic> _ledger = const [];
+  SkipMeta? _passMeta;
+  SkipMeta? _memberMeta;
+  SkipMeta? _inviteMeta;
+  SkipMeta? _ledgerMeta;
+  int _passSkip = 0;
+  int _memberSkip = 0;
+  int _inviteSkip = 0;
+  int _ledgerSkip = 0;
   final _sponsor = TextEditingController();
   final _logo = TextEditingController();
   final _sponsorUser = TextEditingController();
@@ -83,6 +96,13 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   String _flashId = '';
   String _offerType = '';
   String _tab = 'setup';
+  String _entityTitle = '';
+  bool _loading = true;
+  String _error = '';
+  String _passQ = '';
+  String _passStatusFilter = 'all';
+  Timer? _passSearchDebounce;
+  final _passSearch = TextEditingController();
 
   @override
   void initState() {
@@ -92,6 +112,8 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
 
   @override
   void dispose() {
+    _passSearchDebounce?.cancel();
+    _passSearch.dispose();
     for (final c in [
       _sponsor,
       _logo,
@@ -194,48 +216,160 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   }
 
   Future<void> _load() async {
-    final res = await http.get(
-      Uri.parse(
-        '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/manage',
-      ),
-      headers: {'Authorization': 'Bearer ${widget.accessToken}'},
-    );
-    if (!mounted || res.statusCode >= 300) return;
-    final map = jsonDecode(res.body) as Map<String, dynamic>;
-    final camp = map['campaign'] as Map<String, dynamic>?;
-    setState(() {
-      _chrome = map['chrome'] as Map<String, dynamic>?;
-      _campaign = camp;
-      _insights = map['insights'] as Map<String, dynamic>?;
-      _offers = map['offers'] as List<dynamic>? ?? const [];
-      _passes = map['passes'] as List<dynamic>? ?? const [];
-      _flash = map['flash'] as List<dynamic>? ?? const [];
-      _members = map['members'] as List<dynamic>? ?? const [];
-      _invites = map['invites'] as List<dynamic>? ?? const [];
-      _ledger = map['ledger'] as List<dynamic>? ?? const [];
-      _platformEnabled = map['platform_enabled'] == true;
-      _enabled = camp?['enabled'] == true;
-      _points = camp?['points_enabled'] == true;
-      _welcome = camp?['welcome_back_enabled'] == true;
-      _sponsor.text = (camp?['sponsor_name'] ?? '').toString();
-      _logo.text = (camp?['sponsor_logo_url'] ?? '').toString();
-      _sponsorUser.text = (camp?['sponsor_user_id'] ?? '').toString();
-      _message.text = (camp?['sponsor_message'] ?? '').toString();
-      _note.text = (camp?['post_game_note'] ?? '').toString();
-      _pointsName.text = (camp?['points_name'] ?? '').toString();
-      _pointsSymbol.text = (camp?['points_symbol'] ?? '').toString();
-      _pointsWin.text = '${camp?['points_per_win'] ?? ''}';
-      _pointsFinish.text = '${camp?['points_for_finish'] ?? ''}';
-      _pointsInvite.text = '${camp?['points_for_invite'] ?? ''}';
-      _setNum(_minMoves, camp?['min_moves']);
-      _setNum(_dailyWin, camp?['daily_win_cap']);
-      _setNum(_sameOpp, camp?['same_opponent_cap']);
-      _setNum(_dailyPts, camp?['daily_points_cap']);
-      _setNum(_lifePts, camp?['lifetime_points_cap']);
-      _setNum(_claimCap, camp?['claim_cap_per_player']);
-      _setNum(_wbDays, camp?['welcome_back_idle_days']);
-      _setNum(_wbMult, camp?['welcome_back_multiplier']);
-    });
+    try {
+      final res = await http.get(
+        Uri.parse(
+          '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/manage',
+        ),
+        headers: {'Authorization': 'Bearer ${widget.accessToken}'},
+      );
+      if (!mounted) return;
+      if (res.statusCode >= 300) {
+        Map<String, dynamic>? chrome;
+        try {
+          final chromeRes = await http.get(
+            Uri.parse('${widget.config.restUrl}/public/cup-campaign-chrome'),
+          );
+          if (chromeRes.statusCode < 300) {
+            final map = jsonDecode(chromeRes.body);
+            if (map is Map) chrome = Map<String, dynamic>.from(map);
+          }
+        } catch (_) {}
+        if (!mounted) return;
+        setState(() {
+          if (chrome != null) _chrome = chrome;
+          _loading = false;
+          _error = _t('load_failed').isNotEmpty
+              ? _t('load_failed')
+              : _t('unavailable');
+        });
+        return;
+      }
+      final map = jsonDecode(res.body) as Map<String, dynamic>;
+      final camp = map['campaign'] as Map<String, dynamic>?;
+      setState(() {
+        _chrome = map['chrome'] as Map<String, dynamic>?;
+        _campaign = camp;
+        _insights = map['insights'] as Map<String, dynamic>?;
+        _offers = map['offers'] as List<dynamic>? ?? const [];
+        _passes = const [];
+        _flash = map['flash'] as List<dynamic>? ?? const [];
+        _members = const [];
+        _invites = const [];
+        _ledger = const [];
+        _platformEnabled = map['platform_enabled'] == true;
+        _entityTitle = (map['entity_title'] ?? '').toString().trim();
+        _error = '';
+      });
+      final pageSize = int.tryParse(_t('list_page_size')) ?? 0;
+      if (pageSize > 0) {
+        await _loadPaged(pageSize);
+      }
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _enabled = camp?['enabled'] == true;
+        _points = camp?['points_enabled'] == true;
+        _welcome = camp?['welcome_back_enabled'] == true;
+        _sponsor.text = (camp?['sponsor_name'] ?? '').toString();
+        _logo.text = (camp?['sponsor_logo_url'] ?? '').toString();
+        _sponsorUser.text = (camp?['sponsor_user_id'] ?? '').toString();
+        _message.text = (camp?['sponsor_message'] ?? '').toString();
+        _note.text = (camp?['post_game_note'] ?? '').toString();
+        _pointsName.text = (camp?['points_name'] ?? '').toString();
+        _pointsSymbol.text = (camp?['points_symbol'] ?? '').toString();
+        _pointsWin.text = '${camp?['points_per_win'] ?? ''}';
+        _pointsFinish.text = '${camp?['points_for_finish'] ?? ''}';
+        _pointsInvite.text = '${camp?['points_for_invite'] ?? ''}';
+        _setNum(_minMoves, camp?['min_moves']);
+        _setNum(_dailyWin, camp?['daily_win_cap']);
+        _setNum(_sameOpp, camp?['same_opponent_cap']);
+        _setNum(_dailyPts, camp?['daily_points_cap']);
+        _setNum(_lifePts, camp?['lifetime_points_cap']);
+        _setNum(_claimCap, camp?['claim_cap_per_player']);
+        _setNum(_wbDays, camp?['welcome_back_idle_days']);
+        _setNum(_wbMult, camp?['welcome_back_multiplier']);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = _t('load_failed').isNotEmpty
+            ? _t('load_failed')
+            : _t('unavailable');
+      });
+    }
+  }
+
+  Future<void> _loadPaged(int pageSize) async {
+    try {
+      final headers = {'Authorization': 'Bearer ${widget.accessToken}'};
+      final passUri = Uri.parse(
+        '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/passes',
+      ).replace(queryParameters: {
+        'skip': '$_passSkip',
+        'limit': '$pageSize',
+        if (_passQ.trim().isNotEmpty) 'q': _passQ.trim(),
+        if (_passStatusFilter == 'active' ||
+            _passStatusFilter == 'used' ||
+            _passStatusFilter == 'expired')
+          'status': _passStatusFilter,
+      });
+      final passRes = await http.get(passUri, headers: headers);
+      final memberRes = await http.get(
+        Uri.parse(
+          '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/members?skip=$_memberSkip&limit=$pageSize',
+        ),
+        headers: headers,
+      );
+      final inviteRes = await http.get(
+        Uri.parse(
+          '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/invites?skip=$_inviteSkip&limit=$pageSize',
+        ),
+        headers: headers,
+      );
+      final ledgerRes = await http.get(
+        Uri.parse(
+          '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/ledger?skip=$_ledgerSkip&limit=$pageSize',
+        ),
+        headers: headers,
+      );
+      if (!mounted) return;
+      setState(() {
+        if (passRes.statusCode < 300) {
+          final map = jsonDecode(passRes.body) as Map<String, dynamic>;
+          _passes = map['passes'] as List<dynamic>? ?? _passes;
+          final meta = map['meta'];
+          _passMeta = meta is Map
+              ? SkipMeta.fromJson(Map<String, dynamic>.from(meta))
+              : _passMeta;
+        }
+        if (memberRes.statusCode < 300) {
+          final map = jsonDecode(memberRes.body) as Map<String, dynamic>;
+          _members = map['members'] as List<dynamic>? ?? _members;
+          final meta = map['meta'];
+          _memberMeta = meta is Map
+              ? SkipMeta.fromJson(Map<String, dynamic>.from(meta))
+              : _memberMeta;
+        }
+        if (inviteRes.statusCode < 300) {
+          final map = jsonDecode(inviteRes.body) as Map<String, dynamic>;
+          _invites = map['invites'] as List<dynamic>? ?? _invites;
+          final meta = map['meta'];
+          _inviteMeta = meta is Map
+              ? SkipMeta.fromJson(Map<String, dynamic>.from(meta))
+              : _inviteMeta;
+        }
+        if (ledgerRes.statusCode < 300) {
+          final map = jsonDecode(ledgerRes.body) as Map<String, dynamic>;
+          _ledger = map['ledger'] as List<dynamic>? ?? _ledger;
+          final meta = map['meta'];
+          _ledgerMeta = meta is Map
+              ? SkipMeta.fromJson(Map<String, dynamic>.from(meta))
+              : _ledgerMeta;
+        }
+      });
+    } catch (_) {}
   }
 
   Future<bool> _ok(http.Response res, {String failKey = 'save_failed'}) async {
@@ -378,8 +512,37 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_ready || !_platformEnabled) {
-      return Scaffold(appBar: AppBar(), body: const SizedBox.shrink());
+    if (_loading || (!_ready && _error.isEmpty)) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const CampaignWorkspaceSkeleton(),
+      );
+    }
+    if (_error.isNotEmpty) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(_error, textAlign: TextAlign.center)),
+      );
+    }
+    if (!_ready) {
+      final msg = _t('chrome_unavailable').isNotEmpty
+          ? _t('chrome_unavailable')
+          : _t('unavailable');
+      return Scaffold(
+        appBar: AppBar(),
+        body: msg.isEmpty
+            ? const CampaignWorkspaceSkeleton()
+            : Center(child: Text(msg, textAlign: TextAlign.center)),
+      );
+    }
+    if (!_platformEnabled) {
+      final msg = _t('campaign_off').isNotEmpty
+          ? _t('campaign_off')
+          : _t('unavailable');
+      return Scaffold(
+        appBar: AppBar(title: Text(_t('host_nav'))),
+        body: Center(child: Text(msg, textAlign: TextAlign.center)),
+      );
     }
     final showSetup = _tab == 'setup';
     final showOffers = _tab == 'offers';
@@ -387,7 +550,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     final showReport = _tab == 'report';
     return Scaffold(
       appBar: AppBar(
-        title: Text(_t('setup_title')),
+        title: Text(_entityTitle.isNotEmpty ? _entityTitle : _t('setup_title')),
         actions: [
           if (_t('redeem_nav').isNotEmpty)
             IconButton(
@@ -656,6 +819,24 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
           ],
           if (showPasses) ...[
             const SizedBox(height: 16),
+            if (_t('redeem_nav').isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CupCampaignRedeemPage(
+                          accessToken: widget.accessToken,
+                          config: widget.config,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Text(_t('redeem_nav')),
+                ),
+              ),
+            if (_t('redeem_nav').isNotEmpty) const SizedBox(height: 16),
             Text(_t('adjust_action'),
                 style: Theme.of(context).textTheme.titleMedium),
             _field(_adjustUser, 'adjust_user_label'),
@@ -733,19 +914,83 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                 child: Text(_t('reverse_action')),
               ),
             ],
+            if (_t('search_passes_placeholder').isNotEmpty) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _passSearch,
+                decoration: InputDecoration(
+                  hintText: _t('search_passes_placeholder'),
+                ),
+                onChanged: (value) {
+                  _passSearchDebounce?.cancel();
+                  _passSearchDebounce =
+                      Timer(const Duration(milliseconds: 250), () {
+                    _passQ = value;
+                    _passSkip = 0;
+                    final pageSize = int.tryParse(_t('list_page_size')) ?? 0;
+                    if (pageSize > 0) unawaited(_loadPaged(pageSize));
+                  });
+                },
+              ),
+            ],
+            if (_t('col_status').isNotEmpty &&
+                _t('filter_status_all').isNotEmpty &&
+                _t('pass_active').isNotEmpty &&
+                _t('pass_used').isNotEmpty &&
+                _t('pass_expired').isNotEmpty) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: _passStatusFilter,
+                decoration: InputDecoration(labelText: _t('col_status')),
+                items: [
+                  DropdownMenuItem(
+                    value: 'all',
+                    child: Text(_t('filter_status_all')),
+                  ),
+                  DropdownMenuItem(
+                    value: 'active',
+                    child: Text(_t('pass_active')),
+                  ),
+                  DropdownMenuItem(value: 'used', child: Text(_t('pass_used'))),
+                  DropdownMenuItem(
+                    value: 'expired',
+                    child: Text(_t('pass_expired')),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() => _passStatusFilter = value);
+                  _passSkip = 0;
+                  final pageSize = int.tryParse(_t('list_page_size')) ?? 0;
+                  if (pageSize > 0) unawaited(_loadPaged(pageSize));
+                },
+              ),
+            ],
+            if (_passes.isEmpty && _t('empty_passes').isNotEmpty)
+              Text(_t('empty_passes')),
             ..._passes.whereType<Map<String, dynamic>>().map(
                   (p) => ListTile(
                     title: Text((p['title'] ?? '').toString()),
                     subtitle: Text(
                       _join([
+                        (p['username'] ?? '').toString(),
                         _passStatus((p['status'] ?? '').toString()),
                         (p['code'] ?? '').toString(),
                       ]),
                     ),
                   ),
                 ),
+            if (_passMeta != null && _passMeta!.totalPages > 1)
+              SkipPaginationBar(
+                meta: _passMeta!,
+                onSkip: (skip) async {
+                  _passSkip = skip;
+                  final pageSize = int.tryParse(_t('list_page_size')) ?? 0;
+                  if (pageSize > 0) await _loadPaged(pageSize);
+                },
+              ),
           ],
-          if (showPasses || showReport) ...[
+          if (showReport) ...[
             if (_t('members_title').isNotEmpty) ...[
               const SizedBox(height: 16),
               Text(_t('members_title'),
@@ -768,6 +1013,15 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                       ),
                     ),
                   ),
+              if (_memberMeta != null && _memberMeta!.totalPages > 1)
+                SkipPaginationBar(
+                  meta: _memberMeta!,
+                  onSkip: (skip) async {
+                    _memberSkip = skip;
+                    final pageSize = int.tryParse(_t('list_page_size')) ?? 0;
+                    if (pageSize > 0) await _loadPaged(pageSize);
+                  },
+                ),
             ],
             if (_t('invites_title').isNotEmpty) ...[
               const SizedBox(height: 16),
@@ -783,6 +1037,15 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                       ),
                     ),
                   ),
+              if (_inviteMeta != null && _inviteMeta!.totalPages > 1)
+                SkipPaginationBar(
+                  meta: _inviteMeta!,
+                  onSkip: (skip) async {
+                    _inviteSkip = skip;
+                    final pageSize = int.tryParse(_t('list_page_size')) ?? 0;
+                    if (pageSize > 0) await _loadPaged(pageSize);
+                  },
+                ),
             ],
             if (_t('ledger_title').isNotEmpty) ...[
               const SizedBox(height: 16),
@@ -814,6 +1077,15 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                       ),
                     ),
                   ),
+              if (_ledgerMeta != null && _ledgerMeta!.totalPages > 1)
+                SkipPaginationBar(
+                  meta: _ledgerMeta!,
+                  onSkip: (skip) async {
+                    _ledgerSkip = skip;
+                    final pageSize = int.tryParse(_t('list_page_size')) ?? 0;
+                    if (pageSize > 0) await _loadPaged(pageSize);
+                  },
+                ),
             ],
           ],
         ],

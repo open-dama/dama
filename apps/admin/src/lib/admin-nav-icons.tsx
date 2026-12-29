@@ -15,6 +15,9 @@ import {
   Megaphone,
   Receipt,
   Shield,
+  QrCode,
+  Settings,
+  Ticket,
   Trophy,
   Upload,
   Users,
@@ -52,6 +55,9 @@ const ADMIN_NAV_ICONS: Readonly<Record<string, LucideIcon>> = {
   rbac: Shield,
   ads: Megaphone,
   events: CalendarDays,
+  "cup-campaigns": Ticket,
+  "cup-campaigns/redeem": QrCode,
+  "cup-campaigns/settings": Settings,
 };
 
 export function adminNavIconForHref(href: string | undefined | null): LucideIcon | null {

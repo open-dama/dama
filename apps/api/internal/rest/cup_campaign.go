@@ -12,6 +12,7 @@ import (
 
 	"dama/apps/api/internal/auth"
 	"dama/apps/api/internal/db"
+	"dama/apps/api/internal/pagination"
 	"dama/apps/api/internal/payments"
 	"dama/apps/api/internal/store"
 
@@ -48,6 +49,8 @@ func (a *CupCampaignAPI) chromeReady(m map[string]any) bool {
 		"redeem_closeout_title", "redeem_closeout_blurb", "redeem_code_label",
 		"redeem_scan_title", "redeem_scan_blurb", "redeem_scan_start", "redeem_scan_cancel",
 		"redeem_scan_switch", "redeem_scan_starting", "redeem_scan_invalid", "redeem_scan_camera",
+		"player_offers_title", "player_cups_title", "empty_player_cups", "empty_player_passes",
+		"list_page_size",
 	} {
 		if chromeText(m, key) == "" {
 			return false
@@ -227,6 +230,11 @@ func (a *CupCampaignAPI) PlayerCup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sum["chrome"] = chrome
+	sum["entity_kind"] = kind
+	sum["entity_id"] = id
+	if title, titleErr := a.Campaigns.EntityTitle(r.Context(), kind, id); titleErr == nil {
+		sum["entity_title"] = title
+	}
 	writeJSON(w, http.StatusOK, sum)
 }
 
@@ -241,12 +249,55 @@ func (a *CupCampaignAPI) PlayerPasses(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"enabled": false, "passes": []store.CupCampaignPass{}, "chrome": chrome})
 		return
 	}
-	passes, err := a.Campaigns.ListPassesForUser(r.Context(), uid, true)
+	skipRaw := strings.TrimSpace(r.URL.Query().Get("skip"))
+	limitRaw := strings.TrimSpace(r.URL.Query().Get("limit"))
+	if skipRaw == "" && limitRaw == "" {
+		passes, err := a.Campaigns.ListPassesForUser(r.Context(), uid, true)
+		if err != nil {
+			a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"enabled": true, "passes": passes, "chrome": chrome})
+		return
+	}
+	params, labels, skipCap, ok := parseListPagination(w, r, a.Settings)
+	if !ok {
+		return
+	}
+	status := strings.TrimSpace(r.URL.Query().Get("status"))
+	if status == "" {
+		status = "all"
+	}
+	kind := strings.TrimSpace(r.URL.Query().Get("kind"))
+	entityID := strings.TrimSpace(r.URL.Query().Get("id"))
+	if (kind == "") != (entityID == "") {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error_key": "unavailable"})
+		return
+	}
+	if kind != "" && kind != "event" && kind != "tournament" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error_key": "unavailable"})
+		return
+	}
+	passes, total, err := a.Campaigns.ListPassesForUserPaged(
+		r.Context(),
+		uid,
+		status,
+		kind,
+		entityID,
+		strings.TrimSpace(r.URL.Query().Get("q")),
+		params.Skip,
+		params.Limit,
+	)
 	if err != nil {
 		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"enabled": true, "passes": passes, "chrome": chrome})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"enabled": true,
+		"passes":  passes,
+		"chrome":  chrome,
+		"meta":    paginationMeta(params, total, skipCap, labels),
+	})
 }
 
 func (a *CupCampaignAPI) Claim(w http.ResponseWriter, r *http.Request) {
@@ -294,7 +345,10 @@ func (a *CupCampaignAPI) ManageGet(w http.ResponseWriter, r *http.Request) {
 		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
 		return
 	}
-	out := map[string]any{"chrome": a.chrome(r), "campaign": camp, "platform_enabled": a.platformOn(r)}
+	out := map[string]any{"chrome": a.chrome(r), "campaign": camp, "platform_enabled": a.platformOn(r), "entity_kind": kind, "entity_id": id}
+	if title, titleErr := a.Campaigns.EntityTitle(r.Context(), kind, id); titleErr == nil {
+		out["entity_title"] = title
+	}
 	if camp != nil {
 		offers, err := a.Campaigns.ListOffers(r.Context(), camp.ID, false)
 		if err != nil {
@@ -870,18 +924,54 @@ func (a *CupCampaignAPI) PassQR(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(pngBytes)
 }
 
+func paginationMeta(params pagination.Params, total, skipCap int, labels pagination.Labels) pagination.Meta {
+	return pagination.BuildMeta(params, total, skipCap, labels)
+}
+
 func (a *CupCampaignAPI) ConsoleList(w http.ResponseWriter, r *http.Request) {
-	list, err := a.Campaigns.ListCampaigns(r.Context())
-	if err != nil {
-		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
-		return
-	}
 	cfg, err := a.Campaigns.Settings(r.Context())
 	if err != nil {
 		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"campaigns": list, "settings": cfg, "chrome": a.chrome(r)})
+	skipRaw := strings.TrimSpace(r.URL.Query().Get("skip"))
+	limitRaw := strings.TrimSpace(r.URL.Query().Get("limit"))
+	if skipRaw == "" && limitRaw == "" {
+		list, listErr := a.Campaigns.ListCampaigns(r.Context())
+		if listErr != nil {
+			a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"campaigns":        list,
+			"settings":         cfg,
+			"chrome":           a.chrome(r),
+			"platform_enabled": a.platformOn(r),
+		})
+		return
+	}
+	params, labels, skipCap, ok := parseListPagination(w, r, a.Settings)
+	if !ok {
+		return
+	}
+	list, total, listErr := a.Campaigns.ListCampaignsPaged(r.Context(), store.CupCampaignListFilter{
+		Q:       strings.TrimSpace(r.URL.Query().Get("q")),
+		Kind:    strings.TrimSpace(r.URL.Query().Get("kind")),
+		Enabled: parseEnabledFilter(r.URL.Query().Get("enabled")),
+		Skip:    params.Skip,
+		Limit:   params.Limit,
+	})
+	if listErr != nil {
+		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"campaigns":        list,
+		"settings":         cfg,
+		"chrome":           a.chrome(r),
+		"platform_enabled": a.platformOn(r),
+		"meta":             pagination.BuildMeta(params, total, skipCap, labels),
+	})
 }
 
 func (a *CupCampaignAPI) ConsolePutSettings(w http.ResponseWriter, r *http.Request) {

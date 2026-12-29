@@ -4,7 +4,6 @@ import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:dama_mobile/core/types/types.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
-import 'package:dama_mobile/features/campaign/cup_campaign_redeem_page.dart';
 import 'package:dama_mobile/features/events/event_invite_share_url.dart';
 import 'package:dama_mobile/features/events/events_dialog_shell.dart';
 import 'package:dama_mobile/features/events/hosting_organizer_chrome_soft.dart';
@@ -36,6 +35,8 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
   bool _loading = true;
   Map<String, dynamic>? _campaignChrome;
   bool _campaignOn = false;
+  String _campaignsHref = '';
+  String _redeemHref = '';
 
   @override
   void initState() {
@@ -205,6 +206,24 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
           );
           if (chromeRes.statusCode < 300) {
             campaignChrome = jsonDecode(chromeRes.body) as Map<String, dynamic>;
+          }
+          final navRes = await http.get(
+            Uri.parse('${ApiConfig.baseUrl}/api/v1/platform/client-nav'),
+          );
+          if (navRes.statusCode < 300) {
+            final payload = ClientNavPayload.fromJson(
+              jsonDecode(navRes.body) as Map<String, dynamic>,
+            );
+            for (final link in payload.bottomNav.events) {
+              final key = link.routeKey.trim();
+              final href = (link.href ?? '').trim();
+              if (key == 'events_campaigns' && href.isNotEmpty) {
+                _campaignsHref = href;
+              }
+              if (key == 'events_redeem' && href.isNotEmpty) {
+                _redeemHref = href;
+              }
+            }
           }
         }
       } catch (_) {}
@@ -501,18 +520,34 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
                   child: Text(chrome.portalTransactionsLabel),
                 ),
               if (_campaignOn &&
-                  ((_campaignChrome?['redeem_nav'] ?? '') as String)
+                  ((_campaignChrome?['campaigns_nav'] ?? '') as String)
                       .trim()
-                      .isNotEmpty)
+                      .isNotEmpty &&
+                  _campaignsHref.isNotEmpty)
                 OutlinedButton(
                   onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => CupCampaignRedeemPage(
-                          accessToken: widget.accessToken,
-                          config: ApiConfig.defaults,
-                        ),
-                      ),
+                    navigateNotificationHref(
+                      context,
+                      href: _campaignsHref,
+                      accessToken: widget.accessToken,
+                    );
+                  },
+                  child: Text(
+                    ((_campaignChrome?['campaigns_nav'] ?? '') as String)
+                        .trim(),
+                  ),
+                ),
+              if (_campaignOn &&
+                  ((_campaignChrome?['redeem_nav'] ?? '') as String)
+                      .trim()
+                      .isNotEmpty &&
+                  _redeemHref.isNotEmpty)
+                OutlinedButton(
+                  onPressed: () {
+                    navigateNotificationHref(
+                      context,
+                      href: _redeemHref,
+                      accessToken: widget.accessToken,
                     );
                   },
                   child: Text(

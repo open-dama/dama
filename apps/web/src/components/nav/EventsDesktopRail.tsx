@@ -20,6 +20,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
   Receipt,
+  QrCode,
   Ticket,
   Trophy,
   Wallet,
@@ -33,6 +34,8 @@ const ICONS: Record<string, LucideIcon> = {
   events_dashboard: LayoutDashboard,
   events_list: Trophy,
   events_events: Trophy,
+  events_campaigns: Ticket,
+  events_redeem: QrCode,
   events_analytics: BarChart3,
   events_join: Ticket,
   events_wallet: Wallet,
@@ -48,6 +51,7 @@ function iconFor(key: string): LucideIcon {
 function active(pathname: string, href: string): boolean {
   const pathOnly = href.split("?")[0] || href;
   if (pathname === pathOnly) return true;
+  if (pathOnly === "/events/campaigns" && pathname.startsWith("/events/campaign")) return true;
   if (pathOnly !== "/" && pathname.startsWith(`${pathOnly}/`)) return true;
   // DB may still point at /events/list while the page lives at /events/events.
   if (
