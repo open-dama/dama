@@ -11,6 +11,7 @@ import 'package:dama_mobile/core/util/sanitize_decimal_input.dart';
 import 'package:dama_mobile/features/auth/auth_cubit.dart';
 import 'package:dama_mobile/features/auth/auth_providers.dart';
 import 'package:dama_mobile/features/auth/sign_in_dialog.dart';
+import 'package:dama_mobile/features/campaign/cup_invite_ref.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/events/event_bracket.dart';
 import 'package:dama_mobile/features/events/event_cup_lobby_sheet.dart';
@@ -552,6 +553,8 @@ class _JoinEventPageState extends State<JoinEventPage> {
     try {
       final body = <String, dynamic>{'code': code};
       if (country.isNotEmpty) body['country_code'] = country;
+      final ref = CupInviteRef.peek();
+      if (ref.isNotEmpty) body['referrer_id'] = ref;
       final res = await http.post(
         Uri.parse('${ApiConfig.baseUrl}/api/v1/events/join'),
         headers: {
@@ -585,6 +588,7 @@ class _JoinEventPageState extends State<JoinEventPage> {
             _statusIsError = false;
             _statusBlurb = msg;
           });
+          CupInviteRef.clear();
           showEventJoinSnack(context, message: msg, success: true);
           // Already seated → cup lobby.
           if (!mounted) return;
@@ -658,6 +662,7 @@ class _JoinEventPageState extends State<JoinEventPage> {
         _statusBlurb = blurb;
         if (updated != null) _event = updated;
       });
+      CupInviteRef.clear();
       showEventJoinSnack(context, message: blurb, success: true);
       if (goPlay) {
         // Approved seat → cup lobby.

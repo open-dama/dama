@@ -48,6 +48,7 @@ type HostedEventsAPI struct {
 	Locate            *geo.Resolver
 	CompetitionPrizes *store.CompetitionPrizeStore
 	ArenaWinRewards   *ArenaWinRewardsAPI
+	CupCampaigns      *CupCampaignAPI
 }
 
 // resolvePayerCountry mirrors reference IP/GPS invent (no manual country / profile).
@@ -797,15 +798,17 @@ func (a *HostedEventsAPI) PublicCatalog(w http.ResponseWriter, r *http.Request) 
 		"hosted_event_entry_kicked":           enums.HostedEventEntryKicked,
 		"min_players_to_start":                cat.MinPlayersToStart,
 		// Classic seat ceiling map: organizer UIs label Unlimited/high max from DB (admin parity).
-		"swiss_rounds_by_max_players":   cat.SwissRoundsByMaxPlayers,
-		"share_path_template":           communityInviteSharePathTemplate(cat.SharePathTemplate),
-		"hosted_events_enabled":         a.Flags != nil && a.Flags.Get(r.Context()).HostedEventsEnabled,
-		"public_events_enabled":         a.Flags != nil && a.Flags.Get(r.Context()).PublicEventsEnabled,
-		"public_event_matches_rated":    a.Flags != nil && a.Flags.Get(r.Context()).PublicEventMatchesRated,
-		"prize_pool_display_enabled":    a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolDisplayEnabled,
-		"prize_pool_guarantee_enabled":  a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolGuaranteeEnabled,
-		"free_cup_funded_prize_enabled": a.Flags != nil && a.Flags.Get(r.Context()).FreeCupFundedPrizeEnabled,
-		"hosted_event_default_status":   enums.HostedEventDefaultStatus,
+		"swiss_rounds_by_max_players":             cat.SwissRoundsByMaxPlayers,
+		"share_path_template":                     communityInviteSharePathTemplate(cat.SharePathTemplate),
+		"hosted_events_enabled":                   a.Flags != nil && a.Flags.Get(r.Context()).HostedEventsEnabled,
+		"public_events_enabled":                   a.Flags != nil && a.Flags.Get(r.Context()).PublicEventsEnabled,
+		"public_event_matches_rated":              a.Flags != nil && a.Flags.Get(r.Context()).PublicEventMatchesRated,
+		"prize_pool_display_enabled":              a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolDisplayEnabled,
+		"prize_pool_guarantee_enabled":            a.Flags != nil && a.Flags.Get(r.Context()).PrizePoolGuaranteeEnabled,
+		"free_cup_funded_prize_enabled":           a.Flags != nil && a.Flags.Get(r.Context()).FreeCupFundedPrizeEnabled,
+		"cup_campaign_enabled":                    a.Flags != nil && a.Flags.Get(r.Context()).CupCampaignEnabled,
+		"community_host_prize_commission_enabled": a.Flags != nil && a.Flags.Get(r.Context()).CommunityHostPrizeCommissionEnabled,
+		"hosted_event_default_status":             enums.HostedEventDefaultStatus,
 	})
 }
 
@@ -1152,8 +1155,13 @@ func (a *HostedEventsAPI) Create(w http.ResponseWriter, r *http.Request) {
 			if guarCur == "" {
 				guarCur = hostCur
 			}
+			_, _, commissionAmt, _, commissionErr := communityPrizeCommissionQuote(a.CupCampaigns, r.Context(), prizeGuaranteeAmt)
+			if commissionErr != nil {
+				writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusServiceUnavailable, "err_create_failed")
+				return
+			}
 			if guarCur == hostCur {
-				need := payments.RoundMoney2(hostFee + prizeGuaranteeAmt)
+				need := payments.RoundMoney2(hostFee + prizeGuaranteeAmt + commissionAmt)
 				if bal := a.Payments.WalletBalance(r.Context(), userID, hostCur); bal < need {
 					msg := eventsOrganizerChromeString(a.Settings, r.Context(), "insufficient_prize_guarantee")
 					if msg == "" {
@@ -1169,7 +1177,7 @@ func (a *HostedEventsAPI) Create(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 			} else {
-				if bal := a.Payments.WalletBalance(r.Context(), userID, guarCur); bal < prizeGuaranteeAmt {
+				if bal := a.Payments.WalletBalance(r.Context(), userID, guarCur); bal < payments.RoundMoney2(prizeGuaranteeAmt+commissionAmt) {
 					msg := eventsOrganizerChromeString(a.Settings, r.Context(), "insufficient_prize_guarantee")
 					if msg == "" {
 						writeWalletChromeError(w, a.Settings, r.Context(), http.StatusPaymentRequired, "wallet_insufficient_balance")
@@ -1305,6 +1313,28 @@ func (a *HostedEventsAPI) Create(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			ev = held
+			if holdErr := holdCommunityPrizeCommissionTx(a.CupCampaigns, r.Context(), tx, userID, ev.ID, entryCur, prizeGuaranteeAmt, cycle); holdErr != nil {
+				key := "err_prize_guarantee_settle_failed"
+				if errors.Is(holdErr, payments.ErrInsufficientWalletBalance) {
+					key = "insufficient_prize_guarantee"
+				}
+				msg := eventsOrganizerChromeString(a.Settings, r.Context(), key)
+				if msg == "" {
+					writeWalletChromeError(w, a.Settings, r.Context(), http.StatusPaymentRequired, "wallet_insufficient_balance")
+					return
+				}
+				writeJSON(w, http.StatusPaymentRequired, map[string]any{
+					"error":     msg,
+					"error_key": key,
+					"balance":   a.Payments.WalletBalance(r.Context(), userID, entryCur),
+					"currency":  entryCur,
+				})
+				return
+			}
+			if recErr := recordCommunityPrizeCommissionTx(a.CupCampaigns, r.Context(), tx, userID, ev.ID, entryCur, prizeGuaranteeAmt, cycle); recErr != nil {
+				writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "err_create_failed")
+				return
+			}
 		}
 		if hostFee > 0 {
 			if feeErr := a.Payments.SettleHostFeeTx(r.Context(), tx, userID, hostFee, hostCur, ev.ID); feeErr != nil {
@@ -1422,6 +1452,15 @@ func (a *HostedEventsAPI) Dashboard(w http.ResponseWriter, r *http.Request) {
 			out["last_event_share_url"] = share
 		}
 	}
+	if a.Flags != nil && a.Flags.Get(r.Context()).CupCampaignEnabled && a.CupCampaigns != nil && a.CupCampaigns.Campaigns != nil {
+		if cups, unlocked, redeemed, active, players, serr := a.CupCampaigns.Campaigns.OrganizerCampaignStats(r.Context(), userID); serr == nil {
+			out["campaign_cups"] = cups
+			out["campaign_unlocked"] = unlocked
+			out["campaign_redeemed"] = redeemed
+			out["campaign_active_passes"] = active
+			out["campaign_players"] = players
+		}
+	}
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -1475,23 +1514,34 @@ func (a *HostedEventsAPI) Analytics(w http.ResponseWriter, r *http.Request) {
 		if share, err := a.shareURL(r.Context(), row.JoinCode); err == nil {
 			item["share_url"] = share
 		}
+		a.stampEventCampaign(r.Context(), item, row.EventID)
 		events = append(events, item)
+	}
+	totals := map[string]any{
+		"players_joined":       stats.TotalPlayersJoined,
+		"events_started":       stats.TotalStarted,
+		"events_finished":      stats.TotalFinished,
+		"host_fee_sum":         stats.TotalHostFeeSum,
+		"host_fee_currency":    strings.TrimSpace(stats.HostFeeCurrency),
+		"entry_fees_sum":       stats.TotalEntryFeesSum,
+		"entry_commission_sum": stats.TotalEntryCommission,
+		"entry_net_sum":        stats.TotalEntryNetSum,
+		"entry_fee_currency":   strings.TrimSpace(stats.EntryFeeCurrency),
+	}
+	if a.Flags != nil && a.Flags.Get(r.Context()).CupCampaignEnabled && a.CupCampaigns != nil && a.CupCampaigns.Campaigns != nil {
+		if cups, unlocked, redeemed, active, players, serr := a.CupCampaigns.Campaigns.OrganizerCampaignStats(r.Context(), userID); serr == nil {
+			totals["campaign_cups"] = cups
+			totals["campaign_unlocked"] = unlocked
+			totals["campaign_redeemed"] = redeemed
+			totals["campaign_active_passes"] = active
+			totals["campaign_players"] = players
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"metrics":              []string{"joins", "completions", "money"},
 		"share_clicks_tracked": false,
 		"events":               events,
-		"totals": map[string]any{
-			"players_joined":       stats.TotalPlayersJoined,
-			"events_started":       stats.TotalStarted,
-			"events_finished":      stats.TotalFinished,
-			"host_fee_sum":         stats.TotalHostFeeSum,
-			"host_fee_currency":    strings.TrimSpace(stats.HostFeeCurrency),
-			"entry_fees_sum":       stats.TotalEntryFeesSum,
-			"entry_commission_sum": stats.TotalEntryCommission,
-			"entry_net_sum":        stats.TotalEntryNetSum,
-			"entry_fee_currency":   strings.TrimSpace(stats.EntryFeeCurrency),
-		},
+		"totals":               totals,
 	})
 }
 
@@ -2265,6 +2315,7 @@ func (a *HostedEventsAPI) GetByCode(w http.ResponseWriter, r *http.Request) {
 type joinEventBody struct {
 	Code        string `json:"code"`
 	CountryCode string `json:"country_code"`
+	ReferrerID  string `json:"referrer_id"`
 }
 
 func (a *HostedEventsAPI) Join(w http.ResponseWriter, r *http.Request) {
@@ -2455,10 +2506,41 @@ func (a *HostedEventsAPI) Join(w http.ResponseWriter, r *http.Request) {
 	if entry != nil {
 		entry.StatusLabel = store.StatusLabel(enums.HostedEventEntryStatusLabels, entry.Status)
 	}
+	if a.Flags != nil && a.Flags.Get(r.Context()).CupCampaignEnabled && a.CupCampaigns != nil && a.CupCampaigns.Campaigns != nil {
+		ref := strings.TrimSpace(body.ReferrerID)
+		if ref == "" {
+			ref = strings.TrimSpace(r.URL.Query().Get("ref"))
+		}
+		if ref != "" {
+			_ = a.CupCampaigns.Campaigns.RecordInvite(r.Context(), store.CompetitionEntityEvent, ev.ID, ref, userID)
+		}
+	}
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"entry": entry,
 		"event": a.publicEventWithHost(r.Context(), ev, enums),
 	})
+}
+
+func (a *HostedEventsAPI) stampEventCampaign(ctx context.Context, row map[string]any, eventID string) {
+	if a == nil || row == nil || a.CupCampaigns == nil || a.CupCampaigns.Campaigns == nil {
+		return
+	}
+	if a.Flags != nil && !a.Flags.Get(ctx).CupCampaignEnabled {
+		return
+	}
+	enabled, sponsor, unlocked, redeemed, err := a.CupCampaigns.Campaigns.EventCampaignStamp(ctx, eventID)
+	if err != nil {
+		return
+	}
+	row["campaign_enabled"] = enabled
+	if !enabled {
+		return
+	}
+	if strings.TrimSpace(sponsor) != "" {
+		row["campaign_sponsor_name"] = sponsor
+	}
+	row["campaign_unlocked"] = unlocked
+	row["campaign_redeemed"] = redeemed
 }
 
 func (a *HostedEventsAPI) requireOrganizer(w http.ResponseWriter, r *http.Request, ev *store.HostedEvent) bool {
@@ -2811,7 +2893,10 @@ func (a *HostedEventsAPI) releasePrizeGuaranteeIfHeld(ctx context.Context, ev *s
 	if _, err := a.Events.ClearPrizePoolGuaranteeHeldTx(ctx, tx, ev.ID); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	return releaseCampaignCommission(ctx, a.CupCampaigns, store.CompetitionEntityEvent, ev.ID, cycle)
 }
 
 // refundAndVacateEntries refunds paid seats then kicks every approved entry so reopen
@@ -3000,6 +3085,28 @@ func (a *HostedEventsAPI) Reopen(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		ev = held
+		if holdErr := holdCommunityPrizeCommissionTx(a.CupCampaigns, r.Context(), tx, ev.OrganizerID, ev.ID, ev.EntryFeeCurrency, amt, cycle); holdErr != nil {
+			key := "err_reopen_guarantee_hold_failed"
+			if errors.Is(holdErr, payments.ErrInsufficientWalletBalance) {
+				key = "insufficient_prize_guarantee"
+			}
+			msg := eventsOrganizerChromeString(a.Settings, r.Context(), key)
+			if msg == "" {
+				writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusPaymentRequired, key)
+				return
+			}
+			writeJSON(w, http.StatusPaymentRequired, map[string]any{
+				"error":     msg,
+				"error_key": key,
+				"balance":   a.Payments.WalletBalance(r.Context(), ev.OrganizerID, ev.EntryFeeCurrency),
+				"currency":  ev.EntryFeeCurrency,
+			})
+			return
+		}
+		if recErr := recordCommunityPrizeCommissionTx(a.CupCampaigns, r.Context(), tx, ev.OrganizerID, ev.ID, ev.EntryFeeCurrency, amt, cycle); recErr != nil {
+			writeEventsOrgErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "err_reopen_guarantee_hold_failed")
+			return
+		}
 		reopened, reopenErr := a.Events.ReopenTx(r.Context(), tx, ev.ID, enums.HostedEventCancelledStatus, enums.HostedEventDefaultStatus)
 		if reopenErr != nil || reopened == nil {
 			msg := eventsOrganizerChromeString(a.Settings, r.Context(), "cannot_reopen_blurb")
@@ -3271,6 +3378,7 @@ func (a *HostedEventsAPI) Start(w http.ResponseWriter, r *http.Request) {
 		}
 		capOK = true
 		ev = stamped
+		captureCampaignCommission(r.Context(), a.CupCampaigns, store.CompetitionEntityEvent, eventID, cycle)
 	}
 	if a.emitPool() {
 		startKind := notifications.KindPlayerEventStarted
@@ -3493,6 +3601,7 @@ func (a *HostedEventsAPI) freezeEventPrizePoolAtFinishIfNeeded(ctx context.Conte
 			return ev, commitErr
 		}
 		capOK = true
+		captureCampaignCommission(ctx, a.CupCampaigns, store.CompetitionEntityEvent, frozen.ID, cycle)
 		return stamped, nil
 	}
 	return frozen, nil
@@ -3543,6 +3652,9 @@ func (a *HostedEventsAPI) eventFinishAfterBracket(ctx context.Context, eventID s
 	}
 	if a.ArenaWinRewards != nil && isArena {
 		a.ArenaWinRewards.finishCup(ctx, store.CompetitionEntityEvent, ev.ID)
+	}
+	if ids, idErr := a.Events.ListApprovedUserIDs(ctx, ev.ID, enums.HostedEventEntryApproved, false); idErr == nil {
+		finishCampaignCup(ctx, a.CupCampaigns, store.CompetitionEntityEvent, ev.ID, ids)
 	}
 	if a.DB == nil || !a.DB.Ready() || isArena {
 		return
@@ -3667,6 +3779,16 @@ func (a *HostedEventsAPI) ForfeitMatch(w http.ResponseWriter, r *http.Request) {
 				pb = strings.TrimSpace(*updated.PlayerBID)
 			}
 			recordArenaWinFromGame(r.Context(), a.ArenaWinRewards, store.CompetitionEntityEvent, ev.ID, gid, strings.TrimSpace(*updated.WinnerID), pa, pb, false, false, true, 0, boardEndedAt)
+		}
+		if updated.WinnerID != nil {
+			pa, pb := "", ""
+			if updated.PlayerAID != nil {
+				pa = strings.TrimSpace(*updated.PlayerAID)
+			}
+			if updated.PlayerBID != nil {
+				pb = strings.TrimSpace(*updated.PlayerBID)
+			}
+			recordCampaignWinFromGame(r.Context(), a.CupCampaigns, store.CompetitionEntityEvent, ev.ID, gid, strings.TrimSpace(*updated.WinnerID), pa, pb, false, false, true, 0)
 		}
 		if liveGID != "" {
 			winnerID := ""
@@ -4428,6 +4550,7 @@ func (a *HostedEventsAPI) ConsoleListEvents(w http.ResponseWriter, r *http.Reque
 		if u := strings.TrimSpace(list[i].OrganizerUsername); u != "" {
 			row["organizer_username"] = u
 		}
+		a.stampEventCampaign(r.Context(), row, list[i].ID)
 		out = append(out, row)
 	}
 	meta := pagination.BuildMeta(params, total, skipCap, labels)
@@ -4464,6 +4587,7 @@ func (a *HostedEventsAPI) ConsoleGetEvent(w http.ResponseWriter, r *http.Request
 	if u := strings.TrimSpace(row.OrganizerUsername); u != "" {
 		out["organizer_username"] = u
 	}
+	a.stampEventCampaign(r.Context(), out, row.ID)
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -4706,6 +4830,18 @@ func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID strin
 					recordArenaWinFromGame(ctx, a.ArenaWinRewards, store.CompetitionEntityTournament, tm.TournamentID, gameID, winnerID, pa, pb, isDraw, store.StopResign(endReason), false, moveCount, boardEndedAt)
 				}
 			}
+			if !isDraw && strings.TrimSpace(winnerID) != "" {
+				if tm, err := a.Tournaments.GetBracketMatchByGameID(ctx, gameID); err == nil && tm != nil {
+					pa, pb := "", ""
+					if tm.PlayerAID != nil {
+						pa = strings.TrimSpace(*tm.PlayerAID)
+					}
+					if tm.PlayerBID != nil {
+						pb = strings.TrimSpace(*tm.PlayerBID)
+					}
+					recordCampaignWinFromGame(ctx, a.CupCampaigns, store.CompetitionEntityTournament, tm.TournamentID, gameID, winnerID, pa, pb, isDraw, store.StopResign(endReason), false, moveCount)
+				}
+			}
 			if !finishedBefore && a.DB != nil && a.DB.Ready() {
 				if tour, err := a.Tournaments.Get(ctx, tm.TournamentID); err == nil && tour != nil && tour.FinishedAt != nil {
 					a.escrowTournamentFinish(ctx, tour, enums)
@@ -4713,6 +4849,8 @@ func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID strin
 						a.ArenaWinRewards.finishCup(ctx, store.CompetitionEntityTournament, tour.ID)
 					}
 					ids, _ := tournamentEntrantIDs(ctx, a.DB, tour.ID)
+					finishCampaignCup(ctx, a.CupCampaigns, store.CompetitionEntityTournament, tour.ID, ids)
+					captureCampaignCommission(ctx, a.CupCampaigns, store.CompetitionEntityTournament, tour.ID, 1)
 					for _, uid := range ids {
 						notifications.EmitPlayer(ctx, a.DB.Pool, uid, notifications.KindPlayerTournamentFinished,
 							"tournament_finished:"+tour.ID+":"+uid, tour.ID, tour.Title)
@@ -4786,6 +4924,18 @@ func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID strin
 			}
 		}
 	}
+	if !isDraw && strings.TrimSpace(winnerID) != "" {
+		if bm, err := a.HostedEvents.GetBracketMatchByGameID(ctx, gameID); err == nil && bm != nil {
+			pa, pb := "", ""
+			if bm.PlayerAID != nil {
+				pa = strings.TrimSpace(*bm.PlayerAID)
+			}
+			if bm.PlayerBID != nil {
+				pb = strings.TrimSpace(*bm.PlayerBID)
+			}
+			recordCampaignWinFromGame(ctx, a.CupCampaigns, store.CompetitionEntityEvent, bm.EventID, gameID, winnerID, pa, pb, isDraw, store.StopResign(endReason), false, moveCount)
+		}
+	}
 	if finishedBefore || a.DB == nil || !a.DB.Ready() {
 		return
 	}
@@ -4802,6 +4952,12 @@ func (a *API) AdvanceBracketFromGame(ctx context.Context, gameID, winnerID strin
 		a.ArenaWinRewards.finishCup(ctx, store.CompetitionEntityEvent, ev.ID)
 	}
 	ids, _ := a.HostedEvents.ListApprovedUserIDs(ctx, ev.ID, enums.HostedEventEntryApproved, false)
+	finishCampaignCup(ctx, a.CupCampaigns, store.CompetitionEntityEvent, ev.ID, ids)
+	cycle := ev.PrizePoolGuaranteeCycle
+	if cycle < 1 {
+		cycle = 1
+	}
+	captureCampaignCommission(ctx, a.CupCampaigns, store.CompetitionEntityEvent, ev.ID, cycle)
 	seen := map[string]struct{}{}
 	for _, uid := range ids {
 		uid = strings.TrimSpace(uid)

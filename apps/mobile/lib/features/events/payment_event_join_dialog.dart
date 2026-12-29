@@ -12,6 +12,7 @@ import 'package:dama_mobile/features/auth/auth_cubit.dart';
 import 'package:dama_mobile/features/auth/auth_providers.dart';
 import 'package:dama_mobile/features/auth/sign_in_dialog.dart';
 import 'package:dama_mobile/features/compliance/cash_compliance_panel.dart';
+import 'package:dama_mobile/features/campaign/cup_invite_ref.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/events/event_join_error.dart';
 import 'package:dama_mobile/features/events/hosting_organizer_chrome_soft.dart';
@@ -320,6 +321,8 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
     try {
       final body = <String, dynamic>{'code': code};
       if (cc.isNotEmpty) body['country_code'] = cc;
+      final ref = CupInviteRef.peek();
+      if (ref.isNotEmpty) body['referrer_id'] = ref;
       final res = await http.post(
         Uri.parse('${ApiConfig.baseUrl}/api/v1/events/join'),
         headers: {
@@ -349,6 +352,7 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
                 ? joinChrome.alreadyJoined
                 : joinChrome.approvedBlurb,
           );
+          CupInviteRef.clear();
           showEventJoinSnack(context, message: msg, success: true);
           if (!mounted) return;
           Navigator.of(context).pop(true);
@@ -393,6 +397,7 @@ class _PaymentEventJoinDialogState extends State<PaymentEventJoinDialog> {
           blurb = joinChrome.pendingApproval;
         }
       }
+      CupInviteRef.clear();
       showEventJoinSnack(
         context,
         message: softCommunityJoinStatusMessage(blurb),

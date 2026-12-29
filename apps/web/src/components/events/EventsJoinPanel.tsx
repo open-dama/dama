@@ -68,6 +68,7 @@ import {
   softTournamentsJoinAction,
   softTournamentsPlayersLabel,
 } from "@/lib/community-player-chrome-soft";
+import { withCupInviteRef } from "@/lib/cup-invite-ref";
 import { shouldOpenEventCupLobby } from "@/lib/event-cup-lobby";
 import { eventJoinErrorChrome, isAlreadyJoinedEventError } from "@/lib/event-join-error";
 import { bracketChromeFrom } from "@/lib/events-bracket-chrome";
@@ -293,7 +294,9 @@ export function EventsJoinPanel({ initialCode = "", initialEventId = "" }: Props
       .toUpperCase();
     if (!token) {
       signInModal?.openSignIn({
-        nextPath: `/?view=tournaments&source=community&code=${encodeURIComponent(joinCode)}`,
+        nextPath: withCupInviteRef(
+          `/?view=tournaments&source=community&code=${encodeURIComponent(joinCode)}`,
+        ),
       });
       return;
     }

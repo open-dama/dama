@@ -244,6 +244,11 @@ export type EventsDashboard = {
   last_event_id?: string;
   last_event_join_code?: string;
   last_event_share_url?: string;
+  campaign_cups?: number;
+  campaign_unlocked?: number;
+  campaign_redeemed?: number;
+  campaign_active_passes?: number;
+  campaign_players?: number;
 };
 
 export type EventsAnalyticsRow = {
@@ -265,6 +270,9 @@ export type EventsAnalyticsRow = {
   entry_net_sum?: number;
   entry_fee_currency: string;
   share_url?: string;
+  campaign_enabled?: boolean;
+  campaign_unlocked?: number;
+  campaign_redeemed?: number;
 };
 
 export type EventsAnalytics = {
@@ -281,6 +289,11 @@ export type EventsAnalytics = {
     entry_commission_sum?: number;
     entry_net_sum?: number;
     entry_fee_currency?: string;
+    campaign_cups?: number;
+    campaign_unlocked?: number;
+    campaign_redeemed?: number;
+    campaign_active_passes?: number;
+    campaign_players?: number;
   };
 };
 

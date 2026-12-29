@@ -129,7 +129,7 @@ import {
 import type { ClientEnums } from "@/types/platform";
 import type { TournamentBracketMatch } from "@/types/tournament-bracket";
 import { type TournamentChrome, isTournamentChromeReady } from "@/types/tournament-chrome";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -208,7 +208,8 @@ function rawTournamentTableThumb(t: AdminTournament): string {
   const prize = (t.prizeImageUrl || "").trim();
   if (prize) return prize;
   const firstGallery = (t.gallery ?? []).map((u) => (u || "").trim()).find(Boolean);
-  return firstGallery || "";
+  if (firstGallery) return firstGallery;
+  return (t.sponsorLogoUrl || "").trim();
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
@@ -1515,6 +1516,13 @@ export default function AdminTournamentsPage() {
     Boolean(detailTournament && detailScoreboardMode),
   );
   const flagsQuery = useConsoleFeatureFlagsQuery(token);
+  const campaignChromeQuery = useQuery({
+    queryKey: ["cup-campaign-chrome"],
+    queryFn: async () => {
+      const { data } = await restClient.get<Record<string, string>>("/public/cup-campaign-chrome");
+      return data;
+    },
+  });
   const prizePoolDisplayPlatform = flagsQuery.data?.prizePoolDisplayEnabled === true;
   const paidGamesEnabled = flagsQuery.data?.paidGamesEnabled === true;
   const freeCupFundedPrizeEnabled = flagsQuery.data?.freeCupFundedPrizeEnabled === true;
@@ -1760,6 +1768,45 @@ export default function AdminTournamentsPage() {
         header: chrome.col_visibility,
         cell: (t) => <span className="text-xs">{(t.visibilityLabel || "").trim() || empty}</span>,
       },
+      ...(flagsQuery.data?.cupCampaignEnabled === true && (chrome.col_campaign || "").trim()
+        ? [
+            {
+              id: "campaign",
+              header: (chrome.col_campaign || "").trim(),
+              cell: (t: AdminTournament) => (
+                <span className="text-xs">
+                  {t.campaignEnabled === true ? (t.sponsorName || "").trim() || empty : empty}
+                </span>
+              ),
+            } satisfies OpsColumn<AdminTournament>,
+          ]
+        : []),
+      ...(flagsQuery.data?.cupCampaignEnabled === true && (chrome.col_unlocked || "").trim()
+        ? [
+            {
+              id: "unlocked",
+              header: (chrome.col_unlocked || "").trim(),
+              cell: (t: AdminTournament) => (
+                <span className="font-mono text-xs">
+                  {typeof t.campaignUnlocked === "number" ? t.campaignUnlocked : empty}
+                </span>
+              ),
+            } satisfies OpsColumn<AdminTournament>,
+          ]
+        : []),
+      ...(flagsQuery.data?.cupCampaignEnabled === true && (chrome.col_redeemed || "").trim()
+        ? [
+            {
+              id: "redeemed",
+              header: (chrome.col_redeemed || "").trim(),
+              cell: (t: AdminTournament) => (
+                <span className="font-mono text-xs">
+                  {typeof t.campaignRedeemed === "number" ? t.campaignRedeemed : empty}
+                </span>
+              ),
+            } satisfies OpsColumn<AdminTournament>,
+          ]
+        : []),
       {
         id: "status",
         header: chrome.col_status,
@@ -1846,6 +1893,10 @@ export default function AdminTournamentsPage() {
     openDetailTournament,
     swissRoundsByMax,
     tournamentStatusLabels,
+    chrome?.col_campaign,
+    chrome?.col_unlocked,
+    chrome?.col_redeemed,
+    flagsQuery.data?.cupCampaignEnabled,
   ]);
 
   function buildPrizePlaces(prizeAmount: number): Record<string, number> | null {
@@ -2796,6 +2847,58 @@ export default function AdminTournamentsPage() {
                 <p className="text-sm text-[var(--dama-muted)]">
                   {(chrome.prize_pool_frozen_blurb || "").trim()}
                 </p>
+              ) : null}
+              {detailTournament.campaignEnabled === true &&
+              (detailTournament.sponsorName || "").trim() &&
+              (campaignChromeQuery.data?.sponsor_name_label || "").trim() ? (
+                <DetailRow
+                  label={(campaignChromeQuery.data?.sponsor_name_label || "").trim()}
+                  value={(detailTournament.sponsorName || "").trim()}
+                />
+              ) : null}
+              {(() => {
+                const sponsorSrc = resolvePublicMediaUrl(detailTournament.sponsorLogoUrl);
+                const logoLabel = (campaignChromeQuery.data?.sponsor_logo_label || "").trim();
+                if (detailTournament.campaignEnabled !== true || !sponsorSrc || !logoLabel)
+                  return null;
+                return (
+                  <div className="min-w-0 sm:col-span-2">
+                    <p className="text-xs text-[var(--dama-muted)]">{logoLabel}</p>
+                    <img
+                      src={sponsorSrc}
+                      alt=""
+                      className="mt-2 h-16 w-16 rounded-md object-cover"
+                    />
+                  </div>
+                );
+              })()}
+              {flagsQuery.data?.cupCampaignEnabled === true &&
+              detailTournament.id &&
+              (chrome.open_campaign || "").trim() ? (
+                <p className="text-sm">
+                  <a
+                    className="text-[var(--dama-gold)] underline"
+                    href={`/cup-campaigns?kind=tournament&id=${encodeURIComponent(detailTournament.id)}`}
+                  >
+                    {(chrome.open_campaign || "").trim()}
+                  </a>
+                </p>
+              ) : null}
+              {detailTournament.campaignEnabled === true &&
+              (chrome.detail_campaign_unlocked_label || "").trim() &&
+              typeof detailTournament.campaignUnlocked === "number" ? (
+                <DetailRow
+                  label={(chrome.detail_campaign_unlocked_label || "").trim()}
+                  value={String(detailTournament.campaignUnlocked)}
+                />
+              ) : null}
+              {detailTournament.campaignEnabled === true &&
+              (chrome.detail_campaign_redeemed_label || "").trim() &&
+              typeof detailTournament.campaignRedeemed === "number" ? (
+                <DetailRow
+                  label={(chrome.detail_campaign_redeemed_label || "").trim()}
+                  value={String(detailTournament.campaignRedeemed)}
+                />
               ) : null}
 
               {(() => {

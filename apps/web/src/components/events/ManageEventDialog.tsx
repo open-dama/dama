@@ -1,5 +1,6 @@
 "use client";
 
+import { CupCampaignWorkspace } from "@/components/campaign/CupCampaignWorkspace";
 import { EventStandingsTable } from "@/components/events/EventStandingsTable";
 import { GoLivePanel } from "@/components/events/GoLivePanel";
 import { OfficialPauseConfirmDialog } from "@/components/events/OfficialPauseConfirmDialog";
@@ -128,6 +129,7 @@ import type { EventsOrganizerChrome } from "@/types/events-organizer-chrome";
 import type { GamePayload } from "@/types/game";
 import { isMediaUploadChromeReady } from "@/types/media-upload-chrome";
 import { isOfficialPauseChromeReady } from "@/types/official-pause-chrome";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -142,7 +144,8 @@ type TabId =
   | "go_live"
   | "branding"
   | "payments"
-  | "results";
+  | "results"
+  | "campaign";
 
 type Props = {
   open: boolean;
@@ -171,6 +174,15 @@ export function ManageEventDialog({
 }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<TabId>("overview");
+  const campaignChromeQuery = useQuery({
+    queryKey: ["cup-campaign-chrome"],
+    enabled: open,
+    queryFn: async () => {
+      const { data } = await restClient.get<Record<string, string>>("/public/cup-campaign-chrome");
+      return data;
+    },
+  });
+  const campaignNav = (campaignChromeQuery.data?.host_nav || "").trim();
   const [editTitle, setEditTitle] = useState("");
   const [description, setDescription] = useState("");
   const [sponsorName, setSponsorName] = useState("");
@@ -475,6 +487,9 @@ export function ManageEventDialog({
     { id: "branding", label: chrome.branding_tab },
     { id: "payments", label: chrome.payments_tab },
     { id: "results", label: chrome.results_tab },
+    ...(campaignNav && featureFlagsQuery.data?.cupCampaignEnabled === true
+      ? [{ id: "campaign" as const, label: campaignNav }]
+      : []),
   ];
 
   const copyText = async (text: string) => {
@@ -1546,6 +1561,10 @@ export function ManageEventDialog({
                     );
                   })()}
                 </div>
+              ) : null}
+
+              {tab === "campaign" && event?.id ? (
+                <CupCampaignWorkspace token={token} entityKind="event" entityId={event.id} />
               ) : null}
 
               {tab === "bracket" || tab === "live" ? (

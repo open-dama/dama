@@ -47,6 +47,7 @@ type API struct {
 	OfficialPause     *store.OfficialPauseStore
 	Audit             *store.AuditStore
 	ArenaWinRewards   *ArenaWinRewardsAPI
+	CupCampaigns      *CupCampaignAPI
 }
 
 // deferredAIFlight keeps one computer search per game. GET /state polls can
@@ -1300,23 +1301,26 @@ func (a *API) FeatureFlags(w http.ResponseWriter, r *http.Request) {
 	// Public client payload only. Payment-mode / store source stay on console GraphQL.
 	f := a.Flags.Get(r.Context())
 	writeJSON(w, http.StatusOK, map[string]any{
-		"vs_ai_enabled":                 f.VSAIEnabled,
-		"otp_required":                  f.OTPRequired,
-		"paid_games_enabled":            f.PaidGamesEnabled,
-		"go_live_enabled":               f.GoLiveEnabled,
-		"cash_rmg_enabled":              f.CashRmgEnabled,
-		"cash_phone_kyc_required":       f.CashPhoneKycRequired,
-		"cash_phone_otp_required":       f.CashPhoneOtpRequired,
-		"cash_rmg_disabled_countries":   f.CashRmgDisabledCountries,
-		"hosted_events_enabled":         f.HostedEventsEnabled,
-		"public_events_enabled":         f.PublicEventsEnabled,
-		"public_event_matches_rated":    f.PublicEventMatchesRated,
-		"prize_pool_display_enabled":    f.PrizePoolDisplayEnabled,
-		"prize_pool_guarantee_enabled":  f.PrizePoolGuaranteeEnabled,
-		"free_cup_funded_prize_enabled": f.FreeCupFundedPrizeEnabled,
-		"kyc_auto_approve":              f.KycAutoApprove,
-		"geo_prefer_device_gps":         f.GeoPreferDeviceGps,
-		"ai_depths":                     f.AIDepths,
+		"vs_ai_enabled":                             f.VSAIEnabled,
+		"otp_required":                              f.OTPRequired,
+		"paid_games_enabled":                        f.PaidGamesEnabled,
+		"go_live_enabled":                           f.GoLiveEnabled,
+		"cash_rmg_enabled":                          f.CashRmgEnabled,
+		"cash_phone_kyc_required":                   f.CashPhoneKycRequired,
+		"cash_phone_otp_required":                   f.CashPhoneOtpRequired,
+		"cash_rmg_disabled_countries":               f.CashRmgDisabledCountries,
+		"hosted_events_enabled":                     f.HostedEventsEnabled,
+		"public_events_enabled":                     f.PublicEventsEnabled,
+		"public_event_matches_rated":                f.PublicEventMatchesRated,
+		"prize_pool_display_enabled":                f.PrizePoolDisplayEnabled,
+		"prize_pool_guarantee_enabled":              f.PrizePoolGuaranteeEnabled,
+		"free_cup_funded_prize_enabled":             f.FreeCupFundedPrizeEnabled,
+		"cup_campaign_enabled":                      f.CupCampaignEnabled,
+		"official_sponsor_prize_commission_enabled": f.OfficialSponsorPrizeCommissionEnabled,
+		"community_host_prize_commission_enabled":   f.CommunityHostPrizeCommissionEnabled,
+		"kyc_auto_approve":                          f.KycAutoApprove,
+		"geo_prefer_device_gps":                     f.GeoPreferDeviceGps,
+		"ai_depths":                                 f.AIDepths,
 	})
 }
 
@@ -1424,23 +1428,26 @@ func (a *API) SetFeatureFlag(w http.ResponseWriter, r *http.Request) {
 		a.Hub.BroadcastFeatureFlags(map[string]any{
 			"type": "feature_flags",
 			"flags": map[string]any{
-				"vs_ai_enabled":                 f.VSAIEnabled,
-				"otp_required":                  f.OTPRequired,
-				"paid_games_enabled":            f.PaidGamesEnabled,
-				"go_live_enabled":               f.GoLiveEnabled,
-				"cash_rmg_enabled":              f.CashRmgEnabled,
-				"cash_phone_kyc_required":       f.CashPhoneKycRequired,
-				"cash_phone_otp_required":       f.CashPhoneOtpRequired,
-				"cash_rmg_disabled_countries":   f.CashRmgDisabledCountries,
-				"hosted_events_enabled":         f.HostedEventsEnabled,
-				"public_events_enabled":         f.PublicEventsEnabled,
-				"public_event_matches_rated":    f.PublicEventMatchesRated,
-				"prize_pool_display_enabled":    f.PrizePoolDisplayEnabled,
-				"prize_pool_guarantee_enabled":  f.PrizePoolGuaranteeEnabled,
-				"free_cup_funded_prize_enabled": f.FreeCupFundedPrizeEnabled,
-				"kyc_auto_approve":              f.KycAutoApprove,
-				"geo_prefer_device_gps":         f.GeoPreferDeviceGps,
-				"ai_depths":                     f.AIDepths,
+				"vs_ai_enabled":                             f.VSAIEnabled,
+				"otp_required":                              f.OTPRequired,
+				"paid_games_enabled":                        f.PaidGamesEnabled,
+				"go_live_enabled":                           f.GoLiveEnabled,
+				"cash_rmg_enabled":                          f.CashRmgEnabled,
+				"cash_phone_kyc_required":                   f.CashPhoneKycRequired,
+				"cash_phone_otp_required":                   f.CashPhoneOtpRequired,
+				"cash_rmg_disabled_countries":               f.CashRmgDisabledCountries,
+				"hosted_events_enabled":                     f.HostedEventsEnabled,
+				"public_events_enabled":                     f.PublicEventsEnabled,
+				"public_event_matches_rated":                f.PublicEventMatchesRated,
+				"prize_pool_display_enabled":                f.PrizePoolDisplayEnabled,
+				"prize_pool_guarantee_enabled":              f.PrizePoolGuaranteeEnabled,
+				"free_cup_funded_prize_enabled":             f.FreeCupFundedPrizeEnabled,
+				"cup_campaign_enabled":                      f.CupCampaignEnabled,
+				"official_sponsor_prize_commission_enabled": f.OfficialSponsorPrizeCommissionEnabled,
+				"community_host_prize_commission_enabled":   f.CommunityHostPrizeCommissionEnabled,
+				"kyc_auto_approve":                          f.KycAutoApprove,
+				"geo_prefer_device_gps":                     f.GeoPreferDeviceGps,
+				"ai_depths":                                 f.AIDepths,
 			},
 		})
 	}

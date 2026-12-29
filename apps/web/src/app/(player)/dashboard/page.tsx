@@ -1,5 +1,6 @@
 "use client";
 
+import { CupCampaignOffersCard } from "@/components/campaign/CupCampaignOffersCard";
 import { ArenaWinRewardsCard } from "@/components/dashboard/ArenaWinRewardsCard";
 import { ProfileMyTournaments } from "@/components/profile/ProfileMyTournaments";
 import { HostTrustBadge } from "@/components/trust/HostTrustBadge";
@@ -262,6 +263,8 @@ export default function PlayerDashboardPage() {
           typeof walletQuery.data?.balance === "number" ? walletQuery.data.balance : null
         }
       />
+
+      <CupCampaignOffersCard token={token} />
 
       <ProfileMyTournaments />
 

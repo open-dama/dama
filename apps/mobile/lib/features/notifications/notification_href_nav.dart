@@ -1,4 +1,5 @@
 import 'package:dama_mobile/features/ads/publisher_shell.dart';
+import 'package:dama_mobile/features/campaign/cup_invite_ref.dart';
 import 'package:dama_mobile/features/app/not_found_page.dart';
 import 'package:dama_mobile/features/events/events_shell.dart';
 import 'package:dama_mobile/features/game/match_board_page.dart';
@@ -39,6 +40,7 @@ Future<void> navigateNotificationHref(
   final focusPayoutQuery = focusParam == 'payout';
   final focusTopUpQuery = focusParam == 'topup';
   final eventCode = (uri.queryParameters['code'] ?? '').trim();
+  CupInviteRef.remember(uri.queryParameters['ref']);
   final sourceRaw = (uri.queryParameters['source'] ?? '').trim().toLowerCase();
 
   if (!context.mounted) return;

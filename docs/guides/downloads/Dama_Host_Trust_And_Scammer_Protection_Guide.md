@@ -279,6 +279,14 @@ Paid create, paid join, paid enroll, payout, and guaranteed pots always run the 
 
 ---
 
+## 12a. Optional cup campaign and unique passes
+Who: Community hosts and players on a cup whose campaign is on.
+What: An optional sponsor campaign. Players can unlock a unique offer pass. Host or cashier looks up the code and marks it used. Sponsor points are not wallet money and are not a host prize guarantee.
+When: After admin turns **Cup campaign** on, and only if that cup campaign is enabled.
+Why: Host trust still protects entry money and guaranteed prizes. A unique pass is conversion proof, not cash-out.
+Where: Hosting Manage Campaign, player offers, Admin Cup campaigns.
+How: Create the cup under the current trust rules. Then turn the campaign on. Share the existing cup QR. Redeem happens by looking up the unused pass. A used pass cannot be reused. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
+
 ## 12b. Arena win rewards and funded cups
 Who: Community hosts and players in Arena cups.
 What: Arena win rewards are a platform program, not a host guarantee. A host lock still covers only the promised prize floor.
@@ -396,6 +404,6 @@ That is the whole Safety tab. Safety decides when a win is too easy or too repea
 
 ## 13. Document control
 
-Update this bible when host trust policy, KYC flags, money lock / unlock / start / finish, free cup cash prize flags, Arena win reward Safety fair-play, Cup types win and money caps and Cup types budgets with remaining and Unlimited, badge surfaces, or Go Live verify rules change.
+Update this bible when host trust policy, KYC flags, money lock / unlock / start / finish, free cup cash prize flags, Arena win reward Safety fair-play, Cup types win and money caps and Cup types budgets with remaining and Unlimited, badge surfaces, Go Live verify rules, or cup campaign redeem rules change.
 Keep Markdown sources and `docs/guides/downloads/` mirrors in sync.
 Regenerate DOCX with `python scripts/build-dama-guide-docx.py` when the download pack should refresh.

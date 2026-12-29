@@ -73,7 +73,10 @@ BUSINESS_MODEL = [
         "Paid game creation is an admin flag, default off: when off, newly created "
         "Official and Community cups are forced to free entry. Each cup stores its own "
         "board size, 8x8 or 10x10, without changing the global FMJD default. "
-        "A cup Stop ends the live game and does not award cup standings or arena points.",
+        "A cup Stop ends the live game and does not award cup standings or arena points. "
+        "An optional cup campaign can sit on an Official or Community cup after the admin Cup campaign flag is on. "
+        "Players join and play as today, then claim a unique sponsor offer pass. The host or admin marks that pass used. "
+        "Sponsor points stay non-cash and never enter the wallet. Official and Community prize commission flags start off.",
     ),
     (
         "Player engagement & skill play (consumer loop)",
@@ -99,6 +102,7 @@ HOW_SPONSORSHIP_WORKS = [
     "Server serves creatives into lobby tile and/or in-match timed breaks under eligibility + viewer/session frequency caps.",
     "Optional Phase B soft interstitial (admin opt-in) and Phase C lobby_takeover packages for premium certainty.",
     "Publisher reviews analytics / invoices; buying fields lock after create.",
+    "Optional cup campaign, after the admin flag is on: host or admin sets offers on a cup, players claim a unique pass, and redeem is marked used in Dama.",
 ]
 
 STACK_EVIDENCE = [
@@ -108,7 +112,7 @@ STACK_EVIDENCE = [
     f"Mobile: Flutter - package {PACKAGE}",
     "Live play: server-authoritative draughts engine + dual clocks over WebSockets",
     "Data: Postgres migrations (platform settings / chrome fail-closed), Redis, Supabase Auth (Google)",
-    "Product bible: docs/guides/Dama_Complete_App_Guide.md (+ Ads / Marketplace / Competition / Wallet / Host Trust guides)",
+    "Product bible: docs/guides/Dama_Complete_App_Guide.md (+ Ads / Marketplace / Competition / Wallet / Host Trust / Cup Campaign guides)",
 ]
 
 TRACTION_FILL = [
@@ -416,7 +420,7 @@ def build_pptx(path: Path) -> None:
     # 6 how sponsorship works
     s = blank()
     title_box(s, "How sponsorship / ads work")
-    body_box(s, [f"• {x}" for x in HOW_SPONSORSHIP_WORKS[:7]], size=15)
+    body_box(s, [f"• {x}" for x in HOW_SPONSORSHIP_WORKS], size=14)
 
     # 7 how gaming works
     s = blank()

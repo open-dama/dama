@@ -765,6 +765,11 @@ class EventsDashboardStats {
     this.lastEventId,
     this.lastEventJoinCode,
     this.lastEventShareUrl,
+    this.campaignCups,
+    this.campaignUnlocked,
+    this.campaignRedeemed,
+    this.campaignActivePasses,
+    this.campaignPlayers,
   });
 
   /// Null when API omitted the field (UI uses chrome empty_value; never invent 0).
@@ -787,6 +792,11 @@ class EventsDashboardStats {
   final String? lastEventId;
   final String? lastEventJoinCode;
   final String? lastEventShareUrl;
+  final int? campaignCups;
+  final int? campaignUnlocked;
+  final int? campaignRedeemed;
+  final int? campaignActivePasses;
+  final int? campaignPlayers;
 
   factory EventsDashboardStats.fromJson(Map<String, dynamic> json) {
     int? asInt(dynamic v) => v is num ? v.toInt() : null;
@@ -812,6 +822,11 @@ class EventsDashboardStats {
       lastEventId: json['last_event_id']?.toString(),
       lastEventJoinCode: json['last_event_join_code']?.toString(),
       lastEventShareUrl: (json['last_event_share_url'] as String?)?.trim(),
+      campaignCups: asInt(json['campaign_cups']),
+      campaignUnlocked: asInt(json['campaign_unlocked']),
+      campaignRedeemed: asInt(json['campaign_redeemed']),
+      campaignActivePasses: asInt(json['campaign_active_passes']),
+      campaignPlayers: asInt(json['campaign_players']),
     );
   }
 }
@@ -836,6 +851,8 @@ class EventsAnalyticsRow {
     this.entryNetSum,
     this.entryFeeCurrency = '',
     this.shareUrl,
+    this.campaignUnlocked,
+    this.campaignRedeemed,
   });
 
   final String eventId;
@@ -856,6 +873,8 @@ class EventsAnalyticsRow {
   final double? entryNetSum;
   final String entryFeeCurrency;
   final String? shareUrl;
+  final int? campaignUnlocked;
+  final int? campaignRedeemed;
 
   factory EventsAnalyticsRow.fromJson(Map<String, dynamic> json) {
     int? asInt(dynamic v) => v is num ? v.toInt() : null;
@@ -879,6 +898,8 @@ class EventsAnalyticsRow {
       entryNetSum: asDouble(json['entry_net_sum']),
       entryFeeCurrency: (json['entry_fee_currency'] as String?)?.trim() ?? '',
       shareUrl: (json['share_url'] as String?)?.trim(),
+      campaignUnlocked: asInt(json['campaign_unlocked']),
+      campaignRedeemed: asInt(json['campaign_redeemed']),
     );
   }
 }
@@ -894,6 +915,11 @@ class EventsAnalyticsTotals {
     this.entryCommissionSum,
     this.entryNetSum,
     this.entryFeeCurrency = '',
+    this.campaignCups,
+    this.campaignUnlocked,
+    this.campaignRedeemed,
+    this.campaignActivePasses,
+    this.campaignPlayers,
   });
 
   final int? playersJoined;
@@ -905,6 +931,11 @@ class EventsAnalyticsTotals {
   final double? entryCommissionSum;
   final double? entryNetSum;
   final String entryFeeCurrency;
+  final int? campaignCups;
+  final int? campaignUnlocked;
+  final int? campaignRedeemed;
+  final int? campaignActivePasses;
+  final int? campaignPlayers;
 
   factory EventsAnalyticsTotals.fromJson(Map<String, dynamic>? json) {
     if (json == null) {
@@ -922,6 +953,11 @@ class EventsAnalyticsTotals {
       entryCommissionSum: asDouble(json['entry_commission_sum']),
       entryNetSum: asDouble(json['entry_net_sum']),
       entryFeeCurrency: (json['entry_fee_currency'] as String?)?.trim() ?? '',
+      campaignCups: asInt(json['campaign_cups']),
+      campaignUnlocked: asInt(json['campaign_unlocked']),
+      campaignRedeemed: asInt(json['campaign_redeemed']),
+      campaignActivePasses: asInt(json['campaign_active_passes']),
+      campaignPlayers: asInt(json['campaign_players']),
     );
   }
 }

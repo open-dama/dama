@@ -52,6 +52,9 @@ class RestTournament {
     this.visibility = '',
     this.visibilityLabel = '',
     this.joinCode = '',
+    this.sponsorName,
+    this.sponsorLogoUrl,
+    this.campaignEnabled = false,
   });
 
   final String id;
@@ -121,8 +124,11 @@ class RestTournament {
   final String visibility;
   final String visibilityLabel;
   final String joinCode;
+  final String? sponsorName;
+  final String? sponsorLogoUrl;
+  final bool campaignEnabled;
 
-  /// prize_image_url first, then gallery (deduped).
+  /// prize_image_url first, then gallery (deduped), then sponsor logo when prize media empty.
   List<String> get carouselImages {
     final out = <String>[];
     final prize = (prizeImageUrl ?? '').trim();
@@ -130,6 +136,10 @@ class RestTournament {
     for (final url in gallery) {
       final u = url.trim();
       if (u.isNotEmpty && !out.contains(u)) out.add(u);
+    }
+    if (out.isEmpty) {
+      final sponsor = (sponsorLogoUrl ?? '').trim();
+      if (sponsor.isNotEmpty) out.add(sponsor);
     }
     return out;
   }
@@ -275,6 +285,13 @@ class RestTournament {
           '',
       joinCode:
           (json['join_code'] ?? json['joinCode'])?.toString().trim() ?? '',
+      sponsorName:
+          (json['sponsor_name'] ?? json['sponsorName'])?.toString().trim(),
+      sponsorLogoUrl: (json['sponsor_logo_url'] ?? json['sponsorLogoUrl'])
+          ?.toString()
+          .trim(),
+      campaignEnabled:
+          json['campaign_enabled'] == true || json['campaignEnabled'] == true,
     );
   }
 }

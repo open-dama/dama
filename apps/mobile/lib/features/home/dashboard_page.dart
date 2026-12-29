@@ -8,6 +8,7 @@ import 'package:dama_mobile/core/ui/country_flag.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
 import 'package:dama_mobile/features/auth/auth_cubit.dart';
 import 'package:dama_mobile/features/game/matchmaking_realtime.dart';
+import 'package:dama_mobile/features/campaign/cup_campaign_offers_card.dart';
 import 'package:dama_mobile/features/home/arena_win_rewards_card.dart';
 import 'package:dama_mobile/features/notifications/notification_bell.dart';
 import 'package:dama_mobile/features/notifications/notification_href_nav.dart';
@@ -651,6 +652,10 @@ class _DashboardPageState extends State<DashboardPage> {
             accessToken: widget.accessToken,
             config: widget.config,
             currency: (_walletCurrency ?? '').trim(),
+          ),
+          CupCampaignOffersCard(
+            accessToken: widget.accessToken,
+            config: widget.config,
           ),
           MyTournamentsPanel(
             key: _cupsKey,

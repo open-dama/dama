@@ -23,6 +23,7 @@ import 'package:dama_mobile/features/events/event_standings.dart';
 import 'package:dama_mobile/features/tournaments/official_join_code.dart';
 import 'package:dama_mobile/features/tournaments/tournament_report_dialog.dart';
 import 'package:dama_mobile/features/auth/auth_cubit.dart';
+import 'package:dama_mobile/features/campaign/cup_campaign_lobby_strip.dart';
 import 'package:dama_mobile/features/home/arena_win_rewards_card.dart';
 import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/core/prefs/play_session_store.dart';
@@ -1113,6 +1114,21 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
                                 lifecycleStatus,
                                 style: TextStyle(color: tokens.onSurfaceMuted),
                               ),
+                            if ((t?.sponsorLogoUrl ?? '').trim().isNotEmpty)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.only(top: 8, bottom: 4),
+                                child: Image.network(
+                                  (t?.sponsorLogoUrl ?? '').trim(),
+                                  width: 40,
+                                  height: 40,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) =>
+                                      const SizedBox.shrink(),
+                                ),
+                              ),
+                            if ((t?.sponsorName ?? '').trim().isNotEmpty)
+                              Text((t?.sponsorName ?? '').trim()),
                             if (estShareLine != null) ...[
                               const SizedBox(height: 6),
                               Text(
@@ -1131,6 +1147,16 @@ class _TournamentCupLobbySheetState extends State<_TournamentCupLobbySheet> {
                                 entityKind: 'tournament',
                                 entityId: widget.tournamentId,
                               ),
+                            CupCampaignLobbyStrip(
+                              accessToken: widget.accessToken,
+                              config: widget.config,
+                              entityKind: 'tournament',
+                              entityId: widget.tournamentId,
+                              shareUrl: ApiConfig.webOrigin.isEmpty
+                                  ? ''
+                                  : '${ApiConfig.webOrigin}/?view=tournaments&source=official&id=${Uri.encodeComponent(widget.tournamentId)}',
+                              userId: myUserId,
+                            ),
                             // Escrow opened (paid pot). Free/no-escrow finishes omit disputeWindowEndsAt.
                             if ((t?.prizeSettledAt ?? '')
                                 .trim()

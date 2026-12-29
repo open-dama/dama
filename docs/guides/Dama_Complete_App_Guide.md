@@ -9,7 +9,7 @@ Dama is an online international draughts (also called international checkers / d
 - Read Section 1 (roles) so you know which audience you are.
 - Read Section 2 (glossary) whenever a word feels technical.
 - Follow the step-by-step paths for your job (play, host, publish ads, or admin).
-- Use companion bibles for deep dives: Play and Matchmaking, Competition Formats, Wallet and Compliance, Host Trust, Ads and Admin Ops, Ad Marketplace (Auction and Reservation).
+- Use companion bibles for deep dives: Play and Matchmaking, Competition Formats, Wallet and Compliance, Host Trust, Ads and Admin Ops, Ad Marketplace (Auction and Reservation), Cup Campaign and Sponsor Offers.
 
 Every major topic below answers: Who, What, When, Why, Where, How.
 
@@ -72,6 +72,7 @@ Host trust / scammer protection (all organizers, platform-wide, mig 522 to 529):
 - KYC auto-approve (default ON) approves government ID right away; when OFF, review at Payments → KYC.
 - Admins edit gates, caps, and reputation on Sales → Host trust policy.
 Full human steps: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`.
+- Optional cup campaign (Feature flags **Cup campaign**, starts off): after create, the host can turn a campaign on for that cup, set sponsor points or win milestones, add offers, share the existing cup link, look up a unique pass, and mark it used. Sponsor points never enter the wallet. Full steps: Cup Campaign and Sponsor Offers Guide.
 Cannot: Edit global catalog (formats/fees) - that is admin; cannot edit Official cups.
 Where: Hosting `/events/*`, Host CTA on Tournaments hub.
 How: Create -> pay host fee -> share -> Start -> players check-in/Ready or arena queue -> finish.
@@ -141,6 +142,9 @@ Where: Telegram DMs; bridge configured in Admin -> Payments -> Telegram ops.
 | Arena | Timed continuous queue inside a cup |
 | Arena win reward Safety | Admin fair-play brakes on Arena win cash: same-opponent limit, minimum moves, and the forfeit switch. Cup types own max paid wins and USD and ETB money caps |
 | Ads campaign | Publisher schedule that can show inside eligible matches |
+| Cup campaign | Optional sponsor layer on one Official or Community cup. Players can earn non-cash progress or points, unlock a unique pass, and redeem it. Starts off until admin turns Cup campaign on. |
+| Sponsor offer pass | Unique code and QR bound to one player, one cup, and one offer. Host or admin looks it up, then marks it used. A used pass cannot be reused. |
+| Prize commission | Optional extra percent on a funded prize. Two admin toggles: Official sponsor prize commission, and Community host prize commission. Winners still receive the prize amount. |
 | Ad marketplace | Optional Auction / Reservation buying with floors, levels, and packages (admin switch) |
 | Auction (ads) | Max bid per view; competition helps decide who wins scarce slots |
 | Reservation (ads) | Fixed rate per view or package for more predictable premium buys |
@@ -299,6 +303,8 @@ KYC layers (scammer protection + cash compliance):
 - Open paid cups: new host 1 / phone 3 / ID 25; too many reports or cancel-heavy hosts blocked from paid create
 
 Payout: save method with phone -> pass gates -> request -> ops approve/reject/mark paid
+
+Cup offers, when a campaign is on: dashboard and wallet can show My cup offers. That card is not the cash wallet. Full steps: Cup Campaign and Sponsor Offers Guide.
 
 Step-by-step host trust bible: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`.
 
@@ -504,6 +510,15 @@ How:
 4. A Community host who opens create sees only enabled formats.
 5. Turn a format back on to show it again. Official create already rejects a disabled catalog format.
 
+### 8.14 Optional cup campaign (admin flag, starts off)
+Who: Admin, Community host, Official operator, and signed-in players on that cup.
+What: An optional sponsor campaign on one Official or Community cup. Players join and play as today. After verified play they can see progress, claim a unique offer pass, and show QR or copy the code. Host or admin looks up the pass and marks it used.
+When: Only after admin turns **Cup campaign** on, and only if that cup campaign is enabled.
+Why: Sponsors need measurable claim and redeem, not only a banner. Sponsor points stay non-cash and never enter the wallet.
+Where: Cup lobby, finished match result, dashboard, wallet offer card, `/cup-offers`, Hosting Manage Campaign, Flutter host manage, Admin Cup campaigns.
+How: Create the cup as today. Turn the campaign on. Set the numbers. Share the existing cup link or existing cup QR. Play. Claim. Redeem. Read joined, played, claimed, and redeemed.
+A cup with no campaign stays exactly as today. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
+
 ## 9. Ads overview (day-one plain)
 
 Think of an ad campaign like hiring a poster in a busy game hall.
@@ -561,9 +576,9 @@ Sections typically include:
 - Overview / Activity
 - Customers (Users, Avatars)
 - Sales and revenue (Currency, Geo, KYC, Payouts, Receipts, Transactions, Banks, Telegram ops)
-- Competition (Tournaments, Events catalog, Progression / match clock + pause + rated match rewards)
+- Competition (Tournaments, Events catalog, Cup campaigns, Progression / match clock + pause + rated match rewards)
 - Product and growth (Ads, Media pool)
-- Access and security (Feature flags, including Paid game creation, Free cup cash prizes, Prize pool display, and Prize pool guarantee; RBAC; Telemetry)
+- Access and security (Feature flags, including Paid game creation, Free cup cash prizes, Prize pool display, Prize pool guarantee, Cup campaign, Official sponsor prize commission, and Community host prize commission; RBAC; Telemetry)
 
 Permissions gate every sensitive page. Superadmin usually has all; admin usually has all except RBAC manage unless granted.
 
@@ -571,10 +586,10 @@ Permissions gate every sensitive page. Superadmin usually has all; admin usually
 
 ## 11. Master checklists
 
-Player: Google sign-in; VS-AI; queue pair; invite 60s preset; friend+DM; spectate; KYC paths; wallet top-up; join free cup (still free even when the cup locked a cash prize); Ready; portal pages.
-Organizer: Fund wallet; create public and private cups; test each enabled format including Arena Unlimited catalog size (null or high max); Ready and arena; prize path. For a funded free Community cup, lock the guaranteed prize from the wallet.
+Player: Google sign-in; VS-AI; queue pair; invite 60s preset; friend+DM; spectate; KYC paths; wallet top-up; join free cup (still free even when the cup locked a cash prize); Ready; portal pages. If a cup campaign is on, claim the offer, show the unique pass, and keep sponsor points out of the cash wallet.
+Organizer: Fund wallet; create public and private cups; test each enabled format including Arena Unlimited catalog size (null or high max); Ready and arena; prize path. For a funded free Community cup, lock the guaranteed prize from the wallet. If Cup campaign is on, turn the cup campaign on after create, set offers, share the existing QR, look up the pass, and mark it used.
 Publisher: Fund wallet; create campaign (Standard, or Auction/Reservation when marketplace on); schedule; analytics; invoice/receipt.
-Admin: Role+permissions; currency/geo; banks; match_clock (incl. pause); Official cup + catalog; flags (including Paid game creation and Free cup cash prizes); receipt/payout review; Telegram Ready if used.
+Admin: Role+permissions; currency/geo; banks; match_clock (incl. pause); Official cup + catalog; flags (including Paid game creation, Free cup cash prizes, Cup campaign, Official sponsor prize commission, and Community host prize commission); receipt/payout review; Telegram Ready if used. Cup campaigns console owns pass lookup and commission percents.
 
 ---
 
@@ -607,6 +622,12 @@ Cup Stop must not award standings or arena points. Clock flag and no-show forfei
 Why did a free Community create fail on guarantee?
 A funded free Community cup needs a locked guarantee amount. Check host wallet balance, government ID if policy requires it, and that **Prize pool guarantee** is on.
 
+Why did I not see cup offers?
+**Cup campaign** starts off. Offers also stay hidden when that cup campaign is off. Sponsor points are not wallet money.
+
+Why did a used offer code fail the second time?
+Each unlock mints one unique pass. After host or admin marks it used, it cannot be reused.
+
 ---
 
 ## 13. URL quick reference
@@ -620,8 +641,9 @@ A funded free Community cup needs a locked guarantee amount. Check host wallet b
 | Portal | `/dashboard` |
 | Wallet | `/wallet` |
 | Hosting | `/events/dashboard` |
+| Cup offers | `/cup-offers` |
 | Ads | `/ads/dashboard` |
-| Admin | Admin app `/dashboard`, `/tournaments`, `/payments/*`, `/progression` |
+| Admin | Admin app `/dashboard`, `/tournaments`, `/cup-campaigns`, `/payments/*`, `/progression` |
 
 Menu labels come from database navigation settings.
 
@@ -634,6 +656,7 @@ Menu labels come from database navigation settings.
 - Dama_Host_Trust_And_Scammer_Protection_Guide
 - Dama_Ads_And_Admin_Ops_Guide
 - Dama_Ad_Marketplace_Auction_And_Reservation_Guide
+- Dama_Cup_Campaign_And_Sponsor_Offers_Guide
 
 
 ---
@@ -665,6 +688,14 @@ Menu labels come from database navigation settings.
 4. Players join free. No entry fee.
 5. Start captures the locked prize into the pot.
 6. After finish and the dispute window, winner wallets are credited. Host does not get the captured prize back.
+
+### Story B3 - Community cup with a sponsor campaign
+1. Admin turns **Cup campaign** on. Commission toggles can stay off.
+2. Host creates the cup as today, then opens Manage Campaign and turns the campaign on.
+3. Host sets win milestones or branded points, adds an offer, and shares the existing cup QR.
+4. Players join, play, and claim a unique pass after the milestone or points cost.
+5. Host looks up the code and marks it used. A second use fails.
+6. Host reads joined, played, claimed, and redeemed. Sponsor points never enter the cash wallet.
 
 ### Story C - Groups then knockout cup
 1. Admin already set target group size 4 and advance 2 in Events catalog.
@@ -714,6 +745,8 @@ Answer: That string is for missing Play UI labels. Stop failures should show loa
 | Host Community cup | No | Yes if Hosting on | Yes | As player | Catalog/ops | No |
 | Create Official cup | No | No | No | No | Yes | No |
 | Create ad campaign | No | In Ads shell | In Ads shell | Yes | Runtime override | No |
+| Turn a cup campaign on | No | Own Community cup if flag on | Own Community cup if flag on | No | Official or any cup if flag on | No |
+| Redeem a cup offer pass | No | Show own pass | Show own pass | No | Lookup and redeem | No |
 | Change match_clock / pause | No | No | No | No | Progression | No |
 | Approve payout | No | No | No | No | Yes | Yes |
 
@@ -864,6 +897,7 @@ That is the whole Safety tab. Safety decides when a win is too easy or too repea
 5. Host Trust and Scammer Protection Bible
 6. Ads and Admin Ops Bible
 7. Ad Marketplace (Auction and Reservation) Bible
-8. Then practice on staging: guest AI, queue, invite, stop game, free cup Ready, manual receipt approve, ads create with marketplace on/off
+8. Cup Campaign and Sponsor Offers Bible
+9. Then practice on staging: guest AI, queue, invite, stop game, free cup Ready, manual receipt approve, ads create with marketplace on/off. Leave Cup campaign off unless you are testing that layer.
 
 

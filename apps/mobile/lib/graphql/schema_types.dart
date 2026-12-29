@@ -124,6 +124,9 @@ class GFeatureFlags {
     required this.prizePoolDisplayEnabled,
     required this.prizePoolGuaranteeEnabled,
     required this.freeCupFundedPrizeEnabled,
+    required this.cupCampaignEnabled,
+    required this.officialSponsorPrizeCommissionEnabled,
+    required this.communityHostPrizeCommissionEnabled,
     required this.kycAutoApprove,
     required this.geoPreferDeviceGps,
     required this.aiDepths,
@@ -147,6 +150,9 @@ class GFeatureFlags {
   final bool prizePoolDisplayEnabled;
   final bool prizePoolGuaranteeEnabled;
   final bool freeCupFundedPrizeEnabled;
+  final bool cupCampaignEnabled;
+  final bool officialSponsorPrizeCommissionEnabled;
+  final bool communityHostPrizeCommissionEnabled;
   final bool kycAutoApprove;
   final bool geoPreferDeviceGps;
   final List<int> aiDepths;
@@ -169,6 +175,11 @@ class GFeatureFlags {
         prizePoolDisplayEnabled: json['prizePoolDisplayEnabled'] == true,
         prizePoolGuaranteeEnabled: json['prizePoolGuaranteeEnabled'] == true,
         freeCupFundedPrizeEnabled: json['freeCupFundedPrizeEnabled'] == true,
+        cupCampaignEnabled: json['cupCampaignEnabled'] == true,
+        officialSponsorPrizeCommissionEnabled:
+            json['officialSponsorPrizeCommissionEnabled'] == true,
+        communityHostPrizeCommissionEnabled:
+            json['communityHostPrizeCommissionEnabled'] == true,
         kycAutoApprove: json['kycAutoApprove'] == true,
         geoPreferDeviceGps: json['geoPreferDeviceGps'] != false,
         aiDepths: (json['aiDepths'] as List<dynamic>? ?? [])

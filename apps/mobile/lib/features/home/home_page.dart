@@ -20,6 +20,7 @@ import 'package:dama_mobile/features/auth/challenge_accept_session.dart';
 import 'package:dama_mobile/features/auth/sign_in_dialog.dart';
 import 'package:dama_mobile/features/auth/otp_session.dart';
 import 'package:dama_mobile/features/auth/practice_token.dart';
+import 'package:dama_mobile/features/campaign/cup_invite_ref.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/events/events_shell.dart';
 import 'package:dama_mobile/features/game/cubit/feature_flags_cubit.dart';
@@ -182,6 +183,7 @@ class _HomePageState extends State<HomePage> {
       return;
     }
     _eventsDeepLinkHandled = true;
+    CupInviteRef.remember(uri.queryParameters['ref']);
     final code = (uri.queryParameters['code'] ?? '').trim();
     final id = (uri.queryParameters['id'] ?? '').trim();
     if (!mounted) return;
@@ -202,6 +204,7 @@ class _HomePageState extends State<HomePage> {
     final view = (uri.queryParameters['view'] ?? '').trim().toLowerCase();
     if (view != 'tournaments') return;
     _tournamentsDeepLinkHandled = true;
+    CupInviteRef.remember(uri.queryParameters['ref']);
     final id = (uri.queryParameters['id'] ?? '').trim();
     final code = (uri.queryParameters['code'] ?? '').trim();
     final source = (uri.queryParameters['source'] ?? '').trim().toLowerCase();
@@ -1070,11 +1073,14 @@ class _HomePageState extends State<HomePage> {
             body: jsonEncode({
               if (OfficialJoinCodes.of(t.id).isNotEmpty)
                 'join_code': OfficialJoinCodes.of(t.id),
+              if (CupInviteRef.peek().isNotEmpty)
+                'referrer_id': CupInviteRef.peek(),
             }),
           ),
         );
         if (!mounted) return;
         if (res.statusCode == 409) {
+          CupInviteRef.clear();
           await _openTournamentCupLobby(t.id);
           return;
         }
@@ -1097,6 +1103,7 @@ class _HomePageState extends State<HomePage> {
           }
           return;
         }
+        CupInviteRef.clear();
         final ok = softCommunityJoinStatusMessage(pay?.enrollSuccess ?? '');
         if (ok.isNotEmpty) {
           ScaffoldMessenger.of(

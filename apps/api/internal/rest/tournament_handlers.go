@@ -40,6 +40,7 @@ type TournamentAPI struct {
 	DB                *db.Handle
 	CompetitionPrizes *store.CompetitionPrizeStore
 	ArenaWinRewards   *ArenaWinRewardsAPI
+	CupCampaigns      *CupCampaignAPI
 	RBAC              *store.RBACStore
 }
 
@@ -381,6 +382,17 @@ func (a *TournamentAPI) publicTournament(ctx context.Context, t *store.Tournamen
 			out["late_join_allowed"] = tournamentArenaLiveJoinAllowed(t, enums, time.Now().UTC())
 		}
 	}
+	if a.Flags != nil && a.Flags.Get(ctx).CupCampaignEnabled && a.CupCampaigns != nil && a.CupCampaigns.Campaigns != nil {
+		if camp, err := a.CupCampaigns.Campaigns.GetByEntity(ctx, store.CompetitionEntityTournament, t.ID); err == nil && camp != nil && camp.Enabled {
+			if name := strings.TrimSpace(camp.SponsorName); name != "" {
+				out["sponsor_name"] = name
+			}
+			if logo := strings.TrimSpace(camp.SponsorLogoURL); logo != "" {
+				out["sponsor_logo_url"] = logo
+			}
+			out["campaign_enabled"] = true
+		}
+	}
 	if viewerEnrolled {
 		out["viewer_enrolled"] = true
 	}
@@ -658,6 +670,28 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	visibility = resolvedVis
+	if a.CupCampaigns != nil && a.CupCampaigns.Campaigns != nil {
+		oldPrize, oldCur := officialTournamentPrize(cur)
+		newPrize, newCur := officialTournamentPrize(&store.Tournament{IsFree: isFree, PrizePool: prizePool, EntryFeeCurrency: currency})
+		if payments.RoundMoney2(oldPrize) != payments.RoundMoney2(newPrize) || strings.TrimSpace(oldCur) != strings.TrimSpace(newCur) {
+			cycle, cycleErr := a.CupCampaigns.Campaigns.NextOfficialHoldCycle(r.Context(), id)
+			if cycleErr != nil {
+				writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusServiceUnavailable, "err_update_failed")
+				return
+			}
+			_, heldPrize, _, _, held, captured, released, holdErr := a.CupCampaigns.Campaigns.CommissionHold(r.Context(), store.CompetitionEntityTournament, id, cycle)
+			if holdErr != nil {
+				writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusServiceUnavailable, "err_update_failed")
+				return
+			}
+			if held && !captured && !released && heldPrize > 0 {
+				if a.CupCampaigns != nil {
+					a.CupCampaigns.writeChromeErr(w, r, http.StatusConflict, "err_prize_hold")
+					return
+				}
+			}
+		}
+	}
 	t, err := a.Tournaments.Update(r.Context(), id, store.UpdateTournamentInput{
 		Title:                   title,
 		Description:             desc,
@@ -681,6 +715,29 @@ func (a *TournamentAPI) Update(w http.ResponseWriter, r *http.Request) {
 		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_update_failed")
 		return
 	}
+	if a.CupCampaigns != nil {
+		if holdErr := a.CupCampaigns.HoldOfficialCampaignPrize(r.Context(), id); holdErr != nil {
+			_, _ = a.Tournaments.Update(r.Context(), id, store.UpdateTournamentInput{
+				Title:                   cur.Title,
+				Description:             cur.Description,
+				IsFree:                  cur.IsFree,
+				EntryFeeAmount:          cur.EntryFeeAmount,
+				EntryFeeCurrency:        cur.EntryFeeCurrency,
+				PrizePool:               cur.PrizePool,
+				PrizePoolDisplayEnabled: cur.PrizePoolDisplayEnabled,
+				MaxPlayers:              cur.MaxPlayers,
+				FormatID:                cur.FormatID,
+				ArenaDurationMinutes:    cur.ArenaDurationMinutes,
+				PrizePayoutMode:         cur.PrizePayoutMode,
+				PrizePlacePercents:      cur.PrizePlacePercents,
+				Visibility:              cur.Visibility,
+			})
+			if a.CupCampaigns != nil {
+				a.CupCampaigns.writeChromeErr(w, r, http.StatusPaymentRequired, "err_prize_hold")
+				return
+			}
+		}
+	}
 	writeJSON(w, http.StatusOK, a.consoleTournament(r, t))
 }
 
@@ -689,6 +746,29 @@ func (a *TournamentAPI) Delete(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimSpace(chi.URLParam(r, "id"))
 	if id == "" {
 		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusBadRequest, "err_tournament_not_found")
+		return
+	}
+	prev, prevErr := a.Tournaments.Get(r.Context(), id)
+	if prevErr != nil || prev == nil {
+		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusNotFound, "err_tournament_not_found")
+		return
+	}
+	if prev.StartedAt != nil || prev.FinishedAt != nil {
+		live, liveErr := officialUncapturedHoldLive(r.Context(), a.CupCampaigns, id)
+		if liveErr != nil {
+			writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusServiceUnavailable, "err_delete_failed")
+			return
+		}
+		if live {
+			if a.CupCampaigns != nil {
+				a.CupCampaigns.writeChromeErr(w, r, http.StatusConflict, "err_prize_hold")
+				return
+			}
+			writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusConflict, "err_delete_failed")
+			return
+		}
+	} else if err := releaseCampaignCommission(r.Context(), a.CupCampaigns, store.CompetitionEntityTournament, id, 0); err != nil {
+		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "err_delete_failed")
 		return
 	}
 	if err := a.Tournaments.Delete(r.Context(), id); err != nil {
@@ -768,6 +848,15 @@ func (a *TournamentAPI) SetStatus(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if _, err := a.Tournaments.ClearPrizePoolFreeze(r.Context(), id); err != nil {
+			writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusConflict, "err_refund_failed")
+			return
+		}
+		if err := releaseCampaignCommission(r.Context(), a.CupCampaigns, store.CompetitionEntityTournament, id, 0); err != nil {
+			writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusConflict, "err_refund_failed")
+			return
+		}
+	} else if prev != nil && prev.StartedAt == nil && body.Status == archivedStatus && prevStatus != archivedStatus {
+		if err := releaseCampaignCommission(r.Context(), a.CupCampaigns, store.CompetitionEntityTournament, id, 0); err != nil {
 			writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusConflict, "err_refund_failed")
 			return
 		}
@@ -1116,6 +1205,19 @@ func (a *TournamentAPI) Enroll(w http.ResponseWriter, r *http.Request) {
 	if !isFree {
 		if cur := strings.TrimSpace(t.EntryFeeCurrency); cur != "" {
 			out["charged_currency"] = cur
+		}
+	}
+	if a.Flags != nil && a.Flags.Get(r.Context()).CupCampaignEnabled && a.CupCampaigns != nil && a.CupCampaigns.Campaigns != nil {
+		ref := strings.TrimSpace(r.URL.Query().Get("ref"))
+		if ref == "" && r.Body != nil {
+			var body struct {
+				ReferrerID string `json:"referrer_id"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			ref = strings.TrimSpace(body.ReferrerID)
+		}
+		if ref != "" {
+			_ = a.CupCampaigns.Campaigns.RecordInvite(r.Context(), store.CompetitionEntityTournament, t.ID, ref, userID)
 		}
 	}
 	writeJSON(w, http.StatusCreated, out)

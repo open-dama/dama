@@ -120,6 +120,16 @@ func (a *CompetitionReadyTimeoutAPI) RunReadyTimeoutPass(ctx context.Context) (a
 							}
 							recordArenaWinFromGame(ctx, a.TourAPI.ArenaWinRewards, store.CompetitionEntityTournament, c.EntityID, gid, strings.TrimSpace(*updated.WinnerID), pa, pb, false, false, true, 0, boardEndedAt)
 						}
+						if updated.WinnerID != nil && a.TourAPI != nil {
+							pa, pb := "", ""
+							if updated.PlayerAID != nil {
+								pa = strings.TrimSpace(*updated.PlayerAID)
+							}
+							if updated.PlayerBID != nil {
+								pb = strings.TrimSpace(*updated.PlayerBID)
+							}
+							recordCampaignWinFromGame(ctx, a.TourAPI.CupCampaigns, store.CompetitionEntityTournament, c.EntityID, gid, strings.TrimSpace(*updated.WinnerID), pa, pb, false, false, true, 0)
+						}
 					}
 					a.TourAPI.tournamentFinishAfterBracket(ctx, c.EntityID, finishedBefore, enums)
 					applied++
@@ -200,6 +210,16 @@ func (a *CompetitionReadyTimeoutAPI) RunReadyTimeoutPass(ctx context.Context) (a
 								pb = strings.TrimSpace(*updated.PlayerBID)
 							}
 							recordArenaWinFromGame(ctx, a.EventsAPI.ArenaWinRewards, store.CompetitionEntityEvent, c.EntityID, gid, strings.TrimSpace(*updated.WinnerID), pa, pb, false, false, true, 0, boardEndedAt)
+						}
+						if updated.WinnerID != nil && a.EventsAPI != nil {
+							pa, pb := "", ""
+							if updated.PlayerAID != nil {
+								pa = strings.TrimSpace(*updated.PlayerAID)
+							}
+							if updated.PlayerBID != nil {
+								pb = strings.TrimSpace(*updated.PlayerBID)
+							}
+							recordCampaignWinFromGame(ctx, a.EventsAPI.CupCampaigns, store.CompetitionEntityEvent, c.EntityID, gid, strings.TrimSpace(*updated.WinnerID), pa, pb, false, false, true, 0)
 						}
 					}
 					a.EventsAPI.eventFinishAfterBracket(ctx, c.EntityID, finishedBefore, enums)

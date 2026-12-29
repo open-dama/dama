@@ -62,6 +62,7 @@ import { pieceSeatNames, usePiecePalette } from "@/lib/board-palette";
 import { allowedBoardSizes } from "@/lib/board-size-choice";
 import { useBoardViewMode } from "@/lib/board-view";
 import { tournamentsHrefFromEventsView } from "@/lib/competition-cup-source";
+import { withCupInviteRef } from "@/lib/cup-invite-ref";
 import { buildInitialBoard } from "@/lib/initial-board";
 import { isOtpSessionVerified, subscribeOtpSession } from "@/lib/otp-session";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
@@ -1668,7 +1669,9 @@ export function HomePlayHub({
           if (!token) {
             if (!hydrated) return;
             signInModal?.openSignIn({
-              nextPath: `/?view=tournaments&source=official&id=${encodeURIComponent(match.id)}`,
+              nextPath: withCupInviteRef(
+                `/?view=tournaments&source=official&id=${encodeURIComponent(match.id)}`,
+              ),
             });
             return;
           }

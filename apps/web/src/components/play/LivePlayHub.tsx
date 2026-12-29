@@ -2,6 +2,7 @@
 
 import { InMatchAdOverlay } from "@/components/ads/InMatchAdOverlay";
 import { SignInLink } from "@/components/auth/SignInLink";
+import { CupCampaignMatchNote } from "@/components/campaign/CupCampaignMatchNote";
 import { GameChatPanel } from "@/components/chat/GameChatPanel";
 import { MatchIntroOverlay } from "@/components/chat/MatchIntroOverlay";
 import { MatchResultOverlay } from "@/components/chat/MatchResultOverlay";
@@ -3077,6 +3078,7 @@ export function LivePlayHub({
           opponentCapturesLabel={chrome.captures_opponent_label}
           vsSeparator={chrome.seat_meta_separator || ""}
         />
+        {isAccount && game?.id ? <CupCampaignMatchNote token={token} gameId={game.id} /> : null}
         {!isPvpSession ? (
           <Button
             type="button"
@@ -3423,6 +3425,9 @@ export function LivePlayHub({
                       enabled
                       refreshKey={pauseActivityRefreshKey}
                     />
+                    {isAccount && game.id ? (
+                      <CupCampaignMatchNote token={token} gameId={game.id} />
+                    ) : null}
                   </div>
                 ) : null}
                 {phase === "playing" && game ? (
@@ -3639,6 +3644,9 @@ export function LivePlayHub({
                       enabled
                       refreshKey={pauseActivityRefreshKey}
                     />
+                    {isAccount && game.id ? (
+                      <CupCampaignMatchNote token={token} gameId={game.id} />
+                    ) : null}
                     {!isPvpSession ? (
                       <Button
                         type="button"

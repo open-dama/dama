@@ -48,6 +48,12 @@ export type AdminTournament = {
   visibility?: string | null;
   visibilityLabel?: string | null;
   joinCode?: string | null;
+  sponsorName?: string | null;
+  sponsorLogoUrl?: string | null;
+  campaignEnabled?: boolean;
+  campaignSponsorName?: string | null;
+  campaignUnlocked?: number | null;
+  campaignRedeemed?: number | null;
 };
 
 /** GraphQL createTournament variables (codegen). */

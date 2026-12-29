@@ -1,5 +1,6 @@
 "use client";
 
+import { CupCampaignLobbyStrip } from "@/components/campaign/CupCampaignLobbyStrip";
 import { ArenaClock } from "@/components/competition/ArenaClock";
 import { ArenaStandingsTable } from "@/components/competition/ArenaStandingsTable";
 import { eventGalleryImages } from "@/components/events/EventMiniCard";
@@ -59,6 +60,7 @@ import {
   eventFormatUsesStandingsTable,
   tournamentFormatIsArena,
 } from "@/lib/event-cup-lobby";
+import { resolveEventInviteShareUrl } from "@/lib/event-invite-share-url";
 import { hostedCupDisplayStatus } from "@/lib/hostedCupDisplayStatus";
 import { softHostingReportAction } from "@/lib/hosting-organizer-chrome-soft";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
@@ -690,6 +692,17 @@ export function EventCupLobby({
                 {isArenaFormat ? (
                   <ArenaWinRewardsLobbyStrip token={token} entityId={ev?.id} entityKind="event" />
                 ) : null}
+                <CupCampaignLobbyStrip
+                  token={token}
+                  entityId={ev?.id}
+                  entityKind="event"
+                  shareUrl={resolveEventInviteShareUrl({
+                    shareUrl: ev?.share_url,
+                    joinCode: ev?.join_code,
+                    sharePathTemplate: catalogQuery.data?.share_path_template,
+                    origin: typeof window !== "undefined" ? window.location.origin : "",
+                  })}
+                />
                 {(ev?.prize_settled_at || "").trim() ? (
                   <p className="text-sm text-[var(--dama-gold)]">
                     {softCommunityJoinStatusMessage(lobbyChrome.prize_settled_blurb)}

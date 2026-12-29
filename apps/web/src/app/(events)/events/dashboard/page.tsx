@@ -9,8 +9,10 @@ import { useDetectBrowserCountryQuery } from "@/hooks/query/useDetectBrowserCoun
 import { useEventsCatalogQuery } from "@/hooks/query/useEventsCatalogQuery";
 import { useEventsDashboardQuery } from "@/hooks/query/useEventsDashboardQuery";
 import { useEventsOrganizerChromeQuery } from "@/hooks/query/useEventsOrganizerChromeQuery";
+import { useFeatureFlagsQuery } from "@/hooks/query/useFeatureFlagsQuery";
 import { useWalletChromeQuery } from "@/hooks/query/useWalletChromeQuery";
 import { useWalletQuery } from "@/hooks/query/useWalletQuery";
+import { restClient } from "@/lib/api";
 import { chromeSeparator, chromeSeparatorPresent } from "@/lib/chrome-separator";
 import { resolveEventInviteShareUrl } from "@/lib/event-invite-share-url";
 import { hostReputationLine } from "@/lib/host-reputation-line";
@@ -25,6 +27,7 @@ import {
 import { useAuthHydrated, useAuthStore } from "@/store/auth";
 import { isEventsOrganizerChromeReady } from "@/types/events-organizer-chrome";
 import { isWalletChromeReady } from "@/types/wallet-chrome";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { toast } from "sonner";
 
@@ -42,6 +45,16 @@ export default function EventsDashboardPage() {
   const walletChrome = isWalletChromeReady(walletChromeQuery.data)
     ? walletChromeQuery.data
     : undefined;
+  const featureFlagsQuery = useFeatureFlagsQuery();
+  const campaignOn = featureFlagsQuery.data?.cupCampaignEnabled === true;
+  const campaignChromeQuery = useQuery({
+    queryKey: ["cup-campaign-chrome"],
+    enabled: Boolean(token) && campaignOn,
+    queryFn: async () => {
+      const { data } = await restClient.get<Record<string, string>>("/public/cup-campaign-chrome");
+      return data;
+    },
+  });
 
   if (!hydrated) {
     return (
@@ -258,6 +271,56 @@ export default function EventsDashboardPage() {
                   value: money(data.entry_fee_net_sum, data.entry_fee_currency),
                 },
                 ...(balLabel ? [{ label: balLabel, value: balValue }] : []),
+                ...(campaignOn &&
+                typeof data.campaign_cups === "number" &&
+                (campaignChromeQuery.data?.kpi_campaign_cups || "").trim()
+                  ? [
+                      {
+                        label: campaignChromeQuery.data?.kpi_campaign_cups || "",
+                        value: String(data.campaign_cups),
+                      },
+                    ]
+                  : []),
+                ...(campaignOn &&
+                typeof data.campaign_unlocked === "number" &&
+                (campaignChromeQuery.data?.kpi_unlocked || "").trim()
+                  ? [
+                      {
+                        label: campaignChromeQuery.data?.kpi_unlocked || "",
+                        value: String(data.campaign_unlocked),
+                      },
+                    ]
+                  : []),
+                ...(campaignOn &&
+                typeof data.campaign_redeemed === "number" &&
+                (campaignChromeQuery.data?.kpi_redeemed || "").trim()
+                  ? [
+                      {
+                        label: campaignChromeQuery.data?.kpi_redeemed || "",
+                        value: String(data.campaign_redeemed),
+                      },
+                    ]
+                  : []),
+                ...(campaignOn &&
+                typeof data.campaign_active_passes === "number" &&
+                (campaignChromeQuery.data?.kpi_active_passes || "").trim()
+                  ? [
+                      {
+                        label: campaignChromeQuery.data?.kpi_active_passes || "",
+                        value: String(data.campaign_active_passes),
+                      },
+                    ]
+                  : []),
+                ...(campaignOn &&
+                typeof data.campaign_players === "number" &&
+                (campaignChromeQuery.data?.kpi_campaign_players || "").trim()
+                  ? [
+                      {
+                        label: campaignChromeQuery.data?.kpi_campaign_players || "",
+                        value: String(data.campaign_players),
+                      },
+                    ]
+                  : []),
               ]
                 .filter(
                   (stat) =>

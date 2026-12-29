@@ -11,6 +11,7 @@ import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
 import 'package:dama_mobile/core/util/date_mask.dart';
 import 'package:dama_mobile/core/util/sanitize_decimal_input.dart';
 import 'package:dama_mobile/core/utils/payment_status_display.dart';
+import 'package:dama_mobile/features/campaign/cup_campaign_offers_card.dart';
 import 'package:dama_mobile/features/compliance/cash_compliance_panel.dart';
 import 'package:dama_mobile/features/compliance/document_kyc_panel.dart';
 import 'package:dama_mobile/features/notifications/notification_app_bar_actions.dart';
@@ -77,6 +78,7 @@ class WalletPage extends StatelessWidget {
       },
       child: _WalletView(
         accessToken: token,
+        config: config,
         showOrganizerPayoutBlurb: showOrganizerPayoutBlurb,
         focusPayout: focusPayout && historyId.isEmpty,
         focusTopUp: focusTopUp && historyId.isEmpty && !focusPayout,
@@ -98,6 +100,7 @@ class WalletPage extends StatelessWidget {
 class _WalletView extends StatefulWidget {
   const _WalletView({
     required this.accessToken,
+    required this.config,
     this.showOrganizerPayoutBlurb = false,
     this.focusPayout = false,
     this.focusTopUp = false,
@@ -106,6 +109,7 @@ class _WalletView extends StatefulWidget {
   });
 
   final String accessToken;
+  final ApiConfig config;
   final bool showOrganizerPayoutBlurb;
   final String moneyBasePath;
   final bool focusPayout;
@@ -1021,6 +1025,10 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
                       ],
                     ],
                   ),
+                ),
+                CupCampaignOffersCard(
+                  accessToken: widget.accessToken,
+                  config: widget.config,
                 ),
                 if (state.ageRequired &&
                     (state.cashRmgChrome?.ageRequiredError ?? '')

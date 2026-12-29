@@ -52,6 +52,7 @@ export function isPlayerPortalPath(pathname: string): boolean {
   if (p === "/receipts" || p.startsWith("/receipts/")) return true;
   if (p === "/transactions" || p.startsWith("/transactions/")) return true;
   if (p === "/transfer" || p.startsWith("/transfer/")) return true;
+  if (p === "/cup-offers" || p.startsWith("/cup-offers/")) return true;
   return false;
 }
 

@@ -391,6 +391,28 @@ func (a *TournamentAPI) ConsoleStart(w http.ResponseWriter, r *http.Request) {
 		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusConflict, "err_cup_already_started")
 		return
 	}
+	if a.CupCampaigns != nil {
+		if holdErr := a.CupCampaigns.HoldOfficialCampaignPrize(r.Context(), id); holdErr != nil {
+			a.CupCampaigns.writeChromeErr(w, r, http.StatusPaymentRequired, "err_prize_hold")
+			return
+		}
+		liveNeeded, liveErr := officialSponsorHoldRequired(r.Context(), a.CupCampaigns, id)
+		if liveErr != nil {
+			writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusServiceUnavailable, "err_start_failed")
+			return
+		}
+		if liveNeeded {
+			live, holdLiveErr := officialUncapturedHoldLive(r.Context(), a.CupCampaigns, id)
+			if holdLiveErr != nil {
+				writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusServiceUnavailable, "err_start_failed")
+				return
+			}
+			if !live {
+				a.CupCampaigns.writeChromeErr(w, r, http.StatusPaymentRequired, "err_prize_hold")
+				return
+			}
+		}
+	}
 	if a.Entries == nil {
 		writeAdminTournamentErr(w, a.Settings, r.Context(), http.StatusInternalServerError, "err_start_failed")
 		return
@@ -720,6 +742,9 @@ func (a *TournamentAPI) tournamentFinishAfterBracket(ctx context.Context, tourID
 	if a.ArenaWinRewards != nil && isArena {
 		a.ArenaWinRewards.finishCup(ctx, store.CompetitionEntityTournament, tour.ID)
 	}
+	idsFinish, _ := tournamentEntrantIDs(ctx, a.DB, tour.ID)
+	finishCampaignCup(ctx, a.CupCampaigns, store.CompetitionEntityTournament, tour.ID, idsFinish)
+	captureCampaignCommission(ctx, a.CupCampaigns, store.CompetitionEntityTournament, tour.ID, 1)
 	if isArena {
 		return
 	}
@@ -807,6 +832,16 @@ func (a *TournamentAPI) ConsoleForfeitMatch(w http.ResponseWriter, r *http.Reque
 				pb = strings.TrimSpace(*updated.PlayerBID)
 			}
 			recordArenaWinFromGame(r.Context(), a.ArenaWinRewards, store.CompetitionEntityTournament, tournamentID, gid, strings.TrimSpace(*updated.WinnerID), pa, pb, false, false, true, 0, boardEndedAt)
+		}
+		if updated.WinnerID != nil {
+			pa, pb := "", ""
+			if updated.PlayerAID != nil {
+				pa = strings.TrimSpace(*updated.PlayerAID)
+			}
+			if updated.PlayerBID != nil {
+				pb = strings.TrimSpace(*updated.PlayerBID)
+			}
+			recordCampaignWinFromGame(r.Context(), a.CupCampaigns, store.CompetitionEntityTournament, tournamentID, gid, strings.TrimSpace(*updated.WinnerID), pa, pb, false, false, true, 0)
 		}
 		// Bracket owns the result; still clear Redis official/player pause so seats leave the board.
 		if liveGID != "" {

@@ -80,6 +80,7 @@ Currency, Geo, Document KYC review, Payouts, Receipts (view/PDF/print), Transact
 
 ### Competition
 Official tournaments lifecycle (create, start, force tools, settle). Official create and edit include Public or Private. Create defaults to Public so current Official listing stays unchanged. Existing Official cups stay Public. A private Official cup is hidden from player Official browse, stays visible in the admin list, shows Visibility and Join code on detail, and players open it with the Official join code on the Official hub. Private cups do not send the usual new-cup notice to every player. Private Official games stay off the public Watch rail. Community `?code=` invite routing stays on Community.
+Cup campaigns is its own console menu. Admin can list campaigns, set pass code and commission percents, open a cup workspace, look up a unique pass, redeem, expire, or reverse with a reason. Official tournament detail can open the same campaign workspace. The campaign flag starts off. Official sponsor prize commission and Community host prize commission are two separate Feature flags and also start off.
 Arena win rewards is its own console menu. Admin can create, read, update, and save the program switch, shared USD and ETB rates, per cup-type USD and ETB rates, account unlock wins, per-cup win gate, count mode, cup-type switches and budgets with On and Unlimited, per cup-type max paid wins and max reward with On and Unlimited, podium rule per cup type, safety limits with On and Unlimited, withdrawal thresholds, player copy, player progress lookup, reward rows with skip reason, search, status filter, skip pagination, and manual settle. The menu links to Tournaments prize settle and Payments payout review. If a finished Arena still has no reward rows, Settle prizes retries that cup. If a live Arena win is recorded just after finish, still-open reward rows are recomputed before settle. Paid and funded free Arena reward rows wait until that cup prize pot is frozen when that cup locked a cash prize. A paid Arena with no cash prize writes win reward rows after finish. If a paid or funded Arena locked a prize pot and prize escrow cannot write any prize rows, that retry still writes win reward rows. Player copy field labels fail closed with the rest of admin chrome. Reward row load errors show the load failure text. Settle prizes credits due cup prizes and due Arena win rewards together, and the result counts both. Reward rows show a labeled status and skip reason. Player copy cannot be saved blank. A finished cup whose prize already settled can still settle remaining win rewards. A rate of 0 stops paying that currency for that cup type. A finished Arena keeps the rates, gates, caps, and podium rule that were live when that cup finished. Turning the program off stops new reward rows. Already pending reward rows still settle. Win-reward toasts stay hidden when Arena win reward chrome is missing. Cup prize settle settings stay on Tournaments. Payout review stays on Payments. The program seeds off so live prize and cash-out stay unchanged until admin enables it. While the program is off, the player dashboard and Arena lobby still show the reward card with real backend numbers and the saved program-off status. Seeded paid budget is 250.00, funded free budget is 100.00, showcase cash stays off, each budget has On and Unlimited, remaining falls as pending and released rewards use the posted ceiling, and paid, funded free, and showcase cash stay unpaid while that cup type budget is 0 with On and Unlimited off, ETB rate seeds at 1.00 so a birr reward can show in the wallet, and per-player caps seed at 5.00 USD and 50.00 ETB.
 
 #### Arena win reward Safety tab
@@ -273,6 +274,9 @@ How (admin): Progression → packages → Lobby takeover checkbox (+ exclusive r
 Flags first for market launches. RBAC only for superadmin changes. Telemetry when investigating abuse/fraud.
 Paid game creation: Admin Console -> Feature flags -> **Paid game creation**. Off = new Official and Community creates are forced to free entry, and paid entry fields stay hidden. On = paid create fields return, including Entry fee currency on Official create.
 Free cup cash prizes: Admin Console -> Feature flags -> **Free cup cash prizes**. On = free cups may lock a cash prize and later settle like paid cups. Off = new free cups stay showcase. Already funded free cups keep their prize path.
+Cup campaign: Admin Console -> Feature flags -> **Cup campaign**. Starts off. On = Official and Community cups can run the optional sponsor campaign layer. Off = cups stay as today.
+Official sponsor prize commission: Admin Console -> Feature flags -> **Official sponsor prize commission**. Starts off. On = a brand-funded Official prize quotes prize plus commission. An admin-funded Official prize with no outside sponsor is not charged.
+Community host prize commission: Admin Console -> Feature flags -> **Community host prize commission**. Starts off. On = a Community funded prize quotes prize plus commission. This toggle does not change Official cups.
 
 # 16. Publisher Analytics Literacy
 
@@ -418,7 +422,8 @@ Minutes 28-30: What you cannot do without rbac.manage.
 | Queue/clocks/friends | Play guide |
 | Cup formats | Competition guide |
 | Receipts/KYC/Telegram | Wallet guide |
-| Console IA / campaigns | This guide |
+| Console IA / ads campaigns | This guide |
+| Cup campaign and sponsor offers | Cup Campaign and Sponsor Offers Guide |
 | Master map | Complete App Guide |
 
 # 29. Ads & Admin Bible Closing

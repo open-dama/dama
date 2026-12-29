@@ -396,17 +396,52 @@ export default function EventsListPage() {
     prizePoolDisplay &&
     prizePoolGuaranteeCatalog &&
     (freeFundedPrizeFields || prizePoolGuarantee);
+  const [prizeQuote, setPrizeQuote] = useState<{
+    enabled?: boolean;
+    prize?: number;
+    commission_percent?: number;
+    commission?: number;
+    you_pay?: number;
+    players_receive?: number;
+    chrome?: Record<string, string>;
+  } | null>(null);
+  useEffect(() => {
+    const prize = prizeGuaranteeActive ? parsePositiveDecimal(guaranteeAmount) : null;
+    if (!token || prize == null) {
+      setPrizeQuote(null);
+      return;
+    }
+    let cancelled = false;
+    void restClient
+      .get("/cup-campaigns/prize-quote", {
+        headers: { Authorization: `Bearer ${token}` },
+        params: { kind: "event", prize: String(prize) },
+      })
+      .then(({ data }) => {
+        if (!cancelled) setPrizeQuote(data);
+      })
+      .catch(() => {
+        if (!cancelled) setPrizeQuote(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, prizeGuaranteeActive, guaranteeAmount]);
   const walletNeedForCreate = useMemo(() => {
     const host = hostFee != null && hostFee > 0 ? hostFee : 0;
     const g = prizeGuaranteeActive ? parsePositiveDecimal(guaranteeAmount) : null;
     const gAmt = g != null && g > 0 ? g : 0;
+    const commission =
+      prizeQuote?.enabled === true && typeof prizeQuote.commission === "number"
+        ? prizeQuote.commission
+        : 0;
     // Only combine when host and guarantee share currency (create uses host_fee_currency for entry).
     // Never invent a cross-currency sum.
     const cur = (hostCurrency || "").trim();
     if (!cur) return host > 0 ? host : null;
-    const need = host + gAmt;
+    const need = host + gAmt + commission;
     return need > 0 ? need : null;
-  }, [hostFee, hostCurrency, prizeGuaranteeActive, guaranteeAmount]);
+  }, [hostFee, hostCurrency, prizeGuaranteeActive, guaranteeAmount, prizeQuote]);
 
   useEffect(() => {
     if (
@@ -1511,6 +1546,40 @@ export default function EventsListPage() {
                           onValueChange={setGuaranteeAmount}
                           placeholder={chrome.prize_pool_guarantee_amount_placeholder}
                         />
+                        {prizeQuote?.enabled === true &&
+                        prizeQuote.chrome &&
+                        (prizeQuote.chrome.prize_quote_prize || "").trim() &&
+                        (prizeQuote.chrome.prize_quote_commission_fmt || "").trim() &&
+                        (prizeQuote.chrome.prize_quote_pay || "").trim() &&
+                        (prizeQuote.chrome.prize_quote_players || "").trim() ? (
+                          <div className="mt-2 space-y-1 text-xs text-[var(--dama-muted)]">
+                            <p>
+                              {(prizeQuote.chrome.prize_quote_prize || "").trim()}
+                              {chrome.meta_separator}
+                              {prizeQuote.prize}
+                            </p>
+                            <p>
+                              {(prizeQuote.chrome.prize_quote_commission_fmt || "")
+                                .replaceAll(
+                                  "{percent}",
+                                  String(prizeQuote.commission_percent ?? ""),
+                                )
+                                .trim()}
+                              {chrome.meta_separator}
+                              {prizeQuote.commission}
+                            </p>
+                            <p>
+                              {(prizeQuote.chrome.prize_quote_pay || "").trim()}
+                              {chrome.meta_separator}
+                              {prizeQuote.you_pay}
+                            </p>
+                            <p>
+                              {(prizeQuote.chrome.prize_quote_players || "").trim()}
+                              {chrome.meta_separator}
+                              {prizeQuote.players_receive}
+                            </p>
+                          </div>
+                        ) : null}
                       </Field>
                     ) : null}
                   </>
