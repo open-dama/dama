@@ -18,7 +18,7 @@ const (
 var ErrPrizeCommissionHoldRace = errors.New("prize commission hold race")
 
 func prizeCommissionRef(kind, entityID string, cycle int, suffix string) string {
-	return fmt.Sprintf("prize_commission_%s:%s:%d:%s", suffix, strings.TrimSpace(kind), strings.TrimSpace(entityID), cycle)
+	return fmt.Sprintf("prize_commission_%s:%s:%s:%d", suffix, strings.TrimSpace(kind), strings.TrimSpace(entityID), cycle)
 }
 
 func officialSponsorPrizeRef(entityID string, cycle int, suffix string) string {
