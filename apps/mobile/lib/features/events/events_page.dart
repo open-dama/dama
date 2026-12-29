@@ -21,6 +21,7 @@ import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
 import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
 import 'package:dama_mobile/core/util/sanitize_decimal_input.dart';
 import 'package:dama_mobile/features/campaign/cup_campaign_manage_page.dart';
+import 'package:dama_mobile/features/campaign/cup_campaign_redeem_page.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/events/event_bracket.dart';
 import 'package:dama_mobile/features/events/event_invite_share_url.dart';
@@ -3385,6 +3386,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
   MediaUploadChrome? _dropzoneChrome;
   String _prizeMediaUploadSlot = '';
   String _campaignHostNav = '';
+  String _campaignRedeemNav = '';
 
   /// Stop poll/setState while the route exit animation runs (web manage close parity).
   bool _closing = false;
@@ -3589,8 +3591,12 @@ class _ManageEventPageState extends State<_ManageEventPage>
 
   Future<void> _loadCampaignHostNav() async {
     if (!_cupCampaignToolkitEnabled()) {
-      if (mounted && _campaignHostNav.isNotEmpty) {
-        setState(() => _campaignHostNav = '');
+      if (mounted &&
+          (_campaignHostNav.isNotEmpty || _campaignRedeemNav.isNotEmpty)) {
+        setState(() {
+          _campaignHostNav = '';
+          _campaignRedeemNav = '';
+        });
       }
       return;
     }
@@ -3602,8 +3608,11 @@ class _ManageEventPageState extends State<_ManageEventPage>
       final map = jsonDecode(res.body);
       if (map is! Map<String, dynamic>) return;
       final nav = (map['host_nav'] ?? '').toString().trim();
-      if (nav.isEmpty) return;
-      setState(() => _campaignHostNav = nav);
+      final redeemNav = (map['redeem_nav'] ?? '').toString().trim();
+      setState(() {
+        _campaignHostNav = nav;
+        _campaignRedeemNav = redeemNav;
+      });
     } catch (_) {}
   }
 
@@ -5203,6 +5212,21 @@ class _ManageEventPageState extends State<_ManageEventPage>
             ],
           ),
           actions: [
+            if (_campaignRedeemNav.isNotEmpty)
+              IconButton(
+                tooltip: _campaignRedeemNav,
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CupCampaignRedeemPage(
+                        accessToken: token,
+                        config: ApiConfig.defaults,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.qr_code_scanner),
+              ),
             if (_campaignHostNav.isNotEmpty)
               IconButton(
                 tooltip: _campaignHostNav,

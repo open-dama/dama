@@ -77,6 +77,9 @@ importers:
       graphql:
         specifier: ^16.10.0
         version: 16.10.0
+      html5-qrcode:
+        specifier: ^2.3.9
+        version: 2.3.9
       lucide-react:
         specifier: ^0.525.0
         version: 0.525.0(react@19.3.0)
@@ -228,6 +231,9 @@ importers:
       framer-motion:
         specifier: ^12.35.0
         version: 12.43.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      html5-qrcode:
+        specifier: ^2.3.9
+        version: 2.3.9
       lucide-react:
         specifier: ^0.525.0
         version: 0.525.0(react@19.3.0)
@@ -2462,6 +2468,9 @@ packages:
 
   hls.js@1.7.3:
     resolution: {integrity: sha512-MsPlx6yVW4Qv4C7mEVou4/gk/5cN2dVxOTnrNjPSmyH2f0Ln+/UkG10Ax1PE6OvrmTVPKgQYozTtBaPOuCzq7A==}
+
+  html5-qrcode@2.3.9:
+    resolution: {integrity: sha512-ZzaXRSeaFpdjzaqMpGPEsBLe3eQx+1hpjyFQMhzLcQ/vgdZ1TqAxrtr9tftcRTeAmi7ajfIR1gqups+NN0Kf9w==}
 
   http-proxy-agent@7.0.2:
     resolution: {integrity: sha512-T1gkAiYYDWYx3V5Bmyu7HcfcvL7mUrTWiM6yOfa3PIphViJ/gFPbvidQ+veqSOHci/PxBcDabeUNCzpOODJZig==}
@@ -5936,6 +5945,8 @@ snapshots:
       tslib: 2.8.1
 
   hls.js@1.7.3: {}
+
+  html5-qrcode@2.3.9: {}
 
   http-proxy-agent@7.0.2:
     dependencies:

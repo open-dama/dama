@@ -42,7 +42,13 @@ func (a *CupCampaignAPI) chrome(r *http.Request) map[string]any {
 }
 
 func (a *CupCampaignAPI) chromeReady(m map[string]any) bool {
-	for _, key := range []string{"unavailable", "card_title", "claim_action", "show_qr", "redeem_confirm", "setup_title"} {
+	for _, key := range []string{
+		"unavailable", "card_title", "claim_action", "show_qr", "redeem_confirm", "setup_title",
+		"redeem_verify", "redeem_verifying", "redeem_scan", "redeem_nav",
+		"redeem_closeout_title", "redeem_closeout_blurb", "redeem_code_label",
+		"redeem_scan_title", "redeem_scan_blurb", "redeem_scan_start", "redeem_scan_cancel",
+		"redeem_scan_switch", "redeem_scan_starting", "redeem_scan_invalid", "redeem_scan_camera",
+	} {
 		if chromeText(m, key) == "" {
 			return false
 		}

@@ -4,6 +4,7 @@ import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:dama_mobile/core/types/types.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
+import 'package:dama_mobile/features/campaign/cup_campaign_redeem_page.dart';
 import 'package:dama_mobile/features/events/event_invite_share_url.dart';
 import 'package:dama_mobile/features/events/events_dialog_shell.dart';
 import 'package:dama_mobile/features/events/hosting_organizer_chrome_soft.dart';
@@ -34,6 +35,7 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
   String _error = '';
   bool _loading = true;
   Map<String, dynamic>? _campaignChrome;
+  bool _campaignOn = false;
 
   @override
   void initState() {
@@ -185,12 +187,25 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
       );
       final walletKpi = await _loadWalletBalanceKpi();
       Map<String, dynamic>? campaignChrome;
+      var campaignOn = false;
       try {
-        final chromeRes = await http.get(
-          Uri.parse('${ApiConfig.baseUrl}/api/v1/public/cup-campaign-chrome'),
+        final flagsRes = await http.get(
+          Uri.parse('${ApiConfig.baseUrl}/api/v1/feature-flags'),
         );
-        if (chromeRes.statusCode < 300) {
-          campaignChrome = jsonDecode(chromeRes.body) as Map<String, dynamic>;
+        if (flagsRes.statusCode < 300) {
+          final flags = jsonDecode(flagsRes.body);
+          if (flags is Map) {
+            campaignOn = flags['cupCampaignEnabled'] == true ||
+                flags['cup_campaign_enabled'] == true;
+          }
+        }
+        if (campaignOn) {
+          final chromeRes = await http.get(
+            Uri.parse('${ApiConfig.baseUrl}/api/v1/public/cup-campaign-chrome'),
+          );
+          if (chromeRes.statusCode < 300) {
+            campaignChrome = jsonDecode(chromeRes.body) as Map<String, dynamic>;
+          }
         }
       } catch (_) {}
       if (!mounted) return;
@@ -201,6 +216,7 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
         _walletBalValue = walletKpi.$2;
         _sharePathTemplate = sharePathTemplate;
         _campaignChrome = campaignChrome;
+        _campaignOn = campaignOn;
         _loading = false;
       });
     } catch (_) {
@@ -483,6 +499,25 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
                     );
                   },
                   child: Text(chrome.portalTransactionsLabel),
+                ),
+              if (_campaignOn &&
+                  ((_campaignChrome?['redeem_nav'] ?? '') as String)
+                      .trim()
+                      .isNotEmpty)
+                OutlinedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CupCampaignRedeemPage(
+                          accessToken: widget.accessToken,
+                          config: ApiConfig.defaults,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    ((_campaignChrome?['redeem_nav'] ?? '') as String).trim(),
+                  ),
                 ),
               if (chrome.portalPublicListLabel.isNotEmpty &&
                   chrome.portalPublicListHref.isNotEmpty)

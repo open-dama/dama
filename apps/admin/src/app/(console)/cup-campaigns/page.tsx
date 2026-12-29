@@ -1,5 +1,6 @@
 "use client";
 
+import { CupCampaignCloseoutCard } from "@/components/campaign/CupCampaignCloseoutCard";
 import { CupCampaignWorkspace } from "@/components/campaign/CupCampaignWorkspace";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -99,9 +100,6 @@ function CupCampaignsInner() {
   const id = (params.get("id") || "").trim();
   const qc = useQueryClient();
   const [lookup, setLookup] = useState("");
-  const [found, setFound] = useState("");
-  const [foundCode, setFoundCode] = useState("");
-  const [foundStatus, setFoundStatus] = useState("");
   const [reverseReason, setReverseReason] = useState("");
 
   const query = useQuery({
@@ -152,10 +150,18 @@ function CupCampaignsInner() {
   }
 
   const entityKind = kind === "tournament" || kind === "event" ? kind : null;
+  const redeemNav = label(chrome, "redeem_nav");
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold tracking-tight">{label(chrome, "admin_nav")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold tracking-tight">{label(chrome, "admin_nav")}</h1>
+        {redeemNav ? (
+          <Link className="text-sm text-[var(--dama-gold)] underline" href="/cup-campaigns/redeem">
+            {redeemNav}
+          </Link>
+        ) : null}
+      </div>
       {form ? (
         <section className="grid gap-3 rounded-lg border border-[var(--dama-border)] p-4 md:grid-cols-2">
           <Field id="pass-len" label={label(chrome, "settings_pass_length")}>
@@ -224,81 +230,24 @@ function CupCampaignsInner() {
         </section>
       ) : null}
 
+      {token ? (
+        <CupCampaignCloseoutCard
+          token={token}
+          chrome={chrome}
+          onCodeChange={setLookup}
+          onRedeemed={async () => {
+            await qc.invalidateQueries({ queryKey: ["console-cup-campaigns"] });
+          }}
+        />
+      ) : null}
+
       <section className="space-y-2 rounded-lg border border-[var(--dama-border)] p-4">
         <h2 className="font-semibold">{label(chrome, "lookup_title")}</h2>
         <div className="flex gap-2">
-          <Input value={lookup} onChange={(e) => setLookup(e.target.value)} />
-          <Button
-            variant="outline"
-            onClick={async () => {
-              try {
-                const { data } = await restClient.get<{
-                  pass: { title?: string; status?: string; code?: string };
-                }>("/cup-campaigns/passes/lookup", {
-                  headers: authHeaders(token),
-                  params: { code: lookup },
-                });
-                setFound(
-                  label(chrome, "meta_separator")
-                    ? [
-                        data.pass.title,
-                        data.pass.status === "used"
-                          ? label(chrome, "pass_used")
-                          : data.pass.status === "expired"
-                            ? label(chrome, "pass_expired")
-                            : data.pass.status === "active"
-                              ? label(chrome, "pass_active")
-                              : "",
-                        data.pass.code,
-                      ]
-                        .filter(Boolean)
-                        .join(label(chrome, "meta_separator"))
-                    : "",
-                );
-                setFoundCode((data.pass.code || "").trim());
-                setFoundStatus((data.pass.status || "").trim());
-              } catch (err) {
-                setFound("");
-                setFoundCode("");
-                setFoundStatus("");
-                const msg = passErrorMessage(err, chrome, "redeem_missing");
-                if (msg) toast.error(msg);
-              }
-            }}
-          >
-            {label(chrome, "redeem_lookup")}
-          </Button>
-          <Button
-            disabled={foundCode !== lookup.trim() || foundStatus !== "active"}
-            onClick={async () => {
-              if (foundCode !== lookup.trim() || foundStatus !== "active") {
-                const msg = label(chrome, "redeem_missing");
-                if (msg) toast.error(msg);
-                return;
-              }
-              try {
-                await restClient.post(
-                  "/cup-campaigns/passes/redeem",
-                  { code: lookup },
-                  { headers: authHeaders(token) },
-                );
-                const msg = label(chrome, "redeem_ok");
-                if (msg) toast.success(msg);
-                setFound("");
-                setFoundCode("");
-                setFoundStatus("");
-                await qc.invalidateQueries({ queryKey: ["console-cup-campaigns"] });
-              } catch (err) {
-                const msg = passErrorMessage(err, chrome, "redeem_used");
-                if (msg) toast.error(msg);
-              }
-            }}
-          >
-            {label(chrome, "redeem_confirm")}
-          </Button>
           {label(chrome, "expire_action") ? (
             <Button
               variant="outline"
+              disabled={!lookup.trim()}
               onClick={async () => {
                 try {
                   await restClient.post(
@@ -328,7 +277,7 @@ function CupCampaignsInner() {
             />
             <Button
               variant="outline"
-              disabled={!reverseReason.trim()}
+              disabled={!reverseReason.trim() || !lookup.trim()}
               onClick={async () => {
                 if (!reverseReason.trim()) return;
                 try {
@@ -351,7 +300,6 @@ function CupCampaignsInner() {
             </Button>
           </div>
         ) : null}
-        {found ? <p className="text-sm">{found}</p> : null}
       </section>
 
       {entityKind && id ? (

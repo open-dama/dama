@@ -1564,7 +1564,17 @@ export function ManageEventDialog({
               ) : null}
 
               {tab === "campaign" && event?.id ? (
-                <CupCampaignWorkspace token={token} entityKind="event" entityId={event.id} />
+                <div className="space-y-3">
+                  {(campaignChromeQuery.data?.redeem_nav || "").trim() ? (
+                    <Link
+                      className="text-sm text-[var(--dama-gold)] underline"
+                      href="/events/redeem"
+                    >
+                      {(campaignChromeQuery.data?.redeem_nav || "").trim()}
+                    </Link>
+                  ) : null}
+                  <CupCampaignWorkspace token={token} entityKind="event" entityId={event.id} />
+                </div>
               ) : null}
 
               {tab === "bracket" || tab === "live" ? (

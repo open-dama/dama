@@ -191,11 +191,20 @@ export default function EventsDashboardPage() {
             {softHostingDashboardBlurb(chrome.dashboard_blurb)}
           </p>
         </div>
-        <Button asChild variant="gold">
-          <Link href={chrome.portal_create_href}>
-            {softHostingPortalCreateLabel(chrome.portal_create_label)}
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {campaignOn && (campaignChromeQuery.data?.redeem_nav || "").trim() ? (
+            <Button asChild variant="outline">
+              <Link href="/events/redeem">
+                {(campaignChromeQuery.data?.redeem_nav || "").trim()}
+              </Link>
+            </Button>
+          ) : null}
+          <Button asChild variant="gold">
+            <Link href={chrome.portal_create_href}>
+              {softHostingPortalCreateLabel(chrome.portal_create_label)}
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {dashQuery.error ? (

@@ -14,8 +14,8 @@ Who: Sponsors, Community hosts, platform admin, and players.
 What: A cup can carry an optional sponsor campaign. Players join and play as today. After verified play they can earn progress or non-cash sponsor points, unlock a unique pass, and redeem that pass. The host or admin then sees joined, played, claimed, and redeemed.
 When: While **Cup campaign** is on, and only on a cup whose campaign is enabled.
 Why: A sponsor needs measurable people, not only a banner. A redeemed pass is the conversion proof. Sponsor points and offers stay non-cash. They never enter the ETB wallet.
-Where: Cup lobby, post-game result, player dashboard, player wallet offer card, cup offers page, Hosting manage Campaign tab, Flutter host manage, Admin Cup campaigns, Official tournament detail.
-How: Create the cup as today. Then turn the campaign on and set the numbers. Share the existing cup link or existing cup QR. Players play. Players claim. Host or staff marks the pass used.
+Where: Cup lobby, post-game result, player dashboard, player wallet offer card, cup offers page, Hosting manage Campaign tab, Flutter host manage, web Redeem pass `/events/redeem`, Flutter Redeem pass, Admin Cup campaigns, Admin Redeem pass `/cup-campaigns/redeem`, Official tournament detail.
+How: Create the cup as today. Then turn the campaign on and set the numbers. Share the existing cup link or existing cup QR. Players play. Players claim. Host or admin opens Redeem pass, types the code or taps Scan QR, then Verify looks up the pass and marks it used. After a scan, Verify runs.
 
 ---
 
@@ -54,7 +54,7 @@ Dama does not need a Telegram app, a WhatsApp app, a client website builder, a n
 Official tournaments and Community events use the same campaign engine.
 - Community host fills the campaign for their event.
 - Admin fills the same campaign for an Official tournament.
-- Admin can open any cup campaign for lookup, redeem, expire, reverse, and report.
+- Admin can open any cup campaign for scan, verify, expire, reverse, and report.
 
 Ownership and trust differ. The campaign fields do not.
 
@@ -72,7 +72,7 @@ Official cups can show sponsor name and logo when the campaign is on. Community 
 - In-match ads and lobby ads
 - Play board, clocks, chat, and pause
 
-No new join QR. No in-place scan session. Cups stay worldwide. For a shop offer, presence is proven when the player shows the pass and the cashier marks it used.
+No new join QR. No in-place scan session. Cups stay worldwide. For a shop offer, presence is proven when the player shows the pass and the host or admin verifies it.
 
 ---
 
@@ -89,7 +89,7 @@ How:
 4. After the match ends, the result can show campaign progress, points if points are on, and a post-game note.
 5. Open offers. Claim when the win milestone or points cost is met.
 6. The unique pass appears. Show QR or copy the code.
-7. After staff marks it used, the pass leaves the active wallet.
+7. After host or admin verifies it, the pass leaves the active wallet.
 
 Cups with no campaign hide these cards. The Arena win reward strip stays where it is. Sponsor offers sit beside it, not instead of it.
 
@@ -102,7 +102,7 @@ Who: Community organizer for their event. Admin for an Official tournament, and 
 What: One campaign workspace with setup, offers, passes, members, ledger, flash, adjust, redeem, and report.
 When: After the cup exists. Create stays as today. Then turn the campaign on.
 Why: One flexible form works for a cafe, shop, bank, NGO, school, or creator. Host and admin set every number.
-Where: Web Hosting Manage Campaign tab. Flutter host manage. Admin Cup campaigns and Official tournament detail.
+Where: Web Hosting Manage Campaign tab and Redeem pass `/events/redeem`. Flutter host manage and Redeem pass. Admin Cup campaigns, Redeem pass `/cup-campaigns/redeem`, and Official tournament detail.
 How:
 1. Create the cup as today: format, fee, prize, visibility, branding, existing QR and share link.
 2. Open the campaign workspace.
@@ -113,7 +113,7 @@ How:
 7. Add catalog offers: percent off, fixed amount off, free item, or perk.
 8. Each offer needs a points cost or a win milestone, plus expiry, total cap, one-per-player, and active as the host chooses.
 9. Share the existing cup link or existing cup QR.
-10. After players claim, look up the pass, then mark it used.
+10. After players claim, open Redeem pass. Type the code or tap Scan QR. After a scan, Verify runs. Tap Verify if the code was typed. Verify looks up the pass, then marks it used.
 11. Read the report: joined, played, leads, claimed, redeemed.
 
 A host who skips the campaign gets today's cup.
@@ -151,15 +151,15 @@ Draw, resign, forfeit, unfinished games, and games below the host minimum moves 
 ---
 
 ## 10. Unique pass rules
-Who: Player holds the pass. Host, cashier, or admin closes it.
+Who: Player holds the pass. Host or admin closes it.
 What: Each unlock mints its own unique code, bound to that player, that cup, and that offer.
 When: After Claim succeeds.
 Why: A shared public code can leak. A unique one-use pass cannot be reused after it is used.
-Where: Player offers wallet, pass QR, host redeem box, admin lookup.
+Where: Player offers wallet, pass QR, web Redeem pass `/events/redeem`, Flutter Redeem pass, admin Redeem pass `/cup-campaigns/redeem`.
 How:
 1. Claim creates status active.
 2. Player wallet lists only that player's active passes.
-3. Host or staff looks up the code, then confirms used.
+3. Host or admin opens Redeem pass, types the code or taps Scan QR, then taps Verify. After a scan, Verify runs. Verify looks up the pass, then marks it used.
 4. A used pass cannot be reused.
 5. An expired pass cannot be used.
 6. Admin or host can expire an unused pass.
@@ -218,16 +218,16 @@ How: Start refuses if a required live hold is missing. Prize amount or currency 
 
 ## 14. Admin controls
 Who: Platform admin.
-What: Feature flags, campaign settings, campaign list, pass lookup, redeem, expire, reverse, Official and Community campaign columns.
+What: Feature flags, campaign settings, campaign list, pass scan, verify, expire, reverse, Official and Community campaign columns.
 When: Before launch, and during support.
 Why: Campaign tools are on by default. Commission can turn on later, independently for Official and Community.
-Where: Admin Feature flags, Admin Cup campaigns, Tournaments, Events.
+Where: Admin Feature flags, Admin Cup campaigns, Admin Redeem pass `/cup-campaigns/redeem`, Tournaments, Events.
 How:
 1. **Cup campaign** starts on. Leave **Official sponsor prize commission** and **Community host prize commission** off until ready. Those two start off.
 2. Set pass code length, alphabet, group size, QR filename prefix, and commission percents. Empty or invalid settings fail closed.
 3. Turn Cup campaign off only if player and host campaign surfaces should hide.
 4. Open a cup campaign from the list or Official detail.
-5. Look up a pass by code. Redeem, expire, or reverse with a reason.
+5. Open Redeem pass. Type the code or tap Scan QR. After a scan, Verify runs. Tap Verify if the code was typed. Verify looks up the pass, then marks it used. Expire or reverse with a reason stays on the campaign console.
 
 ---
 
@@ -236,7 +236,7 @@ How:
 |------|-----|---------|-------|
 | Player lobby strip | Official and Community cup lobby | Official and Community cup lobby | Not a player surface |
 | After match | Finished result only | After game over only | Not a player surface |
-| Offers and passes | `/cup-offers`, dashboard, wallet | Cup offers page, dashboard, wallet | Lookup and redeem |
+| Offers and passes | `/cup-offers`, dashboard, wallet, Redeem pass `/events/redeem` | Cup offers page, dashboard, wallet, Redeem pass | Redeem pass `/cup-campaigns/redeem`, Scan QR, Verify |
 | Host workspace | Manage Campaign tab | Host manage page | Official and Community campaign workspace |
 | Report | Host dashboard and analytics when campaign fields exist | Host dashboard and analytics when API fields exist | Campaign list and workspace report |
 | Prize quote | Community create and campaign workspace | Community create | Official campaign workspace and settings |
@@ -250,7 +250,7 @@ Labels come from database chrome. If required campaign chrome is missing, the su
 2. Turn campaign on only if this cup should convert players through claim and redeem.
 3. Set every number yourself: wins, points, expiry, caps, offer text.
 4. Share the existing cup link or existing cup QR.
-5. After play, look up the unique pass and mark it used.
+5. After play, open Redeem pass. Type the code or tap Scan QR. After a scan, Verify runs. Tap Verify if the code was typed. Verify looks up the pass, then marks it used.
 6. Read joined, played, claimed, and redeemed.
 
 ---
