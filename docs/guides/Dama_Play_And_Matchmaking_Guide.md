@@ -90,6 +90,8 @@ How a move works:
 
 Spectators: watch only; do not claim clock flag. Spectate status uses database "White/Black won on time" / "Draw on time."
 
+If the finished game belongs to a cup with a campaign, the result can show campaign progress after the board is over. Nothing covers a timed move. Sponsor points stay off the cash wallet. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
+
 ## 7. Timer detail for support
 Q: Does 0:00 end the game?
 A: Yes, when the server confirms the side to move has no time left (flag-fall). The flagged seat loses; opponent wins on time. Rare bare king vs bare king may draw on time (end_reason clock_draw, draw_reason insufficient_material).
@@ -192,6 +194,7 @@ How:
 8. Cup Stop does not award standings or arena points
 9. Pause on → leave board → FAB Resume → auto-resume after admin duration
 10. Finished board → leave → no error toast; Soft nav Play ↔ Spectate keeps board paint (no shimmer)
+11. If Cup campaign is on for that cup, the finished result can show campaign progress. A cup with no campaign stays unchanged.
 
 
 # 19. Seat Clocks UX Explained Like a Scoreboard

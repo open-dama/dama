@@ -1,0 +1,863 @@
+import 'dart:convert';
+
+import 'package:dama_mobile/core/network/api_config.dart';
+import 'package:dama_mobile/core/theme/dama_theme.dart';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+class CupCampaignManagePage extends StatefulWidget {
+  const CupCampaignManagePage({
+    super.key,
+    required this.accessToken,
+    required this.config,
+    required this.entityKind,
+    required this.entityId,
+  });
+
+  final String accessToken;
+  final ApiConfig config;
+  final String entityKind;
+  final String entityId;
+
+  @override
+  State<CupCampaignManagePage> createState() => _CupCampaignManagePageState();
+}
+
+class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
+  Map<String, dynamic>? _chrome;
+  Map<String, dynamic>? _campaign;
+  Map<String, dynamic>? _insights;
+  List<dynamic> _offers = const [];
+  List<dynamic> _passes = const [];
+  List<dynamic> _flash = const [];
+  List<dynamic> _members = const [];
+  List<dynamic> _invites = const [];
+  List<dynamic> _ledger = const [];
+  final _sponsor = TextEditingController();
+  final _logo = TextEditingController();
+  final _sponsorUser = TextEditingController();
+  final _message = TextEditingController();
+  final _note = TextEditingController();
+  final _pointsName = TextEditingController();
+  final _pointsSymbol = TextEditingController();
+  final _pointsWin = TextEditingController();
+  final _pointsFinish = TextEditingController();
+  final _pointsInvite = TextEditingController();
+  final _minMoves = TextEditingController();
+  final _dailyWin = TextEditingController();
+  final _sameOpp = TextEditingController();
+  final _dailyPts = TextEditingController();
+  final _lifePts = TextEditingController();
+  final _claimCap = TextEditingController();
+  final _wbDays = TextEditingController();
+  final _wbMult = TextEditingController();
+  final _offerTitle = TextEditingController();
+  final _offerWins = TextEditingController();
+  final _offerCost = TextEditingController();
+  final _offerPct = TextEditingController();
+  final _offerAmt = TextEditingController();
+  final _offerMin = TextEditingController();
+  final _offerExp = TextEditingController();
+  final _offerCap = TextEditingController();
+  final _offerNote = TextEditingController();
+  final _offerDesc = TextEditingController();
+  final _flashTitle = TextEditingController();
+  final _flashMult = TextEditingController();
+  final _flashStart = TextEditingController();
+  final _flashEnd = TextEditingController();
+  final _reverseReason = TextEditingController();
+  final Set<int> _flashDays = <int>{};
+  final _adjustUser = TextEditingController();
+  final _adjustDelta = TextEditingController();
+  final _adjustReason = TextEditingController();
+  final _code = TextEditingController();
+  bool _enabled = false;
+  bool _platformEnabled = false;
+  bool _points = false;
+  bool _welcome = false;
+  bool _onePerPlayer = true;
+  bool _offerActive = true;
+  bool _flashActive = true;
+  String _offerId = '';
+  String _flashId = '';
+  String _offerType = '';
+  String _lookup = '';
+  String _lookedCode = '';
+  String _lookedStatus = '';
+  String _tab = 'setup';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final c in [
+      _sponsor,
+      _logo,
+      _sponsorUser,
+      _message,
+      _note,
+      _pointsName,
+      _pointsSymbol,
+      _pointsWin,
+      _pointsFinish,
+      _pointsInvite,
+      _minMoves,
+      _dailyWin,
+      _sameOpp,
+      _dailyPts,
+      _lifePts,
+      _claimCap,
+      _wbDays,
+      _wbMult,
+      _offerTitle,
+      _offerWins,
+      _offerCost,
+      _offerPct,
+      _offerAmt,
+      _offerMin,
+      _offerExp,
+      _offerCap,
+      _offerNote,
+      _offerDesc,
+      _flashTitle,
+      _flashMult,
+      _flashStart,
+      _flashEnd,
+      _adjustUser,
+      _adjustDelta,
+      _adjustReason,
+      _code,
+      _reverseReason,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String _t(String key) => ((_chrome?[key] ?? '') as String).trim();
+
+  String _join(List<String> parts) {
+    final clean = parts.where((s) => s.trim().isNotEmpty).toList();
+    final sep = _t('meta_separator');
+    if (sep.isEmpty) return '';
+    return clean.join(sep);
+  }
+
+  String _passStatus(String status) {
+    if (status == 'used') return _t('pass_used');
+    if (status == 'expired') return _t('pass_expired');
+    if (status == 'active') return _t('pass_active');
+    return '';
+  }
+
+  bool get _ready =>
+      _t('setup_title').isNotEmpty &&
+      _t('save_action').isNotEmpty &&
+      _t('redeem_title').isNotEmpty &&
+      _t('redeem_lookup').isNotEmpty &&
+      _t('redeem_confirm').isNotEmpty &&
+      _t('sponsor_name_label').isNotEmpty &&
+      _t('offer_title_label').isNotEmpty &&
+      _t('kpi_joined').isNotEmpty &&
+      _t('kpi_leads').isNotEmpty &&
+      _t('kpi_customers').isNotEmpty &&
+      _t('tab_setup').isNotEmpty &&
+      _t('tab_offers').isNotEmpty &&
+      _t('tab_passes').isNotEmpty &&
+      _t('tab_report').isNotEmpty &&
+      _t('meta_separator').isNotEmpty;
+
+  Map<String, String> get _headers => {
+        'Authorization': 'Bearer ${widget.accessToken}',
+        'Content-Type': 'application/json',
+      };
+
+  int? _intOrNull(TextEditingController c) {
+    final raw = c.text.trim();
+    if (raw.isEmpty) return null;
+    return int.tryParse(raw);
+  }
+
+  double? _numOrNull(TextEditingController c) {
+    final raw = c.text.trim();
+    if (raw.isEmpty) return null;
+    return double.tryParse(raw);
+  }
+
+  void _setNum(TextEditingController c, dynamic value) {
+    c.text = value == null ? '' : '$value';
+  }
+
+  Future<void> _load() async {
+    final res = await http.get(
+      Uri.parse(
+        '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/manage',
+      ),
+      headers: {'Authorization': 'Bearer ${widget.accessToken}'},
+    );
+    if (!mounted || res.statusCode >= 300) return;
+    final map = jsonDecode(res.body) as Map<String, dynamic>;
+    final camp = map['campaign'] as Map<String, dynamic>?;
+    setState(() {
+      _chrome = map['chrome'] as Map<String, dynamic>?;
+      _campaign = camp;
+      _insights = map['insights'] as Map<String, dynamic>?;
+      _offers = map['offers'] as List<dynamic>? ?? const [];
+      _passes = map['passes'] as List<dynamic>? ?? const [];
+      _flash = map['flash'] as List<dynamic>? ?? const [];
+      _members = map['members'] as List<dynamic>? ?? const [];
+      _invites = map['invites'] as List<dynamic>? ?? const [];
+      _ledger = map['ledger'] as List<dynamic>? ?? const [];
+      _platformEnabled = map['platform_enabled'] == true;
+      _enabled = camp?['enabled'] == true;
+      _points = camp?['points_enabled'] == true;
+      _welcome = camp?['welcome_back_enabled'] == true;
+      _sponsor.text = (camp?['sponsor_name'] ?? '').toString();
+      _logo.text = (camp?['sponsor_logo_url'] ?? '').toString();
+      _sponsorUser.text = (camp?['sponsor_user_id'] ?? '').toString();
+      _message.text = (camp?['sponsor_message'] ?? '').toString();
+      _note.text = (camp?['post_game_note'] ?? '').toString();
+      _pointsName.text = (camp?['points_name'] ?? '').toString();
+      _pointsSymbol.text = (camp?['points_symbol'] ?? '').toString();
+      _pointsWin.text = '${camp?['points_per_win'] ?? ''}';
+      _pointsFinish.text = '${camp?['points_for_finish'] ?? ''}';
+      _pointsInvite.text = '${camp?['points_for_invite'] ?? ''}';
+      _setNum(_minMoves, camp?['min_moves']);
+      _setNum(_dailyWin, camp?['daily_win_cap']);
+      _setNum(_sameOpp, camp?['same_opponent_cap']);
+      _setNum(_dailyPts, camp?['daily_points_cap']);
+      _setNum(_lifePts, camp?['lifetime_points_cap']);
+      _setNum(_claimCap, camp?['claim_cap_per_player']);
+      _setNum(_wbDays, camp?['welcome_back_idle_days']);
+      _setNum(_wbMult, camp?['welcome_back_multiplier']);
+    });
+  }
+
+  Future<bool> _ok(http.Response res, {String failKey = 'save_failed'}) async {
+    if (res.statusCode < 300) return true;
+    if (!mounted) return false;
+    var key = failKey;
+    try {
+      final map = jsonDecode(res.body);
+      final fromBody =
+          map is Map ? (map['error_key'] ?? '').toString().trim() : '';
+      if (fromBody.isNotEmpty) key = fromBody;
+    } catch (_) {}
+    final msg = _t(key);
+    if (msg.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    }
+    return false;
+  }
+
+  Future<void> _save() async {
+    final body = {
+      ...?_campaign,
+      'enabled': _enabled,
+      'sponsor_name': _sponsor.text.trim(),
+      'sponsor_logo_url': _logo.text.trim(),
+      'sponsor_user_id': _sponsorUser.text.trim(),
+      'sponsor_message': _message.text.trim(),
+      'post_game_note': _note.text.trim(),
+      'points_enabled': _points,
+      'points_name': _pointsName.text.trim(),
+      'points_symbol': _pointsSymbol.text.trim(),
+      'points_per_win': int.tryParse(_pointsWin.text.trim()),
+      'points_for_finish': int.tryParse(_pointsFinish.text.trim()),
+      'points_for_invite': int.tryParse(_pointsInvite.text.trim()),
+      'min_moves': _intOrNull(_minMoves),
+      'daily_win_cap': _intOrNull(_dailyWin),
+      'same_opponent_cap': _intOrNull(_sameOpp),
+      'daily_points_cap': _intOrNull(_dailyPts),
+      'lifetime_points_cap': _intOrNull(_lifePts),
+      'claim_cap_per_player': _intOrNull(_claimCap),
+      'welcome_back_enabled': _welcome,
+      'welcome_back_idle_days': _intOrNull(_wbDays),
+      'welcome_back_multiplier': _numOrNull(_wbMult),
+    };
+    final res = await http.put(
+      Uri.parse(
+        '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/manage',
+      ),
+      headers: _headers,
+      body: jsonEncode(body),
+    );
+    if (!await _ok(res)) return;
+    await _load();
+  }
+
+  Future<void> _saveOffer() async {
+    if (_offerType.trim().isEmpty) return;
+    final res = await http.post(
+      Uri.parse(
+        '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/offers',
+      ),
+      headers: _headers,
+      body: jsonEncode({
+        if (_offerId.trim().isNotEmpty) 'id': _offerId.trim(),
+        'title': _offerTitle.text.trim(),
+        'offer_type': _offerType,
+        'milestone_wins': _intOrNull(_offerWins),
+        'points_cost': _intOrNull(_offerCost),
+        'percent_off': _numOrNull(_offerPct),
+        'amount_off': _numOrNull(_offerAmt),
+        'min_spend': _numOrNull(_offerMin),
+        'expiry_days': _intOrNull(_offerExp),
+        'total_cap': _intOrNull(_offerCap),
+        'description': _offerDesc.text.trim(),
+        'claim_note': _offerNote.text.trim(),
+        'one_per_player': _onePerPlayer,
+        'active': _offerActive,
+      }),
+    );
+    if (!await _ok(res, failKey: 'err_offer_invalid')) return;
+    _offerId = '';
+    _offerTitle.clear();
+    _offerWins.clear();
+    _offerCost.clear();
+    _offerPct.clear();
+    _offerAmt.clear();
+    _offerMin.clear();
+    _offerExp.clear();
+    _offerCap.clear();
+    _offerNote.clear();
+    _offerDesc.clear();
+    _offerType = '';
+    _onePerPlayer = true;
+    _offerActive = true;
+    await _load();
+  }
+
+  void _editOffer(Map<String, dynamic> offer) {
+    setState(() {
+      _offerId = (offer['id'] ?? '').toString();
+      _offerTitle.text = (offer['title'] ?? '').toString();
+      _offerType = (offer['offer_type'] ?? '').toString();
+      _setNum(_offerWins, offer['milestone_wins']);
+      _setNum(_offerCost, offer['points_cost']);
+      _setNum(_offerPct, offer['percent_off']);
+      _setNum(_offerAmt, offer['amount_off']);
+      _setNum(_offerMin, offer['min_spend']);
+      _setNum(_offerExp, offer['expiry_days']);
+      _setNum(_offerCap, offer['total_cap']);
+      _offerDesc.text = (offer['description'] ?? '').toString();
+      _offerNote.text = (offer['claim_note'] ?? '').toString();
+      _onePerPlayer = offer['one_per_player'] == true;
+      _offerActive = offer['active'] == true;
+    });
+  }
+
+  void _editFlash(Map<String, dynamic> flash) {
+    setState(() {
+      _flashId = (flash['id'] ?? '').toString();
+      _flashTitle.text = (flash['title'] ?? '').toString();
+      _flashMult.text =
+          flash['multiplier'] == null ? '' : '${flash['multiplier']}';
+      _flashStart.text = (flash['starts_at'] ?? '').toString();
+      _flashEnd.text = (flash['ends_at'] ?? '').toString();
+      _flashDays
+        ..clear()
+        ..addAll(
+          ((flash['weekdays'] as List<dynamic>?) ?? const [])
+              .whereType<num>()
+              .map((d) => d.toInt()),
+        );
+      _flashActive = flash['active'] == true;
+    });
+  }
+
+  Widget _field(TextEditingController c, String key) {
+    return TextField(
+        controller: c, decoration: InputDecoration(labelText: _t(key)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready || !_platformEnabled) {
+      return Scaffold(appBar: AppBar(), body: const SizedBox.shrink());
+    }
+    final tokens = damaColorsOf(context);
+    final showSetup = _tab == 'setup';
+    final showOffers = _tab == 'offers';
+    final showPasses = _tab == 'passes';
+    final showReport = _tab == 'report';
+    return Scaffold(
+      appBar: AppBar(title: Text(_t('setup_title'))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              if (_t('kpi_joined').isNotEmpty && _insights?['joined'] is num)
+                Text(_join([_t('kpi_joined'), '${_insights?['joined']}'])),
+              if (_t('kpi_played').isNotEmpty && _insights?['played'] is num)
+                Text(_join([_t('kpi_played'), '${_insights?['played']}'])),
+              if (_t('kpi_games').isNotEmpty && _insights?['games'] is num)
+                Text(_join([_t('kpi_games'), '${_insights?['games']}'])),
+              if (_t('kpi_leads').isNotEmpty && _insights?['leads'] is num)
+                Text(_join([_t('kpi_leads'), '${_insights?['leads']}'])),
+              if (_t('kpi_unlocked').isNotEmpty &&
+                  _insights?['unlocked'] is num)
+                Text(_join([_t('kpi_unlocked'), '${_insights?['unlocked']}'])),
+              if (_t('kpi_redeemed').isNotEmpty &&
+                  _insights?['redeemed'] is num)
+                Text(_join([_t('kpi_redeemed'), '${_insights?['redeemed']}'])),
+              if (_t('kpi_customers').isNotEmpty &&
+                  _insights?['customers'] is num)
+                Text(
+                    _join([_t('kpi_customers'), '${_insights?['customers']}'])),
+              if (_t('kpi_remaining').isNotEmpty &&
+                  _insights?['remaining'] is num)
+                Text(
+                    _join([_t('kpi_remaining'), '${_insights?['remaining']}'])),
+              if (_t('kpi_active_passes').isNotEmpty &&
+                  _insights?['active_passes'] is num)
+                Text(_join([
+                  _t('kpi_active_passes'),
+                  '${_insights?['active_passes']}'
+                ])),
+              if (_t('kpi_campaign_players').isNotEmpty &&
+                  _insights?['campaign_players'] is num)
+                Text(_join([
+                  _t('kpi_campaign_players'),
+                  '${_insights?['campaign_players']}'
+                ])),
+            ],
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final tab in [
+                ('setup', 'tab_setup'),
+                ('offers', 'tab_offers'),
+                ('passes', 'tab_passes'),
+                ('report', 'tab_report'),
+              ])
+                ChoiceChip(
+                  label: Text(_t(tab.$2)),
+                  selected: _tab == tab.$1,
+                  onSelected: (_) => setState(() => _tab = tab.$1),
+                ),
+            ],
+          ),
+          if (showSetup) ...[
+            SwitchListTile(
+              title: Text(_t('setup_enabled')),
+              value: _enabled,
+              onChanged: (v) => setState(() => _enabled = v),
+            ),
+            _field(_sponsor, 'sponsor_name_label'),
+            _field(_logo, 'sponsor_logo_label'),
+            _field(_sponsorUser, 'sponsor_user_label'),
+            _field(_message, 'sponsor_message_label'),
+            _field(_note, 'post_game_note_label'),
+            SwitchListTile(
+              title: Text(_t('points_enabled_label')),
+              value: _points,
+              onChanged: (v) => setState(() => _points = v),
+            ),
+            _field(_pointsName, 'points_name_label'),
+            _field(_pointsSymbol, 'points_symbol_label'),
+            _field(_pointsWin, 'points_per_win_label'),
+            _field(_pointsFinish, 'points_for_finish_label'),
+            _field(_pointsInvite, 'points_for_invite_label'),
+            _field(_minMoves, 'min_moves_label'),
+            _field(_dailyWin, 'daily_win_cap_label'),
+            _field(_sameOpp, 'same_opponent_cap_label'),
+            _field(_dailyPts, 'daily_points_cap_label'),
+            _field(_lifePts, 'lifetime_points_cap_label'),
+            _field(_claimCap, 'claim_cap_label'),
+            SwitchListTile(
+              title: Text(_t('welcome_back_label')),
+              value: _welcome,
+              onChanged: (v) => setState(() => _welcome = v),
+            ),
+            _field(_wbDays, 'welcome_back_idle_label'),
+            _field(_wbMult, 'welcome_back_multiplier_label'),
+            const SizedBox(height: 8),
+            FilledButton(onPressed: _save, child: Text(_t('save_action'))),
+          ],
+          if (showOffers) ...[
+            const SizedBox(height: 16),
+            Text(_t('offers_title'),
+                style: Theme.of(context).textTheme.titleMedium),
+            _field(_offerTitle, 'offer_title_label'),
+            if (_t('offer_description_label').isNotEmpty)
+              _field(_offerDesc, 'offer_description_label'),
+            DropdownButtonFormField<String>(
+              value: _offerType.isEmpty ? null : _offerType,
+              decoration: InputDecoration(labelText: _t('offer_type_label')),
+              items: [
+                DropdownMenuItem(
+                    value: 'percent_off',
+                    child: Text(_t('offer_type_percent'))),
+                DropdownMenuItem(
+                    value: 'fixed_off', child: Text(_t('offer_type_fixed'))),
+                DropdownMenuItem(
+                    value: 'free_item', child: Text(_t('offer_type_free'))),
+                DropdownMenuItem(
+                    value: 'perk', child: Text(_t('offer_type_perk'))),
+              ],
+              onChanged: (v) {
+                if (v != null) setState(() => _offerType = v);
+              },
+            ),
+            _field(_offerWins, 'offer_milestone_label'),
+            _field(_offerCost, 'offer_points_cost_label'),
+            _field(_offerPct, 'offer_percent_label'),
+            _field(_offerAmt, 'offer_amount_label'),
+            _field(_offerMin, 'offer_min_spend_label'),
+            _field(_offerExp, 'offer_expiry_label'),
+            _field(_offerCap, 'offer_cap_label'),
+            _field(_offerNote, 'offer_note_label'),
+            SwitchListTile(
+              title: Text(_t('offer_once_label')),
+              value: _onePerPlayer,
+              onChanged: (v) => setState(() => _onePerPlayer = v),
+            ),
+            if (_t('offer_active_label').isNotEmpty)
+              SwitchListTile(
+                title: Text(_t('offer_active_label')),
+                value: _offerActive,
+                onChanged: (v) => setState(() => _offerActive = v),
+              ),
+            FilledButton(onPressed: _saveOffer, child: Text(_t('save_action'))),
+            ..._offers.whereType<Map<String, dynamic>>().map(
+                  (o) => ListTile(
+                    title: Text((o['title'] ?? '').toString()),
+                    subtitle: o['active'] == true &&
+                            _t('offer_active_label').isNotEmpty
+                        ? Text(_t('offer_active_label'))
+                        : null,
+                    onTap: () => _editOffer(o),
+                  ),
+                ),
+          ],
+          if (showSetup) ...[
+            const SizedBox(height: 16),
+            Text(_t('flash_title'),
+                style: Theme.of(context).textTheme.titleMedium),
+            _field(_flashTitle, 'flash_name_label'),
+            _field(_flashMult, 'flash_multiplier_label'),
+            if (_t('flash_start_label').isNotEmpty)
+              _field(_flashStart, 'flash_start_label'),
+            if (_t('flash_end_label').isNotEmpty)
+              _field(_flashEnd, 'flash_end_label'),
+            if (_t('flash_weekdays_label').isNotEmpty) ...[
+              Text(_t('flash_weekdays_label')),
+              Wrap(
+                spacing: 4,
+                children: [
+                  for (final day in [
+                    (0, 'flash_day_sun'),
+                    (1, 'flash_day_mon'),
+                    (2, 'flash_day_tue'),
+                    (3, 'flash_day_wed'),
+                    (4, 'flash_day_thu'),
+                    (5, 'flash_day_fri'),
+                    (6, 'flash_day_sat'),
+                  ])
+                    FilterChip(
+                      label: Text(_t(day.$2)),
+                      selected: _flashDays.contains(day.$1),
+                      onSelected: (on) {
+                        setState(() {
+                          if (on) {
+                            _flashDays.add(day.$1);
+                          } else {
+                            _flashDays.remove(day.$1);
+                          }
+                        });
+                      },
+                    ),
+                ],
+              ),
+            ],
+            if (_t('flash_active_label').isNotEmpty)
+              SwitchListTile(
+                title: Text(_t('flash_active_label')),
+                value: _flashActive,
+                onChanged: (v) => setState(() => _flashActive = v),
+              ),
+            FilledButton(
+              onPressed: () async {
+                final res = await http.post(
+                  Uri.parse(
+                    '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/flash',
+                  ),
+                  headers: _headers,
+                  body: jsonEncode({
+                    if (_flashId.trim().isNotEmpty) 'id': _flashId.trim(),
+                    'title': _flashTitle.text.trim(),
+                    'multiplier': double.tryParse(_flashMult.text.trim()),
+                    'active': _flashActive,
+                    'weekdays': _flashDays.toList()..sort(),
+                    if (_flashStart.text.trim().isNotEmpty)
+                      'starts_at': DateTime.tryParse(_flashStart.text.trim())
+                          ?.toUtc()
+                          .toIso8601String(),
+                    if (_flashEnd.text.trim().isNotEmpty)
+                      'ends_at': DateTime.tryParse(_flashEnd.text.trim())
+                          ?.toUtc()
+                          .toIso8601String(),
+                  }),
+                );
+                if (!await _ok(res)) return;
+                _flashId = '';
+                _flashTitle.clear();
+                _flashMult.clear();
+                _flashStart.clear();
+                _flashEnd.clear();
+                _flashDays.clear();
+                _flashActive = true;
+                await _load();
+              },
+              child: Text(_t('save_action')),
+            ),
+            ..._flash.whereType<Map<String, dynamic>>().map(
+                  (row) => ListTile(
+                    title: Text((row['title'] ?? '').toString()),
+                    subtitle: Text(
+                      _join([
+                        '${row['multiplier'] ?? ''}',
+                        if (row['active'] == true &&
+                            _t('flash_active_label').isNotEmpty)
+                          _t('flash_active_label'),
+                      ]),
+                    ),
+                    onTap: () => _editFlash(row),
+                  ),
+                ),
+          ],
+          if (showPasses) ...[
+            const SizedBox(height: 16),
+            Text(_t('adjust_action'),
+                style: Theme.of(context).textTheme.titleMedium),
+            _field(_adjustUser, 'adjust_user_label'),
+            _field(_adjustDelta, 'adjust_delta_label'),
+            _field(_adjustReason, 'adjust_reason_label'),
+            FilledButton(
+              onPressed: () async {
+                final res = await http.post(
+                  Uri.parse(
+                    '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/adjust',
+                  ),
+                  headers: _headers,
+                  body: jsonEncode({
+                    'user_id': _adjustUser.text.trim(),
+                    'delta': int.tryParse(_adjustDelta.text.trim()),
+                    'reason': _adjustReason.text.trim(),
+                  }),
+                );
+                if (!await _ok(res)) return;
+                await _load();
+              },
+              child: Text(_t('adjust_action')),
+            ),
+            const SizedBox(height: 16),
+            Text(_t('redeem_title'),
+                style: Theme.of(context).textTheme.titleMedium),
+            TextField(
+                controller: _code,
+                decoration:
+                    InputDecoration(labelText: _t('redeem_code_label'))),
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: () async {
+                    final res = await http.get(
+                      Uri.parse(
+                              '${widget.config.restUrl}/cup-campaigns/passes/lookup')
+                          .replace(
+                              queryParameters: {'code': _code.text.trim()}),
+                      headers: {
+                        'Authorization': 'Bearer ${widget.accessToken}'
+                      },
+                    );
+                    if (!mounted) return;
+                    if (res.statusCode >= 300) {
+                      setState(() {
+                        _lookup = _t('redeem_missing');
+                        _lookedCode = '';
+                        _lookedStatus = '';
+                      });
+                      return;
+                    }
+                    final pass = (jsonDecode(res.body) as Map)['pass'] as Map?;
+                    setState(() {
+                      _lookedCode = (pass?['code'] ?? '').toString().trim();
+                      _lookedStatus = (pass?['status'] ?? '').toString().trim();
+                      _lookup = _join([
+                        (pass?['title'] ?? '').toString(),
+                        _passStatus(_lookedStatus),
+                        _lookedCode,
+                      ]);
+                    });
+                  },
+                  child: Text(_t('redeem_lookup')),
+                ),
+                FilledButton(
+                  onPressed: _lookedCode != _code.text.trim() ||
+                          _lookedStatus != 'active'
+                      ? null
+                      : () async {
+                          if (_lookedCode != _code.text.trim() ||
+                              _lookedStatus != 'active') {
+                            setState(() => _lookup = _t('redeem_missing'));
+                            return;
+                          }
+                          final res = await http.post(
+                            Uri.parse(
+                                '${widget.config.restUrl}/cup-campaigns/passes/redeem'),
+                            headers: _headers,
+                            body: jsonEncode({'code': _code.text.trim()}),
+                          );
+                          if (!await _ok(res, failKey: 'redeem_used')) return;
+                          await _load();
+                          if (!mounted) return;
+                          setState(() {
+                            _lookedCode = '';
+                            _lookedStatus = '';
+                            _lookup = _t('redeem_ok');
+                          });
+                        },
+                  child: Text(_t('redeem_confirm')),
+                ),
+                if (_t('expire_action').isNotEmpty)
+                  OutlinedButton(
+                    onPressed: () async {
+                      final res = await http.post(
+                        Uri.parse(
+                            '${widget.config.restUrl}/cup-campaigns/passes/expire'),
+                        headers: _headers,
+                        body: jsonEncode({'code': _code.text.trim()}),
+                      );
+                      if (!await _ok(res, failKey: 'redeem_used')) return;
+                      await _load();
+                    },
+                    child: Text(_t('expire_action')),
+                  ),
+              ],
+            ),
+            if (_t('reverse_action').isNotEmpty) ...[
+              TextField(
+                controller: _reverseReason,
+                decoration:
+                    InputDecoration(labelText: _t('reverse_reason_label')),
+              ),
+              OutlinedButton(
+                onPressed: () async {
+                  if (_reverseReason.text.trim().isEmpty) return;
+                  final res = await http.post(
+                    Uri.parse(
+                        '${widget.config.restUrl}/cup-campaigns/passes/reverse'),
+                    headers: _headers,
+                    body: jsonEncode({
+                      'code': _code.text.trim(),
+                      'reason': _reverseReason.text.trim(),
+                    }),
+                  );
+                  if (!await _ok(res)) return;
+                  _reverseReason.clear();
+                  await _load();
+                },
+                child: Text(_t('reverse_action')),
+              ),
+            ],
+            if (_lookup.isNotEmpty)
+              Text(_lookup, style: TextStyle(color: tokens.onSurfaceMuted)),
+            ..._passes.whereType<Map<String, dynamic>>().map(
+                  (p) => ListTile(
+                    title: Text((p['title'] ?? '').toString()),
+                    subtitle: Text(
+                      _join([
+                        _passStatus((p['status'] ?? '').toString()),
+                        (p['code'] ?? '').toString(),
+                      ]),
+                    ),
+                  ),
+                ),
+          ],
+          if (showPasses || showReport) ...[
+            if (_t('members_title').isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(_t('members_title'),
+                  style: Theme.of(context).textTheme.titleMedium),
+              ..._members.whereType<Map<String, dynamic>>().map(
+                    (m) => ListTile(
+                      title: Text((m['username'] ?? '').toString()),
+                      subtitle: Text(
+                        _join([
+                          if (m['wins'] is num &&
+                              _t('member_wins_label').isNotEmpty)
+                            _join([_t('member_wins_label'), '${m['wins']}']),
+                          if (m['points_balance'] is num &&
+                              _t('member_points_label').isNotEmpty)
+                            _join([
+                              _t('member_points_label'),
+                              '${m['points_balance']}'
+                            ]),
+                        ]),
+                      ),
+                    ),
+                  ),
+            ],
+            if (_t('invites_title').isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(_t('invites_title'),
+                  style: Theme.of(context).textTheme.titleMedium),
+              ..._invites.whereType<Map<String, dynamic>>().map(
+                    (row) => ListTile(
+                      title: Text(
+                        _join([
+                          (row['inviter_username'] ?? '').toString(),
+                          (row['invitee_username'] ?? '').toString(),
+                        ]),
+                      ),
+                    ),
+                  ),
+            ],
+            if (_t('ledger_title').isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(_t('ledger_title'),
+                  style: Theme.of(context).textTheme.titleMedium),
+              ..._ledger.whereType<Map<String, dynamic>>().map(
+                    (row) => ListTile(
+                      title: Text((row['username'] ?? '').toString()),
+                      subtitle: Text(
+                        _join([
+                          if ((row['source'] ?? '')
+                                  .toString()
+                                  .trim()
+                                  .isNotEmpty &&
+                              _t('ledger_source_label').isNotEmpty)
+                            _join([
+                              _t('ledger_source_label'),
+                              (row['source'] ?? '').toString()
+                            ]),
+                          if (row['points'] is num &&
+                              _t('ledger_points_label').isNotEmpty)
+                            _join([
+                              _t('ledger_points_label'),
+                              '${row['points']}'
+                            ]),
+                          if ((row['source'] ?? '').toString() == 'adjust')
+                            (row['source_id'] ?? '').toString(),
+                        ]),
+                      ),
+                    ),
+                  ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}

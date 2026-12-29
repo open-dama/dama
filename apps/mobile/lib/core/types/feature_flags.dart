@@ -20,6 +20,9 @@ class FeatureFlagsWire {
     required this.prizePoolDisplayEnabled,
     required this.prizePoolGuaranteeEnabled,
     required this.freeCupFundedPrizeEnabled,
+    required this.cupCampaignEnabled,
+    required this.officialSponsorPrizeCommissionEnabled,
+    required this.communityHostPrizeCommissionEnabled,
     required this.kycAutoApprove,
     required this.geoPreferDeviceGps,
     required this.aiDepths,
@@ -41,6 +44,9 @@ class FeatureFlagsWire {
   final bool prizePoolDisplayEnabled;
   final bool prizePoolGuaranteeEnabled;
   final bool freeCupFundedPrizeEnabled;
+  final bool cupCampaignEnabled;
+  final bool officialSponsorPrizeCommissionEnabled;
+  final bool communityHostPrizeCommissionEnabled;
   final bool kycAutoApprove;
 
   /// Default ON: device GPS may enrich /geo/locate. When false, skip GPS (IP-only).
@@ -110,6 +116,14 @@ class FeatureFlagsWire {
           json['prize_pool_guarantee_enabled'] == true,
       freeCupFundedPrizeEnabled: json['freeCupFundedPrizeEnabled'] == true ||
           json['free_cup_funded_prize_enabled'] == true,
+      cupCampaignEnabled: json['cupCampaignEnabled'] == true ||
+          json['cup_campaign_enabled'] == true,
+      officialSponsorPrizeCommissionEnabled:
+          json['officialSponsorPrizeCommissionEnabled'] == true ||
+              json['official_sponsor_prize_commission_enabled'] == true,
+      communityHostPrizeCommissionEnabled:
+          json['communityHostPrizeCommissionEnabled'] == true ||
+              json['community_host_prize_commission_enabled'] == true,
       kycAutoApprove:
           json['kycAutoApprove'] == true || json['kyc_auto_approve'] == true,
       // Default ON when omitted (protect jurisdiction).
@@ -133,6 +147,11 @@ class FeatureFlagsWire {
         prizePoolDisplayEnabled: prizePoolDisplayEnabled,
         prizePoolGuaranteeEnabled: prizePoolGuaranteeEnabled,
         freeCupFundedPrizeEnabled: freeCupFundedPrizeEnabled,
+        cupCampaignEnabled: cupCampaignEnabled,
+        officialSponsorPrizeCommissionEnabled:
+            officialSponsorPrizeCommissionEnabled,
+        communityHostPrizeCommissionEnabled:
+            communityHostPrizeCommissionEnabled,
         kycAutoApprove: kycAutoApprove,
         geoPreferDeviceGps: geoPreferDeviceGps,
         aiDepths: aiDepths,

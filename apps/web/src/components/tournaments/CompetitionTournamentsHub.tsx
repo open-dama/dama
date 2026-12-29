@@ -48,6 +48,7 @@ import {
   parseCompetitionCupSource,
   tournamentsHrefFromEventsView,
 } from "@/lib/competition-cup-source";
+import { withCupInviteRef } from "@/lib/cup-invite-ref";
 import {
   type CupLifecyclePhase,
   cupLifecycleStatusLabel,
@@ -509,7 +510,7 @@ export function CompetitionTournamentsHub({
                           if (!token) {
                             if (!hydrated) return;
                             signInModal?.openSignIn({
-                              nextPath: "/?view=tournaments&source=official",
+                              nextPath: withCupInviteRef("/?view=tournaments&source=official"),
                             });
                             return;
                           }
@@ -522,7 +523,9 @@ export function CompetitionTournamentsHub({
                         }
                         onOpenOfficialLobby?.(t.id);
                         router.replace(
-                          `/?view=tournaments&source=official&id=${encodeURIComponent(t.id)}`,
+                          withCupInviteRef(
+                            `/?view=tournaments&source=official&id=${encodeURIComponent(t.id)}`,
+                          ),
                         );
                       }}
                     />

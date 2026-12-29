@@ -15,6 +15,7 @@ import 'package:dama_mobile/core/types/types.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
 import 'package:dama_mobile/features/ads/in_match_ad_overlay.dart';
 import 'package:dama_mobile/features/auth/auth_cubit.dart';
+import 'package:dama_mobile/features/campaign/cup_campaign_match_note.dart';
 import 'package:dama_mobile/features/chat/chat_message_notify.dart';
 import 'package:dama_mobile/features/chat/game_chat_api.dart';
 import 'package:dama_mobile/features/chat/game_chat_live.dart';
@@ -3077,6 +3078,13 @@ class _MatchBoardPageState extends State<MatchBoardPage>
                                 ),
                           ),
                         ],
+                        if (_gameId != null &&
+                            _gameId!.isNotEmpty &&
+                            widget.accessToken.trim().isNotEmpty)
+                          CupCampaignMatchNote(
+                            accessToken: widget.accessToken,
+                            gameId: _gameId!,
+                          ),
                         if (widget.mode != 'pvp') ...[
                           const SizedBox(height: 10),
                           FilledButton(

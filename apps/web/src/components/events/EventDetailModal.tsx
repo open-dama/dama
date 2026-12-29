@@ -30,6 +30,7 @@ import {
   softTournamentsJoinAction,
   softTournamentsPlayersLabel,
 } from "@/lib/community-player-chrome-soft";
+import { withCupInviteRef } from "@/lib/cup-invite-ref";
 import { resolveCupCardCta } from "@/lib/cupLifecycle";
 import { resolveEventInviteShareUrl } from "@/lib/event-invite-share-url";
 import { eventJoinErrorChrome, isAlreadyJoinedEventError } from "@/lib/event-join-error";
@@ -224,7 +225,9 @@ export function EventDetailModal({
     if (!code || !id) return;
     if (!token) {
       signInModal?.openSignIn({
-        nextPath: `/?view=tournaments&source=community&id=${encodeURIComponent(id)}`,
+        nextPath: withCupInviteRef(
+          `/?view=tournaments&source=community&id=${encodeURIComponent(id)}`,
+        ),
       });
       return;
     }

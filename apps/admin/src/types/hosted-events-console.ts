@@ -62,6 +62,10 @@ export type HostedEventConsoleRow = {
   prize_pool_now?: number;
   prize_pool_if_full?: number;
   prize_pool_frozen_at?: string;
+  campaign_enabled?: boolean;
+  campaign_sponsor_name?: string;
+  campaign_unlocked?: number;
+  campaign_redeemed?: number;
 };
 
 export type HostedEventsConsoleListResponse = {

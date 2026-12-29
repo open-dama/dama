@@ -49,6 +49,9 @@ type FeatureFlags {
   prizePoolDisplayEnabled: Boolean!
   prizePoolGuaranteeEnabled: Boolean!
   freeCupFundedPrizeEnabled: Boolean!
+  cupCampaignEnabled: Boolean!
+  officialSponsorPrizeCommissionEnabled: Boolean!
+  communityHostPrizeCommissionEnabled: Boolean!
   kycAutoApprove: Boolean!
   geoPreferDeviceGps: Boolean!
   aiDepths: [Int!]!
@@ -70,6 +73,9 @@ type ConsoleFeatureFlags {
   prizePoolDisplayEnabled: Boolean!
   prizePoolGuaranteeEnabled: Boolean!
   freeCupFundedPrizeEnabled: Boolean!
+  cupCampaignEnabled: Boolean!
+  officialSponsorPrizeCommissionEnabled: Boolean!
+  communityHostPrizeCommissionEnabled: Boolean!
   kycAutoApprove: Boolean!
   geoPreferDeviceGps: Boolean!
   aiDepths: [Int!]!

@@ -551,6 +551,9 @@ class WalletChrome {
       kindLabel('prize_pool_guarantee_hold').isNotEmpty &&
       kindLabel('prize_pool_guarantee_release').isNotEmpty &&
       kindLabel('prize_pool_guarantee_capture').isNotEmpty &&
+      kindLabel('prize_commission_hold').isNotEmpty &&
+      kindLabel('prize_commission_release').isNotEmpty &&
+      kindLabel('prize_commission_capture').isNotEmpty &&
       kindLabel('competition_prize_payout').isNotEmpty &&
       kindLabel('arena_win_reward_payout').isNotEmpty &&
       payoutThresholdBlocked.isNotEmpty &&

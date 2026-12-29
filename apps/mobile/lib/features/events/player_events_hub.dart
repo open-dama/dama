@@ -11,6 +11,7 @@ import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
 import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
 import 'package:dama_mobile/features/auth/auth_cubit.dart';
 import 'package:dama_mobile/features/auth/sign_in_dialog.dart';
+import 'package:dama_mobile/features/campaign/cup_invite_ref.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/events/event_cup_lobby_sheet.dart';
 import 'package:dama_mobile/features/events/event_invite_share_url.dart';
@@ -868,13 +869,17 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
     if (!mounted || token == null || token.isEmpty) return;
     setState(() => _joining = true);
     try {
+      final ref = CupInviteRef.peek();
       final res = await http.post(
         Uri.parse('${ApiConfig.baseUrl}/api/v1/events/join'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         },
-        body: jsonEncode({'code': code}),
+        body: jsonEncode({
+          'code': code,
+          if (ref.isNotEmpty) 'referrer_id': ref,
+        }),
       );
       if (!mounted) return;
       if (res.statusCode == 402) {
@@ -925,6 +930,7 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
                 ? chrome.alreadyJoined
                 : chrome.approvedBlurb,
           );
+          CupInviteRef.clear();
           showEventJoinSnack(context, message: msg, success: true);
           if (fromCardId != null) _markJoined(fromCardId);
           unawaited(_refreshJoinedIds(token));
@@ -953,6 +959,7 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
             );
             if (!mounted) return;
             if (ok) {
+              CupInviteRef.clear();
               _markJoined(gateEvent.id);
               unawaited(_refreshJoinedIds(token));
               _goEventCupLobby(gateEvent.id);
@@ -977,6 +984,7 @@ class _PlayerEventsBrowseState extends State<_PlayerEventsBrowse> {
           goPlay = false;
         }
       }
+      CupInviteRef.clear();
       setState(() => _joining = false);
       showEventJoinSnack(
         context,
@@ -1862,13 +1870,17 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
     if (!mounted || token == null || token.isEmpty) return;
     setState(() => _joining = true);
     try {
+      final ref = CupInviteRef.peek();
       final res = await http.post(
         Uri.parse('${ApiConfig.baseUrl}/api/v1/events/join'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         },
-        body: jsonEncode({'code': code}),
+        body: jsonEncode({
+          'code': code,
+          if (ref.isNotEmpty) 'referrer_id': ref,
+        }),
       );
       if (!mounted) return;
       if (res.statusCode == 402) {
@@ -1921,6 +1933,7 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
                 ? chrome.alreadyJoined
                 : chrome.approvedBlurb,
           );
+          CupInviteRef.clear();
           showEventJoinSnack(context, message: msg, success: true);
           setState(() {
             _joining = false;
@@ -1947,6 +1960,7 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
           );
           if (!mounted) return;
           if (ok) {
+            CupInviteRef.clear();
             setState(() {
               _alreadyIn = true;
               _myPending = false;
@@ -1984,6 +1998,7 @@ class _PlayerEventsDetailState extends State<_PlayerEventsDetail> {
         final id = HostedEvent.fromJson(eventRaw).id.trim();
         if (id.isNotEmpty) seatedId = id;
       }
+      CupInviteRef.clear();
       setState(() {
         _joining = false;
         if (!goPlay) {

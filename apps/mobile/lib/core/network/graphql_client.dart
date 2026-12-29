@@ -151,6 +151,9 @@ const String featureFlagsQuery = r'''
       prizePoolDisplayEnabled
       prizePoolGuaranteeEnabled
       freeCupFundedPrizeEnabled
+      cupCampaignEnabled
+      officialSponsorPrizeCommissionEnabled
+      communityHostPrizeCommissionEnabled
       kycAutoApprove
       geoPreferDeviceGps
       aiDepths

@@ -15,6 +15,9 @@ export function tournamentGalleryImages(t: Tournament): string[] {
     const u = (url || "").trim();
     if (u && !out.includes(u)) out.push(u);
   }
+  if (out.length > 0) return out;
+  const sponsor = (t.sponsor_logo_url || "").trim();
+  if (sponsor) out.push(sponsor);
   return out;
 }
 
@@ -140,6 +143,14 @@ export function TournamentMiniCard({
         >
           {t.title}
         </h3>
+        {(t.sponsor_name || "").trim() ? (
+          <p
+            className="truncate text-[12px] text-[var(--dama-muted)]"
+            title={(t.sponsor_name || "").trim()}
+          >
+            {(t.sponsor_name || "").trim()}
+          </p>
+        ) : null}
         {(sourceBadge || "").trim() ? (
           <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-[var(--dama-muted)]">
             {(sourceBadge || "").trim()}

@@ -3000,6 +3000,9 @@ func requireWalletLedgerKinds(kinds []string) error {
 		"competition_prize_payout",
 		"arena_win_reward_payout",
 		"tournament_entry_refund",
+		"prize_commission_hold",
+		"prize_commission_release",
+		"prize_commission_capture",
 	}
 	have := make(map[string]struct{}, len(kinds))
 	for _, k := range kinds {

@@ -1,5 +1,6 @@
 "use client";
 
+import { CupCampaignLobbyStrip } from "@/components/campaign/CupCampaignLobbyStrip";
 import { ArenaClock } from "@/components/competition/ArenaClock";
 import { ArenaStandingsTable } from "@/components/competition/ArenaStandingsTable";
 import { EventStandingsTable } from "@/components/events/EventStandingsTable";
@@ -614,6 +615,18 @@ export function TournamentCupLobby({
               <>
                 <div className="space-y-1">
                   <p className="font-medium">{t?.title?.trim() || empty}</p>
+                  {(t?.sponsor_logo_url || "").trim() ? (
+                    <img
+                      src={(t?.sponsor_logo_url || "").trim()}
+                      alt=""
+                      className="h-10 w-10 rounded-md object-cover"
+                    />
+                  ) : null}
+                  {(t?.sponsor_name || "").trim() ? (
+                    <p className="text-sm text-[var(--dama-text)]">
+                      {(t?.sponsor_name || "").trim()}
+                    </p>
+                  ) : null}
                   <p className="text-sm text-[var(--dama-muted)]">
                     {cupLifecycleStatusLabel(
                       t,
@@ -667,6 +680,16 @@ export function TournamentCupLobby({
                     entityKind="tournament"
                   />
                 ) : null}
+                <CupCampaignLobbyStrip
+                  token={token}
+                  entityId={t?.id}
+                  entityKind="tournament"
+                  shareUrl={
+                    typeof window !== "undefined" && t?.id
+                      ? `${window.location.origin}/?view=tournaments&source=official&id=${encodeURIComponent(t.id)}`
+                      : ""
+                  }
+                />
                 {(t?.prize_settled_at || "").trim() ? (
                   <p className="text-sm text-[var(--dama-gold)]">
                     {softCommunityJoinStatusMessage(lobbyChrome.prize_settled_blurb)}

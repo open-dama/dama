@@ -39,6 +39,12 @@ export type RestTournamentRow = {
   visibility?: string;
   visibility_label?: string;
   join_code?: string;
+  sponsor_name?: string;
+  sponsor_logo_url?: string;
+  campaign_enabled?: boolean;
+  campaign_sponsor_name?: string;
+  campaign_unlocked?: number;
+  campaign_redeemed?: number;
 };
 
 export type AdminTournamentEntryFilter = "all" | "free" | "paid";
@@ -135,6 +141,18 @@ export function mapRestTournament(row: RestTournamentRow): AdminTournament {
     visibility: (row.visibility || "").trim() || null,
     visibilityLabel: (row.visibility_label || "").trim() || null,
     joinCode: (row.join_code || "").trim() || null,
+    sponsorName: (row.sponsor_name || "").trim() || null,
+    sponsorLogoUrl: (row.sponsor_logo_url || "").trim() || null,
+    campaignEnabled: row.campaign_enabled === true,
+    campaignSponsorName: (row.campaign_sponsor_name || "").trim() || null,
+    campaignUnlocked:
+      typeof row.campaign_unlocked === "number" && Number.isFinite(row.campaign_unlocked)
+        ? row.campaign_unlocked
+        : null,
+    campaignRedeemed:
+      typeof row.campaign_redeemed === "number" && Number.isFinite(row.campaign_redeemed)
+        ? row.campaign_redeemed
+        : null,
   };
 }
 

@@ -100,6 +100,12 @@ export type EventsAdminChrome = {
   detail_auto_approve_label?: string;
   detail_pending_players_label?: string;
   detail_updated_label?: string;
+  open_campaign?: string;
+  hosted_col_campaign?: string;
+  hosted_col_unlocked?: string;
+  hosted_col_redeemed?: string;
+  detail_campaign_unlocked_label?: string;
+  detail_campaign_redeemed_label?: string;
   detail_started_label?: string;
   detail_finished_label?: string;
   detail_cancelled_label?: string;

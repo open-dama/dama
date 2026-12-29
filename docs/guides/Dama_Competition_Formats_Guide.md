@@ -427,6 +427,14 @@ On Dama:
 ## What you see
 Arena countdown clock, Join queue button, arena standings with streaks. Seat line shows DB Unlimited label when the cup has null max or a high safety ceiling (`seat_cap_unlimited` from API).
 
+## Optional cup campaign (separate from cup points and Arena cash)
+Who: Players, Community hosts, and admin, after admin turns **Cup campaign** on.
+What: An optional sponsor campaign on that Official or Community cup. Players join and play as today. After a verified cup result they can earn win progress or non-cash sponsor points, claim a unique pass, and redeem it. Cup ranking points stay ranking points. Arena win rewards stay a separate cash program.
+When: Only if the platform flag is on and that cup campaign is enabled. A cup with no campaign stays as today.
+Why: A sponsor can convert players through claim and redeem without changing formats, clocks, or prize modes.
+Where: Official lobby, Community lobby, finished match result, player offers, Hosting Manage Campaign, Admin Cup campaigns.
+How: Create the cup as today. Turn the campaign on. Set milestones or points. Add offers. Share the existing cup link or existing cup QR. After play, look up the unique pass and mark it used. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
+
 ## Arena win rewards (separate from cup points)
 Who: Arena players, after admin turns the Arena win rewards program on.
 What: Real finished Arena wins can count toward an account unlock and a per-cup win gate. Cup arena points stay ranking points. They are not wallet money.
@@ -1173,3 +1181,13 @@ If the page says waiting for a live match: keep the source; Pin match or wait un
 - [ ] Copy icon works (check briefly after copy)
 - [ ] OBS Browser Source loads and updates
 - [ ] Revoke kills old URLs
+
+## Optional cup campaign checklist
+- [ ] Cup campaign flag is on only when the platform is ready
+- [ ] Cup is created as today before the campaign is turned on
+- [ ] Existing cup QR and share link still open the cup
+- [ ] Offers stay hidden on a cup with no campaign
+- [ ] Unique pass is looked up, then marked used
+- [ ] A used pass cannot be reused
+- [ ] Sponsor points never enter the cash wallet
+Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.

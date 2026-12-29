@@ -23,6 +23,7 @@ class EventsAnalyticsPage extends StatefulWidget {
 class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
   EventsOrganizerChrome? _chrome;
   EventsAnalyticsPayload? _payload;
+  Map<String, dynamic>? _campaignChrome;
   String _error = '';
   bool _loading = true;
 
@@ -79,6 +80,15 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
             });
             return;
           }
+        }
+      } catch (_) {}
+      try {
+        final campChromeRes = await http.get(
+          Uri.parse('${ApiConfig.baseUrl}/api/v1/public/cup-campaign-chrome'),
+        );
+        if (campChromeRes.statusCode < 300) {
+          _campaignChrome =
+              jsonDecode(campChromeRes.body) as Map<String, dynamic>;
         }
       } catch (_) {}
       final res = await http.get(
@@ -236,6 +246,57 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
                     payload.totals.entryFeeCurrency,
                   ),
                 ),
+                if (payload.totals.campaignCups != null &&
+                    ((_campaignChrome?['kpi_campaign_cups'] ?? '') as String)
+                        .trim()
+                        .isNotEmpty)
+                  _chip(
+                    context,
+                    ((_campaignChrome?['kpi_campaign_cups'] ?? '') as String)
+                        .trim(),
+                    _numCell(chrome.emptyValue, payload.totals.campaignCups),
+                  ),
+                if (payload.totals.campaignUnlocked != null &&
+                    ((_campaignChrome?['kpi_unlocked'] ?? '') as String)
+                        .trim()
+                        .isNotEmpty)
+                  _chip(
+                    context,
+                    ((_campaignChrome?['kpi_unlocked'] ?? '') as String).trim(),
+                    _numCell(
+                        chrome.emptyValue, payload.totals.campaignUnlocked),
+                  ),
+                if (payload.totals.campaignRedeemed != null &&
+                    ((_campaignChrome?['kpi_redeemed'] ?? '') as String)
+                        .trim()
+                        .isNotEmpty)
+                  _chip(
+                    context,
+                    ((_campaignChrome?['kpi_redeemed'] ?? '') as String).trim(),
+                    _numCell(
+                        chrome.emptyValue, payload.totals.campaignRedeemed),
+                  ),
+                if (payload.totals.campaignActivePasses != null &&
+                    ((_campaignChrome?['kpi_active_passes'] ?? '') as String)
+                        .trim()
+                        .isNotEmpty)
+                  _chip(
+                    context,
+                    ((_campaignChrome?['kpi_active_passes'] ?? '') as String)
+                        .trim(),
+                    _numCell(
+                        chrome.emptyValue, payload.totals.campaignActivePasses),
+                  ),
+                if (payload.totals.campaignPlayers != null &&
+                    ((_campaignChrome?['kpi_campaign_players'] ?? '') as String)
+                        .trim()
+                        .isNotEmpty)
+                  _chip(
+                    context,
+                    ((_campaignChrome?['kpi_campaign_players'] ?? '') as String)
+                        .trim(),
+                    _numCell(chrome.emptyValue, payload.totals.campaignPlayers),
+                  ),
               ],
             ),
             const SizedBox(height: 20),
@@ -268,6 +329,16 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
                         '${chrome.analyticsEntryFeesLabel}${chrome.metaSeparator}${_money(chrome, row.entryFeesSum, row.entryFeeCurrency)}',
                         '${chrome.analyticsCommissionLabel}${chrome.metaSeparator}${_money(chrome, row.entryCommissionSum, row.entryFeeCurrency)}',
                         '${chrome.analyticsEntryNetLabel}${chrome.metaSeparator}${_money(chrome, row.entryNetSum, row.entryFeeCurrency)}',
+                        if (row.campaignUnlocked != null &&
+                            ((_campaignChrome?['kpi_unlocked'] ?? '') as String)
+                                .trim()
+                                .isNotEmpty)
+                          '${((_campaignChrome?['kpi_unlocked'] ?? '') as String).trim()}${chrome.metaSeparator}${_numCell(chrome.emptyValue, row.campaignUnlocked)}',
+                        if (row.campaignRedeemed != null &&
+                            ((_campaignChrome?['kpi_redeemed'] ?? '') as String)
+                                .trim()
+                                .isNotEmpty)
+                          '${((_campaignChrome?['kpi_redeemed'] ?? '') as String).trim()}${chrome.metaSeparator}${_numCell(chrome.emptyValue, row.campaignRedeemed)}',
                       ].join(chrome.metaSeparator),
                       style: TextStyle(
                         color: tokens.onSurfaceMuted,

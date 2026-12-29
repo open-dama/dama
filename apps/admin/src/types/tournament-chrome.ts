@@ -84,6 +84,12 @@ export type TournamentChrome = {
   prize_pool_if_full_label?: string;
   prize_pool_guaranteed_label?: string;
   prize_pool_frozen_blurb?: string;
+  open_campaign?: string;
+  col_campaign?: string;
+  col_unlocked?: string;
+  col_redeemed?: string;
+  detail_campaign_unlocked_label?: string;
+  detail_campaign_redeemed_label?: string;
   prize_pool_entry_fees_note?: string;
   prize_places_section_label?: string;
   prize_place_1_label?: string;

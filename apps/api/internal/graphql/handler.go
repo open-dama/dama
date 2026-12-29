@@ -17,6 +17,7 @@ import (
 	"dama/apps/api/internal/notifications"
 	"dama/apps/api/internal/payments"
 	"dama/apps/api/internal/presence"
+	"dama/apps/api/internal/rest"
 	"dama/apps/api/internal/store"
 	"dama/apps/api/internal/ws"
 
@@ -24,23 +25,24 @@ import (
 )
 
 type Deps struct {
-	Users       *store.UserStore
-	Flags       *store.FlagStore
-	Tokens      *auth.TokenService
-	Tournaments *store.TournamentStore
-	Entries     *store.EntryStore
-	Payments    *payments.Service
-	Presence    *presence.Service
-	Ads         *store.AdStore
-	Matches     *store.MatchHistoryStore
-	Settings    *store.SettingsStore
-	Cash        *store.CashRmgStore
-	Events      *store.HostedEventStore
-	RBAC        *store.RBACStore
-	Hub         *ws.Hub
-	DB          *db.Handle
-	Locate      *geo.Resolver
-	Audit       *store.AuditStore
+	Users        *store.UserStore
+	Flags        *store.FlagStore
+	Tokens       *auth.TokenService
+	Tournaments  *store.TournamentStore
+	Entries      *store.EntryStore
+	Payments     *payments.Service
+	Presence     *presence.Service
+	Ads          *store.AdStore
+	Matches      *store.MatchHistoryStore
+	Settings     *store.SettingsStore
+	Cash         *store.CashRmgStore
+	Events       *store.HostedEventStore
+	RBAC         *store.RBACStore
+	Hub          *ws.Hub
+	DB           *db.Handle
+	Locate       *geo.Resolver
+	Audit        *store.AuditStore
+	CupCampaigns *rest.CupCampaignAPI
 }
 
 type gqlRequestKey struct{}
@@ -352,46 +354,52 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 	featureFlagsType := gql.NewObject(gql.ObjectConfig{
 		Name: "FeatureFlags",
 		Fields: gql.Fields{
-			"vsAiEnabled":               &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"otpRequired":               &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"paidGamesEnabled":          &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"goLiveEnabled":             &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"cashRmgEnabled":            &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"cashPhoneKycRequired":      &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"cashPhoneOtpRequired":      &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"cashRmgDisabledCountries":  &gql.Field{Type: gql.NewNonNull(gql.NewList(gql.NewNonNull(gql.String)))},
-			"hostedEventsEnabled":       &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"publicEventsEnabled":       &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"publicEventMatchesRated":   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"prizePoolDisplayEnabled":   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"prizePoolGuaranteeEnabled": &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"freeCupFundedPrizeEnabled": &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"kycAutoApprove":            &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"geoPreferDeviceGps":        &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"aiDepths":                  &gql.Field{Type: gql.NewNonNull(gql.NewList(gql.NewNonNull(gql.Int)))},
+			"vsAiEnabled":                           &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"otpRequired":                           &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"paidGamesEnabled":                      &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"goLiveEnabled":                         &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"cashRmgEnabled":                        &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"cashPhoneKycRequired":                  &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"cashPhoneOtpRequired":                  &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"cashRmgDisabledCountries":              &gql.Field{Type: gql.NewNonNull(gql.NewList(gql.NewNonNull(gql.String)))},
+			"hostedEventsEnabled":                   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"publicEventsEnabled":                   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"publicEventMatchesRated":               &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"prizePoolDisplayEnabled":               &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"prizePoolGuaranteeEnabled":             &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"freeCupFundedPrizeEnabled":             &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"cupCampaignEnabled":                    &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"officialSponsorPrizeCommissionEnabled": &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"communityHostPrizeCommissionEnabled":   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"kycAutoApprove":                        &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"geoPreferDeviceGps":                    &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"aiDepths":                              &gql.Field{Type: gql.NewNonNull(gql.NewList(gql.NewNonNull(gql.Int)))},
 		},
 	})
 	consoleFeatureFlagsType := gql.NewObject(gql.ObjectConfig{
 		Name: "ConsoleFeatureFlags",
 		Fields: gql.Fields{
-			"vsAiEnabled":               &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"otpRequired":               &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"paidGamesEnabled":          &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"goLiveEnabled":             &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"cashRmgEnabled":            &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"cashPhoneKycRequired":      &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"cashPhoneOtpRequired":      &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"cashRmgDisabledCountries":  &gql.Field{Type: gql.NewNonNull(gql.NewList(gql.NewNonNull(gql.String)))},
-			"hostedEventsEnabled":       &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"publicEventsEnabled":       &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"publicEventMatchesRated":   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"prizePoolDisplayEnabled":   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"prizePoolGuaranteeEnabled": &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"freeCupFundedPrizeEnabled": &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"kycAutoApprove":            &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"geoPreferDeviceGps":        &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
-			"ethiopiaPaymentMode":       &gql.Field{Type: gql.NewNonNull(gql.String)},
-			"aiDepths":                  &gql.Field{Type: gql.NewNonNull(gql.NewList(gql.NewNonNull(gql.Int)))},
+			"vsAiEnabled":                           &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"otpRequired":                           &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"paidGamesEnabled":                      &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"goLiveEnabled":                         &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"cashRmgEnabled":                        &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"cashPhoneKycRequired":                  &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"cashPhoneOtpRequired":                  &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"cashRmgDisabledCountries":              &gql.Field{Type: gql.NewNonNull(gql.NewList(gql.NewNonNull(gql.String)))},
+			"hostedEventsEnabled":                   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"publicEventsEnabled":                   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"publicEventMatchesRated":               &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"prizePoolDisplayEnabled":               &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"prizePoolGuaranteeEnabled":             &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"freeCupFundedPrizeEnabled":             &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"cupCampaignEnabled":                    &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"officialSponsorPrizeCommissionEnabled": &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"communityHostPrizeCommissionEnabled":   &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"kycAutoApprove":                        &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"geoPreferDeviceGps":                    &gql.Field{Type: gql.NewNonNull(gql.Boolean)},
+			"ethiopiaPaymentMode":                   &gql.Field{Type: gql.NewNonNull(gql.String)},
+			"aiDepths":                              &gql.Field{Type: gql.NewNonNull(gql.NewList(gql.NewNonNull(gql.Int)))},
 		},
 	})
 
@@ -1055,6 +1063,13 @@ func buildSchema(deps Deps) (gql.Schema, error) {
 						if _, err := deps.Tournaments.ClearPrizePoolFreeze(p.Context, id); err != nil {
 							return nil, gqlTournamentChromeErr(p.Context, deps, "err_refund_failed")
 						}
+						if err := rest.ReleaseCampaignCommission(p.Context, deps.CupCampaigns, store.CompetitionEntityTournament, id, 0); err != nil {
+							return nil, gqlTournamentChromeErr(p.Context, deps, "err_refund_failed")
+						}
+					} else if prev != nil && prev.StartedAt == nil && status == archivedStatus && prevStatus != archivedStatus {
+						if err := rest.ReleaseCampaignCommission(p.Context, deps.CupCampaigns, store.CompetitionEntityTournament, id, 0); err != nil {
+							return nil, gqlTournamentChromeErr(p.Context, deps, "err_refund_failed")
+						}
 					} else if err := freezeTournamentPrizePoolOnLeaveEnrollable(p.Context, deps, prev, prevStatus, status); err != nil {
 						return nil, gqlTournamentChromeErr(p.Context, deps, "err_status_update_failed")
 					}
@@ -1263,24 +1278,27 @@ func flagsMap(f store.FeatureFlags) map[string]any {
 		disabled = []string{}
 	}
 	return map[string]any{
-		"vsAiEnabled":               f.VSAIEnabled,
-		"otpRequired":               f.OTPRequired,
-		"paidGamesEnabled":          f.PaidGamesEnabled,
-		"goLiveEnabled":             f.GoLiveEnabled,
-		"cashRmgEnabled":            f.CashRmgEnabled,
-		"cashPhoneKycRequired":      f.CashPhoneKycRequired,
-		"cashPhoneOtpRequired":      f.CashPhoneOtpRequired,
-		"cashRmgDisabledCountries":  disabled,
-		"hostedEventsEnabled":       f.HostedEventsEnabled,
-		"publicEventsEnabled":       f.PublicEventsEnabled,
-		"publicEventMatchesRated":   f.PublicEventMatchesRated,
-		"prizePoolDisplayEnabled":   f.PrizePoolDisplayEnabled,
-		"prizePoolGuaranteeEnabled": f.PrizePoolGuaranteeEnabled,
-		"freeCupFundedPrizeEnabled": f.FreeCupFundedPrizeEnabled,
-		"kycAutoApprove":            f.KycAutoApprove,
-		"geoPreferDeviceGps":        f.GeoPreferDeviceGps,
-		"ethiopiaPaymentMode":       payments.PublicChannel(f.EthiopiaPaymentMode),
-		"aiDepths":                  f.AIDepths,
+		"vsAiEnabled":                           f.VSAIEnabled,
+		"otpRequired":                           f.OTPRequired,
+		"paidGamesEnabled":                      f.PaidGamesEnabled,
+		"goLiveEnabled":                         f.GoLiveEnabled,
+		"cashRmgEnabled":                        f.CashRmgEnabled,
+		"cashPhoneKycRequired":                  f.CashPhoneKycRequired,
+		"cashPhoneOtpRequired":                  f.CashPhoneOtpRequired,
+		"cashRmgDisabledCountries":              disabled,
+		"hostedEventsEnabled":                   f.HostedEventsEnabled,
+		"publicEventsEnabled":                   f.PublicEventsEnabled,
+		"publicEventMatchesRated":               f.PublicEventMatchesRated,
+		"prizePoolDisplayEnabled":               f.PrizePoolDisplayEnabled,
+		"prizePoolGuaranteeEnabled":             f.PrizePoolGuaranteeEnabled,
+		"freeCupFundedPrizeEnabled":             f.FreeCupFundedPrizeEnabled,
+		"cupCampaignEnabled":                    f.CupCampaignEnabled,
+		"officialSponsorPrizeCommissionEnabled": f.OfficialSponsorPrizeCommissionEnabled,
+		"communityHostPrizeCommissionEnabled":   f.CommunityHostPrizeCommissionEnabled,
+		"kycAutoApprove":                        f.KycAutoApprove,
+		"geoPreferDeviceGps":                    f.GeoPreferDeviceGps,
+		"ethiopiaPaymentMode":                   payments.PublicChannel(f.EthiopiaPaymentMode),
+		"aiDepths":                              f.AIDepths,
 	}
 }
 
@@ -1290,23 +1308,26 @@ func flagsMapPublic(f store.FeatureFlags) map[string]any {
 		disabled = []string{}
 	}
 	return map[string]any{
-		"vsAiEnabled":               f.VSAIEnabled,
-		"otpRequired":               f.OTPRequired,
-		"paidGamesEnabled":          f.PaidGamesEnabled,
-		"goLiveEnabled":             f.GoLiveEnabled,
-		"cashRmgEnabled":            f.CashRmgEnabled,
-		"cashPhoneKycRequired":      f.CashPhoneKycRequired,
-		"cashPhoneOtpRequired":      f.CashPhoneOtpRequired,
-		"cashRmgDisabledCountries":  disabled,
-		"hostedEventsEnabled":       f.HostedEventsEnabled,
-		"publicEventsEnabled":       f.PublicEventsEnabled,
-		"publicEventMatchesRated":   f.PublicEventMatchesRated,
-		"prizePoolDisplayEnabled":   f.PrizePoolDisplayEnabled,
-		"prizePoolGuaranteeEnabled": f.PrizePoolGuaranteeEnabled,
-		"freeCupFundedPrizeEnabled": f.FreeCupFundedPrizeEnabled,
-		"kycAutoApprove":            f.KycAutoApprove,
-		"geoPreferDeviceGps":        f.GeoPreferDeviceGps,
-		"aiDepths":                  f.AIDepths,
+		"vsAiEnabled":                           f.VSAIEnabled,
+		"otpRequired":                           f.OTPRequired,
+		"paidGamesEnabled":                      f.PaidGamesEnabled,
+		"goLiveEnabled":                         f.GoLiveEnabled,
+		"cashRmgEnabled":                        f.CashRmgEnabled,
+		"cashPhoneKycRequired":                  f.CashPhoneKycRequired,
+		"cashPhoneOtpRequired":                  f.CashPhoneOtpRequired,
+		"cashRmgDisabledCountries":              disabled,
+		"hostedEventsEnabled":                   f.HostedEventsEnabled,
+		"publicEventsEnabled":                   f.PublicEventsEnabled,
+		"publicEventMatchesRated":               f.PublicEventMatchesRated,
+		"prizePoolDisplayEnabled":               f.PrizePoolDisplayEnabled,
+		"prizePoolGuaranteeEnabled":             f.PrizePoolGuaranteeEnabled,
+		"freeCupFundedPrizeEnabled":             f.FreeCupFundedPrizeEnabled,
+		"cupCampaignEnabled":                    f.CupCampaignEnabled,
+		"officialSponsorPrizeCommissionEnabled": f.OfficialSponsorPrizeCommissionEnabled,
+		"communityHostPrizeCommissionEnabled":   f.CommunityHostPrizeCommissionEnabled,
+		"kycAutoApprove":                        f.KycAutoApprove,
+		"geoPreferDeviceGps":                    f.GeoPreferDeviceGps,
+		"aiDepths":                              f.AIDepths,
 	}
 }
 

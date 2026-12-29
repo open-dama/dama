@@ -55,6 +55,7 @@ import {
   softTournamentsJoinAction,
   softTournamentsPlayersLabel,
 } from "@/lib/community-player-chrome-soft";
+import { withCupInviteRef } from "@/lib/cup-invite-ref";
 import { type CupLifecyclePhase, resolveCupCardCta } from "@/lib/cupLifecycle";
 import { shouldOpenEventCupLobby } from "@/lib/event-cup-lobby";
 import { eventJoinErrorChrome, isAlreadyJoinedEventError } from "@/lib/event-join-error";
@@ -309,7 +310,9 @@ export function EventsPlayerHub({
     if (!c) return;
     if (!token) {
       signInModal?.openSignIn({
-        nextPath: `/?view=tournaments&source=community&code=${encodeURIComponent(c)}`,
+        nextPath: withCupInviteRef(
+          `/?view=tournaments&source=community&code=${encodeURIComponent(c)}`,
+        ),
       });
       return;
     }
@@ -398,7 +401,9 @@ export function EventsPlayerHub({
       if (!e.is_free_entry) {
         if (!token) {
           signInModal?.openSignIn({
-            nextPath: `/?view=tournaments&source=community&id=${encodeURIComponent(e.id)}`,
+            nextPath: withCupInviteRef(
+              `/?view=tournaments&source=community&id=${encodeURIComponent(e.id)}`,
+            ),
           });
           return;
         }

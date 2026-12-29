@@ -16,6 +16,9 @@ query ConsoleFeatureFlags {
     prizePoolDisplayEnabled
     prizePoolGuaranteeEnabled
     freeCupFundedPrizeEnabled
+    cupCampaignEnabled
+    officialSponsorPrizeCommissionEnabled
+    communityHostPrizeCommissionEnabled
     kycAutoApprove
     geoPreferDeviceGps
   }

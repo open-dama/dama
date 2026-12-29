@@ -1203,6 +1203,8 @@ func (a *PaymentsAPI) AdminConsoleChrome(w http.ResponseWriter, r *http.Request)
 			"txn_kind_event_entry_refund", "txn_kind_event_entry_clawback",
 			"txn_kind_prize_pool_guarantee_hold", "txn_kind_prize_pool_guarantee_release",
 			"txn_kind_prize_pool_guarantee_capture", "txn_kind_tournament_entry_refund",
+			"txn_kind_prize_commission_hold", "txn_kind_prize_commission_release",
+			"txn_kind_prize_commission_capture",
 			"txn_kind_arena_win_reward_payout",
 			"receipt_col_user", "receipt_col_amount", "receipt_col_reference", "receipt_col_status",
 			"receipt_col_when", "receipt_col_actions", "receipt_detail_title", "receipt_detail_close",

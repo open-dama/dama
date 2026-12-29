@@ -1,0 +1,223 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dama_mobile/core/network/api_config.dart';
+import 'package:dama_mobile/core/theme/dama_theme.dart';
+import 'package:dama_mobile/features/campaign/cup_offers_page.dart';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+class CupCampaignMatchNote extends StatefulWidget {
+  const CupCampaignMatchNote({
+    super.key,
+    required this.accessToken,
+    required this.gameId,
+  });
+
+  final String accessToken;
+  final String gameId;
+
+  @override
+  State<CupCampaignMatchNote> createState() => _CupCampaignMatchNoteState();
+}
+
+class _CupCampaignMatchNoteState extends State<CupCampaignMatchNote> {
+  Map<String, dynamic>? _data;
+  Timer? _refresh;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _refresh = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (mounted) unawaited(_load());
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant CupCampaignMatchNote oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.gameId != widget.gameId ||
+        oldWidget.accessToken != widget.accessToken) {
+      unawaited(_load());
+    }
+  }
+
+  @override
+  void dispose() {
+    _refresh?.cancel();
+    super.dispose();
+  }
+
+  Map<String, dynamic>? get _chrome =>
+      _data?['chrome'] as Map<String, dynamic>?;
+
+  String _t(String key) => ((_chrome?[key] ?? '') as String).trim();
+
+  bool get _ready =>
+      _data?['enabled'] == true &&
+      _t('lobby_title').isNotEmpty &&
+      _t('view_offers').isNotEmpty &&
+      _t('view_passes').isNotEmpty &&
+      _t('progress_fmt').isNotEmpty &&
+      _t('progress_ready').isNotEmpty;
+
+  Future<void> _load() async {
+    final token = widget.accessToken.trim();
+    final gameId = widget.gameId.trim();
+    if (token.isEmpty || gameId.isEmpty) return;
+    try {
+      final res = await http.get(
+        Uri.parse(
+          '${ApiConfig.defaults.restUrl}/me/cup-campaign-game/${Uri.encodeComponent(gameId)}',
+        ),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      if (!mounted || res.statusCode >= 300) return;
+      setState(() => _data = jsonDecode(res.body) as Map<String, dynamic>);
+    } catch (_) {}
+  }
+
+  String _fmt(String template, Map<String, String> pairs) {
+    var out = template;
+    pairs.forEach((k, v) {
+      out = out.replaceAll('{$k}', v);
+    });
+    return out.trim();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) return const SizedBox.shrink();
+    final tokens = damaColorsOf(context);
+    final campaign = _data?['campaign'] as Map<String, dynamic>? ?? const {};
+    final offers = (_data?['offers'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    final wins = (_data?['wins'] as num?)?.toInt();
+    final balance = (_data?['balance'] as num?)?.toInt();
+    if (wins == null) return const SizedBox.shrink();
+    Map<String, dynamic>? next;
+    for (final offer in offers) {
+      final need = (offer['milestone_wins'] as num?)?.toInt();
+      if (need != null && need > wins) {
+        next = offer;
+        break;
+      }
+    }
+    final ready = offers.any((offer) {
+      final need = (offer['milestone_wins'] as num?)?.toInt();
+      return need != null && need > 0 && wins >= need;
+    });
+    final nextNeed = (next?['milestone_wins'] as num?)?.toInt();
+    final progress = next != null && nextNeed != null
+        ? _fmt(_t('progress_fmt'), {
+            'done': '$wins',
+            'need': '$nextNeed',
+            'offer': (next['title'] ?? '').toString(),
+          })
+        : (ready ? _t('progress_ready') : '');
+    final kind = (_data?['entity_kind'] ?? '').toString().trim();
+    final id = (_data?['entity_id'] ?? '').toString().trim();
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: tokens.border),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_t('lobby_title'),
+              style: Theme.of(context).textTheme.titleSmall),
+          if ((campaign['sponsor_name'] ?? '').toString().trim().isNotEmpty)
+            Text((campaign['sponsor_name'] ?? '').toString()),
+          if ((campaign['post_game_note'] ?? '').toString().trim().isNotEmpty)
+            Text(
+              (campaign['post_game_note'] ?? '').toString(),
+              style: TextStyle(color: tokens.onSurfaceMuted, fontSize: 12),
+            ),
+          if (progress.isNotEmpty)
+            Text(progress, style: TextStyle(color: tokens.gold)),
+          if (campaign['points_enabled'] == true &&
+              balance != null &&
+              _t('almost_there_fmt').isNotEmpty)
+            ...offers
+                .where((offer) {
+                  final need = (offer['points_cost'] as num?)?.toInt();
+                  return need != null && need > balance;
+                })
+                .take(1)
+                .map((offer) {
+                  final need = (offer['points_cost'] as num).toInt();
+                  return Text(
+                    _fmt(_t('almost_there_fmt'), {
+                      'left': '${need - balance}',
+                      'symbol': (campaign['points_symbol'] ?? '').toString(),
+                      'offer': (offer['title'] ?? '').toString(),
+                    }),
+                    style: TextStyle(color: tokens.gold),
+                  );
+                }),
+          if (campaign['points_enabled'] == true &&
+              campaign['points_per_win'] is num &&
+              _t('points_per_win_fmt').isNotEmpty)
+            Text(
+              _fmt(_t('points_per_win_fmt'), {
+                'points': '${campaign['points_per_win']}',
+                'symbol': (campaign['points_symbol'] ?? '').toString(),
+              }),
+            ),
+          if (ready && _t('post_game_unlocked').isNotEmpty)
+            Text(_t('post_game_unlocked'),
+                style: TextStyle(color: tokens.gold)),
+          if (campaign['points_enabled'] == true &&
+              balance != null &&
+              _t('points_fmt').isNotEmpty)
+            Text(
+              _fmt(_t('points_fmt'), {
+                'balance': '$balance',
+                'symbol': (campaign['points_symbol'] ?? '').toString(),
+              }),
+            ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              FilledButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CupOffersPage(
+                        accessToken: widget.accessToken,
+                        config: ApiConfig.defaults,
+                        entityKind: kind,
+                        entityId: id,
+                      ),
+                    ),
+                  );
+                },
+                child: Text(_t('view_offers')),
+              ),
+              OutlinedButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CupOffersPage(
+                        accessToken: widget.accessToken,
+                        config: ApiConfig.defaults,
+                      ),
+                    ),
+                  );
+                },
+                child: Text(_t('view_passes')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

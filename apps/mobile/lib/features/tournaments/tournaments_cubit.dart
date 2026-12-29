@@ -7,6 +7,7 @@ import 'package:dama_mobile/core/cache/skip_store.dart';
 import 'package:dama_mobile/core/errors/api_user_message.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/types/types.dart';
+import 'package:dama_mobile/features/campaign/cup_invite_ref.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/tournaments/official_join_code.dart';
 import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
@@ -189,9 +190,12 @@ class TournamentsCubit extends Cubit<TournamentsState> {
         body: jsonEncode({
           if (OfficialJoinCodes.of(id).isNotEmpty)
             'join_code': OfficialJoinCodes.of(id),
+          if (CupInviteRef.peek().isNotEmpty)
+            'referrer_id': CupInviteRef.peek(),
         }),
       );
       if (res.statusCode == 409) {
+        CupInviteRef.clear();
         emit(
           state.copyWith(busy: false, clearError: true, alreadyEnrolled: true),
         );
@@ -216,6 +220,7 @@ class TournamentsCubit extends Cubit<TournamentsState> {
         emit(state.copyWith(busy: false, error: mapped));
         return 'stay';
       }
+      CupInviteRef.clear();
       QueryCache.invalidate(CacheKeys.tournaments);
       QueryCache.invalidatePrefix('session:wallet');
       QueryCache.invalidate(CacheKeys.me(token));
@@ -261,9 +266,12 @@ class TournamentsCubit extends Cubit<TournamentsState> {
         body: jsonEncode({
           if (OfficialJoinCodes.of(id).isNotEmpty)
             'join_code': OfficialJoinCodes.of(id),
+          if (CupInviteRef.peek().isNotEmpty)
+            'referrer_id': CupInviteRef.peek(),
         }),
       );
       if (res.statusCode == 409) {
+        CupInviteRef.clear();
         emit(
           state.copyWith(busy: false, alreadyEnrolled: true, clearError: true),
         );
@@ -287,6 +295,7 @@ class TournamentsCubit extends Cubit<TournamentsState> {
         );
         return;
       }
+      CupInviteRef.clear();
       final enroll = TournamentEnrollResult.fromJson(
         jsonDecode(res.body) as Map<String, dynamic>,
       );

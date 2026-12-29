@@ -20,6 +20,7 @@ import 'package:dama_mobile/core/ui/chrome_select_sheet.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
 import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
 import 'package:dama_mobile/core/util/sanitize_decimal_input.dart';
+import 'package:dama_mobile/features/campaign/cup_campaign_manage_page.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/events/event_bracket.dart';
 import 'package:dama_mobile/features/events/event_invite_share_url.dart';
@@ -1341,6 +1342,13 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
   double? _quoteCommission;
   double? _quoteNet;
   double? _quotePercent;
+  bool _prizeQuoteOn = false;
+  double? _prizeQuotePrize;
+  double? _prizeQuoteCommission;
+  double? _prizeQuotePercent;
+  double? _prizeQuotePay;
+  double? _prizeQuotePlayers;
+  Map<String, dynamic>? _prizeQuoteChrome;
   final _guaranteeAmountCtrl = TextEditingController();
   final _arenaDurationCtrl = TextEditingController();
   final _prizePercent1Ctrl = TextEditingController();
@@ -1519,6 +1527,11 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
     if (_prizeGuaranteeActive) {
       final g = parsePositiveDecimal(_guaranteeAmountCtrl.text);
       if (g != null && g > 0) need += g;
+      if (_prizeQuoteOn &&
+          _prizeQuoteCommission != null &&
+          _prizeQuoteCommission! > 0) {
+        need += _prizeQuoteCommission!;
+      }
     }
     return need;
   }
@@ -1550,6 +1563,58 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         _prizePoolDisplay &&
         catalog.prizePoolGuaranteeEnabled &&
         (_freeFundedPrizeFields || _prizePoolGuarantee);
+  }
+
+  Future<void> _refreshPrizeCommissionQuote() async {
+    final prize = _prizeGuaranteeActive
+        ? parsePositiveDecimal(_guaranteeAmountCtrl.text)
+        : null;
+    if (prize == null || prize <= 0) {
+      if (!mounted) return;
+      setState(() {
+        _prizeQuoteOn = false;
+        _prizeQuotePrize = null;
+        _prizeQuoteCommission = null;
+        _prizeQuotePercent = null;
+        _prizeQuotePay = null;
+        _prizeQuotePlayers = null;
+        _prizeQuoteChrome = null;
+      });
+      return;
+    }
+    try {
+      final res = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/cup-campaigns/prize-quote')
+            .replace(
+          queryParameters: {'kind': 'event', 'prize': '$prize'},
+        ),
+        headers: {'Authorization': 'Bearer ${widget.accessToken}'},
+      );
+      if (!mounted) return;
+      if (res.statusCode >= 300) {
+        setState(() {
+          _prizeQuoteOn = false;
+          _prizeQuoteChrome = null;
+        });
+        return;
+      }
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      setState(() {
+        _prizeQuoteOn = body['enabled'] == true;
+        _prizeQuotePrize = (body['prize'] as num?)?.toDouble();
+        _prizeQuoteCommission = (body['commission'] as num?)?.toDouble();
+        _prizeQuotePercent = (body['commission_percent'] as num?)?.toDouble();
+        _prizeQuotePay = (body['you_pay'] as num?)?.toDouble();
+        _prizeQuotePlayers = (body['players_receive'] as num?)?.toDouble();
+        _prizeQuoteChrome = body['chrome'] as Map<String, dynamic>?;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _prizeQuoteOn = false;
+        _prizeQuoteChrome = null;
+      });
+    }
   }
 
   Future<void> _refreshEntryFeeQuote() async {
@@ -2756,6 +2821,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                 _applyPayoutDefaults();
                               }
                             });
+                            unawaited(_refreshPrizeCommissionQuote());
                           },
                         ),
                         if (_prizePoolDisplay && _clientEnums != null) ...[
@@ -2950,11 +3016,13 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                             value: _freeFundedPrizeFields && _prizePoolDisplay
                                 ? true
                                 : _prizePoolGuarantee,
-                            onChanged:
-                                _freeFundedPrizeFields && _prizePoolDisplay
-                                    ? null
-                                    : (v) =>
-                                        setState(() => _prizePoolGuarantee = v),
+                            onChanged: _freeFundedPrizeFields &&
+                                    _prizePoolDisplay
+                                ? null
+                                : (v) {
+                                    setState(() => _prizePoolGuarantee = v);
+                                    unawaited(_refreshPrizeCommissionQuote());
+                                  },
                           ),
                           if (_prizePoolGuarantee ||
                               (_freeFundedPrizeFields &&
@@ -2989,8 +3057,43 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                         : chrome.errPrizeGuaranteeAmountInvalid)
                                     : null,
                               ),
-                              onChanged: (_) => setState(() {}),
+                              onChanged: (_) {
+                                setState(() {});
+                                unawaited(_refreshPrizeCommissionQuote());
+                              },
                             ),
+                            if (_prizeQuoteOn &&
+                                ((_prizeQuoteChrome?['prize_quote_prize'] ?? '')
+                                        as String)
+                                    .trim()
+                                    .isNotEmpty &&
+                                ((_prizeQuoteChrome?['prize_quote_pay'] ?? '')
+                                        as String)
+                                    .trim()
+                                    .isNotEmpty &&
+                                ((_prizeQuoteChrome?['prize_quote_players'] ??
+                                        '') as String)
+                                    .trim()
+                                    .isNotEmpty &&
+                                ((_prizeQuoteChrome?[
+                                            'prize_quote_commission_fmt'] ??
+                                        '') as String)
+                                    .trim()
+                                    .isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                '${((_prizeQuoteChrome?['prize_quote_prize'] ?? '') as String).trim()}${chrome.metaSeparator}${_prizeQuotePrize ?? ''}',
+                              ),
+                              Text(
+                                '${((_prizeQuoteChrome?['prize_quote_commission_fmt'] ?? '') as String).replaceAll('{percent}', '${_prizeQuotePercent ?? ''}').trim()}${chrome.metaSeparator}${_prizeQuoteCommission ?? ''}',
+                              ),
+                              Text(
+                                '${((_prizeQuoteChrome?['prize_quote_pay'] ?? '') as String).trim()}${chrome.metaSeparator}${_prizeQuotePay ?? ''}',
+                              ),
+                              Text(
+                                '${((_prizeQuoteChrome?['prize_quote_players'] ?? '') as String).trim()}${chrome.metaSeparator}${_prizeQuotePlayers ?? ''}',
+                              ),
+                            ],
                           ],
                         ],
                       ],
@@ -3033,9 +3136,16 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                         ) ??
                                         0.0)
                                     : 0.0;
+                                final commission = _prizeQuoteCommission;
                                 if (g > 0 &&
                                     balance >= fee &&
-                                    balance < fee + g) {
+                                    (!_prizeQuoteOn || commission != null) &&
+                                    balance <
+                                        fee +
+                                            g +
+                                            (_prizeQuoteOn
+                                                ? commission!
+                                                : 0.0)) {
                                   return chrome.insufficientPrizeGuarantee;
                                 }
                                 return chrome.insufficientHostFee;
@@ -3197,6 +3307,14 @@ bool _goLiveToolkitEnabled() {
       true;
 }
 
+bool _cupCampaignToolkitEnabled() {
+  return QueryCache.read<FeatureFlagsWire>(
+        CacheKeys.featureFlags,
+        allowStale: true,
+      )?.cupCampaignEnabled ==
+      true;
+}
+
 int _manageBrandingTabIndex() => _goLiveToolkitEnabled() ? 6 : 5;
 
 class _ManageEventPageState extends State<_ManageEventPage>
@@ -3266,6 +3384,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
   Timer? _officialPausePoll;
   MediaUploadChrome? _dropzoneChrome;
   String _prizeMediaUploadSlot = '';
+  String _campaignHostNav = '';
 
   /// Stop poll/setState while the route exit animation runs (web manage close parity).
   bool _closing = false;
@@ -3330,6 +3449,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
       setState(() => _tabIndex = _tabs.index);
     });
     _load();
+    unawaited(_loadCampaignFlagsAndNav());
     unawaited(_loadMediaUploadChrome());
     unawaited(_listenFeatureFlags());
     // Cross-operator pause/resume/meta: poll while manage is open (admin control room cadence).
@@ -3396,6 +3516,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
         _privateVis = cat.hostedEventPrivateVisibility.trim();
         _publicVis = cat.hostedEventPublicVisibility.trim();
       });
+      unawaited(_loadCampaignFlagsAndNav());
     } catch (_) {}
   }
 
@@ -3448,6 +3569,43 @@ class _ManageEventPageState extends State<_ManageEventPage>
   Map<String, String> get _authHeaders => {
         'Authorization': 'Bearer ${widget.accessToken}',
       };
+
+  Future<void> _loadCampaignFlagsAndNav() async {
+    try {
+      final res = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/feature-flags'),
+      );
+      if (res.statusCode < 300) {
+        QueryCache.write(
+          CacheKeys.featureFlags,
+          FeatureFlagsWire.fromJson(
+            jsonDecode(res.body) as Map<String, dynamic>,
+          ),
+        );
+      }
+    } catch (_) {}
+    await _loadCampaignHostNav();
+  }
+
+  Future<void> _loadCampaignHostNav() async {
+    if (!_cupCampaignToolkitEnabled()) {
+      if (mounted && _campaignHostNav.isNotEmpty) {
+        setState(() => _campaignHostNav = '');
+      }
+      return;
+    }
+    try {
+      final res = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/public/cup-campaign-chrome'),
+      );
+      if (!mounted || res.statusCode >= 300) return;
+      final map = jsonDecode(res.body);
+      if (map is! Map<String, dynamic>) return;
+      final nav = (map['host_nav'] ?? '').toString().trim();
+      if (nav.isEmpty) return;
+      setState(() => _campaignHostNav = nav);
+    } catch (_) {}
+  }
 
   Future<void> _load() async {
     setState(() {
@@ -5044,7 +5202,26 @@ class _ManageEventPageState extends State<_ManageEventPage>
               ),
             ],
           ),
-          actions: const [NotificationAppBarActions()],
+          actions: [
+            if (_campaignHostNav.isNotEmpty)
+              IconButton(
+                tooltip: _campaignHostNav,
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CupCampaignManagePage(
+                        accessToken: token,
+                        config: ApiConfig.defaults,
+                        entityKind: 'event',
+                        entityId: widget.eventId,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.card_giftcard_outlined),
+              ),
+            const NotificationAppBarActions(),
+          ],
           bottom: TabBar(
             controller: _tabs,
             isScrollable: true,

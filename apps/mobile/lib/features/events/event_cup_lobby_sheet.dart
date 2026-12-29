@@ -19,8 +19,10 @@ import 'package:dama_mobile/features/auth/auth_cubit.dart';
 import 'package:dama_mobile/core/errors/api_user_message.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/events/hosting_organizer_chrome_soft.dart';
+import 'package:dama_mobile/features/events/event_invite_share_url.dart';
 import 'package:dama_mobile/features/events/event_report_dialog.dart';
 import 'package:dama_mobile/features/events/event_standings.dart';
+import 'package:dama_mobile/features/campaign/cup_campaign_lobby_strip.dart';
 import 'package:dama_mobile/features/home/arena_win_rewards_card.dart';
 import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/core/prefs/play_session_store.dart';
@@ -1163,6 +1165,22 @@ class _EventCupLobbySheetState extends State<_EventCupLobbySheet> {
                                 entityKind: 'event',
                                 entityId: widget.eventId,
                               ),
+                            CupCampaignLobbyStrip(
+                              accessToken: widget.accessToken,
+                              config: widget.config,
+                              entityKind: 'event',
+                              entityId: widget.eventId,
+                              shareUrl: resolveEventInviteShareUrl(
+                                shareUrl: ev?.shareUrl,
+                                joinCode: ev?.joinCode,
+                                sharePathTemplate: _catalog?.sharePathTemplate,
+                                origin:
+                                    Uri.base.origin.trim().startsWith('http')
+                                        ? Uri.base.origin.trim()
+                                        : '',
+                              ),
+                              userId: myUserId,
+                            ),
                             // Escrow opened (paid pot). Free/no-escrow finishes omit disputeWindowEndsAt.
                             if ((ev?.prizeSettledAt ?? '')
                                 .trim()

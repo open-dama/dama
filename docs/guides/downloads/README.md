@@ -11,13 +11,14 @@ Folder: `docs/guides/downloads/`
 - Dama_Host_Trust_And_Scammer_Protection_Guide.docx - host trust, phone/ID tiers, open-cup limits, locked guaranteed prizes, Arena win reward Safety fair-play and Cup types caps and budgets with remaining, Unlimited, and On/off for hosts and players, Go Live verify-before-Generate (human step by step)
 - Dama_Ads_And_Admin_Ops_Guide.docx - publishers + admin console (includes Paid game creation, Player web app origin, Go Live flag notes, Official Public or Private, Events format on/off, and the Arena win reward Safety fair-play tab and Cup types win and money caps and budgets with remaining, Unlimited, and On/off)
 - Dama_Ad_Marketplace_Auction_And_Reservation_Guide.docx - auction, reservation, floors, tiers, packages, agency, and the Arena win reward Safety fair-play tab and Cup types win and money caps and budgets with remaining, Unlimited, and On/off (human step by step)
+- Dama_Cup_Campaign_And_Sponsor_Offers_Guide.docx - optional cup campaign, sponsor points, unique passes, claim and redeem, conversion report, and Official or Community prize commission toggles (human step by step)
 
 Markdown mirrors of the same names also live under `downloads/`.
 
 ## Markdown sources
 Same names as `.md` in this folder.
 
-Host trust and scammer protection (plain language): `Dama_Host_Trust_And_Scammer_Protection_Guide.md`. Ad marketplace (plain language): `Dama_Ad_Marketplace_Auction_And_Reservation_Guide.md`. Architecture detail: `docs/architecture.md`. Production deploy: `docs/ops-deploy.md`.
+Host trust and scammer protection (plain language): `Dama_Host_Trust_And_Scammer_Protection_Guide.md`. Ad marketplace (plain language): `Dama_Ad_Marketplace_Auction_And_Reservation_Guide.md`. Cup campaign and sponsor offers (plain language): `Dama_Cup_Campaign_And_Sponsor_Offers_Guide.md`. Architecture detail: `docs/architecture.md`. Production deploy: `docs/ops-deploy.md`.
 
 ## How to regenerate DOCX
 From repo root: `python scripts/build-dama-guide-docx.py`

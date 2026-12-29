@@ -1,6 +1,7 @@
 "use client";
 
 import { SignInLink } from "@/components/auth/SignInLink";
+import { CupCampaignOffersCard } from "@/components/campaign/CupCampaignOffersCard";
 import { AgeGateForm } from "@/components/compliance/AgeGateForm";
 import { DocumentKycPanel } from "@/components/compliance/DocumentKycPanel";
 import { PhoneKycForm } from "@/components/compliance/PhoneKycForm";
@@ -842,6 +843,8 @@ export function WalletWorkspace({ moneyBasePath = "" }: WalletWorkspaceProps) {
               </Button>
             ) : null}
           </div>
+
+          <CupCampaignOffersCard token={token} />
 
           <div className="flex flex-wrap gap-2">
             {(chrome.top_up_action || "").trim() ? (

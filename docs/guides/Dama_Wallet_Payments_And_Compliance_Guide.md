@@ -93,6 +93,15 @@ Wallet holds and settles prizes. The **rule that divides the pot** is the cup pa
 
 Full Who / What / When / Why / numeric examples: Competition Formats Guide Part K2. This Wallet guide covers top-up, KYC, cash-out request, and ops review of cash-out - not the cup place math.
 
+### Prize commission on a funded prize
+Who: Admin sets two independent Feature flags. A Community host or Official brand payer sees the quote.
+What: When the matching flag is on, the quote shows prize, commission percent, commission amount, and total to pay. Winners still receive the prize amount. Sponsor campaign points and offer passes are not wallet money.
+When: Community host prize commission applies only to Community funded prizes. Official sponsor prize commission applies only when the Official campaign flag is on, that Official campaign is enabled, and a sponsor payer is present.
+Why: Existing host fee, entry-fee commission, and prize guarantee stay. Prize commission is extra cash on a funded prize, not a cut of a cafe discount.
+Where: Community create, Official campaign workspace, Admin Feature flags, Admin Cup campaigns settings.
+How: Admin sets the percents. Hosts do not invent the platform cut. If a flag is off, prize funding stays as today. An admin-funded Official prize with no outside sponsor is not charged. After an Official cup starts, a live sponsor prize hold is not refunded by turning the campaign off.
+Full campaign steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
+
 ## 9. Telegram ops Ready checklist
 1. Admin -> Payments -> Telegram ops
 2. Bot URL, API key, reviewer user, timeout

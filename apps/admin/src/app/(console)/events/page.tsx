@@ -446,6 +446,47 @@ export default function ConsoleEventsCatalogPage() {
           <span className="text-xs">{(row.visibility_label || "").trim() || empty}</span>
         ),
       },
+      ...(flagsQuery.data?.cupCampaignEnabled === true && (chrome.hosted_col_campaign || "").trim()
+        ? [
+            {
+              id: "campaign",
+              header: chrome.hosted_col_campaign,
+              cell: (row: HostedEventConsoleRow) => (
+                <span className="text-xs">
+                  {row.campaign_enabled === true
+                    ? (row.campaign_sponsor_name || "").trim() || empty
+                    : empty}
+                </span>
+              ),
+            } satisfies OpsColumn<HostedEventConsoleRow>,
+          ]
+        : []),
+      ...(flagsQuery.data?.cupCampaignEnabled === true && (chrome.hosted_col_unlocked || "").trim()
+        ? [
+            {
+              id: "unlocked",
+              header: chrome.hosted_col_unlocked,
+              cell: (row: HostedEventConsoleRow) => (
+                <span className="font-mono text-xs">
+                  {typeof row.campaign_unlocked === "number" ? row.campaign_unlocked : empty}
+                </span>
+              ),
+            } satisfies OpsColumn<HostedEventConsoleRow>,
+          ]
+        : []),
+      ...(flagsQuery.data?.cupCampaignEnabled === true && (chrome.hosted_col_redeemed || "").trim()
+        ? [
+            {
+              id: "redeemed",
+              header: chrome.hosted_col_redeemed,
+              cell: (row: HostedEventConsoleRow) => (
+                <span className="font-mono text-xs">
+                  {typeof row.campaign_redeemed === "number" ? row.campaign_redeemed : empty}
+                </span>
+              ),
+            } satisfies OpsColumn<HostedEventConsoleRow>,
+          ]
+        : []),
       {
         id: "created",
         header: chrome.hosted_col_created,
@@ -474,7 +515,7 @@ export default function ConsoleEventsCatalogPage() {
       },
     ];
     return cols.filter((c) => c.id === "actions" || Boolean((c.header || "").trim()));
-  }, [chrome, detailEventDialog.openWith, swissRoundsByMax]);
+  }, [chrome, detailEventDialog.openWith, swissRoundsByMax, flagsQuery.data?.cupCampaignEnabled]);
 
   const reportsColumns = useMemo<OpsColumn<HostedEventReport>[]>(() => {
     if (!chrome) return [];
@@ -1205,6 +1246,34 @@ export default function ConsoleEventsCatalogPage() {
                   label={chrome.hosted_col_status}
                   value={hostedEventDisplayStatus(detailEvent, chrome) || chrome.empty_value}
                 />
+                {flagsQuery.data?.cupCampaignEnabled === true &&
+                detailEvent.id &&
+                (chrome.open_campaign || "").trim() ? (
+                  <p className="text-sm sm:col-span-2">
+                    <a
+                      className="text-[var(--dama-gold)] underline"
+                      href={`/cup-campaigns?kind=event&id=${encodeURIComponent(detailEvent.id)}`}
+                    >
+                      {(chrome.open_campaign || "").trim()}
+                    </a>
+                  </p>
+                ) : null}
+                {detailEvent.campaign_enabled === true &&
+                (chrome.detail_campaign_unlocked_label || "").trim() &&
+                typeof detailEvent.campaign_unlocked === "number" ? (
+                  <DetailRow
+                    label={chrome.detail_campaign_unlocked_label}
+                    value={String(detailEvent.campaign_unlocked)}
+                  />
+                ) : null}
+                {detailEvent.campaign_enabled === true &&
+                (chrome.detail_campaign_redeemed_label || "").trim() &&
+                typeof detailEvent.campaign_redeemed === "number" ? (
+                  <DetailRow
+                    label={chrome.detail_campaign_redeemed_label}
+                    value={String(detailEvent.campaign_redeemed)}
+                  />
+                ) : null}
                 <DetailRow
                   label={chrome.hosted_col_entry}
                   value={

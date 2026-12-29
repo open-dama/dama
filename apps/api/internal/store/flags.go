@@ -12,21 +12,24 @@ import (
 )
 
 type FeatureFlags struct {
-	VSAIEnabled               bool     `json:"vs_ai_enabled"`
-	OTPRequired               bool     `json:"otp_required"`
-	PaidGamesEnabled          bool     `json:"paid_games_enabled"`
-	GoLiveEnabled             bool     `json:"go_live_enabled"`
-	CashRmgEnabled            bool     `json:"cash_rmg_enabled"`
-	CashPhoneKycRequired      bool     `json:"cash_phone_kyc_required"`
-	CashPhoneOtpRequired      bool     `json:"cash_phone_otp_required"`
-	CashRmgDisabledCountries  []string `json:"cash_rmg_disabled_countries"`
-	HostedEventsEnabled       bool     `json:"hosted_events_enabled"`
-	PublicEventsEnabled       bool     `json:"public_events_enabled"`
-	PublicEventMatchesRated   bool     `json:"public_event_matches_rated"`
-	PrizePoolDisplayEnabled   bool     `json:"prize_pool_display_enabled"`
-	PrizePoolGuaranteeEnabled bool     `json:"prize_pool_guarantee_enabled"`
-	FreeCupFundedPrizeEnabled bool     `json:"free_cup_funded_prize_enabled"`
-	KycAutoApprove            bool     `json:"kyc_auto_approve"`
+	VSAIEnabled                           bool     `json:"vs_ai_enabled"`
+	OTPRequired                           bool     `json:"otp_required"`
+	PaidGamesEnabled                      bool     `json:"paid_games_enabled"`
+	GoLiveEnabled                         bool     `json:"go_live_enabled"`
+	CashRmgEnabled                        bool     `json:"cash_rmg_enabled"`
+	CashPhoneKycRequired                  bool     `json:"cash_phone_kyc_required"`
+	CashPhoneOtpRequired                  bool     `json:"cash_phone_otp_required"`
+	CashRmgDisabledCountries              []string `json:"cash_rmg_disabled_countries"`
+	HostedEventsEnabled                   bool     `json:"hosted_events_enabled"`
+	PublicEventsEnabled                   bool     `json:"public_events_enabled"`
+	PublicEventMatchesRated               bool     `json:"public_event_matches_rated"`
+	PrizePoolDisplayEnabled               bool     `json:"prize_pool_display_enabled"`
+	PrizePoolGuaranteeEnabled             bool     `json:"prize_pool_guarantee_enabled"`
+	FreeCupFundedPrizeEnabled             bool     `json:"free_cup_funded_prize_enabled"`
+	CupCampaignEnabled                    bool     `json:"cup_campaign_enabled"`
+	OfficialSponsorPrizeCommissionEnabled bool     `json:"official_sponsor_prize_commission_enabled"`
+	CommunityHostPrizeCommissionEnabled   bool     `json:"community_host_prize_commission_enabled"`
+	KycAutoApprove                        bool     `json:"kyc_auto_approve"`
 	// GeoPreferDeviceGps default ON: HTML5/device GPS may enrich /geo/locate.
 	// When false: locate is IP-only (clients should skip sending lat/lng).
 	GeoPreferDeviceGps  bool           `json:"geo_prefer_device_gps"`
@@ -189,7 +192,7 @@ func (s *FlagStore) fromMemLocked(source string) FeatureFlags {
 		Source:                    source,
 		Raw:                       map[string]any{},
 	}
-	vsKey, otpKey, paidGamesKey, goLiveKey, payKey, cashKey, phoneKycKey, phoneOtpKey, eventsKey, publicEventsKey, publicRatedKey, prizePoolKey, prizeGuaranteeKey, freeCupFundedKey, kycAutoKey, geoGpsKey := "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""
+	vsKey, otpKey, paidGamesKey, goLiveKey, payKey, cashKey, phoneKycKey, phoneOtpKey, eventsKey, publicEventsKey, publicRatedKey, prizePoolKey, prizeGuaranteeKey, freeCupFundedKey, cupCampaignKey, officialPrizeCommissionKey, communityPrizeCommissionKey, kycAutoKey, geoGpsKey := "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""
 	if s.settings != nil {
 		cat := s.settings.FeatureFlagCatalog()
 		if cat.Source == "database" {
@@ -226,6 +229,12 @@ func (s *FlagStore) fromMemLocked(source string) FeatureFlags {
 					prizeGuaranteeKey = t.Key
 				case "freeCupFundedPrizeEnabled":
 					freeCupFundedKey = t.Key
+				case "cupCampaignEnabled":
+					cupCampaignKey = t.Key
+				case "officialSponsorPrizeCommissionEnabled":
+					officialPrizeCommissionKey = t.Key
+				case "communityHostPrizeCommissionEnabled":
+					communityPrizeCommissionKey = t.Key
 				case "kycAutoApprove":
 					kycAutoKey = t.Key
 				case "geoPreferDeviceGps":
@@ -318,6 +327,21 @@ func (s *FlagStore) fromMemLocked(source string) FeatureFlags {
 	if freeCupFundedKey != "" {
 		if row, ok := s.mem[freeCupFundedKey]; ok {
 			flags.FreeCupFundedPrizeEnabled = row.Enabled
+		}
+	}
+	if cupCampaignKey != "" {
+		if row, ok := s.mem[cupCampaignKey]; ok {
+			flags.CupCampaignEnabled = row.Enabled
+		}
+	}
+	if officialPrizeCommissionKey != "" {
+		if row, ok := s.mem[officialPrizeCommissionKey]; ok {
+			flags.OfficialSponsorPrizeCommissionEnabled = row.Enabled
+		}
+	}
+	if communityPrizeCommissionKey != "" {
+		if row, ok := s.mem[communityPrizeCommissionKey]; ok {
+			flags.CommunityHostPrizeCommissionEnabled = row.Enabled
 		}
 	}
 	if kycAutoKey != "" {

@@ -65,6 +65,9 @@ export type Tournament = {
   visibility?: string;
   visibility_label?: string;
   join_code?: string;
+  sponsor_name?: string;
+  sponsor_logo_url?: string;
+  campaign_enabled?: boolean;
 };
 
 export type ArenaStandingRow = {

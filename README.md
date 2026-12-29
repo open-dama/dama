@@ -10,7 +10,7 @@ Hybrid client API model:
 - **REST** for player Tournament discovery chrome/lists (Official \| Community), Hosting, payments, media
 - **Go WebSockets** for live match moves and matchmaking
 
-Host trust / scammer protection (Community cups, mig 522 to 529): phone for paid create; government ID + wallet lock for guaranteed prizes; open-cup limits (new 1 / phone 3 / ID 25) and reputation gates; badges Unverified host / Phone verified / Verified host. KYC auto-approve defaults ON. Human step-by-step: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`. Technical: `docs/architecture.md`. Also Wallet / Competition / Complete guides.
+Host trust / scammer protection (Community cups, mig 522 to 529): phone for paid create; government ID + wallet lock for guaranteed prizes; open-cup limits (new 1 / phone 3 / ID 25) and reputation gates; badges Unverified host / Phone verified / Verified host. KYC auto-approve defaults ON. Human step-by-step: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`. Optional cup campaign and sponsor offers (mig 622 to 631, flags start off): `docs/guides/Dama_Cup_Campaign_And_Sponsor_Offers_Guide.md`. Technical: `docs/architecture.md`. Also Wallet / Competition / Complete guides.
 
 ## Workspace
 

@@ -160,6 +160,18 @@ class TournamentMiniCard extends StatelessWidget {
             height: 1.2,
           ),
         ),
+        if ((tournament.sponsorName ?? '').trim().isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            tournament.sponsorName!.trim(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: tokens.onSurfaceMuted,
+              fontSize: 12,
+            ),
+          ),
+        ],
         if ((sourceBadge ?? '').trim().isNotEmpty) ...[
           const SizedBox(height: 2),
           Text(

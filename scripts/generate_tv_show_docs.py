@@ -286,6 +286,7 @@ def build_proposal_doc() -> Document:
             "Weekly online paths that can feed the next studio guests.",
             "Branded competition segments for cafes, hotels, restaurants, and companies.",
             "Extra sponsor presence inside the software experience, beyond classic TV spot ads.",
+            "Optional branded cup campaign with unique offer passes, after the platform turns that flag on.",
         ],
     )
     add_para(
@@ -373,6 +374,7 @@ def build_proposal_doc() -> Document:
             "Title or presenting sponsorship of the show (high visibility, one invoice story).",
             "Featured brand competition of the week inside the software and on air.",
             "Additional sponsor presence inside the software experience around key show moments.",
+            "Optional cup campaign: unique offer pass and redeem report, when that platform flag is on.",
             "Youth founder spotlight underwritten by a brand that wants association with builders.",
         ],
     )
@@ -523,6 +525,7 @@ def build_bible_doc() -> Document:
             ["Ready lobby, check-in, forfeit, rematch, arena queue worker", "Ops for live cups"],
             ["Prize escrow / payout modes / host trust", "Trust story for prizes"],
             ["Ads: lobby tile, soft interstitial, in-match, marketplace auction/reservation, lobby takeover", "Sponsor inventory beyond TV spots"],
+            ["Optional cup campaign: sponsor offers, unique pass, redeem report (flag starts off)", "Cafe or brand cup can convert players through claim and redeem"],
             ["Web player, Hosting, Ads shells + Flutter mobile + Admin console", "Multi-surface delivery"],
             ["Game WS, matchmaking WS, spectate WS", "Live state for capture"],
             ["Wallets, geo payments (Chapa / manual / Paddle paths), Telegram money review", "Emerging-market money ops"],

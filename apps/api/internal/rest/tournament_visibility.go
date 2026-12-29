@@ -2,6 +2,7 @@ package rest
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -183,7 +184,33 @@ func (a *TournamentAPI) consoleTournament(ctxRequest *http.Request, t *store.Tou
 	ctx := ctxRequest.Context()
 	out := a.publicTournament(ctx, t, false)
 	a.attachOfficialVisibility(out, t, true)
+	a.stampTournamentCampaign(ctx, out, t.ID)
 	return out
+}
+
+func (a *TournamentAPI) stampTournamentCampaign(ctx context.Context, row map[string]any, tournamentID string) {
+	if a == nil || row == nil || a.CupCampaigns == nil || a.CupCampaigns.Campaigns == nil {
+		return
+	}
+	if a.Flags != nil && !a.Flags.Get(ctx).CupCampaignEnabled {
+		return
+	}
+	enabled, sponsor, unlocked, redeemed, err := a.CupCampaigns.Campaigns.EntityCampaignStamp(ctx, store.CompetitionEntityTournament, tournamentID)
+	if err != nil {
+		return
+	}
+	row["campaign_enabled"] = enabled
+	if !enabled {
+		return
+	}
+	if strings.TrimSpace(sponsor) != "" {
+		row["campaign_sponsor_name"] = sponsor
+		if _, exists := row["sponsor_name"]; !exists {
+			row["sponsor_name"] = sponsor
+		}
+	}
+	row["campaign_unlocked"] = unlocked
+	row["campaign_redeemed"] = redeemed
 }
 
 func readEnrollJoinCode(r *http.Request) string {

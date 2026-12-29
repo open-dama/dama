@@ -33,6 +33,7 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
   String _sharePathTemplate = '';
   String _error = '';
   bool _loading = true;
+  Map<String, dynamic>? _campaignChrome;
 
   @override
   void initState() {
@@ -183,6 +184,15 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
         jsonDecode(dashRes.body) as Map<String, dynamic>,
       );
       final walletKpi = await _loadWalletBalanceKpi();
+      Map<String, dynamic>? campaignChrome;
+      try {
+        final chromeRes = await http.get(
+          Uri.parse('${ApiConfig.baseUrl}/api/v1/public/cup-campaign-chrome'),
+        );
+        if (chromeRes.statusCode < 300) {
+          campaignChrome = jsonDecode(chromeRes.body) as Map<String, dynamic>;
+        }
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _chrome = ready;
@@ -190,6 +200,7 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
         _walletChrome = walletKpi.$1;
         _walletBalValue = walletKpi.$2;
         _sharePathTemplate = sharePathTemplate;
+        _campaignChrome = campaignChrome;
         _loading = false;
       });
     } catch (_) {
@@ -572,6 +583,54 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
                 if ((_walletChrome?.balanceLabel ?? '').trim().isNotEmpty &&
                     _walletBalValue.trim().isNotEmpty)
                   _kpi(context, _walletChrome!.balanceLabel, _walletBalValue),
+                if (stats.campaignCups != null &&
+                    ((_campaignChrome?['kpi_campaign_cups'] ?? '') as String)
+                        .trim()
+                        .isNotEmpty)
+                  _kpi(
+                    context,
+                    ((_campaignChrome?['kpi_campaign_cups'] ?? '') as String)
+                        .trim(),
+                    _kpiCell(chrome.emptyValue, stats.campaignCups),
+                  ),
+                if (stats.campaignUnlocked != null &&
+                    ((_campaignChrome?['kpi_unlocked'] ?? '') as String)
+                        .trim()
+                        .isNotEmpty)
+                  _kpi(
+                    context,
+                    ((_campaignChrome?['kpi_unlocked'] ?? '') as String).trim(),
+                    _kpiCell(chrome.emptyValue, stats.campaignUnlocked),
+                  ),
+                if (stats.campaignRedeemed != null &&
+                    ((_campaignChrome?['kpi_redeemed'] ?? '') as String)
+                        .trim()
+                        .isNotEmpty)
+                  _kpi(
+                    context,
+                    ((_campaignChrome?['kpi_redeemed'] ?? '') as String).trim(),
+                    _kpiCell(chrome.emptyValue, stats.campaignRedeemed),
+                  ),
+                if (stats.campaignActivePasses != null &&
+                    ((_campaignChrome?['kpi_active_passes'] ?? '') as String)
+                        .trim()
+                        .isNotEmpty)
+                  _kpi(
+                    context,
+                    ((_campaignChrome?['kpi_active_passes'] ?? '') as String)
+                        .trim(),
+                    _kpiCell(chrome.emptyValue, stats.campaignActivePasses),
+                  ),
+                if (stats.campaignPlayers != null &&
+                    ((_campaignChrome?['kpi_campaign_players'] ?? '') as String)
+                        .trim()
+                        .isNotEmpty)
+                  _kpi(
+                    context,
+                    ((_campaignChrome?['kpi_campaign_players'] ?? '') as String)
+                        .trim(),
+                    _kpiCell(chrome.emptyValue, stats.campaignPlayers),
+                  ),
               ],
             ),
             if (lastShare.isNotEmpty) ...[

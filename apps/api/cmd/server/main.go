@@ -215,6 +215,12 @@ func main() {
 	arenaWinRewards := store.NewArenaWinRewardStore(handle, settings)
 	arenaWinRewardsAPI := &rest.ArenaWinRewardsAPI{Rewards: arenaWinRewards, Payments: paySvc, Settings: settings, DB: handle}
 	rbacStore := store.NewRBACStore(handle)
+	cupCampaigns := store.NewCupCampaignStore(handle)
+	cupCampaigns.AttachSettings(settings)
+	cupCampaignAPI := &rest.CupCampaignAPI{
+		Campaigns: cupCampaigns, Events: hostedEvents, Tourneys: tournaments, Flags: flags,
+		Settings: settings, Payments: paySvc, RBAC: rbacStore, Users: users, DB: handle,
+	}
 	officialPauseStore := store.NewOfficialPauseStore(handle)
 	api := &rest.API{
 		Store:             gameStore,
@@ -234,6 +240,7 @@ func main() {
 		OfficialPause:     officialPauseStore,
 		Audit:             audit,
 		ArenaWinRewards:   arenaWinRewardsAPI,
+		CupCampaigns:      cupCampaignAPI,
 	}
 	hub.SetMoveHandler(api.ApplyMoveCore)
 	hub.SetClockFlagHandler(api.ClaimClockFlagCore)
@@ -242,22 +249,25 @@ func main() {
 	hub.SetFlagsSnapshot(func() map[string]any {
 		f := flags.Get(context.Background())
 		return map[string]any{
-			"vs_ai_enabled":                 f.VSAIEnabled,
-			"otp_required":                  f.OTPRequired,
-			"cash_rmg_enabled":              f.CashRmgEnabled,
-			"cash_phone_kyc_required":       f.CashPhoneKycRequired,
-			"cash_phone_otp_required":       f.CashPhoneOtpRequired,
-			"cash_rmg_disabled_countries":   f.CashRmgDisabledCountries,
-			"hosted_events_enabled":         f.HostedEventsEnabled,
-			"public_events_enabled":         f.PublicEventsEnabled,
-			"public_event_matches_rated":    f.PublicEventMatchesRated,
-			"prize_pool_display_enabled":    f.PrizePoolDisplayEnabled,
-			"prize_pool_guarantee_enabled":  f.PrizePoolGuaranteeEnabled,
-			"free_cup_funded_prize_enabled": f.FreeCupFundedPrizeEnabled,
-			"kyc_auto_approve":              f.KycAutoApprove,
-			"geo_prefer_device_gps":         f.GeoPreferDeviceGps,
-			"go_live_enabled":               f.GoLiveEnabled,
-			"ai_depths":                     f.AIDepths,
+			"vs_ai_enabled":                             f.VSAIEnabled,
+			"otp_required":                              f.OTPRequired,
+			"cash_rmg_enabled":                          f.CashRmgEnabled,
+			"cash_phone_kyc_required":                   f.CashPhoneKycRequired,
+			"cash_phone_otp_required":                   f.CashPhoneOtpRequired,
+			"cash_rmg_disabled_countries":               f.CashRmgDisabledCountries,
+			"hosted_events_enabled":                     f.HostedEventsEnabled,
+			"public_events_enabled":                     f.PublicEventsEnabled,
+			"public_event_matches_rated":                f.PublicEventMatchesRated,
+			"prize_pool_display_enabled":                f.PrizePoolDisplayEnabled,
+			"prize_pool_guarantee_enabled":              f.PrizePoolGuaranteeEnabled,
+			"free_cup_funded_prize_enabled":             f.FreeCupFundedPrizeEnabled,
+			"cup_campaign_enabled":                      f.CupCampaignEnabled,
+			"official_sponsor_prize_commission_enabled": f.OfficialSponsorPrizeCommissionEnabled,
+			"community_host_prize_commission_enabled":   f.CommunityHostPrizeCommissionEnabled,
+			"kyc_auto_approve":                          f.KycAutoApprove,
+			"geo_prefer_device_gps":                     f.GeoPreferDeviceGps,
+			"go_live_enabled":                           f.GoLiveEnabled,
+			"ai_depths":                                 f.AIDepths,
 		}
 	})
 	legal := store.NewLegalStore(handle)
@@ -336,6 +346,7 @@ func main() {
 		OfficialPause: officialPauseStore, Hub: hub, DB: handle,
 		CompetitionPrizes: competitionPrizes,
 		ArenaWinRewards:   arenaWinRewardsAPI,
+		CupCampaigns:      cupCampaignAPI,
 		RBAC:              rbacStore,
 	}
 	competitionPrizesAPI := &rest.CompetitionPrizesAPI{
@@ -360,6 +371,7 @@ func main() {
 		Locate:            geoResolver,
 		CompetitionPrizes: competitionPrizes,
 		ArenaWinRewards:   arenaWinRewardsAPI,
+		CupCampaigns:      cupCampaignAPI,
 	}
 	competitionPrizesAPI.EventsAPI = eventsAPI
 	// Chat/Votes stores are constructed below; wire onto eventsAPI before serving.
@@ -461,6 +473,7 @@ func main() {
 		r.Get("/public/events-organizer-chrome", payAPI.EventsOrganizerChrome)
 		r.Get("/public/events-player-chrome", payAPI.EventsPlayerChrome)
 		r.Get("/public/events-admin-chrome", payAPI.EventsAdminChrome)
+		r.Get("/public/cup-campaign-chrome", cupCampaignAPI.PublicChrome)
 		r.Get("/public/home-chrome", payAPI.HomeSurfaceChrome)
 		r.Get("/public/app-shell-chrome", payAPI.AppShellChrome)
 		r.Get("/public/platform-stats-chrome", payAPI.PlatformStatsChrome)
@@ -486,6 +499,22 @@ func main() {
 		r.With(auth.RequireAuth).Post("/me/notifications/{id}/read", notifAPI.MarkReadMine)
 		r.With(auth.RequireAuth).Get("/me/cash-eligibility", cashAPI.Eligibility)
 		r.With(auth.RequireAuth).Get("/me/arena-win-rewards", arenaWinRewardsAPI.PlayerSummary)
+		r.With(auth.RequireAuth).Get("/me/cup-campaign-passes", cupCampaignAPI.PlayerPasses)
+		r.With(auth.RequireAuth).Get("/me/cup-campaign-game/{gameId}", cupCampaignAPI.PlayerGame)
+		r.With(auth.RequireAuth).Get("/cup-campaigns/prize-quote", cupCampaignAPI.PrizeQuote)
+		r.With(auth.RequireAuth).Get("/cup-campaigns/passes/lookup", cupCampaignAPI.Lookup)
+		r.With(auth.RequireAuth).Post("/cup-campaigns/passes/redeem", cupCampaignAPI.Redeem)
+		r.With(auth.RequireAuth).Post("/cup-campaigns/passes/expire", cupCampaignAPI.Expire)
+		r.With(auth.RequireAuth).Post("/cup-campaigns/passes/reverse", cupCampaignAPI.Reverse)
+		r.With(auth.RequireAuth).Get("/cup-campaigns/passes/{code}/qr.png", cupCampaignAPI.PassQR)
+		r.With(auth.RequireAuth).Get("/cup-campaigns/passes/{code}", cupCampaignAPI.PlayerPass)
+		r.With(auth.RequireAuth).Get("/cup-campaigns/{kind}/{id}", cupCampaignAPI.PlayerCup)
+		r.With(auth.RequireAuth).Post("/cup-campaigns/{kind}/{id}/claim", cupCampaignAPI.Claim)
+		r.With(auth.RequireAuth).Get("/cup-campaigns/{kind}/{id}/manage", cupCampaignAPI.ManageGet)
+		r.With(auth.RequireAuth).Put("/cup-campaigns/{kind}/{id}/manage", cupCampaignAPI.ManagePut)
+		r.With(auth.RequireAuth).Post("/cup-campaigns/{kind}/{id}/offers", cupCampaignAPI.ManageOffer)
+		r.With(auth.RequireAuth).Post("/cup-campaigns/{kind}/{id}/flash", cupCampaignAPI.ManageFlash)
+		r.With(auth.RequireAuth).Post("/cup-campaigns/{kind}/{id}/adjust", cupCampaignAPI.ManageAdjust)
 		r.With(auth.RequireAuth).Put("/me/age-gate", cashAPI.SubmitAgeGate)
 		r.With(auth.RequireAuth).Put("/me/phone-kyc", cashAPI.SavePhone)
 		r.With(auth.RequireAuth).Post("/me/phone-kyc/otp/start", cashAPI.StartPhoneOTP)
@@ -787,6 +816,8 @@ func main() {
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Put("/competition/prize-settle-settings", adminAPI.PutCompetitionPrizeSettleSettings)
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Get("/competition/points-toast-settings", adminAPI.GetCompetitionPointsToastSettings)
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Put("/competition/points-toast-settings", adminAPI.PutCompetitionPointsToastSettings)
+			r.With(auth.RequireAnyPermission(rbacStore, "tournaments.write", "events.manage_catalog")).Get("/cup-campaigns", cupCampaignAPI.ConsoleList)
+			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Put("/cup-campaigns/settings", cupCampaignAPI.ConsolePutSettings)
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Get("/arena-win-rewards", arenaWinRewardsAPI.ConsoleGet)
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Put("/arena-win-rewards", arenaWinRewardsAPI.ConsolePut)
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Put("/arena-win-rewards/chrome", arenaWinRewardsAPI.ConsolePutChrome)
@@ -885,23 +916,24 @@ func main() {
 	})
 
 	r.With(middleware.GraphQLDepthReject(12), middleware.GraphQLComplexityReject(200)).Mount("/graphql", graphql.Handler(graphql.Deps{
-		Hub:         hub,
-		Users:       users,
-		Flags:       flags,
-		Tokens:      tokens,
-		Tournaments: tournaments,
-		Entries:     entries,
-		Payments:    paySvc,
-		Presence:    presenceSvc,
-		Ads:         ads,
-		Matches:     matches,
-		Settings:    settings,
-		Cash:        cashRmg,
-		Events:      hostedEvents,
-		RBAC:        rbacStore,
-		DB:          handle,
-		Locate:      geoResolver,
-		Audit:       audit,
+		Hub:          hub,
+		Users:        users,
+		Flags:        flags,
+		Tokens:       tokens,
+		Tournaments:  tournaments,
+		Entries:      entries,
+		Payments:     paySvc,
+		Presence:     presenceSvc,
+		Ads:          ads,
+		Matches:      matches,
+		Settings:     settings,
+		Cash:         cashRmg,
+		Events:       hostedEvents,
+		RBAC:         rbacStore,
+		DB:           handle,
+		Locate:       geoResolver,
+		Audit:        audit,
+		CupCampaigns: cupCampaignAPI,
 	}))
 	r.Get("/ws/game", hub.HandleGame)
 	r.Get("/ws/matchmaking", hub.HandleMatchmaking)
