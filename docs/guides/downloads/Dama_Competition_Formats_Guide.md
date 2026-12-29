@@ -432,8 +432,8 @@ Who: Players, Community hosts, and admin, while **Cup campaign** is on.
 What: An optional sponsor campaign on that Official or Community cup. Players join and play as today. After a verified cup result they can earn win progress or non-cash sponsor points, claim a unique pass, and redeem it. Cup ranking points stay ranking points. Arena win rewards stay a separate cash program.
 When: Only if the platform flag is on and that cup campaign is enabled. A cup with no campaign stays as today.
 Why: A sponsor can convert players through claim and redeem without changing formats, clocks, or prize modes.
-Where: Official lobby, Community lobby, finished match result, player offers, Hosting Manage Campaign, Admin Cup campaigns.
-How: Create the cup as today. Turn the campaign on. Set milestones or points. Add offers. Share the existing cup link or existing cup QR. After play, look up the unique pass and mark it used. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
+Where: Official lobby, Community lobby, finished match result, player offers, Hosting Manage Campaign, web Redeem pass `/events/redeem`, Flutter Redeem pass, Admin Cup campaigns, Admin Redeem pass `/cup-campaigns/redeem`.
+How: Create the cup as today. Turn the campaign on. Set milestones or points. Add offers. Share the existing cup link or existing cup QR. After play, host or admin opens Redeem pass, types the code or taps Scan QR, then taps Verify. After a scan, Verify runs. Verify looks up the pass, then marks it used. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
 
 ## Arena win rewards (separate from cup points)
 Who: Arena players, after admin turns the Arena win rewards program on.
@@ -1187,7 +1187,7 @@ If the page says waiting for a live match: keep the source; Pin match or wait un
 - [ ] Cup is created as today before the campaign is turned on
 - [ ] Existing cup QR and share link still open the cup
 - [ ] Offers stay hidden on a cup with no campaign
-- [ ] Unique pass is looked up, then marked used
+- [ ] Host or admin opens Redeem pass, types the code or taps Scan QR, then one Verify looks up the pass and marks it used
 - [ ] A used pass cannot be reused
 - [ ] Sponsor points never enter the cash wallet
 Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.

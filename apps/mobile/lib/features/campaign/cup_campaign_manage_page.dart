@@ -1,7 +1,8 @@
 import 'dart:convert';
 
 import 'package:dama_mobile/core/network/api_config.dart';
-import 'package:dama_mobile/core/theme/dama_theme.dart';
+import 'package:dama_mobile/features/campaign/cup_campaign_closeout.dart';
+import 'package:dama_mobile/features/campaign/cup_campaign_redeem_page.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -81,9 +82,6 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   String _offerId = '';
   String _flashId = '';
   String _offerType = '';
-  String _lookup = '';
-  String _lookedCode = '';
-  String _lookedStatus = '';
   String _tab = 'setup';
 
   @override
@@ -160,6 +158,9 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       _t('redeem_title').isNotEmpty &&
       _t('redeem_lookup').isNotEmpty &&
       _t('redeem_confirm').isNotEmpty &&
+      _t('redeem_verify').isNotEmpty &&
+      _t('redeem_scan').isNotEmpty &&
+      _t('redeem_closeout_title').isNotEmpty &&
       _t('sponsor_name_label').isNotEmpty &&
       _t('offer_title_label').isNotEmpty &&
       _t('kpi_joined').isNotEmpty &&
@@ -380,13 +381,31 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     if (!_ready || !_platformEnabled) {
       return Scaffold(appBar: AppBar(), body: const SizedBox.shrink());
     }
-    final tokens = damaColorsOf(context);
     final showSetup = _tab == 'setup';
     final showOffers = _tab == 'offers';
     final showPasses = _tab == 'passes';
     final showReport = _tab == 'report';
     return Scaffold(
-      appBar: AppBar(title: Text(_t('setup_title'))),
+      appBar: AppBar(
+        title: Text(_t('setup_title')),
+        actions: [
+          if (_t('redeem_nav').isNotEmpty)
+            IconButton(
+              tooltip: _t('redeem_nav'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => CupCampaignRedeemPage(
+                      accessToken: widget.accessToken,
+                      config: widget.config,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.qr_code_scanner),
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -661,75 +680,18 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
               child: Text(_t('adjust_action')),
             ),
             const SizedBox(height: 16),
-            Text(_t('redeem_title'),
-                style: Theme.of(context).textTheme.titleMedium),
-            TextField(
-                controller: _code,
-                decoration:
-                    InputDecoration(labelText: _t('redeem_code_label'))),
+            CupCampaignCloseout(
+              accessToken: widget.accessToken,
+              config: widget.config,
+              chrome: _chrome ?? const {},
+              titleKey: 'redeem_title',
+              showBlurb: false,
+              codeController: _code,
+              onRedeemed: _load,
+            ),
             Wrap(
               spacing: 8,
               children: [
-                OutlinedButton(
-                  onPressed: () async {
-                    final res = await http.get(
-                      Uri.parse(
-                              '${widget.config.restUrl}/cup-campaigns/passes/lookup')
-                          .replace(
-                              queryParameters: {'code': _code.text.trim()}),
-                      headers: {
-                        'Authorization': 'Bearer ${widget.accessToken}'
-                      },
-                    );
-                    if (!mounted) return;
-                    if (res.statusCode >= 300) {
-                      setState(() {
-                        _lookup = _t('redeem_missing');
-                        _lookedCode = '';
-                        _lookedStatus = '';
-                      });
-                      return;
-                    }
-                    final pass = (jsonDecode(res.body) as Map)['pass'] as Map?;
-                    setState(() {
-                      _lookedCode = (pass?['code'] ?? '').toString().trim();
-                      _lookedStatus = (pass?['status'] ?? '').toString().trim();
-                      _lookup = _join([
-                        (pass?['title'] ?? '').toString(),
-                        _passStatus(_lookedStatus),
-                        _lookedCode,
-                      ]);
-                    });
-                  },
-                  child: Text(_t('redeem_lookup')),
-                ),
-                FilledButton(
-                  onPressed: _lookedCode != _code.text.trim() ||
-                          _lookedStatus != 'active'
-                      ? null
-                      : () async {
-                          if (_lookedCode != _code.text.trim() ||
-                              _lookedStatus != 'active') {
-                            setState(() => _lookup = _t('redeem_missing'));
-                            return;
-                          }
-                          final res = await http.post(
-                            Uri.parse(
-                                '${widget.config.restUrl}/cup-campaigns/passes/redeem'),
-                            headers: _headers,
-                            body: jsonEncode({'code': _code.text.trim()}),
-                          );
-                          if (!await _ok(res, failKey: 'redeem_used')) return;
-                          await _load();
-                          if (!mounted) return;
-                          setState(() {
-                            _lookedCode = '';
-                            _lookedStatus = '';
-                            _lookup = _t('redeem_ok');
-                          });
-                        },
-                  child: Text(_t('redeem_confirm')),
-                ),
                 if (_t('expire_action').isNotEmpty)
                   OutlinedButton(
                     onPressed: () async {
@@ -771,8 +733,6 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                 child: Text(_t('reverse_action')),
               ),
             ],
-            if (_lookup.isNotEmpty)
-              Text(_lookup, style: TextStyle(color: tokens.onSurfaceMuted)),
             ..._passes.whereType<Map<String, dynamic>>().map(
                   (p) => ListTile(
                     title: Text((p['title'] ?? '').toString()),

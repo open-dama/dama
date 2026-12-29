@@ -64,7 +64,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>dama needs photo library access to upload identity documents for payout verification, avatars, payment receipts, and campaign media.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>dama needs camera access to capture identity documents and selfies for payout verification, plus avatars and payment receipts.</string>
+	<string>dama needs camera access to capture identity documents and selfies for payout verification, plus avatars, payment receipts, and scanning a cup campaign pass QR.</string>
 	<!-- Age rating / RMG: set 17+ (or equivalent) in App Store Connect; corporate account required for cash RMG. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>

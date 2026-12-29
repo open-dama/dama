@@ -1,5 +1,6 @@
 "use client";
 
+import { CupCampaignCloseoutCard } from "@/components/campaign/CupCampaignCloseoutCard";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
@@ -105,6 +106,9 @@ const REQUIRED = [
   "redeem_title",
   "redeem_lookup",
   "redeem_confirm",
+  "redeem_verify",
+  "redeem_scan",
+  "redeem_closeout_title",
   "sponsor_name_label",
   "offer_title_label",
   "kpi_joined",
@@ -194,7 +198,6 @@ export function CupCampaignWorkspace({
   });
   const [tab, setTab] = useState("setup");
   const [code, setCode] = useState("");
-  const [lookup, setLookup] = useState<Pass | null>(null);
   const [flashId, setFlashId] = useState("");
   const [flashTitle, setFlashTitle] = useState("");
   const [flashMult, setFlashMult] = useState("");
@@ -976,67 +979,19 @@ export function CupCampaignWorkspace({
 
           {showPasses ? (
             <section className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4">
-              <h2 className="text-lg font-semibold">{label(chrome, "redeem_title")}</h2>
-              <div className="flex flex-wrap gap-2">
-                <Input
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder={label(chrome, "redeem_code_label")}
+              {token ? (
+                <CupCampaignCloseoutCard
+                  token={token}
+                  chrome={chrome}
+                  titleKey="redeem_title"
+                  showBlurb={false}
+                  onCodeChange={setCode}
+                  onRedeemed={async () => {
+                    await qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] });
+                  }}
                 />
-                <Button
-                  variant="outline"
-                  onClick={async () => {
-                    try {
-                      const { data } = await restClient.get<{ pass: Pass }>(
-                        "/cup-campaigns/passes/lookup",
-                        {
-                          headers: authHeaders(token),
-                          params: { code },
-                        },
-                      );
-                      setLookup(data.pass);
-                    } catch {
-                      const msg = label(chrome, "redeem_missing");
-                      if (msg) toast.error(msg);
-                    }
-                  }}
-                >
-                  {label(chrome, "redeem_lookup")}
-                </Button>
-                <Button
-                  disabled={
-                    !lookup ||
-                    (lookup.code || "").trim() !== code.trim() ||
-                    (lookup.status || "").trim() !== "active"
-                  }
-                  onClick={async () => {
-                    if (
-                      !lookup ||
-                      (lookup.code || "").trim() !== code.trim() ||
-                      (lookup.status || "").trim() !== "active"
-                    ) {
-                      const msg = label(chrome, "redeem_missing");
-                      if (msg) toast.error(msg);
-                      return;
-                    }
-                    try {
-                      await restClient.post(
-                        "/cup-campaigns/passes/redeem",
-                        { code },
-                        { headers: authHeaders(token) },
-                      );
-                      const msg = label(chrome, "redeem_ok");
-                      if (msg) toast.success(msg);
-                      setLookup(null);
-                      await qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] });
-                    } catch {
-                      const msg = label(chrome, "redeem_used");
-                      if (msg) toast.error(msg);
-                    }
-                  }}
-                >
-                  {label(chrome, "redeem_confirm")}
-                </Button>
+              ) : null}
+              <div className="flex flex-wrap gap-2">
                 {label(chrome, "expire_action") ? (
                   <Button
                     variant="outline"
@@ -1091,15 +1046,6 @@ export function CupCampaignWorkspace({
                     {label(chrome, "reverse_action")}
                   </Button>
                 </div>
-              ) : null}
-              {lookup ? (
-                <p className="text-sm">
-                  {joinMeta(chrome, [
-                    lookup.title,
-                    passStatusLabel(chrome, lookup.status),
-                    lookup.code,
-                  ])}
-                </p>
               ) : null}
               <ul className="space-y-2">
                 {(query.data?.passes || []).map((pass) => (
