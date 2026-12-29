@@ -525,7 +525,7 @@ def build_bible_doc() -> Document:
             ["Ready lobby, check-in, forfeit, rematch, arena queue worker", "Ops for live cups"],
             ["Prize escrow / payout modes / host trust", "Trust story for prizes"],
             ["Ads: lobby tile, soft interstitial, in-match, marketplace auction/reservation, lobby takeover", "Sponsor inventory beyond TV spots"],
-            ["Optional cup campaign: sponsor offers, unique pass, redeem report (flag starts off)", "Cafe or brand cup can convert players through claim and redeem"],
+            ["Optional cup campaign: sponsor offers, unique pass, redeem report (flag starts on)", "Cafe or brand cup can convert players through claim and redeem"],
             ["Web player, Hosting, Ads shells + Flutter mobile + Admin console", "Multi-surface delivery"],
             ["Game WS, matchmaking WS, spectate WS", "Live state for capture"],
             ["Wallets, geo payments (Chapa / manual / Paddle paths), Telegram money review", "Emerging-market money ops"],

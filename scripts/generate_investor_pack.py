@@ -74,7 +74,7 @@ BUSINESS_MODEL = [
         "Official and Community cups are forced to free entry. Each cup stores its own "
         "board size, 8x8 or 10x10, without changing the global FMJD default. "
         "A cup Stop ends the live game and does not award cup standings or arena points. "
-        "An optional cup campaign can sit on an Official or Community cup after the admin Cup campaign flag is on. "
+        "An optional cup campaign can sit on an Official or Community cup while the admin Cup campaign flag is on. "
         "Players join and play as today, then claim a unique sponsor offer pass. The host or admin marks that pass used. "
         "Sponsor points stay non-cash and never enter the wallet. Official and Community prize commission flags start off.",
     ),
