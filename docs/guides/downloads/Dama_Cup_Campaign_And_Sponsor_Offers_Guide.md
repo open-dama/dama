@@ -3,7 +3,7 @@ End-to-End Guide for Players, Hosts, Admins, and Support
 
 This bible explains the optional cup campaign layer. It sits beside existing Official and Community cups. It does not replace play, cups, wallets, ads, Arena win rewards, or prize settlement.
 
-A cup with no campaign looks and behaves as it does today. The campaign flag starts off. Admin turns the campaign on when the platform is ready.
+A cup with no campaign looks and behaves as it does today. The campaign flag starts on. Admin can still turn the campaign off.
 
 Every major topic below answers: Who, What, When, Why, Where, How.
 
@@ -12,7 +12,7 @@ Every major topic below answers: Who, What, When, Why, Where, How.
 ## 1. Why this layer exists
 Who: Sponsors, Community hosts, platform admin, and players.
 What: A cup can carry an optional sponsor campaign. Players join and play as today. After verified play they can earn progress or non-cash sponsor points, unlock a unique pass, and redeem that pass. The host or admin then sees joined, played, claimed, and redeemed.
-When: Only after admin turns **Cup campaign** on, and only on a cup whose campaign is enabled.
+When: While **Cup campaign** is on, and only on a cup whose campaign is enabled.
 Why: A sponsor needs measurable people, not only a banner. A redeemed pass is the conversion proof. Sponsor points and offers stay non-cash. They never enter the ETB wallet.
 Where: Cup lobby, post-game result, player dashboard, player wallet offer card, cup offers page, Hosting manage Campaign tab, Flutter host manage, Admin Cup campaigns, Official tournament detail.
 How: Create the cup as today. Then turn the campaign on and set the numbers. Share the existing cup link or existing cup QR. Players play. Players claim. Host or staff marks the pass used.
@@ -220,12 +220,12 @@ How: Start refuses if a required live hold is missing. Prize amount or currency 
 Who: Platform admin.
 What: Feature flags, campaign settings, campaign list, pass lookup, redeem, expire, reverse, Official and Community campaign columns.
 When: Before launch, and during support.
-Why: Campaign tools can ship while flags stay off. Commission can turn on later, independently for Official and Community.
+Why: Campaign tools are on by default. Commission can turn on later, independently for Official and Community.
 Where: Admin Feature flags, Admin Cup campaigns, Tournaments, Events.
 How:
-1. Leave **Cup campaign**, **Official sponsor prize commission**, and **Community host prize commission** off until ready. All three start off.
+1. **Cup campaign** starts on. Leave **Official sponsor prize commission** and **Community host prize commission** off until ready. Those two start off.
 2. Set pass code length, alphabet, group size, QR filename prefix, and commission percents. Empty or invalid settings fail closed.
-3. Turn Cup campaign on when player and host surfaces should appear.
+3. Turn Cup campaign off only if player and host campaign surfaces should hide.
 4. Open a cup campaign from the list or Official detail.
 5. Look up a pass by code. Redeem, expire, or reverse with a reason.
 

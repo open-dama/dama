@@ -1,9 +1,10 @@
--- Platform switches and campaign settings. Defaults stay off so current cups keep today's money path.
+-- Platform switches and campaign settings. Cup campaign defaults on. Commission stays off.
+-- Cups with no campaign keep today's money path.
 -- No em dashes.
 
 INSERT INTO feature_flags (key, enabled, payload)
 VALUES
-  ('cup_campaign_enabled', FALSE, '{}'::jsonb),
+  ('cup_campaign_enabled', TRUE, '{}'::jsonb),
   ('official_sponsor_prize_commission_enabled', FALSE, '{}'::jsonb),
   ('community_host_prize_commission_enabled', FALSE, '{}'::jsonb)
 ON CONFLICT (key) DO NOTHING;

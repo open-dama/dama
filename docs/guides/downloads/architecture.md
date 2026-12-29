@@ -242,7 +242,7 @@ Migrations **182-326** (hosted events through catalog format/size `label` + admi
 
 ## Cup campaigns (optional sponsor offers)
 
-Optional campaign layer on Official tournaments and Community hosted events. Flag `cup_campaign_enabled` starts off. Schema and chrome live in migrations **622-631**. Settings live in `platform_settings.cup_campaign_settings` and `platform_settings.cup_campaign_chrome`. Campaign rows live in `cup_campaigns` and related `cup_campaign_*` tables. Prize commission rows live in `cup_prize_commissions`. Official sponsor prize commission and Community host prize commission are independent feature flags and start off.
+Optional campaign layer on Official tournaments and Community hosted events. Flag `cup_campaign_enabled` starts on. Schema and chrome live in migrations **622-632**. Settings live in `platform_settings.cup_campaign_settings` and `platform_settings.cup_campaign_chrome`. Campaign rows live in `cup_campaigns` and related `cup_campaign_*` tables. Prize commission rows live in `cup_prize_commissions`. Official sponsor prize commission and Community host prize commission are independent feature flags and start off.
 
 Player surfaces hide unless the platform flag and that cup campaign are on. Claim mints a unique pass bound to the signed-in seated player. Lookup then redeem is the close-out. Used passes cannot be reused. Sponsor points never enter the ETB wallet. Existing cup join QR, share link, play, prizes, Arena win rewards, and ads stay unchanged. Human steps: `docs/guides/Dama_Cup_Campaign_And_Sponsor_Offers_Guide.md`.
 
