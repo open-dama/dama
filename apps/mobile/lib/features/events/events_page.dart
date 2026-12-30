@@ -1779,7 +1779,9 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
           final allowed = (catalog?.sizes ?? const [])
               .where((s) => s.allowedFormatIds.contains(_formatId))
               .toList();
-          _sizeId = allowed.isNotEmpty ? allowed.first.id : null;
+          // Unlimited first when the format allows it (Arena), else the first.
+          _sizeId = _unlimitedSizeId(allowed, catalog) ??
+              (allowed.isNotEmpty ? allowed.first.id : null);
         }
         _loading = false;
         if (catalog == null || flags == null || pay == null || rules == null) {
@@ -1801,6 +1803,20 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
     if (size == 8) return chrome.boardSize8Label.trim();
     if (size == 10) return chrome.boardSize10Label.trim();
     return '';
+  }
+
+  String? _unlimitedSizeId(
+    List<EventsCatalogSize> sizes,
+    EventsCatalog? catalog,
+  ) {
+    if (catalog == null) return null;
+    for (final s in sizes) {
+      if (s.label.isNotEmpty &&
+          sizeIsUnlimitedMode(s.maxPlayers, catalog.swissRoundsByMaxPlayers)) {
+        return s.id;
+      }
+    }
+    return null;
   }
 
   EventsCatalogSize? get _selectedSize {
@@ -2353,13 +2369,19 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                           );
                           if (picked != null) {
                             setState(() {
+                              final formatChanged = picked != _formatId;
                               _formatId = picked;
                               final allowed = catalog.sizes
                                   .where(
                                     (s) => s.allowedFormatIds.contains(picked),
                                   )
                                   .toList();
-                              if (_sizeId == null ||
+                              final unlimitedId = formatChanged
+                                  ? _unlimitedSizeId(allowed, catalog)
+                                  : null;
+                              if (unlimitedId != null) {
+                                _sizeId = unlimitedId;
+                              } else if (_sizeId == null ||
                                   !allowed.any((s) => s.id == _sizeId)) {
                                 _sizeId = allowed.isNotEmpty
                                     ? allowed.first.id

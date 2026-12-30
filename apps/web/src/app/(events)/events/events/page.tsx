@@ -92,7 +92,7 @@ import {
 } from "@/lib/hosting-organizer-chrome-soft";
 import { resolvePublicMediaUrl } from "@/lib/resolve-public-media-url";
 import { parsePositiveDecimal, sanitizeDecimalInput } from "@/lib/sanitize-decimal-input";
-import { formatSeatCapDisplay } from "@/lib/seat-cap-display";
+import { formatSeatCapDisplay, sizeIsUnlimitedMode } from "@/lib/seat-cap-display";
 import { withWalletFocusParam } from "@/lib/wallet-focus-href";
 import { useAuthHydrated, useAuthStore } from "@/store/auth";
 import type { HostedEvent } from "@/types/events";
@@ -332,9 +332,19 @@ export default function EventsListPage() {
     const allowed = (catalogQuery.data?.sizes ?? []).filter(
       (s) => (s.label || "").trim().length > 0 && s.allowed_format_ids.includes(formatId),
     );
-    const first = allowed[0];
-    if (first?.id) setSizeId(first.id);
-  }, [createDialog.open, formatId, sizeId, catalogQuery.data?.sizes]);
+    // Unlimited first when the format allows it (Arena), otherwise the first size.
+    const preferred =
+      allowed.find((s) =>
+        sizeIsUnlimitedMode(s.max_players, catalogQuery.data?.swiss_rounds_by_max_players),
+      ) ?? allowed[0];
+    if (preferred?.id) setSizeId(preferred.id);
+  }, [
+    createDialog.open,
+    formatId,
+    sizeId,
+    catalogQuery.data?.sizes,
+    catalogQuery.data?.swiss_rounds_by_max_players,
+  ]);
 
   // Host CTA: /events/events?create=1 opens today's create flow (then strip query).
   useEffect(() => {
