@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/cache/skip_store.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
@@ -39,16 +40,34 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
   Timer? _searchDebounce;
   final _search = TextEditingController();
   static const _skipKey = 'cup_campaign_redeem';
+  bool _painted = false;
 
   String _t(String key) => ((_chrome?[key] ?? '') as String).trim();
 
   int get _pageSize => int.tryParse(_t('list_page_size')) ?? 0;
 
+  String get _cacheKey => CacheKeys.cupCampaign(widget.accessToken, 'redeem');
+
   @override
   void initState() {
     super.initState();
     _skip = SkipStore.read(_skipKey);
+    _paintCached();
     _load();
+  }
+
+  void _paintCached() {
+    final cached = QueryCache.read<Map<String, Object?>>(
+      _cacheKey,
+      allowStale: true,
+    );
+    if (cached == null || cached['skip'] != _skip) return;
+    _chrome = cached['chrome'] as Map<String, dynamic>?;
+    _history = cached['history'] as List<dynamic>;
+    _meta = cached['meta'] as SkipMeta?;
+    _platformEnabled = true;
+    _loading = false;
+    _painted = true;
   }
 
   @override
@@ -70,10 +89,13 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
 
   Future<void> _load({int? skip}) async {
     final nextSkip = skip ?? _skip;
+    // A failed background revalidation keeps the cached history on screen.
+    final silent = skip == null && _painted;
     try {
       final flagsRes = await http.get(
         Uri.parse('${widget.config.restUrl}/feature-flags'),
       );
+      if (silent && flagsRes.statusCode >= 300) return;
       var enabled = false;
       if (flagsRes.statusCode < 300) {
         final flags = jsonDecode(flagsRes.body);
@@ -83,6 +105,7 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
         }
       }
       if (!enabled) {
+        QueryCache.invalidate(_cacheKey);
         try {
           final chromeRes = await http.get(
             Uri.parse('${widget.config.restUrl}/public/cup-campaign-chrome'),
@@ -104,6 +127,7 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
       );
       if (!mounted) return;
       if (chromeRes.statusCode >= 300) {
+        if (silent) return;
         setState(() {
           _platformEnabled = true;
           _chrome = null;
@@ -128,7 +152,7 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
           headers: {'Authorization': 'Bearer ${widget.accessToken}'},
         );
         if (histRes.statusCode >= 300) {
-          if (!mounted) return;
+          if (!mounted || silent) return;
           setState(() {
             _loading = false;
             _error = _t('load_failed').isNotEmpty
@@ -146,6 +170,15 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
               : null;
           _skip = nextSkip;
           unawaited(SkipStore.write(_skipKey, nextSkip));
+          // Search resets on a new visit, so cache the unfiltered history.
+          if (_q.trim().isEmpty) {
+            QueryCache.write(_cacheKey, <String, Object?>{
+              'skip': nextSkip,
+              'chrome': _chrome,
+              'history': _history,
+              'meta': _meta,
+            });
+          }
         }
       } else if (_t('list_page_size').isEmpty) {
         if (!mounted) return;
@@ -175,7 +208,7 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
           }
         } catch (_) {}
       }
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _loading = false;
         _error = _t('load_failed').isNotEmpty
@@ -261,8 +294,10 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
             if (_t('search_passes_placeholder').isNotEmpty)
               TextField(
                 controller: _search,
-                decoration:
-                    InputDecoration(hintText: _t('search_passes_placeholder')),
+                decoration: InputDecoration(
+                  hintText: _t('search_passes_placeholder'),
+                  border: const OutlineInputBorder(),
+                ),
                 onChanged: (value) {
                   _searchDebounce?.cancel();
                   _searchDebounce =

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
@@ -29,9 +30,22 @@ class _CupCampaignOffersCardState extends State<CupCampaignOffersCard> {
   bool _loaded = false;
   Timer? _refresh;
 
+  String get _cacheKey =>
+      CacheKeys.cupCampaign(widget.accessToken, 'offers-card');
+
   @override
   void initState() {
     super.initState();
+    final cached = QueryCache.read<Map<String, Object?>>(
+      _cacheKey,
+      allowStale: true,
+    );
+    if (cached != null) {
+      _chrome = cached['chrome'] as Map<String, dynamic>?;
+      _passes = cached['passes'] as List<dynamic>;
+      _enabled = cached['enabled'] as bool;
+      _loaded = true;
+    }
     _load();
     _refresh = Timer.periodic(const Duration(seconds: 8), (_) {
       if (mounted) unawaited(_load());
@@ -101,6 +115,11 @@ class _CupCampaignOffersCardState extends State<CupCampaignOffersCard> {
         _passes = (map['passes'] as List<dynamic>? ?? const []);
         _enabled = map['enabled'] == true;
         _loaded = true;
+      });
+      QueryCache.write(_cacheKey, <String, Object?>{
+        'chrome': _chrome,
+        'passes': _passes,
+        'enabled': _enabled,
       });
     } catch (_) {
       if (mounted) setState(() => _loaded = true);

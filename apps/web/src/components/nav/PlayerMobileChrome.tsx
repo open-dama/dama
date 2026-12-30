@@ -7,6 +7,7 @@ import { ArenaWinRewardToast } from "@/components/notifications/ArenaWinRewardTo
 import { CompetitionPointsToast } from "@/components/notifications/CompetitionPointsToast";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { useMaxLg } from "@/hooks/useMaxLg";
 import { usePublishHeightCssVar } from "@/hooks/usePublishHeightCssVar";
 import {
   DAMA_MOBILE_HEADER_HEIGHT_VAR,
@@ -14,7 +15,6 @@ import {
   playerStickyHeaderClass,
 } from "@/lib/player-shell-ui";
 import { cn } from "@/lib/utils";
-import { useMaxLg } from "@/hooks/useMaxLg";
 import { useAuthHydrated, useAuthStore } from "@/store/auth";
 import { useShellChromeStore } from "@/store/shell-chrome";
 import { useRef } from "react";

@@ -55,8 +55,6 @@ export function CupCampaignOffersCard({ token }: { token?: string | null }) {
   const query = useQuery({
     queryKey: ["cup-campaign-passes", token ?? "", 0, pageSize, "active"],
     enabled: Boolean(token) && pageSize > 0,
-    staleTime: 0,
-    refetchOnMount: "always",
     refetchInterval: 8000,
     queryFn: async () => {
       const { data } = await restClient.get<{ enabled?: boolean; chrome: Chrome; passes: Pass[] }>(

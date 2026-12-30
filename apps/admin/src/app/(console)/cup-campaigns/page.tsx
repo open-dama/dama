@@ -90,8 +90,6 @@ function CupCampaignsInner() {
       enabledFilter,
     ],
     enabled: Boolean(token) && pageSize > 0 && !(kind && id),
-    staleTime: 0,
-    refetchOnMount: "always",
     queryFn: async () => {
       const req: Record<string, string | number> = { skip, limit: pageSize };
       if (qDebounced.trim()) req.q = qDebounced.trim();

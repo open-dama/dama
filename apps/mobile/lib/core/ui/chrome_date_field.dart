@@ -183,6 +183,7 @@ class ChromeDateTimeField extends StatelessWidget {
     this.enabled = true,
     this.firstDate,
     this.lastDate,
+    this.floatLabel = false,
   });
 
   final String label;
@@ -193,6 +194,9 @@ class ChromeDateTimeField extends StatelessWidget {
   final bool enabled;
   final DateTime? firstDate;
   final DateTime? lastDate;
+
+  /// Keeps the label on the border so an empty field shows its hint under it.
+  final bool floatLabel;
 
   Future<void> _open(BuildContext context) async {
     if (!enabled) return;
@@ -260,7 +264,9 @@ class ChromeDateTimeField extends StatelessWidget {
           isEmpty: empty,
           decoration: InputDecoration(
             labelText: label,
-            hintText: hint.isNotEmpty ? hint : null,
+            hintText: !floatLabel && hint.isNotEmpty ? hint : null,
+            floatingLabelBehavior:
+                floatLabel ? FloatingLabelBehavior.always : null,
             helperText: helperText,
             border: const OutlineInputBorder(),
             suffixIcon: Padding(

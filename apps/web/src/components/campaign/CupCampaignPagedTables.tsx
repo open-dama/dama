@@ -99,8 +99,6 @@ export function CupCampaignPagedTables({
       passStatus,
     ],
     enabled: Boolean(token) && pageSize > 0 && mode === "passes",
-    staleTime: 0,
-    refetchOnMount: "always",
     queryFn: async () => {
       const params: Record<string, string | number> = { skip: passSkip, limit: pageSize };
       if (passQDebounced.trim()) params.q = passQDebounced.trim();
@@ -118,8 +116,6 @@ export function CupCampaignPagedTables({
   const membersQuery = useQuery({
     queryKey: ["cup-campaign-members-paged", token, entityKind, entityId, memberSkip, pageSize],
     enabled: Boolean(token) && pageSize > 0 && mode === "report",
-    staleTime: 0,
-    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<{ members: MemberRow[]; meta: SkipPaginationMeta }>(
         `/cup-campaigns/${entityKind}/${entityId}/members`,
@@ -132,8 +128,6 @@ export function CupCampaignPagedTables({
   const invitesQuery = useQuery({
     queryKey: ["cup-campaign-invites-paged", token, entityKind, entityId, inviteSkip, pageSize],
     enabled: Boolean(token) && pageSize > 0 && mode === "report",
-    staleTime: 0,
-    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<{ invites: InviteRow[]; meta: SkipPaginationMeta }>(
         `/cup-campaigns/${entityKind}/${entityId}/invites`,
@@ -146,8 +140,6 @@ export function CupCampaignPagedTables({
   const ledgerQuery = useQuery({
     queryKey: ["cup-campaign-ledger-paged", token, entityKind, entityId, ledgerSkip, pageSize],
     enabled: Boolean(token) && pageSize > 0 && mode === "report",
-    staleTime: 0,
-    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<{ ledger: LedgerRow[]; meta: SkipPaginationMeta }>(
         `/cup-campaigns/${entityKind}/${entityId}/ledger`,

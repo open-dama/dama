@@ -18,6 +18,7 @@ class ChromeSelectField extends StatelessWidget {
     this.hintText,
     this.enabled = true,
     this.leading,
+    this.floatLabel = false,
   });
 
   final String label;
@@ -28,6 +29,9 @@ class ChromeSelectField extends StatelessWidget {
   final VoidCallback onTap;
   final bool enabled;
   final Widget? leading;
+
+  /// Keeps the label on the border so an empty field shows its hint under it.
+  final bool floatLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +48,9 @@ class ChromeSelectField extends StatelessWidget {
           isEmpty: empty,
           decoration: InputDecoration(
             labelText: label,
-            hintText: hint.isNotEmpty ? hint : null,
+            hintText: !floatLabel && hint.isNotEmpty ? hint : null,
+            floatingLabelBehavior:
+                floatLabel ? FloatingLabelBehavior.always : null,
             prefixIcon: leading,
             border: const OutlineInputBorder(),
             suffixIcon: Icon(

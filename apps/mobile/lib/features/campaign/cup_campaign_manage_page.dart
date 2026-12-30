@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
+import 'package:dama_mobile/core/ui/chrome_date_field.dart';
+import 'package:dama_mobile/core/ui/chrome_select_sheet.dart';
+import 'package:dama_mobile/core/util/date_mask.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
 import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
 import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
@@ -9,6 +13,7 @@ import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
 import 'package:dama_mobile/features/campaign/cup_campaign_closeout.dart';
 import 'package:dama_mobile/features/campaign/cup_campaign_redeem_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 class CupCampaignManagePage extends StatefulWidget {
@@ -104,10 +109,65 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   Timer? _passSearchDebounce;
   final _passSearch = TextEditingController();
 
+  /// Campaign painted from cache, so an unchanged revalidation does not
+  /// overwrite form fields the host has started editing.
+  String? _paintedCampaign;
+
+  String get _cacheKey => CacheKeys.cupCampaign(
+        widget.accessToken,
+        'manage:${widget.entityKind}:${widget.entityId}',
+      );
+
   @override
   void initState() {
     super.initState();
-    _load();
+    _paintCached();
+    _load(revalidate: _paintedCampaign != null);
+  }
+
+  void _paintCached() {
+    final cached = QueryCache.read<Map<String, Object?>>(
+      _cacheKey,
+      allowStale: true,
+    );
+    if (cached == null) return;
+    _applyManage(
+      jsonDecode(cached['body'] as String) as Map<String, dynamic>,
+    );
+    _paintedCampaign = jsonEncode(_campaign);
+    _passes = cached['passes'] as List<dynamic>;
+    _members = cached['members'] as List<dynamic>;
+    _invites = cached['invites'] as List<dynamic>;
+    _ledger = cached['ledger'] as List<dynamic>;
+    _passMeta = cached['passMeta'] as SkipMeta?;
+    _memberMeta = cached['memberMeta'] as SkipMeta?;
+    _inviteMeta = cached['inviteMeta'] as SkipMeta?;
+    _ledgerMeta = cached['ledgerMeta'] as SkipMeta?;
+    _fillForm();
+    _loading = false;
+  }
+
+  void _writeCache(String body) {
+    // Pass search, filter, and page numbers reset on a new visit.
+    if (_passQ.trim().isNotEmpty ||
+        _passStatusFilter != 'all' ||
+        _passSkip != 0 ||
+        _memberSkip != 0 ||
+        _inviteSkip != 0 ||
+        _ledgerSkip != 0) {
+      return;
+    }
+    QueryCache.write(_cacheKey, <String, Object?>{
+      'body': body,
+      'passes': _passes,
+      'members': _members,
+      'invites': _invites,
+      'ledger': _ledger,
+      'passMeta': _passMeta,
+      'memberMeta': _memberMeta,
+      'inviteMeta': _inviteMeta,
+      'ledgerMeta': _ledgerMeta,
+    });
   }
 
   @override
@@ -215,7 +275,43 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     c.text = value == null ? '' : '$value';
   }
 
-  Future<void> _load() async {
+  void _applyManage(Map<String, dynamic> map) {
+    _chrome = map['chrome'] as Map<String, dynamic>?;
+    _campaign = map['campaign'] as Map<String, dynamic>?;
+    _insights = map['insights'] as Map<String, dynamic>?;
+    _offers = map['offers'] as List<dynamic>? ?? const [];
+    _flash = map['flash'] as List<dynamic>? ?? const [];
+    _platformEnabled = map['platform_enabled'] == true;
+    _entityTitle = (map['entity_title'] ?? '').toString().trim();
+    _error = '';
+  }
+
+  void _fillForm() {
+    final camp = _campaign;
+    _enabled = camp?['enabled'] == true;
+    _points = camp?['points_enabled'] == true;
+    _welcome = camp?['welcome_back_enabled'] == true;
+    _sponsor.text = (camp?['sponsor_name'] ?? '').toString();
+    _logo.text = (camp?['sponsor_logo_url'] ?? '').toString();
+    _sponsorUser.text = (camp?['sponsor_user_id'] ?? '').toString();
+    _message.text = (camp?['sponsor_message'] ?? '').toString();
+    _note.text = (camp?['post_game_note'] ?? '').toString();
+    _pointsName.text = (camp?['points_name'] ?? '').toString();
+    _pointsSymbol.text = (camp?['points_symbol'] ?? '').toString();
+    _pointsWin.text = '${camp?['points_per_win'] ?? ''}';
+    _pointsFinish.text = '${camp?['points_for_finish'] ?? ''}';
+    _pointsInvite.text = '${camp?['points_for_invite'] ?? ''}';
+    _setNum(_minMoves, camp?['min_moves']);
+    _setNum(_dailyWin, camp?['daily_win_cap']);
+    _setNum(_sameOpp, camp?['same_opponent_cap']);
+    _setNum(_dailyPts, camp?['daily_points_cap']);
+    _setNum(_lifePts, camp?['lifetime_points_cap']);
+    _setNum(_claimCap, camp?['claim_cap_per_player']);
+    _setNum(_wbDays, camp?['welcome_back_idle_days']);
+    _setNum(_wbMult, camp?['welcome_back_multiplier']);
+  }
+
+  Future<void> _load({bool revalidate = false}) async {
     try {
       final res = await http.get(
         Uri.parse(
@@ -225,6 +321,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       );
       if (!mounted) return;
       if (res.statusCode >= 300) {
+        if (revalidate) return;
         Map<String, dynamic>? chrome;
         try {
           final chromeRes = await http.get(
@@ -246,20 +343,16 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
         return;
       }
       final map = jsonDecode(res.body) as Map<String, dynamic>;
-      final camp = map['campaign'] as Map<String, dynamic>?;
+      final keepForm =
+          revalidate && jsonEncode(map['campaign']) == _paintedCampaign;
       setState(() {
-        _chrome = map['chrome'] as Map<String, dynamic>?;
-        _campaign = camp;
-        _insights = map['insights'] as Map<String, dynamic>?;
-        _offers = map['offers'] as List<dynamic>? ?? const [];
-        _passes = const [];
-        _flash = map['flash'] as List<dynamic>? ?? const [];
-        _members = const [];
-        _invites = const [];
-        _ledger = const [];
-        _platformEnabled = map['platform_enabled'] == true;
-        _entityTitle = (map['entity_title'] ?? '').toString().trim();
-        _error = '';
+        _applyManage(map);
+        if (!revalidate) {
+          _passes = const [];
+          _members = const [];
+          _invites = const [];
+          _ledger = const [];
+        }
       });
       final pageSize = int.tryParse(_t('list_page_size')) ?? 0;
       if (pageSize > 0) {
@@ -268,30 +361,11 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _enabled = camp?['enabled'] == true;
-        _points = camp?['points_enabled'] == true;
-        _welcome = camp?['welcome_back_enabled'] == true;
-        _sponsor.text = (camp?['sponsor_name'] ?? '').toString();
-        _logo.text = (camp?['sponsor_logo_url'] ?? '').toString();
-        _sponsorUser.text = (camp?['sponsor_user_id'] ?? '').toString();
-        _message.text = (camp?['sponsor_message'] ?? '').toString();
-        _note.text = (camp?['post_game_note'] ?? '').toString();
-        _pointsName.text = (camp?['points_name'] ?? '').toString();
-        _pointsSymbol.text = (camp?['points_symbol'] ?? '').toString();
-        _pointsWin.text = '${camp?['points_per_win'] ?? ''}';
-        _pointsFinish.text = '${camp?['points_for_finish'] ?? ''}';
-        _pointsInvite.text = '${camp?['points_for_invite'] ?? ''}';
-        _setNum(_minMoves, camp?['min_moves']);
-        _setNum(_dailyWin, camp?['daily_win_cap']);
-        _setNum(_sameOpp, camp?['same_opponent_cap']);
-        _setNum(_dailyPts, camp?['daily_points_cap']);
-        _setNum(_lifePts, camp?['lifetime_points_cap']);
-        _setNum(_claimCap, camp?['claim_cap_per_player']);
-        _setNum(_wbDays, camp?['welcome_back_idle_days']);
-        _setNum(_wbMult, camp?['welcome_back_multiplier']);
+        if (!keepForm) _fillForm();
       });
+      _writeCache(res.body);
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || revalidate) return;
       setState(() {
         _loading = false;
         _error = _t('load_failed').isNotEmpty
@@ -373,7 +447,11 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   }
 
   Future<bool> _ok(http.Response res, {String failKey = 'save_failed'}) async {
-    if (res.statusCode < 300) return true;
+    // Only mutations pass through here, so success makes cached reads stale.
+    if (res.statusCode < 300) {
+      QueryCache.invalidatePrefix(CacheKeys.cupCampaigns);
+      return true;
+    }
     if (!mounted) return false;
     var key = failKey;
     try {
@@ -492,8 +570,8 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       _flashTitle.text = (flash['title'] ?? '').toString();
       _flashMult.text =
           flash['multiplier'] == null ? '' : '${flash['multiplier']}';
-      _flashStart.text = (flash['starts_at'] ?? '').toString();
-      _flashEnd.text = (flash['ends_at'] ?? '').toString();
+      _flashStart.text = _localDateTime(flash['starts_at']);
+      _flashEnd.text = _localDateTime(flash['ends_at']);
       _flashDays
         ..clear()
         ..addAll(
@@ -505,9 +583,144 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     });
   }
 
-  Widget _field(TextEditingController c, String key) {
-    return TextField(
-        controller: c, decoration: InputDecoration(labelText: _t(key)));
+  static final _integerFormatters = <TextInputFormatter>[
+    FilteringTextInputFormatter.digitsOnly,
+    LengthLimitingTextInputFormatter(9),
+  ];
+
+  static final _decimalFormatters = <TextInputFormatter>[
+    TextInputFormatter.withFunction((oldValue, newValue) {
+      final next = newValue.copyWith(text: newValue.text.replaceAll(',', '.'));
+      return RegExp(r'^\d*\.?\d{0,2}$').hasMatch(next.text) ? next : oldValue;
+    }),
+  ];
+
+  static final _signedFormatters = <TextInputFormatter>[
+    TextInputFormatter.withFunction(
+      (oldValue, newValue) =>
+          RegExp(r'^-?\d{0,9}$').hasMatch(newValue.text) ? newValue : oldValue,
+    ),
+  ];
+
+  InputDecoration _decoration(
+    String labelKey,
+    String hintKey, {
+    bool multiline = false,
+  }) {
+    final hint = _t(hintKey);
+    return InputDecoration(
+      labelText: _t(labelKey),
+      hintText: hint.isEmpty ? null : hint,
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      alignLabelWithHint: multiline,
+      border: const OutlineInputBorder(),
+    );
+  }
+
+  Widget _spaced(Widget child) =>
+      Padding(padding: const EdgeInsets.only(top: 12), child: child);
+
+  Widget _field(
+    TextEditingController c,
+    String labelKey,
+    String hintKey, {
+    TextInputType? keyboard,
+    List<TextInputFormatter>? formatters,
+  }) {
+    return _spaced(
+      TextField(
+        controller: c,
+        keyboardType: keyboard,
+        inputFormatters: formatters,
+        decoration: _decoration(labelKey, hintKey),
+      ),
+    );
+  }
+
+  Widget _area(TextEditingController c, String labelKey, String hintKey) {
+    return _spaced(
+      TextField(
+        controller: c,
+        keyboardType: TextInputType.multiline,
+        textCapitalization: TextCapitalization.sentences,
+        minLines: 3,
+        maxLines: 5,
+        decoration: _decoration(labelKey, hintKey, multiline: true),
+      ),
+    );
+  }
+
+  Widget _integer(TextEditingController c, String labelKey, String hintKey) {
+    return _field(c, labelKey, hintKey,
+        keyboard: TextInputType.number, formatters: _integerFormatters);
+  }
+
+  Widget _decimal(TextEditingController c, String labelKey, String hintKey) {
+    return _field(c, labelKey, hintKey,
+        keyboard: const TextInputType.numberWithOptions(decimal: true),
+        formatters: _decimalFormatters);
+  }
+
+  Widget _select({
+    required String labelKey,
+    required String hintKey,
+    required String value,
+    required Map<String, String> options,
+    required ValueChanged<String> onPicked,
+  }) {
+    return _spaced(
+      ChromeSelectField(
+        label: _t(labelKey),
+        valueLabel: options[value] ?? '',
+        hintText: _t(hintKey),
+        floatLabel: true,
+        onTap: () async {
+          final picked = await showChromeOptionSheet<String>(
+            context: context,
+            title: _t(labelKey),
+            selected: value.isEmpty ? null : value,
+            options: [
+              for (final option in options.entries)
+                ChromeSelectOption(value: option.key, label: option.value),
+            ],
+          );
+          if (picked == null || !mounted) return;
+          onPicked(picked);
+        },
+      ),
+    );
+  }
+
+  Widget _dateTime(TextEditingController c, String labelKey, String hintKey) {
+    final clearLabel = _t('flash_clear_action');
+    return _spaced(
+      Row(
+        children: [
+          Expanded(
+            child: ChromeDateTimeField(
+              label: _t(labelKey),
+              valueText: c.text,
+              hintText: _t(hintKey),
+              floatLabel: true,
+              firstDate: DateTime(DateTime.now().year - 1),
+              onPicked: (picked) =>
+                  setState(() => c.text = formatUsDateTime(picked)),
+            ),
+          ),
+          if (c.text.isNotEmpty)
+            IconButton(
+              tooltip: clearLabel.isEmpty ? null : clearLabel,
+              onPressed: () => setState(c.clear),
+              icon: const Icon(Icons.close),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _localDateTime(dynamic iso) {
+    final parsed = DateTime.tryParse((iso ?? '').toString());
+    return parsed == null ? '' : formatUsDateTime(parsed.toLocal());
   }
 
   @override
@@ -634,70 +847,84 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
               value: _enabled,
               onChanged: (v) => setState(() => _enabled = v),
             ),
-            _field(_sponsor, 'sponsor_name_label'),
-            _field(_logo, 'sponsor_logo_label'),
-            _field(_sponsorUser, 'sponsor_user_label'),
-            _field(_message, 'sponsor_message_label'),
-            _field(_note, 'post_game_note_label'),
+            _field(_sponsor, 'sponsor_name_label', 'sponsor_name_placeholder'),
+            _field(_logo, 'sponsor_logo_label', 'sponsor_logo_placeholder',
+                keyboard: TextInputType.url),
+            _field(
+                _sponsorUser, 'sponsor_user_label', 'sponsor_user_placeholder'),
+            _area(_message, 'sponsor_message_label',
+                'sponsor_message_placeholder'),
+            _area(_note, 'post_game_note_label', 'post_game_note_placeholder'),
             SwitchListTile(
               title: Text(_t('points_enabled_label')),
               value: _points,
               onChanged: (v) => setState(() => _points = v),
             ),
-            _field(_pointsName, 'points_name_label'),
-            _field(_pointsSymbol, 'points_symbol_label'),
-            _field(_pointsWin, 'points_per_win_label'),
-            _field(_pointsFinish, 'points_for_finish_label'),
-            _field(_pointsInvite, 'points_for_invite_label'),
-            _field(_minMoves, 'min_moves_label'),
-            _field(_dailyWin, 'daily_win_cap_label'),
-            _field(_sameOpp, 'same_opponent_cap_label'),
-            _field(_dailyPts, 'daily_points_cap_label'),
-            _field(_lifePts, 'lifetime_points_cap_label'),
-            _field(_claimCap, 'claim_cap_label'),
+            _field(_pointsName, 'points_name_label', 'points_name_placeholder'),
+            _field(_pointsSymbol, 'points_symbol_label',
+                'points_symbol_placeholder'),
+            _integer(_pointsWin, 'points_per_win_label',
+                'points_per_win_placeholder'),
+            _integer(_pointsFinish, 'points_for_finish_label',
+                'points_for_finish_placeholder'),
+            _integer(_pointsInvite, 'points_for_invite_label',
+                'points_for_invite_placeholder'),
+            _integer(_minMoves, 'min_moves_label', 'min_moves_placeholder'),
+            _integer(
+                _dailyWin, 'daily_win_cap_label', 'daily_win_cap_placeholder'),
+            _integer(_sameOpp, 'same_opponent_cap_label',
+                'same_opponent_cap_placeholder'),
+            _integer(_dailyPts, 'daily_points_cap_label',
+                'daily_points_cap_placeholder'),
+            _integer(_lifePts, 'lifetime_points_cap_label',
+                'lifetime_points_cap_placeholder'),
+            _integer(_claimCap, 'claim_cap_label', 'claim_cap_placeholder'),
             SwitchListTile(
               title: Text(_t('welcome_back_label')),
               value: _welcome,
               onChanged: (v) => setState(() => _welcome = v),
             ),
-            _field(_wbDays, 'welcome_back_idle_label'),
-            _field(_wbMult, 'welcome_back_multiplier_label'),
-            const SizedBox(height: 8),
-            FilledButton(onPressed: _save, child: Text(_t('save_action'))),
+            _integer(_wbDays, 'welcome_back_idle_label',
+                'welcome_back_idle_placeholder'),
+            _decimal(_wbMult, 'welcome_back_multiplier_label',
+                'welcome_back_multiplier_placeholder'),
+            _spaced(
+                FilledButton(onPressed: _save, child: Text(_t('save_action')))),
           ],
           if (showOffers) ...[
             const SizedBox(height: 16),
             Text(_t('offers_title'),
                 style: Theme.of(context).textTheme.titleMedium),
-            _field(_offerTitle, 'offer_title_label'),
+            _field(_offerTitle, 'offer_title_label', 'offer_title_placeholder'),
             if (_t('offer_description_label').isNotEmpty)
-              _field(_offerDesc, 'offer_description_label'),
-            DropdownButtonFormField<String>(
-              value: _offerType.isEmpty ? null : _offerType,
-              decoration: InputDecoration(labelText: _t('offer_type_label')),
-              items: [
-                DropdownMenuItem(
-                    value: 'percent_off',
-                    child: Text(_t('offer_type_percent'))),
-                DropdownMenuItem(
-                    value: 'fixed_off', child: Text(_t('offer_type_fixed'))),
-                DropdownMenuItem(
-                    value: 'free_item', child: Text(_t('offer_type_free'))),
-                DropdownMenuItem(
-                    value: 'perk', child: Text(_t('offer_type_perk'))),
-              ],
-              onChanged: (v) {
-                if (v != null) setState(() => _offerType = v);
+              _area(_offerDesc, 'offer_description_label',
+                  'offer_description_placeholder'),
+            _select(
+              labelKey: 'offer_type_label',
+              hintKey: 'offer_type_placeholder',
+              value: _offerType,
+              options: {
+                'percent_off': _t('offer_type_percent'),
+                'fixed_off': _t('offer_type_fixed'),
+                'free_item': _t('offer_type_free'),
+                'perk': _t('offer_type_perk'),
               },
+              onPicked: (v) => setState(() => _offerType = v),
             ),
-            _field(_offerWins, 'offer_milestone_label'),
-            _field(_offerCost, 'offer_points_cost_label'),
-            _field(_offerPct, 'offer_percent_label'),
-            _field(_offerAmt, 'offer_amount_label'),
-            _field(_offerMin, 'offer_min_spend_label'),
-            _field(_offerExp, 'offer_expiry_label'),
-            _field(_offerCap, 'offer_cap_label'),
-            _field(_offerNote, 'offer_note_label'),
+            _integer(_offerWins, 'offer_milestone_label',
+                'offer_milestone_placeholder'),
+            _integer(_offerCost, 'offer_points_cost_label',
+                'offer_points_cost_placeholder'),
+            _decimal(
+                _offerPct, 'offer_percent_label', 'offer_percent_placeholder'),
+            _decimal(
+                _offerAmt, 'offer_amount_label', 'offer_amount_placeholder'),
+            _decimal(_offerMin, 'offer_min_spend_label',
+                'offer_min_spend_placeholder'),
+            _integer(
+                _offerExp, 'offer_expiry_label', 'offer_expiry_placeholder'),
+            _integer(_offerCap, 'offer_cap_label', 'offer_cap_placeholder'),
+            _area(_offerNote, 'offer_note_label', 'offer_note_placeholder'),
             SwitchListTile(
               title: Text(_t('offer_once_label')),
               value: _onePerPlayer,
@@ -725,12 +952,14 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
             const SizedBox(height: 16),
             Text(_t('flash_title'),
                 style: Theme.of(context).textTheme.titleMedium),
-            _field(_flashTitle, 'flash_name_label'),
-            _field(_flashMult, 'flash_multiplier_label'),
+            _field(_flashTitle, 'flash_name_label', 'flash_name_placeholder'),
+            _decimal(_flashMult, 'flash_multiplier_label',
+                'flash_multiplier_placeholder'),
             if (_t('flash_start_label').isNotEmpty)
-              _field(_flashStart, 'flash_start_label'),
+              _dateTime(
+                  _flashStart, 'flash_start_label', 'flash_start_placeholder'),
             if (_t('flash_end_label').isNotEmpty)
-              _field(_flashEnd, 'flash_end_label'),
+              _dateTime(_flashEnd, 'flash_end_label', 'flash_end_placeholder'),
             if (_t('flash_weekdays_label').isNotEmpty) ...[
               Text(_t('flash_weekdays_label')),
               Wrap(
@@ -781,11 +1010,11 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                     'active': _flashActive,
                     'weekdays': _flashDays.toList()..sort(),
                     if (_flashStart.text.trim().isNotEmpty)
-                      'starts_at': DateTime.tryParse(_flashStart.text.trim())
+                      'starts_at': parseFlexibleDateTime(_flashStart.text)
                           ?.toUtc()
                           .toIso8601String(),
                     if (_flashEnd.text.trim().isNotEmpty)
-                      'ends_at': DateTime.tryParse(_flashEnd.text.trim())
+                      'ends_at': parseFlexibleDateTime(_flashEnd.text)
                           ?.toUtc()
                           .toIso8601String(),
                   }),
@@ -839,9 +1068,14 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
             if (_t('redeem_nav').isNotEmpty) const SizedBox(height: 16),
             Text(_t('adjust_action'),
                 style: Theme.of(context).textTheme.titleMedium),
-            _field(_adjustUser, 'adjust_user_label'),
-            _field(_adjustDelta, 'adjust_delta_label'),
-            _field(_adjustReason, 'adjust_reason_label'),
+            _field(_adjustUser, 'adjust_user_label', 'adjust_user_placeholder'),
+            _field(
+                _adjustDelta, 'adjust_delta_label', 'adjust_delta_placeholder',
+                keyboard: const TextInputType.numberWithOptions(signed: true),
+                formatters: _signedFormatters),
+            _area(_adjustReason, 'adjust_reason_label',
+                'adjust_reason_placeholder'),
+            const SizedBox(height: 12),
             FilledButton(
               onPressed: () async {
                 final res = await http.post(
@@ -890,11 +1124,9 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
               ],
             ),
             if (_t('reverse_action').isNotEmpty) ...[
-              TextField(
-                controller: _reverseReason,
-                decoration:
-                    InputDecoration(labelText: _t('reverse_reason_label')),
-              ),
+              _area(_reverseReason, 'reverse_reason_label',
+                  'reverse_reason_placeholder'),
+              const SizedBox(height: 8),
               OutlinedButton(
                 onPressed: () async {
                   if (_reverseReason.text.trim().isEmpty) return;
@@ -920,6 +1152,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                 controller: _passSearch,
                 decoration: InputDecoration(
                   hintText: _t('search_passes_placeholder'),
+                  border: const OutlineInputBorder(),
                 ),
                 onChanged: (value) {
                   _passSearchDebounce?.cancel();
@@ -938,27 +1171,17 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                 _t('pass_active').isNotEmpty &&
                 _t('pass_used').isNotEmpty &&
                 _t('pass_expired').isNotEmpty) ...[
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
+              _select(
+                labelKey: 'col_status',
+                hintKey: 'filter_status_all',
                 value: _passStatusFilter,
-                decoration: InputDecoration(labelText: _t('col_status')),
-                items: [
-                  DropdownMenuItem(
-                    value: 'all',
-                    child: Text(_t('filter_status_all')),
-                  ),
-                  DropdownMenuItem(
-                    value: 'active',
-                    child: Text(_t('pass_active')),
-                  ),
-                  DropdownMenuItem(value: 'used', child: Text(_t('pass_used'))),
-                  DropdownMenuItem(
-                    value: 'expired',
-                    child: Text(_t('pass_expired')),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value == null) return;
+                options: {
+                  'all': _t('filter_status_all'),
+                  'active': _t('pass_active'),
+                  'used': _t('pass_used'),
+                  'expired': _t('pass_expired'),
+                },
+                onPicked: (value) {
                   setState(() => _passStatusFilter = value);
                   _passSkip = 0;
                   final pageSize = int.tryParse(_t('list_page_size')) ?? 0;

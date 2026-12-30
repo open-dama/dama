@@ -1,7 +1,7 @@
 import { adminConsoleChromeQueryKey } from "@/hooks/query/useAdminConsoleChromeQuery";
 import {
-  arenaWinRewardsQueryKey,
   type ArenaWinRewardSettings,
+  arenaWinRewardsQueryKey,
 } from "@/hooks/query/useArenaWinRewardsQuery";
 import { restClient } from "@/lib/api";
 import type { AdminConsoleChrome } from "@/types/admin-console-chrome";
