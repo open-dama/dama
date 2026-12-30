@@ -53,12 +53,13 @@ function closeoutReady(chrome: Chrome | undefined): boolean {
   return CLOSEOUT_REQUIRED.every((key) => label(chrome, key) !== "");
 }
 
-function passErrorMessage(err: unknown, chrome: Chrome | undefined, fallbackKey: string): string {
+function passErrorMessage(err: unknown, chrome: Chrome | undefined): string {
   const key =
     err && typeof err === "object" && "errorKey" in err
       ? String((err as { errorKey?: string }).errorKey || "").trim()
       : "";
-  return (key && label(chrome, key)) || label(chrome, fallbackKey);
+  if (key) return label(chrome, key);
+  return "";
 }
 
 function passStatusLabel(chrome: Chrome | undefined, status: string | undefined): string {
@@ -150,8 +151,7 @@ export function CupCampaignCloseoutCard({
       setFound("");
       await onRedeemed?.();
     } catch (err) {
-      const fallback = "redeem_missing";
-      const msg = passErrorMessage(err, chrome, fallback);
+      const msg = passErrorMessage(err, chrome);
       if (msg) toast.error(msg);
     } finally {
       inFlightRef.current = false;

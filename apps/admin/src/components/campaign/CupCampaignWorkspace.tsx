@@ -1,18 +1,22 @@
 "use client";
 
+import { CupCampaignAdjustUserField } from "@/components/campaign/CupCampaignAdjustUserField";
 import { CupCampaignCloseoutCard } from "@/components/campaign/CupCampaignCloseoutCard";
+import { CupCampaignExpiryField } from "@/components/campaign/CupCampaignExpiryField";
 import {
   CampaignDecimalInput,
   CampaignIntegerInput,
 } from "@/components/campaign/CupCampaignNumberInputs";
 import { CupCampaignPagedTables } from "@/components/campaign/CupCampaignPagedTables";
-import { AmountInput } from "@/components/ui/amount-input";
+import { CupCampaignSponsorPayerField } from "@/components/campaign/CupCampaignSponsorPayerField";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { KpiCard } from "@/components/ui/kpi-card";
+import { MediaDropzone } from "@/components/ui/media-dropzone";
 import {
   Select,
   SelectContent,
@@ -22,14 +26,16 @@ import {
 } from "@/components/ui/select";
 import { CupCampaignWorkspaceSkeleton } from "@/components/ui/shimmer-skeletons";
 import { Textarea } from "@/components/ui/textarea";
+import { useMediaUploadChromeQuery } from "@/hooks/query/useMediaUploadChromeQuery";
 import { authHeaders, restClient } from "@/lib/api";
+import { apiRestUrl } from "@/lib/env";
 import { invalidateCupCampaign } from "@/lib/invalidate";
-import { sanitizeIntegerInput } from "@/lib/sanitize-integer-input";
+import { isMediaUploadChromeReady } from "@/types/media-upload-chrome";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 type Chrome = Record<string, string | undefined>;
@@ -69,6 +75,7 @@ type Offer = {
   points_cost?: number | null;
   milestone_wins?: number | null;
   expiry_days?: number | null;
+  expiry_minutes?: number | null;
   total_cap?: number | null;
   one_per_player?: boolean;
   claim_note?: string;
@@ -122,7 +129,19 @@ type ManagePayload = {
   entity_kind?: string;
   entity_id?: string;
   entity_title?: string;
+  can_set_sponsor_payer?: boolean;
+  sponsor_user_name?: string;
 };
+
+function expiryMinutesFromOffer(offer: Offer): number | null {
+  if (typeof offer.expiry_minutes === "number" && offer.expiry_minutes > 0) {
+    return offer.expiry_minutes;
+  }
+  if (typeof offer.expiry_days === "number" && offer.expiry_days > 0) {
+    return offer.expiry_days * 1440;
+  }
+  return null;
+}
 
 const REQUIRED = [
   "setup_title",
@@ -174,6 +193,18 @@ function label(chrome: Chrome | undefined, key: string): string {
   return (chrome?.[key] || "").trim();
 }
 
+function campaignChromeError(err: unknown, chrome: Chrome | undefined): string {
+  if (err && typeof err === "object" && "errorKey" in err) {
+    const key = String((err as { errorKey?: string }).errorKey || "").trim();
+    if (key) return label(chrome, key);
+  }
+  if (err instanceof Error) {
+    const key = err.message.trim();
+    if (key) return label(chrome, key);
+  }
+  return "";
+}
+
 export function CupCampaignWorkspace({
   token,
   entityKind,
@@ -193,6 +224,10 @@ export function CupCampaignWorkspace({
       return data;
     },
   });
+  const mediaUploadChromeQuery = useMediaUploadChromeQuery(Boolean(token));
+  const dropzoneChrome = isMediaUploadChromeReady(mediaUploadChromeQuery.data)
+    ? mediaUploadChromeQuery.data
+    : undefined;
   const query = useQuery({
     queryKey: ["cup-campaign-manage", token ?? "", entityKind, entityId],
     enabled: Boolean(token) && Boolean(entityId),
@@ -238,8 +273,13 @@ export function CupCampaignWorkspace({
   const [flashActive, setFlashActive] = useState(true);
   const [reverseReason, setReverseReason] = useState("");
   const [adjustUser, setAdjustUser] = useState("");
-  const [adjustDelta, setAdjustDelta] = useState("");
+  const [adjustUserName, setAdjustUserName] = useState("");
+  const [adjustDelta, setAdjustDelta] = useState<number | null>(null);
   const [adjustReason, setAdjustReason] = useState("");
+  const [sponsorUserName, setSponsorUserName] = useState("");
+  const [pendingOfferId, setPendingOfferId] = useState("");
+  const [pendingFlashId, setPendingFlashId] = useState("");
+  const [templatesSeededFor, setTemplatesSeededFor] = useState("");
 
   const form = useMemo(() => ({ ...(campaign || {}), ...draft }), [campaign, draft]);
   const quote = useQuery({
@@ -314,8 +354,8 @@ export function CupCampaignWorkspace({
       const msg = label(chrome, "saved");
       if (msg) toast.success(msg);
     },
-    onError: () => {
-      const msg = label(chrome, "save_failed");
+    onError: (err) => {
+      const msg = campaignChromeError(err, chrome);
       if (msg) toast.error(msg);
     },
   });
@@ -326,6 +366,7 @@ export function CupCampaignWorkspace({
         `/cup-campaigns/${entityKind}/${entityId}/offers`,
         {
           ...offer,
+          expiry_minutes: offer.expiry_minutes ?? null,
           one_per_player: offer.one_per_player === true,
           active: offer.active === true,
         },
@@ -337,8 +378,8 @@ export function CupCampaignWorkspace({
       setOfferFormKey((k) => k + 1);
       await invalidateCupCampaign(qc);
     },
-    onError: () => {
-      const msg = label(chrome, "err_offer_invalid");
+    onError: (err) => {
+      const msg = campaignChromeError(err, chrome);
       if (msg) toast.error(msg);
     },
   });
@@ -369,8 +410,8 @@ export function CupCampaignWorkspace({
       setFlashActive(true);
       await invalidateCupCampaign(qc);
     },
-    onError: () => {
-      const msg = label(chrome, "save_failed");
+    onError: (err) => {
+      const msg = campaignChromeError(err, chrome);
       if (msg) toast.error(msg);
     },
   });
@@ -379,29 +420,138 @@ export function CupCampaignWorkspace({
     mutationFn: async () => {
       await restClient.post(
         `/cup-campaigns/${entityKind}/${entityId}/adjust`,
-        { user_id: adjustUser, delta: Number(adjustDelta), reason: adjustReason },
+        { user_id: adjustUser, delta: adjustDelta, reason: adjustReason },
         { headers: authHeaders(token) },
       );
     },
     onSuccess: async () => {
       setAdjustUser("");
-      setAdjustDelta("");
+      setAdjustUserName("");
+      setAdjustDelta(null);
       setAdjustReason("");
       await invalidateCupCampaign(qc);
     },
-    onError: () => {
-      const msg = label(chrome, "save_failed");
+    onError: (err) => {
+      const msg = campaignChromeError(err, chrome);
       if (msg) toast.error(msg);
     },
   });
 
+  const uploadLogo = useMutation({
+    mutationFn: async (file: File) => {
+      if (!token) throw new Error("");
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch(
+        `${apiRestUrl()}/cup-campaigns/${entityKind}/${entityId}/sponsor-logo`,
+        { method: "POST", headers: { Authorization: `Bearer ${token}` }, body },
+      );
+      const json = (await res.json()) as { campaign?: Campaign; error_key?: string };
+      if (!res.ok) throw new Error(json.error_key || "");
+      return json.campaign;
+    },
+    onSuccess: async (camp) => {
+      setDraft((d) => ({ ...d, sponsor_logo_url: camp?.sponsor_logo_url || "" }));
+      await invalidateCupCampaign(qc);
+      const msg = label(chrome, "saved");
+      if (msg) toast.success(msg);
+    },
+    onError: (err) => {
+      const msg = campaignChromeError(err, chrome);
+      if (msg) toast.error(msg);
+    },
+  });
+
+  const clearLogo = useMutation({
+    mutationFn: async () => {
+      await restClient.delete(`/cup-campaigns/${entityKind}/${entityId}/sponsor-logo`, {
+        headers: authHeaders(token),
+      });
+    },
+    onSuccess: async () => {
+      setDraft((d) => ({ ...d, sponsor_logo_url: "" }));
+      await invalidateCupCampaign(qc);
+    },
+    onError: (err) => {
+      const msg = campaignChromeError(err, chrome);
+      if (msg) toast.error(msg);
+    },
+  });
+
+  const deleteOffer = useMutation({
+    mutationFn: async (offerId: string) => {
+      await restClient.delete(`/cup-campaigns/${entityKind}/${entityId}/offers/${offerId}`, {
+        headers: authHeaders(token),
+      });
+    },
+    onSuccess: async () => {
+      setPendingOfferId("");
+      setOffer({ title: "", offer_type: "", one_per_player: true, active: true });
+      setOfferFormKey((k) => k + 1);
+      await invalidateCupCampaign(qc);
+    },
+    onError: (err) => {
+      const msg = campaignChromeError(err, chrome);
+      if (msg) toast.error(msg);
+    },
+  });
+
+  const deleteFlash = useMutation({
+    mutationFn: async (flashIdToDelete: string) => {
+      await restClient.delete(`/cup-campaigns/${entityKind}/${entityId}/flash/${flashIdToDelete}`, {
+        headers: authHeaders(token),
+      });
+    },
+    onSuccess: async () => {
+      setPendingFlashId("");
+      setFlashId("");
+      setFlashTitle("");
+      setFlashMult("");
+      setFlashStart("");
+      setFlashEnd("");
+      setFlashDays([]);
+      setFlashActive(true);
+      await invalidateCupCampaign(qc);
+    },
+    onError: (err) => {
+      const msg = campaignChromeError(err, chrome);
+      if (msg) toast.error(msg);
+    },
+  });
+
+  useEffect(() => {
+    const name = (query.data?.sponsor_user_name || "").trim();
+    if (name) setSponsorUserName(name);
+  }, [query.data?.sponsor_user_name]);
+
+  useEffect(() => {
+    const seedKey = `${entityKind}:${entityId}`;
+    if (!campaign || !chrome || templatesSeededFor === seedKey) return;
+    const msgTpl = label(chrome, "sponsor_message_template");
+    const noteTpl = label(chrome, "post_game_note_template");
+    setDraft((d) => {
+      let next = d;
+      if (!(campaign.sponsor_message || "").trim() && d.sponsor_message === undefined && msgTpl) {
+        next = { ...next, sponsor_message: msgTpl };
+      }
+      if (!(campaign.post_game_note || "").trim() && d.post_game_note === undefined && noteTpl) {
+        next = { ...next, post_game_note: noteTpl };
+      }
+      return next;
+    });
+    setTemplatesSeededFor(seedKey);
+  }, [campaign, chrome, entityId, entityKind, templatesSeededFor]);
+
   if (query.isError || chromeQuery.isError) {
-    const msg = label(chrome, "load_failed") || label(chrome, "unavailable");
+    const msg = label(chrome, "load_failed");
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
   if (query.isLoading || chromeQuery.isLoading || !chrome) return <CupCampaignWorkspaceSkeleton />;
   if (!chromeReady(chrome) || query.data?.platform_enabled !== true) {
-    const msg = label(chrome, "unavailable") || label(chrome, "campaign_off");
+    const msg =
+      query.data?.platform_enabled !== true
+        ? label(chrome, "campaign_off")
+        : label(chrome, "unavailable");
     return msg ? <p className="text-sm text-[var(--dama-muted)]">{msg}</p> : null;
   }
   const insights = query.data?.insights || {};
@@ -472,6 +622,11 @@ export function CupCampaignWorkspace({
       {showSetup ? (
         <section className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4">
           <h2 className="text-lg font-semibold">{label(chrome, "setup_title")}</h2>
+          {label(chrome, "setup_offers_blurb") ? (
+            <p className="text-sm text-[var(--dama-muted)]">
+              {label(chrome, "setup_offers_blurb")}
+            </p>
+          ) : null}
           <label htmlFor="camp-enabled" className="flex items-center gap-2 text-sm">
             <Checkbox
               id="camp-enabled"
@@ -490,27 +645,35 @@ export function CupCampaignWorkspace({
                 onChange={(e) => setDraft((d) => ({ ...d, sponsor_name: e.target.value }))}
               />
             </Field>
-            <Field id="camp-logo" label={label(chrome, "sponsor_logo_label")}>
-              <Input
+            {dropzoneChrome && label(chrome, "sponsor_logo_label") ? (
+              <MediaDropzone
                 id="camp-logo"
-                placeholder={label(chrome, "sponsor_logo_placeholder")}
-                autoComplete="off"
-                inputMode="url"
-                spellCheck={false}
-                value={form.sponsor_logo_url || ""}
-                onChange={(e) => setDraft((d) => ({ ...d, sponsor_logo_url: e.target.value }))}
+                label={label(chrome, "sponsor_logo_label")}
+                chrome={dropzoneChrome}
+                busy={uploadLogo.isPending || clearLogo.isPending}
+                previewUrl={(form.sponsor_logo_url || "").trim() || undefined}
+                onFile={async (file) => {
+                  await uploadLogo.mutateAsync(file);
+                }}
+                onClear={() => clearLogo.mutate()}
               />
-            </Field>
-            <Field id="camp-sponsor-user" label={label(chrome, "sponsor_user_label")}>
-              <Input
-                id="camp-sponsor-user"
-                placeholder={label(chrome, "sponsor_user_placeholder")}
-                autoComplete="off"
-                spellCheck={false}
-                value={form.sponsor_user_id || ""}
-                onChange={(e) => setDraft((d) => ({ ...d, sponsor_user_id: e.target.value }))}
+            ) : (mediaUploadChromeQuery.data?.media_upload_unavailable || "").trim() ? (
+              <p className="text-sm text-[var(--dama-danger)]" role="alert">
+                {(mediaUploadChromeQuery.data?.media_upload_unavailable || "").trim()}
+              </p>
+            ) : null}
+            {entityKind === "tournament" && query.data?.can_set_sponsor_payer !== false ? (
+              <CupCampaignSponsorPayerField
+                token={token}
+                chrome={chrome}
+                userId={form.sponsor_user_id || ""}
+                userName={sponsorUserName}
+                onChange={({ userId, userName }) => {
+                  setSponsorUserName(userName);
+                  setDraft((d) => ({ ...d, sponsor_user_id: userId }));
+                }}
               />
-            </Field>
+            ) : null}
             <Field
               id="camp-message"
               label={label(chrome, "sponsor_message_label")}
@@ -796,14 +959,17 @@ export function CupCampaignWorkspace({
                 onValueChange={(next) => setOffer((o) => ({ ...o, min_spend: next }))}
               />
             </Field>
-            <Field id="offer-exp" label={label(chrome, "offer_expiry_label")}>
-              <CampaignIntegerInput
-                id="offer-exp"
-                placeholder={label(chrome, "offer_expiry_placeholder")}
-                value={offer.expiry_days}
-                onValueChange={(next) => setOffer((o) => ({ ...o, expiry_days: next }))}
-              />
-            </Field>
+            <CupCampaignExpiryField
+              chrome={chrome}
+              minutes={offer.expiry_minutes}
+              onMinutesChange={(next) =>
+                setOffer((o) => ({
+                  ...o,
+                  expiry_minutes: next,
+                  expiry_days: next != null && next % 1440 === 0 ? next / 1440 : null,
+                }))
+              }
+            />
             <Field id="offer-cap" label={label(chrome, "offer_cap_label")}>
               <CampaignIntegerInput
                 id="offer-cap"
@@ -844,45 +1010,79 @@ export function CupCampaignWorkspace({
               {label(chrome, "offer_active_label")}
             </label>
           ) : null}
-          <Button
-            onClick={() => saveOffer.mutate()}
-            disabled={saveOffer.isPending || !offer.offer_type.trim()}
-          >
-            {label(chrome, "save_action")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() => saveOffer.mutate()}
+              disabled={saveOffer.isPending || !offer.offer_type.trim()}
+            >
+              {label(chrome, "save_action")}
+            </Button>
+            {offer.id && label(chrome, "cancel_action") ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setOffer({ title: "", offer_type: "", one_per_player: true, active: true });
+                  setOfferFormKey((k) => k + 1);
+                }}
+              >
+                {label(chrome, "cancel_action")}
+              </Button>
+            ) : null}
+          </div>
           <ul className="space-y-2">
             {(query.data?.offers || []).map((row) => (
-              <li key={row.id}>
-                <button
-                  type="button"
-                  className="w-full rounded-md border border-[var(--dama-border)] px-3 py-2 text-left text-sm"
-                  onClick={() => {
-                    setOfferFormKey((k) => k + 1);
-                    setOffer({
-                      id: row.id,
-                      title: row.title,
-                      description: row.description,
-                      offer_type: row.offer_type,
-                      percent_off: row.percent_off,
-                      amount_off: row.amount_off,
-                      min_spend: row.min_spend,
-                      points_cost: row.points_cost,
-                      milestone_wins: row.milestone_wins,
-                      expiry_days: row.expiry_days,
-                      total_cap: row.total_cap,
-                      one_per_player: row.one_per_player === true,
-                      claim_note: row.claim_note,
-                      active: row.active === true,
-                    });
-                  }}
-                >
+              <li
+                key={row.id}
+                className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--dama-border)] px-3 py-2"
+              >
+                <p className="min-w-0 flex-1 text-sm">
                   {joinMeta(chrome, [
                     row.title,
                     row.active === true && label(chrome, "offer_active_label")
                       ? label(chrome, "offer_active_label")
                       : "",
                   ])}
-                </button>
+                </p>
+                {label(chrome, "edit_action") ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setOfferFormKey((k) => k + 1);
+                      setOffer({
+                        id: row.id,
+                        title: row.title,
+                        description: row.description,
+                        offer_type: row.offer_type,
+                        percent_off: row.percent_off,
+                        amount_off: row.amount_off,
+                        min_spend: row.min_spend,
+                        points_cost: row.points_cost,
+                        milestone_wins: row.milestone_wins,
+                        expiry_days: row.expiry_days,
+                        expiry_minutes: expiryMinutesFromOffer(row),
+                        total_cap: row.total_cap,
+                        one_per_player: row.one_per_player === true,
+                        claim_note: row.claim_note,
+                        active: row.active === true,
+                      });
+                    }}
+                  >
+                    {label(chrome, "edit_action")}
+                  </Button>
+                ) : null}
+                {label(chrome, "delete_action") && row.id ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setPendingOfferId(row.id || "")}
+                  >
+                    {label(chrome, "delete_action")}
+                  </Button>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -903,11 +1103,12 @@ export function CupCampaignWorkspace({
               />
             </Field>
             <Field id="flash-mult" label={label(chrome, "flash_multiplier_label")}>
-              <AmountInput
+              <CampaignDecimalInput
                 id="flash-mult"
+                min={1}
                 placeholder={label(chrome, "flash_multiplier_placeholder")}
-                value={flashMult}
-                onValueChange={setFlashMult}
+                value={flashMult.trim() ? Number(flashMult) : null}
+                onValueChange={(next) => setFlashMult(next == null ? "" : String(next))}
               />
             </Field>
             {label(chrome, "flash_start_label") ? (
@@ -926,8 +1127,8 @@ export function CupCampaignWorkspace({
                       variant="outline"
                       size="icon"
                       className="shrink-0"
-                      aria-label={label(chrome, "flash_clear_action") || undefined}
-                      title={label(chrome, "flash_clear_action") || undefined}
+                      aria-label={label(chrome, "flash_clear_action")}
+                      title={label(chrome, "flash_clear_action")}
                       onClick={() => setFlashStart("")}
                     >
                       <X className="h-4 w-4" aria-hidden />
@@ -952,8 +1153,8 @@ export function CupCampaignWorkspace({
                       variant="outline"
                       size="icon"
                       className="shrink-0"
-                      aria-label={label(chrome, "flash_clear_action") || undefined}
-                      title={label(chrome, "flash_clear_action") || undefined}
+                      aria-label={label(chrome, "flash_clear_action")}
+                      title={label(chrome, "flash_clear_action")}
                       onClick={() => setFlashEnd("")}
                     >
                       <X className="h-4 w-4" aria-hidden />
@@ -1011,20 +1212,11 @@ export function CupCampaignWorkspace({
           </Button>
           <ul className="space-y-2">
             {(query.data?.flash || []).map((row) => (
-              <li key={row.id}>
-                <button
-                  type="button"
-                  className="w-full rounded-md border border-[var(--dama-border)] px-3 py-2 text-left text-sm"
-                  onClick={() => {
-                    setFlashId(row.id);
-                    setFlashTitle(row.title);
-                    setFlashMult(String(row.multiplier));
-                    setFlashStart(toLocalInput(row.starts_at));
-                    setFlashEnd(toLocalInput(row.ends_at));
-                    setFlashDays(Array.isArray(row.weekdays) ? row.weekdays : []);
-                    setFlashActive(row.active === true);
-                  }}
-                >
+              <li
+                key={row.id}
+                className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--dama-border)] px-3 py-2"
+              >
+                <p className="min-w-0 flex-1 text-sm">
                   {joinMeta(chrome, [
                     row.title,
                     String(row.multiplier),
@@ -1032,7 +1224,35 @@ export function CupCampaignWorkspace({
                       ? label(chrome, "flash_active_label")
                       : "",
                   ])}
-                </button>
+                </p>
+                {label(chrome, "edit_action") ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setFlashId(row.id);
+                      setFlashTitle(row.title);
+                      setFlashMult(String(row.multiplier));
+                      setFlashStart(toLocalInput(row.starts_at));
+                      setFlashEnd(toLocalInput(row.ends_at));
+                      setFlashDays(Array.isArray(row.weekdays) ? row.weekdays : []);
+                      setFlashActive(row.active === true);
+                    }}
+                  >
+                    {label(chrome, "edit_action")}
+                  </Button>
+                ) : null}
+                {label(chrome, "delete_action") ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setPendingFlashId(row.id)}
+                  >
+                    {label(chrome, "delete_action")}
+                  </Button>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -1045,26 +1265,23 @@ export function CupCampaignWorkspace({
             <section className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4">
               <h2 className="text-lg font-semibold">{label(chrome, "adjust_action")}</h2>
               <div className="grid gap-3 md:grid-cols-3">
-                <Field id="adj-user" label={label(chrome, "adjust_user_label")}>
-                  <Input
-                    id="adj-user"
-                    placeholder={label(chrome, "adjust_user_placeholder")}
-                    autoComplete="off"
-                    spellCheck={false}
-                    value={adjustUser}
-                    onChange={(e) => setAdjustUser(e.target.value)}
-                  />
-                </Field>
+                <CupCampaignAdjustUserField
+                  chrome={chrome}
+                  members={query.data?.members}
+                  userId={adjustUser}
+                  userName={adjustUserName}
+                  onChange={({ userId, userName }) => {
+                    setAdjustUser(userId);
+                    setAdjustUserName(userName);
+                  }}
+                />
                 <Field id="adj-delta" label={label(chrome, "adjust_delta_label")}>
-                  <Input
+                  <CampaignIntegerInput
                     id="adj-delta"
+                    allowNegative
                     placeholder={label(chrome, "adjust_delta_placeholder")}
-                    autoComplete="off"
-                    maxLength={10}
                     value={adjustDelta}
-                    onChange={(e) =>
-                      setAdjustDelta(sanitizeIntegerInput(e.target.value, { allowNegative: true }))
-                    }
+                    onValueChange={setAdjustDelta}
                   />
                 </Field>
                 <Field
@@ -1120,8 +1337,8 @@ export function CupCampaignWorkspace({
                         const msg = label(chrome, "expire_ok");
                         if (msg) toast.success(msg);
                         await invalidateCupCampaign(qc);
-                      } catch {
-                        const msg = label(chrome, "redeem_used");
+                      } catch (err) {
+                        const msg = campaignChromeError(err, chrome);
                         if (msg) toast.error(msg);
                       }
                     }}
@@ -1160,8 +1377,8 @@ export function CupCampaignWorkspace({
                         if (msg) toast.success(msg);
                         setReverseReason("");
                         await invalidateCupCampaign(qc);
-                      } catch {
-                        const msg = label(chrome, "save_failed");
+                      } catch (err) {
+                        const msg = campaignChromeError(err, chrome);
                         if (msg) toast.error(msg);
                       }
                     }}
@@ -1190,6 +1407,36 @@ export function CupCampaignWorkspace({
           ) : null}
         </>
       ) : null}
+      <ConfirmDialog
+        open={Boolean(pendingOfferId)}
+        onOpenChange={(open) => {
+          if (!open) setPendingOfferId("");
+        }}
+        title={label(chrome, "delete_action")}
+        description={label(chrome, "offer_delete_confirm")}
+        cancelLabel={label(chrome, "cancel_action")}
+        confirmLabel={label(chrome, "delete_action")}
+        isPending={deleteOffer.isPending}
+        destructive
+        onConfirm={() => {
+          if (pendingOfferId) deleteOffer.mutate(pendingOfferId);
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(pendingFlashId)}
+        onOpenChange={(open) => {
+          if (!open) setPendingFlashId("");
+        }}
+        title={label(chrome, "delete_action")}
+        description={label(chrome, "flash_delete_confirm")}
+        cancelLabel={label(chrome, "cancel_action")}
+        confirmLabel={label(chrome, "delete_action")}
+        isPending={deleteFlash.isPending}
+        destructive
+        onConfirm={() => {
+          if (pendingFlashId) deleteFlash.mutate(pendingFlashId);
+        }}
+      />
     </div>
   );
 }

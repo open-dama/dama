@@ -29,6 +29,7 @@ var (
 	ErrCupPassNotFound        = errors.New("cup pass not found")
 	ErrCupPassUsed            = errors.New("cup pass used")
 	ErrCupPassExpired         = errors.New("cup pass expired")
+	ErrCupCampaignInUse       = errors.New("cup campaign in use")
 )
 
 type CupCampaignSettings struct {
@@ -80,6 +81,7 @@ type CupCampaignOffer struct {
 	PointsCost    *int     `json:"points_cost"`
 	MilestoneWins *int     `json:"milestone_wins"`
 	ExpiryDays    *int     `json:"expiry_days"`
+	ExpiryMinutes *int     `json:"expiry_minutes"`
 	TotalCap      *int     `json:"total_cap"`
 	OnePerPlayer  bool     `json:"one_per_player"`
 	ClaimNote     string   `json:"claim_note"`
@@ -222,6 +224,88 @@ const campaignCols = `
 	daily_points_cap, lifetime_points_cap, welcome_back_enabled, welcome_back_idle_days, welcome_back_multiplier,
 	claim_cap_per_player, updated_at`
 
+func (s *CupCampaignStore) EntityExists(ctx context.Context, kind, entityID string) (bool, error) {
+	if !s.ready() {
+		return false, ErrCupCampaignUnavailable
+	}
+	kind = strings.TrimSpace(kind)
+	entityID = strings.TrimSpace(entityID)
+	if entityID == "" {
+		return false, nil
+	}
+	var n int
+	var err error
+	switch kind {
+	case CompetitionEntityTournament:
+		err = s.db.Pool.QueryRow(ctx, `SELECT COUNT(1) FROM tournaments WHERE id=$1::uuid`, entityID).Scan(&n)
+	case CompetitionEntityEvent:
+		err = s.db.Pool.QueryRow(ctx, `SELECT COUNT(1) FROM hosted_events WHERE id=$1::uuid`, entityID).Scan(&n)
+	default:
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return n > 0, nil
+}
+
+func (s *CupCampaignStore) EnsureDraft(ctx context.Context, kind, entityID string) (*CupCampaign, error) {
+	if !s.ready() {
+		return nil, ErrCupCampaignUnavailable
+	}
+	kind = strings.TrimSpace(kind)
+	entityID = strings.TrimSpace(entityID)
+	if (kind != CompetitionEntityTournament && kind != CompetitionEntityEvent) || entityID == "" {
+		return nil, ErrCupCampaignInvalid
+	}
+	ok, err := s.EntityExists(ctx, kind, entityID)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, ErrCupCampaignNotFound
+	}
+	if _, err := s.db.Pool.Exec(ctx, `
+		INSERT INTO cup_campaigns (entity_kind, entity_id, enabled)
+		VALUES ($1,$2::uuid,false)
+		ON CONFLICT (entity_kind, entity_id) DO NOTHING
+	`, kind, entityID); err != nil {
+		return nil, err
+	}
+	return s.GetByEntity(ctx, kind, entityID)
+}
+
+func (s *CupCampaignStore) SetSponsorLogoURL(ctx context.Context, kind, entityID, url string) (*CupCampaign, error) {
+	camp, err := s.EnsureDraft(ctx, kind, entityID)
+	if err != nil {
+		return nil, err
+	}
+	url = strings.TrimSpace(url)
+	if _, err := s.db.Pool.Exec(ctx, `
+		UPDATE cup_campaigns SET sponsor_logo_url=$2, updated_at=NOW()
+		WHERE id=$1::uuid
+	`, camp.ID, url); err != nil {
+		return nil, err
+	}
+	if kind == CompetitionEntityEvent {
+		if _, err := s.db.Pool.Exec(ctx, `
+			UPDATE hosted_events SET sponsor_logo_url=NULLIF($2,''), updated_at=NOW()
+			WHERE id=$1::uuid
+		`, entityID, url); err != nil {
+			return nil, err
+		}
+	}
+	if kind == CompetitionEntityTournament {
+		if _, err := s.db.Pool.Exec(ctx, `
+			UPDATE tournaments SET sponsor_logo_url=NULLIF($2,''), updated_at=NOW()
+			WHERE id=$1::uuid
+		`, entityID, url); err != nil {
+			return nil, err
+		}
+	}
+	return s.GetByEntity(ctx, kind, entityID)
+}
+
 func (s *CupCampaignStore) GetByEntity(ctx context.Context, kind, entityID string) (*CupCampaign, error) {
 	if !s.ready() {
 		return nil, ErrCupCampaignUnavailable
@@ -299,6 +383,9 @@ func (s *CupCampaignStore) Upsert(ctx context.Context, in CupCampaign) (*CupCamp
 			return nil, ErrCupCampaignInvalid
 		}
 	}
+	if in.EntityKind == CompetitionEntityEvent {
+		in.SponsorUserID = ""
+	}
 	var sponsor any
 	if strings.TrimSpace(in.SponsorUserID) != "" {
 		sponsor = strings.TrimSpace(in.SponsorUserID)
@@ -330,18 +417,20 @@ func (s *CupCampaignStore) Upsert(ctx context.Context, in CupCampaign) (*CupCamp
 	if err != nil {
 		return nil, err
 	}
-	if in.EntityKind == CompetitionEntityEvent && in.Enabled {
-		name := strings.TrimSpace(in.SponsorName)
-		logo := strings.TrimSpace(in.SponsorLogoURL)
-		if name != "" || logo != "" {
-			if _, err := s.db.Pool.Exec(ctx, `
-				UPDATE hosted_events SET
-					sponsor_name = COALESCE(NULLIF($2,''), sponsor_name),
-					sponsor_logo_url = COALESCE(NULLIF($3,''), sponsor_logo_url),
-					updated_at=NOW()
-				WHERE id=$1::uuid
-			`, in.EntityID, name, logo); err != nil {
-				return nil, err
+	if in.EntityKind == CompetitionEntityEvent {
+		if in.Enabled {
+			name := strings.TrimSpace(in.SponsorName)
+			logo := strings.TrimSpace(in.SponsorLogoURL)
+			if name != "" || logo != "" {
+				if _, err := s.db.Pool.Exec(ctx, `
+					UPDATE hosted_events SET
+						sponsor_name = COALESCE(NULLIF($2,''), sponsor_name),
+						sponsor_logo_url = COALESCE(NULLIF($3,''), sponsor_logo_url),
+						updated_at=NOW()
+					WHERE id=$1::uuid
+				`, in.EntityID, name, logo); err != nil {
+					return nil, err
+				}
 			}
 		}
 	}
@@ -359,12 +448,12 @@ func (s *CupCampaignStore) Upsert(ctx context.Context, in CupCampaign) (*CupCamp
 func scanOffer(row pgx.Row) (*CupCampaignOffer, error) {
 	var o CupCampaignOffer
 	err := row.Scan(&o.ID, &o.CampaignID, &o.Title, &o.Description, &o.OfferType, &o.PercentOff, &o.AmountOff, &o.MinSpend,
-		&o.PointsCost, &o.MilestoneWins, &o.ExpiryDays, &o.TotalCap, &o.OnePerPlayer, &o.ClaimNote, &o.Active, &o.SortOrder)
+		&o.PointsCost, &o.MilestoneWins, &o.ExpiryDays, &o.TotalCap, &o.OnePerPlayer, &o.ClaimNote, &o.Active, &o.SortOrder, &o.ExpiryMinutes)
 	return &o, err
 }
 
 const offerCols = `id::text, campaign_id::text, title, description, offer_type, percent_off, amount_off, min_spend,
-	points_cost, milestone_wins, expiry_days, total_cap, one_per_player, claim_note, active, sort_order`
+	points_cost, milestone_wins, expiry_days, total_cap, one_per_player, claim_note, active, sort_order, expiry_minutes`
 
 func (s *CupCampaignStore) ListOffers(ctx context.Context, campaignID string, activeOnly bool) ([]CupCampaignOffer, error) {
 	if !s.ready() {
@@ -419,6 +508,24 @@ func (s *CupCampaignStore) UpsertOffer(ctx context.Context, o CupCampaignOffer) 
 	if o.ExpiryDays != nil && *o.ExpiryDays < 0 {
 		return nil, ErrCupCampaignInvalid
 	}
+	if o.ExpiryMinutes != nil && *o.ExpiryMinutes < 0 {
+		return nil, ErrCupCampaignInvalid
+	}
+	if (o.ExpiryMinutes == nil || *o.ExpiryMinutes <= 0) && o.ExpiryDays != nil && *o.ExpiryDays > 0 {
+		mins := *o.ExpiryDays * 1440
+		o.ExpiryMinutes = &mins
+	}
+	if o.ExpiryMinutes != nil && *o.ExpiryMinutes > 0 {
+		if *o.ExpiryMinutes%1440 == 0 {
+			days := *o.ExpiryMinutes / 1440
+			o.ExpiryDays = &days
+		} else {
+			o.ExpiryDays = nil
+		}
+	} else {
+		o.ExpiryMinutes = nil
+		o.ExpiryDays = nil
+	}
 	if o.TotalCap != nil && *o.TotalCap < 0 {
 		return nil, ErrCupCampaignInvalid
 	}
@@ -430,26 +537,52 @@ func (s *CupCampaignStore) UpsertOffer(ctx context.Context, o CupCampaignOffer) 
 		_, err := s.db.Pool.Exec(ctx, `
 			INSERT INTO cup_campaign_offers (
 				id, campaign_id, title, description, offer_type, percent_off, amount_off, min_spend,
-				points_cost, milestone_wins, expiry_days, total_cap, one_per_player, claim_note, active, sort_order
-			) VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+				points_cost, milestone_wins, expiry_days, total_cap, one_per_player, claim_note, active, sort_order, expiry_minutes
+			) VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
 		`, o.ID, o.CampaignID, o.Title, o.Description, o.OfferType, o.PercentOff, o.AmountOff, o.MinSpend,
-			o.PointsCost, o.MilestoneWins, o.ExpiryDays, o.TotalCap, o.OnePerPlayer, o.ClaimNote, o.Active, o.SortOrder)
+			o.PointsCost, o.MilestoneWins, o.ExpiryDays, o.TotalCap, o.OnePerPlayer, o.ClaimNote, o.Active, o.SortOrder, o.ExpiryMinutes)
 		if err != nil {
 			return nil, err
 		}
 	} else {
 		_, err := s.db.Pool.Exec(ctx, `
 			UPDATE cup_campaign_offers SET title=$3, description=$4, offer_type=$5, percent_off=$6, amount_off=$7, min_spend=$8,
-				points_cost=$9, milestone_wins=$10, expiry_days=$11, total_cap=$12, one_per_player=$13, claim_note=$14, active=$15, sort_order=$16, updated_at=NOW()
+				points_cost=$9, milestone_wins=$10, expiry_days=$11, total_cap=$12, one_per_player=$13, claim_note=$14, active=$15, sort_order=$16, expiry_minutes=$17, updated_at=NOW()
 			WHERE id=$1::uuid AND campaign_id=$2::uuid
 		`, o.ID, o.CampaignID, o.Title, o.Description, o.OfferType, o.PercentOff, o.AmountOff, o.MinSpend,
-			o.PointsCost, o.MilestoneWins, o.ExpiryDays, o.TotalCap, o.OnePerPlayer, o.ClaimNote, o.Active, o.SortOrder)
+			o.PointsCost, o.MilestoneWins, o.ExpiryDays, o.TotalCap, o.OnePerPlayer, o.ClaimNote, o.Active, o.SortOrder, o.ExpiryMinutes)
 		if err != nil {
 			return nil, err
 		}
 	}
 	got, err := scanOffer(s.db.Pool.QueryRow(ctx, `SELECT `+offerCols+` FROM cup_campaign_offers WHERE id=$1::uuid`, o.ID))
 	return got, err
+}
+
+func (s *CupCampaignStore) DeleteOffer(ctx context.Context, campaignID, offerID string) error {
+	if !s.ready() {
+		return ErrCupCampaignUnavailable
+	}
+	campaignID = strings.TrimSpace(campaignID)
+	offerID = strings.TrimSpace(offerID)
+	if campaignID == "" || offerID == "" {
+		return ErrCupCampaignInvalid
+	}
+	var n int
+	if err := s.db.Pool.QueryRow(ctx, `SELECT COUNT(1) FROM cup_campaign_passes WHERE offer_id=$1::uuid`, offerID).Scan(&n); err != nil {
+		return err
+	}
+	if n > 0 {
+		return ErrCupCampaignInUse
+	}
+	tag, err := s.db.Pool.Exec(ctx, `DELETE FROM cup_campaign_offers WHERE id=$1::uuid AND campaign_id=$2::uuid`, offerID, campaignID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrCupCampaignNotFound
+	}
+	return nil
 }
 
 type CampaignWinInput struct {
@@ -1036,8 +1169,14 @@ func (s *CupCampaignStore) Claim(ctx context.Context, kind, entityID, userID, of
 		}
 	}
 	var exp *time.Time
-	if offer.ExpiryDays != nil && *offer.ExpiryDays > 0 {
-		t := time.Now().UTC().Add(time.Duration(*offer.ExpiryDays) * 24 * time.Hour)
+	mins := 0
+	if offer.ExpiryMinutes != nil && *offer.ExpiryMinutes > 0 {
+		mins = *offer.ExpiryMinutes
+	} else if offer.ExpiryDays != nil && *offer.ExpiryDays > 0 {
+		mins = *offer.ExpiryDays * 1440
+	}
+	if mins > 0 {
+		t := time.Now().UTC().Add(time.Duration(mins) * time.Minute)
 		exp = &t
 	}
 	if needPoints {
@@ -1660,6 +1799,9 @@ func (s *CupCampaignStore) UpsertFlash(ctx context.Context, f CupCampaignFlash) 
 	if strings.TrimSpace(f.Title) == "" || f.Multiplier <= 1 {
 		return ErrCupCampaignInvalid
 	}
+	if f.Weekdays == nil {
+		f.Weekdays = []int{}
+	}
 	if strings.TrimSpace(f.ID) == "" {
 		f.ID = uuid.NewString()
 		_, err := s.db.Pool.Exec(ctx, `
@@ -1673,6 +1815,25 @@ func (s *CupCampaignStore) UpsertFlash(ctx context.Context, f CupCampaignFlash) 
 		WHERE id=$1::uuid AND campaign_id=$2::uuid
 	`, f.ID, f.CampaignID, f.Title, f.Multiplier, f.StartsAt, f.EndsAt, f.Weekdays, f.Active)
 	return err
+}
+
+func (s *CupCampaignStore) DeleteFlash(ctx context.Context, campaignID, flashID string) error {
+	if !s.ready() {
+		return ErrCupCampaignUnavailable
+	}
+	campaignID = strings.TrimSpace(campaignID)
+	flashID = strings.TrimSpace(flashID)
+	if campaignID == "" || flashID == "" {
+		return ErrCupCampaignInvalid
+	}
+	tag, err := s.db.Pool.Exec(ctx, `DELETE FROM cup_campaign_flash WHERE id=$1::uuid AND campaign_id=$2::uuid`, flashID, campaignID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrCupCampaignNotFound
+	}
+	return nil
 }
 
 func (s *CupCampaignStore) RecordCommission(ctx context.Context, kind, entityID, payer string, prize, pct, commission float64, currency string, cycle int) error {

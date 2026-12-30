@@ -219,7 +219,7 @@ func main() {
 	cupCampaigns.AttachSettings(settings)
 	cupCampaignAPI := &rest.CupCampaignAPI{
 		Campaigns: cupCampaigns, Events: hostedEvents, Tourneys: tournaments, Flags: flags,
-		Settings: settings, Payments: paySvc, RBAC: rbacStore, Users: users, DB: handle,
+		Settings: settings, Payments: paySvc, RBAC: rbacStore, Users: users, Avatars: avatars, DB: handle,
 	}
 	officialPauseStore := store.NewOfficialPauseStore(handle)
 	api := &rest.API{
@@ -520,7 +520,11 @@ func main() {
 		r.With(auth.RequireAuth).Get("/cup-campaigns/{kind}/{id}/manage", cupCampaignAPI.ManageGet)
 		r.With(auth.RequireAuth).Put("/cup-campaigns/{kind}/{id}/manage", cupCampaignAPI.ManagePut)
 		r.With(auth.RequireAuth).Post("/cup-campaigns/{kind}/{id}/offers", cupCampaignAPI.ManageOffer)
+		r.With(auth.RequireAuth).Delete("/cup-campaigns/{kind}/{id}/offers/{offerId}", cupCampaignAPI.DeleteOffer)
 		r.With(auth.RequireAuth).Post("/cup-campaigns/{kind}/{id}/flash", cupCampaignAPI.ManageFlash)
+		r.With(auth.RequireAuth).Delete("/cup-campaigns/{kind}/{id}/flash/{flashId}", cupCampaignAPI.DeleteFlash)
+		r.With(auth.RequireAuth).Post("/cup-campaigns/{kind}/{id}/sponsor-logo", cupCampaignAPI.UploadSponsorLogo)
+		r.With(auth.RequireAuth).Delete("/cup-campaigns/{kind}/{id}/sponsor-logo", cupCampaignAPI.ClearSponsorLogo)
 		r.With(auth.RequireAuth).Post("/cup-campaigns/{kind}/{id}/adjust", cupCampaignAPI.ManageAdjust)
 		r.With(auth.RequireAuth).Put("/me/age-gate", cashAPI.SubmitAgeGate)
 		r.With(auth.RequireAuth).Put("/me/phone-kyc", cashAPI.SavePhone)

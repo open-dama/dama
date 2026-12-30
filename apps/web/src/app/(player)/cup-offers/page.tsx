@@ -94,6 +94,7 @@ const REQUIRED = [
   "view_offers",
   "col_cup",
   "col_sponsor",
+  "col_offer",
   "col_wins",
   "col_open",
   "pass_active",
@@ -276,9 +277,7 @@ function CupOffersInner() {
   const showCupPicker = !(kind && id);
   const viewingCup = Boolean(kind && id);
   const cupTitle = (cupQuery.data?.entity_title || "").trim();
-  const pageTitle = viewingCup
-    ? cupTitle || (chrome?.player_offers_title || "").trim()
-    : (chrome?.player_offers_title || "").trim();
+  const pageTitle = viewingCup ? cupTitle : (chrome?.player_offers_title || "").trim();
 
   if (!token) return null;
   if (
@@ -292,11 +291,7 @@ function CupOffersInner() {
     return <CupOffersPageSkeleton viewingCup={viewingCup} />;
   }
   if (pageSize < 1) {
-    const msg = (
-      chromeQuery.data?.chrome_unavailable ||
-      chromeQuery.data?.unavailable ||
-      ""
-    ).trim();
+    const msg = (chromeQuery.data?.chrome_unavailable || "").trim();
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
   if (
@@ -304,17 +299,17 @@ function CupOffersInner() {
     passesQuery.data.enabled !== true &&
     !(kind && id && cupQuery.data?.enabled === true)
   ) {
-    const msg = (chrome?.campaign_off || chrome?.unavailable || "").trim();
+    const msg = (chrome?.campaign_off || "").trim();
     return msg ? <p className="text-sm text-[var(--dama-muted)]">{msg}</p> : null;
   }
   if (passesQuery.isError || chromeQuery.isError || cupQuery.isError || cupsQuery.isError) {
-    const msg = (chrome?.load_failed || chrome?.unavailable || "").trim();
+    const msg = (chrome?.load_failed || "").trim();
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
   if (!chromeReady(chrome)) {
     return chromeQuery.isError || cupQuery.isError ? (
       <p className="text-sm text-[var(--dama-muted)]">
-        {(chromeQuery.data?.unavailable || "").trim()}
+        {(chromeQuery.data?.chrome_unavailable || "").trim()}
       </p>
     ) : (
       <CupOffersPageSkeleton viewingCup={viewingCup} />
@@ -365,7 +360,7 @@ function CupOffersInner() {
                   {
                     id: "cup",
                     header: (chrome?.col_cup || "").trim(),
-                    cell: (row: PlayerCup) => row.entity_title || row.entity_id,
+                    cell: (row: PlayerCup) => (row.entity_title || "").trim(),
                   },
                   {
                     id: "sponsor",
@@ -407,9 +402,7 @@ function CupOffersInner() {
       ) : null}
 
       {kind && id && cupQuery.data && cupQuery.data.enabled !== true ? (
-        <p className="text-sm text-[var(--dama-muted)]">
-          {(chrome?.campaign_off || chrome?.unavailable || "").trim()}
-        </p>
+        <p className="text-sm text-[var(--dama-muted)]">{(chrome?.campaign_off || "").trim()}</p>
       ) : null}
 
       {kind && id && cupQuery.data?.enabled === true ? (
@@ -571,7 +564,7 @@ function CupOffersInner() {
                       id: "cup",
                       header: (chrome?.col_cup || "").trim(),
                       cell: (pass: Pass) => {
-                        const title = (pass.entity_title || pass.entity_id || "").trim();
+                        const title = (pass.entity_title || "").trim();
                         const passKind = (pass.entity_kind || "").trim();
                         const passId = (pass.entity_id || "").trim();
                         if (!title) return "";
@@ -594,7 +587,7 @@ function CupOffersInner() {
                   ]),
               {
                 id: "offer",
-                header: (chrome?.col_offer || chrome?.wallet_passes_title || "").trim(),
+                header: (chrome?.col_offer || "").trim(),
                 cell: (pass: Pass) => pass.title || "",
               },
               {

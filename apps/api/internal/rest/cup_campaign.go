@@ -12,6 +12,7 @@ import (
 
 	"dama/apps/api/internal/auth"
 	"dama/apps/api/internal/db"
+	"dama/apps/api/internal/media"
 	"dama/apps/api/internal/pagination"
 	"dama/apps/api/internal/payments"
 	"dama/apps/api/internal/store"
@@ -28,6 +29,7 @@ type CupCampaignAPI struct {
 	Payments  *payments.Service
 	RBAC      *store.RBACStore
 	Users     *store.UserStore
+	Avatars   *media.AvatarService
 	DB        *db.Handle
 }
 
@@ -66,10 +68,7 @@ func (a *CupCampaignAPI) platformOn(r *http.Request) bool {
 func (a *CupCampaignAPI) writeChromeErr(w http.ResponseWriter, r *http.Request, status int, key string) {
 	msg := chromeText(a.chrome(r), key)
 	if msg == "" {
-		msg = chromeText(a.chrome(r), "unavailable")
-	}
-	if msg == "" {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error_key": "unavailable"})
+		writeJSON(w, status, map[string]string{"error_key": key})
 		return
 	}
 	writeJSON(w, status, map[string]string{"error": msg, "error_key": key})
@@ -340,14 +339,23 @@ func (a *CupCampaignAPI) ManageGet(w http.ResponseWriter, r *http.Request) {
 		a.writeChromeErr(w, r, http.StatusForbidden, "err_forbidden")
 		return
 	}
-	camp, err := a.Campaigns.GetByEntity(r.Context(), kind, id)
-	if err != nil && !errors.Is(err, store.ErrCupCampaignNotFound) {
+	camp, err := a.Campaigns.EnsureDraft(r.Context(), kind, id)
+	if errors.Is(err, store.ErrCupCampaignNotFound) || errors.Is(err, store.ErrCupCampaignInvalid) {
+		a.writeChromeErr(w, r, http.StatusNotFound, "unavailable")
+		return
+	}
+	if err != nil {
 		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
 		return
 	}
-	out := map[string]any{"chrome": a.chrome(r), "campaign": camp, "platform_enabled": a.platformOn(r), "entity_kind": kind, "entity_id": id}
+	out := map[string]any{"chrome": a.chrome(r), "campaign": camp, "platform_enabled": a.platformOn(r), "entity_kind": kind, "entity_id": id, "can_set_sponsor_payer": kind == store.CompetitionEntityTournament}
 	if title, titleErr := a.Campaigns.EntityTitle(r.Context(), kind, id); titleErr == nil {
 		out["entity_title"] = title
+	}
+	if camp != nil && strings.TrimSpace(camp.SponsorUserID) != "" && a.Users != nil {
+		if u, userErr := a.Users.GetByID(r.Context(), camp.SponsorUserID); userErr == nil && u != nil {
+			out["sponsor_user_name"] = strings.TrimSpace(u.Username)
+		}
 	}
 	if camp != nil {
 		offers, err := a.Campaigns.ListOffers(r.Context(), camp.ID, false)
@@ -612,9 +620,9 @@ func (a *CupCampaignAPI) ManageOffer(w http.ResponseWriter, r *http.Request) {
 		a.writeChromeErr(w, r, http.StatusConflict, "err_campaign_off")
 		return
 	}
-	camp, err := a.Campaigns.GetByEntity(r.Context(), kind, id)
-	if err != nil || camp == nil || !camp.Enabled {
-		a.writeChromeErr(w, r, http.StatusConflict, "err_campaign_off")
+	camp, err := a.Campaigns.EnsureDraft(r.Context(), kind, id)
+	if err != nil || camp == nil {
+		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
 		return
 	}
 	raw, err := io.ReadAll(r.Body)
@@ -660,9 +668,9 @@ func (a *CupCampaignAPI) ManageFlash(w http.ResponseWriter, r *http.Request) {
 		a.writeChromeErr(w, r, http.StatusConflict, "err_campaign_off")
 		return
 	}
-	camp, err := a.Campaigns.GetByEntity(r.Context(), kind, id)
-	if err != nil || camp == nil || !camp.Enabled {
-		a.writeChromeErr(w, r, http.StatusConflict, "err_campaign_off")
+	camp, err := a.Campaigns.EnsureDraft(r.Context(), kind, id)
+	if err != nil || camp == nil {
+		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
 		return
 	}
 	raw, err := io.ReadAll(r.Body)
@@ -695,6 +703,138 @@ func (a *CupCampaignAPI) ManageFlash(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"flash": flash})
+}
+
+func (a *CupCampaignAPI) DeleteOffer(w http.ResponseWriter, r *http.Request) {
+	kind := strings.TrimSpace(chi.URLParam(r, "kind"))
+	id := strings.TrimSpace(chi.URLParam(r, "id"))
+	offerID := strings.TrimSpace(chi.URLParam(r, "offerId"))
+	if !a.canManage(r, kind, id) {
+		a.writeChromeErr(w, r, http.StatusForbidden, "err_forbidden")
+		return
+	}
+	if !a.platformOn(r) {
+		a.writeChromeErr(w, r, http.StatusConflict, "err_campaign_off")
+		return
+	}
+	camp, err := a.Campaigns.EnsureDraft(r.Context(), kind, id)
+	if err != nil || camp == nil {
+		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	if err := a.Campaigns.DeleteOffer(r.Context(), camp.ID, offerID); err != nil {
+		if errors.Is(err, store.ErrCupCampaignInUse) {
+			a.writeChromeErr(w, r, http.StatusConflict, "err_offer_in_use")
+			return
+		}
+		if errors.Is(err, store.ErrCupCampaignNotFound) {
+			a.writeChromeErr(w, r, http.StatusNotFound, "err_offer_invalid")
+			return
+		}
+		a.writeChromeErr(w, r, http.StatusBadRequest, "err_offer_invalid")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (a *CupCampaignAPI) DeleteFlash(w http.ResponseWriter, r *http.Request) {
+	kind := strings.TrimSpace(chi.URLParam(r, "kind"))
+	id := strings.TrimSpace(chi.URLParam(r, "id"))
+	flashID := strings.TrimSpace(chi.URLParam(r, "flashId"))
+	if !a.canManage(r, kind, id) {
+		a.writeChromeErr(w, r, http.StatusForbidden, "err_forbidden")
+		return
+	}
+	if !a.platformOn(r) {
+		a.writeChromeErr(w, r, http.StatusConflict, "err_campaign_off")
+		return
+	}
+	camp, err := a.Campaigns.EnsureDraft(r.Context(), kind, id)
+	if err != nil || camp == nil {
+		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	if err := a.Campaigns.DeleteFlash(r.Context(), camp.ID, flashID); err != nil {
+		if errors.Is(err, store.ErrCupCampaignNotFound) {
+			a.writeChromeErr(w, r, http.StatusNotFound, "save_failed")
+			return
+		}
+		a.writeChromeErr(w, r, http.StatusBadRequest, "save_failed")
+		return
+	}
+	flash, err := a.Campaigns.ListFlash(r.Context(), camp.ID)
+	if err != nil {
+		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"flash": flash})
+}
+
+func (a *CupCampaignAPI) UploadSponsorLogo(w http.ResponseWriter, r *http.Request) {
+	kind := strings.TrimSpace(chi.URLParam(r, "kind"))
+	id := strings.TrimSpace(chi.URLParam(r, "id"))
+	if !a.canManage(r, kind, id) {
+		a.writeChromeErr(w, r, http.StatusForbidden, "err_forbidden")
+		return
+	}
+	if !a.platformOn(r) {
+		a.writeChromeErr(w, r, http.StatusConflict, "err_campaign_off")
+		return
+	}
+	userID := auth.UserIDFromContext(r.Context())
+	if strings.TrimSpace(userID) == "" {
+		a.writeChromeErr(w, r, http.StatusUnauthorized, "err_forbidden")
+		return
+	}
+	if a.Avatars == nil {
+		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		a.writeChromeErr(w, r, http.StatusBadRequest, "save_failed")
+		return
+	}
+	file, header, err := r.FormFile("file")
+	if err != nil {
+		a.writeChromeErr(w, r, http.StatusBadRequest, "save_failed")
+		return
+	}
+	defer file.Close()
+	data, err := io.ReadAll(file)
+	if err != nil {
+		a.writeChromeErr(w, r, http.StatusBadRequest, "save_failed")
+		return
+	}
+	url, err := a.Avatars.UploadTournamentPrizeImage(userID, header.Filename, header.Header.Get("Content-Type"), data)
+	if err != nil {
+		a.writeChromeErr(w, r, http.StatusBadRequest, "save_failed")
+		return
+	}
+	camp, err := a.Campaigns.SetSponsorLogoURL(r.Context(), kind, id, url)
+	if err != nil {
+		a.writeChromeErr(w, r, http.StatusInternalServerError, "save_failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"campaign": camp})
+}
+
+func (a *CupCampaignAPI) ClearSponsorLogo(w http.ResponseWriter, r *http.Request) {
+	kind := strings.TrimSpace(chi.URLParam(r, "kind"))
+	id := strings.TrimSpace(chi.URLParam(r, "id"))
+	if !a.canManage(r, kind, id) {
+		a.writeChromeErr(w, r, http.StatusForbidden, "err_forbidden")
+		return
+	}
+	if !a.platformOn(r) {
+		a.writeChromeErr(w, r, http.StatusConflict, "err_campaign_off")
+		return
+	}
+	camp, err := a.Campaigns.SetSponsorLogoURL(r.Context(), kind, id, "")
+	if err != nil {
+		a.writeChromeErr(w, r, http.StatusInternalServerError, "save_failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"campaign": camp})
 }
 
 func (a *CupCampaignAPI) ManageAdjust(w http.ResponseWriter, r *http.Request) {

@@ -80,7 +80,7 @@ export function CupCampaignOffersCard({ token }: { token?: string | null }) {
   }
   if (pageSize < 1 || query.data?.enabled !== true || !chromeReady(chrome)) return null;
   const active = (query.data?.passes || []).filter((p) => p.status === "active");
-  const destTitle = (chrome?.player_offers_title || chrome?.card_title || "").trim();
+  const destTitle = (chrome?.player_offers_title || "").trim();
   const destCta = (chrome?.view_offers || "").trim();
 
   return (

@@ -169,7 +169,7 @@ export function CupCampaignPagedTables({
     if (passesQuery.isLoading)
       return <OpsDataTableSkeleton columns={columns.length || 4} rows={6} />;
     if (passesQuery.isError) {
-      const msg = label(chrome, "load_failed") || label(chrome, "unavailable");
+      const msg = label(chrome, "load_failed");
       return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
     }
     return (
@@ -235,12 +235,12 @@ export function CupCampaignPagedTables({
     },
     {
       id: "wins",
-      header: label(chrome, "col_wins") || label(chrome, "member_wins_label"),
+      header: label(chrome, "col_wins"),
       cell: (row: MemberRow) => (typeof row.wins === "number" ? String(row.wins) : ""),
     },
     {
       id: "points",
-      header: label(chrome, "col_points") || label(chrome, "member_points_label"),
+      header: label(chrome, "col_points"),
       cell: (row: MemberRow) =>
         typeof row.points_balance === "number" ? String(row.points_balance) : "",
     },
@@ -267,12 +267,12 @@ export function CupCampaignPagedTables({
     },
     {
       id: "source",
-      header: label(chrome, "col_source") || label(chrome, "ledger_source_label"),
+      header: label(chrome, "col_source"),
       cell: (row: LedgerRow) => row.source || "",
     },
     {
       id: "points",
-      header: label(chrome, "col_points") || label(chrome, "ledger_points_label"),
+      header: label(chrome, "col_points"),
       cell: (row: LedgerRow) => (typeof row.points === "number" ? String(row.points) : ""),
     },
   ];
@@ -285,9 +285,7 @@ export function CupCampaignPagedTables({
           {membersQuery.isLoading ? (
             <OpsDataTableSkeleton columns={memberCols.length || 3} rows={6} />
           ) : membersQuery.isError ? (
-            <p className="text-sm text-[var(--dama-danger)]">
-              {label(chrome, "load_failed") || label(chrome, "unavailable")}
-            </p>
+            <p className="text-sm text-[var(--dama-danger)]">{label(chrome, "load_failed")}</p>
           ) : (
             <OpsDataTable
               columns={memberCols}
@@ -307,9 +305,7 @@ export function CupCampaignPagedTables({
           {invitesQuery.isLoading ? (
             <OpsDataTableSkeleton columns={inviteCols.length || 2} rows={6} />
           ) : invitesQuery.isError ? (
-            <p className="text-sm text-[var(--dama-danger)]">
-              {label(chrome, "load_failed") || label(chrome, "unavailable")}
-            </p>
+            <p className="text-sm text-[var(--dama-danger)]">{label(chrome, "load_failed")}</p>
           ) : (
             <OpsDataTable
               columns={inviteCols}
@@ -329,9 +325,7 @@ export function CupCampaignPagedTables({
           {ledgerQuery.isLoading ? (
             <OpsDataTableSkeleton columns={ledgerCols.length || 3} rows={6} />
           ) : ledgerQuery.isError ? (
-            <p className="text-sm text-[var(--dama-danger)]">
-              {label(chrome, "load_failed") || label(chrome, "unavailable")}
-            </p>
+            <p className="text-sm text-[var(--dama-danger)]">{label(chrome, "load_failed")}</p>
           ) : (
             <OpsDataTable
               columns={ledgerCols}

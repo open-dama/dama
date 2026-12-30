@@ -74,15 +74,15 @@ function RedeemInner() {
     return <CupCampaignRedeemPageSkeleton />;
   }
   if (!campaignOn) {
-    const msg = label(chrome, "campaign_off") || label(chrome, "unavailable");
+    const msg = label(chrome, "campaign_off");
     return msg ? <p className="text-sm text-[var(--dama-muted)]">{msg}</p> : null;
   }
   if (!chrome || !label(chrome, "redeem_page_title") || pageSize < 1) {
-    const msg = label(chrome, "chrome_unavailable") || label(chrome, "unavailable");
+    const msg = label(chrome, "chrome_unavailable");
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
   if (chromeQuery.isError) {
-    const msg = label(chrome, "load_failed") || label(chrome, "unavailable");
+    const msg = label(chrome, "load_failed");
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
 
@@ -149,9 +149,7 @@ function RedeemInner() {
             </Field>
           ) : null}
           {historyQuery.isError ? (
-            <p className="text-sm text-[var(--dama-danger)]">
-              {label(chrome, "load_failed") || label(chrome, "unavailable")}
-            </p>
+            <p className="text-sm text-[var(--dama-danger)]">{label(chrome, "load_failed")}</p>
           ) : historyQuery.isLoading ? (
             <OpsDataTableSkeleton columns={columns.length || 5} rows={6} />
           ) : (

@@ -99,14 +99,14 @@ class _CupCampaignCloseoutState extends State<CupCampaignCloseout> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  String _errorKey(http.Response res, String fallback) {
+  String _errorKey(http.Response res) {
     try {
       final map = jsonDecode(res.body);
       final fromBody =
           map is Map ? (map['error_key'] ?? '').toString().trim() : '';
       if (fromBody.isNotEmpty) return fromBody;
     } catch (_) {}
-    return fallback;
+    return '';
   }
 
   Future<void> _verify([String? override]) async {
@@ -129,7 +129,7 @@ class _CupCampaignCloseoutState extends State<CupCampaignCloseout> {
       );
       if (!mounted) return;
       if (lookup.statusCode >= 300) {
-        _toast(_errorKey(lookup, 'redeem_missing'));
+        _toast(_errorKey(lookup));
         return;
       }
       final pass = (jsonDecode(lookup.body) as Map)['pass'] as Map?;
@@ -163,7 +163,7 @@ class _CupCampaignCloseoutState extends State<CupCampaignCloseout> {
       );
       if (!mounted) return;
       if (redeem.statusCode >= 300) {
-        _toast(_errorKey(redeem, 'redeem_used'));
+        _toast(_errorKey(redeem));
         return;
       }
       _toast('redeem_ok');

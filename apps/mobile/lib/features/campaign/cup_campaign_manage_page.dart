@@ -3,8 +3,10 @@ import 'dart:convert';
 
 import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
+import 'package:dama_mobile/core/types/media_upload_chrome.dart';
 import 'package:dama_mobile/core/ui/chrome_date_field.dart';
 import 'package:dama_mobile/core/ui/chrome_select_sheet.dart';
+import 'package:dama_mobile/core/ui/media_dropzone.dart';
 import 'package:dama_mobile/core/util/date_mask.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
 import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
@@ -15,6 +17,7 @@ import 'package:dama_mobile/features/campaign/cup_campaign_redeem_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 class CupCampaignManagePage extends StatefulWidget {
   const CupCampaignManagePage({
@@ -42,6 +45,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   List<dynamic> _passes = const [];
   List<dynamic> _flash = const [];
   List<dynamic> _members = const [];
+  List<dynamic> _allMembers = const [];
   List<dynamic> _invites = const [];
   List<dynamic> _ledger = const [];
   SkipMeta? _passMeta;
@@ -87,6 +91,8 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   final _reverseReason = TextEditingController();
   final Set<int> _flashDays = <int>{};
   final _adjustUser = TextEditingController();
+  final _adjustUserQuery = TextEditingController();
+  String _adjustUserName = '';
   final _adjustDelta = TextEditingController();
   final _adjustReason = TextEditingController();
   final _code = TextEditingController();
@@ -102,6 +108,9 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   String _offerType = '';
   String _tab = 'setup';
   String _entityTitle = '';
+  String _expiryUnit = 'days';
+  MediaUploadChrome? _dropzoneChrome;
+  bool _logoBusy = false;
   bool _loading = true;
   String _error = '';
   String _passQ = '';
@@ -122,7 +131,140 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   void initState() {
     super.initState();
     _paintCached();
+    unawaited(_loadMediaUploadChrome());
     _load(revalidate: _paintedCampaign != null);
+  }
+
+  Future<void> _loadMediaUploadChrome() async {
+    try {
+      final res = await http.get(
+        Uri.parse('${widget.config.restUrl}/public/media-upload-chrome'),
+      );
+      if (res.statusCode != 200 || !mounted) return;
+      final body = jsonDecode(res.body);
+      if (body is! Map<String, dynamic>) return;
+      final chrome = MediaUploadChrome.fromJson(body);
+      if (!mounted || chrome == null || !chrome.isReady) return;
+      setState(() => _dropzoneChrome = chrome);
+    } catch (_) {}
+  }
+
+  int? _expiryMinutesOrNull() {
+    final amount = int.tryParse(_offerExp.text.trim());
+    if (amount == null || amount < 1) return null;
+    switch (_expiryUnit) {
+      case 'hours':
+        return amount * 60;
+      case 'weeks':
+        return amount * 10080;
+      case 'months':
+        return amount * 30 * 1440;
+      case 'days':
+      default:
+        return amount * 1440;
+    }
+  }
+
+  void _applyExpiryMinutes(dynamic minutesRaw, dynamic daysRaw) {
+    int? minutes;
+    if (minutesRaw is num && minutesRaw.toInt() > 0) {
+      minutes = minutesRaw.toInt();
+    } else if (daysRaw is num && daysRaw.toInt() > 0) {
+      minutes = daysRaw.toInt() * 1440;
+    }
+    if (minutes == null) {
+      _offerExp.clear();
+      _expiryUnit = 'days';
+      return;
+    }
+    if (minutes % (30 * 1440) == 0) {
+      _offerExp.text = '${minutes ~/ (30 * 1440)}';
+      _expiryUnit = 'months';
+      return;
+    }
+    if (minutes % 10080 == 0) {
+      _offerExp.text = '${minutes ~/ 10080}';
+      _expiryUnit = 'weeks';
+      return;
+    }
+    if (minutes % 1440 == 0) {
+      _offerExp.text = '${minutes ~/ 1440}';
+      _expiryUnit = 'days';
+      return;
+    }
+    if (minutes % 60 == 0) {
+      _offerExp.text = '${minutes ~/ 60}';
+      _expiryUnit = 'hours';
+      return;
+    }
+    _offerExp.text = '${(minutes / 60).round()}';
+    _expiryUnit = 'hours';
+  }
+
+  Future<bool> _confirmDelete(String bodyKey) async {
+    final body = _t(bodyKey);
+    final cancel = _t('cancel_action');
+    final confirm = _t('delete_action');
+    if (body.isEmpty || cancel.isEmpty || confirm.isEmpty) return false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(confirm),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _uploadLogo(XFile file) async {
+    setState(() => _logoBusy = true);
+    try {
+      final req = http.MultipartRequest(
+        'POST',
+        Uri.parse(
+          '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/sponsor-logo',
+        ),
+      );
+      req.headers['Authorization'] = 'Bearer ${widget.accessToken}';
+      req.files.add(await http.MultipartFile.fromPath('file', file.path));
+      final streamed = await req.send();
+      final res = await http.Response.fromStream(streamed);
+      if (!await _ok(res)) return;
+      final map = jsonDecode(res.body);
+      if (map is Map && map['campaign'] is Map) {
+        _logo.text =
+            ((map['campaign'] as Map)['sponsor_logo_url'] ?? '').toString();
+      }
+      await _load();
+    } finally {
+      if (mounted) setState(() => _logoBusy = false);
+    }
+  }
+
+  Future<void> _clearLogo() async {
+    setState(() => _logoBusy = true);
+    try {
+      final res = await http.delete(
+        Uri.parse(
+          '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/sponsor-logo',
+        ),
+        headers: _headers,
+      );
+      if (!await _ok(res)) return;
+      _logo.clear();
+      await _load();
+    } finally {
+      if (mounted) setState(() => _logoBusy = false);
+    }
   }
 
   void _paintCached() {
@@ -208,6 +350,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       _flashStart,
       _flashEnd,
       _adjustUser,
+      _adjustUserQuery,
       _adjustDelta,
       _adjustReason,
       _code,
@@ -281,6 +424,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     _insights = map['insights'] as Map<String, dynamic>?;
     _offers = map['offers'] as List<dynamic>? ?? const [];
     _flash = map['flash'] as List<dynamic>? ?? const [];
+    _allMembers = map['members'] as List<dynamic>? ?? const [];
     _platformEnabled = map['platform_enabled'] == true;
     _entityTitle = (map['entity_title'] ?? '').toString().trim();
     _error = '';
@@ -295,7 +439,15 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     _logo.text = (camp?['sponsor_logo_url'] ?? '').toString();
     _sponsorUser.text = (camp?['sponsor_user_id'] ?? '').toString();
     _message.text = (camp?['sponsor_message'] ?? '').toString();
+    if (_message.text.trim().isEmpty) {
+      final template = _t('sponsor_message_template');
+      if (template.isNotEmpty) _message.text = template;
+    }
     _note.text = (camp?['post_game_note'] ?? '').toString();
+    if (_note.text.trim().isEmpty) {
+      final template = _t('post_game_note_template');
+      if (template.isNotEmpty) _note.text = template;
+    }
     _pointsName.text = (camp?['points_name'] ?? '').toString();
     _pointsSymbol.text = (camp?['points_symbol'] ?? '').toString();
     _pointsWin.text = '${camp?['points_per_win'] ?? ''}';
@@ -336,9 +488,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
         setState(() {
           if (chrome != null) _chrome = chrome;
           _loading = false;
-          _error = _t('load_failed').isNotEmpty
-              ? _t('load_failed')
-              : _t('unavailable');
+          _error = _t('load_failed');
         });
         return;
       }
@@ -368,9 +518,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       if (!mounted || revalidate) return;
       setState(() {
         _loading = false;
-        _error = _t('load_failed').isNotEmpty
-            ? _t('load_failed')
-            : _t('unavailable');
+        _error = _t('load_failed');
       });
     }
   }
@@ -446,14 +594,14 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     } catch (_) {}
   }
 
-  Future<bool> _ok(http.Response res, {String failKey = 'save_failed'}) async {
+  Future<bool> _ok(http.Response res) async {
     // Only mutations pass through here, so success makes cached reads stale.
     if (res.statusCode < 300) {
       QueryCache.invalidatePrefix(CacheKeys.cupCampaigns);
       return true;
     }
     if (!mounted) return false;
-    var key = failKey;
+    var key = '';
     try {
       final map = jsonDecode(res.body);
       final fromBody =
@@ -473,7 +621,8 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       'enabled': _enabled,
       'sponsor_name': _sponsor.text.trim(),
       'sponsor_logo_url': _logo.text.trim(),
-      'sponsor_user_id': _sponsorUser.text.trim(),
+      if (widget.entityKind == 'tournament')
+        'sponsor_user_id': _sponsorUser.text.trim(),
       'sponsor_message': _message.text.trim(),
       'post_game_note': _note.text.trim(),
       'points_enabled': _points,
@@ -519,7 +668,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
         'percent_off': _numOrNull(_offerPct),
         'amount_off': _numOrNull(_offerAmt),
         'min_spend': _numOrNull(_offerMin),
-        'expiry_days': _intOrNull(_offerExp),
+        'expiry_minutes': _expiryMinutesOrNull(),
         'total_cap': _intOrNull(_offerCap),
         'description': _offerDesc.text.trim(),
         'claim_note': _offerNote.text.trim(),
@@ -527,7 +676,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
         'active': _offerActive,
       }),
     );
-    if (!await _ok(res, failKey: 'err_offer_invalid')) return;
+    if (!await _ok(res)) return;
     _offerId = '';
     _offerTitle.clear();
     _offerWins.clear();
@@ -536,6 +685,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     _offerAmt.clear();
     _offerMin.clear();
     _offerExp.clear();
+    _expiryUnit = 'days';
     _offerCap.clear();
     _offerNote.clear();
     _offerDesc.clear();
@@ -555,7 +705,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       _setNum(_offerPct, offer['percent_off']);
       _setNum(_offerAmt, offer['amount_off']);
       _setNum(_offerMin, offer['min_spend']);
-      _setNum(_offerExp, offer['expiry_days']);
+      _applyExpiryMinutes(offer['expiry_minutes'], offer['expiry_days']);
       _setNum(_offerCap, offer['total_cap']);
       _offerDesc.text = (offer['description'] ?? '').toString();
       _offerNote.text = (offer['claim_note'] ?? '').toString();
@@ -738,9 +888,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       );
     }
     if (!_ready) {
-      final msg = _t('chrome_unavailable').isNotEmpty
-          ? _t('chrome_unavailable')
-          : _t('unavailable');
+      final msg = _t('chrome_unavailable');
       return Scaffold(
         appBar: AppBar(),
         body: msg.isEmpty
@@ -749,9 +897,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       );
     }
     if (!_platformEnabled) {
-      final msg = _t('campaign_off').isNotEmpty
-          ? _t('campaign_off')
-          : _t('unavailable');
+      final msg = _t('campaign_off');
       return Scaffold(
         appBar: AppBar(title: Text(_t('host_nav'))),
         body: Center(child: Text(msg, textAlign: TextAlign.center)),
@@ -763,7 +909,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     final showReport = _tab == 'report';
     return Scaffold(
       appBar: AppBar(
-        title: Text(_entityTitle.isNotEmpty ? _entityTitle : _t('setup_title')),
+        title: Text(_entityTitle),
         actions: [
           if (_t('redeem_nav').isNotEmpty)
             IconButton(
@@ -842,16 +988,33 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
             ],
           ),
           if (showSetup) ...[
+            if (_t('setup_offers_blurb').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(_t('setup_offers_blurb')),
+              ),
             SwitchListTile(
               title: Text(_t('setup_enabled')),
               value: _enabled,
               onChanged: (v) => setState(() => _enabled = v),
             ),
             _field(_sponsor, 'sponsor_name_label', 'sponsor_name_placeholder'),
-            _field(_logo, 'sponsor_logo_label', 'sponsor_logo_placeholder',
-                keyboard: TextInputType.url),
-            _field(
-                _sponsorUser, 'sponsor_user_label', 'sponsor_user_placeholder'),
+            if (_dropzoneChrome != null && _t('sponsor_logo_label').isNotEmpty)
+              _spaced(
+                MediaDropzone(
+                  label: _t('sponsor_logo_label'),
+                  chrome: _dropzoneChrome!,
+                  previewUrl:
+                      _logo.text.trim().isEmpty ? null : _logo.text.trim(),
+                  busy: _logoBusy,
+                  onClear: _logo.text.trim().isEmpty
+                      ? null
+                      : () => unawaited(_clearLogo()),
+                  onPicked: _uploadLogo,
+                ),
+              )
+            else if ((_dropzoneChrome?.mediaUploadUnavailable ?? '').isNotEmpty)
+              Text(_dropzoneChrome!.mediaUploadUnavailable),
             _area(_message, 'sponsor_message_label',
                 'sponsor_message_placeholder'),
             _area(_note, 'post_game_note_label', 'post_game_note_placeholder'),
@@ -921,8 +1084,28 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                 _offerAmt, 'offer_amount_label', 'offer_amount_placeholder'),
             _decimal(_offerMin, 'offer_min_spend_label',
                 'offer_min_spend_placeholder'),
-            _integer(
-                _offerExp, 'offer_expiry_label', 'offer_expiry_placeholder'),
+            if (_t('offer_expiry_label').isNotEmpty &&
+                _t('offer_expiry_unit_label').isNotEmpty) ...[
+              _integer(_offerExp, 'offer_expiry_label',
+                  'offer_expiry_length_placeholder'),
+              if (_offerExp.text.trim().isEmpty &&
+                  _t('offer_expiry_none').isNotEmpty)
+                Text(_t('offer_expiry_none')),
+              if (_t('offer_expiry_blurb').isNotEmpty)
+                Text(_t('offer_expiry_blurb')),
+              _select(
+                labelKey: 'offer_expiry_unit_label',
+                hintKey: 'offer_expiry_unit_label',
+                value: _expiryUnit,
+                options: {
+                  'hours': _t('offer_expiry_unit_hours'),
+                  'days': _t('offer_expiry_unit_days'),
+                  'weeks': _t('offer_expiry_unit_weeks'),
+                  'months': _t('offer_expiry_unit_months'),
+                },
+                onPicked: (v) => setState(() => _expiryUnit = v),
+              ),
+            ],
             _integer(_offerCap, 'offer_cap_label', 'offer_cap_placeholder'),
             _area(_offerNote, 'offer_note_label', 'offer_note_placeholder'),
             SwitchListTile(
@@ -944,7 +1127,38 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                             _t('offer_active_label').isNotEmpty
                         ? Text(_t('offer_active_label'))
                         : null,
-                    onTap: () => _editOffer(o),
+                    trailing: Wrap(
+                      spacing: 4,
+                      children: [
+                        if (_t('edit_action').isNotEmpty)
+                          TextButton(
+                            onPressed: () => _editOffer(o),
+                            child: Text(_t('edit_action')),
+                          ),
+                        if (_t('delete_action').isNotEmpty)
+                          TextButton(
+                            onPressed: () async {
+                              final id = (o['id'] ?? '').toString().trim();
+                              if (id.isEmpty) return;
+                              if (!await _confirmDelete(
+                                  'offer_delete_confirm')) {
+                                return;
+                              }
+                              final res = await http.delete(
+                                Uri.parse(
+                                  '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/offers/$id',
+                                ),
+                                headers: _headers,
+                              );
+                              if (!await _ok(res)) {
+                                return;
+                              }
+                              await _load();
+                            },
+                            child: Text(_t('delete_action')),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
           ],
@@ -1042,7 +1256,36 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                           _t('flash_active_label'),
                       ]),
                     ),
-                    onTap: () => _editFlash(row),
+                    trailing: Wrap(
+                      spacing: 4,
+                      children: [
+                        if (_t('edit_action').isNotEmpty)
+                          TextButton(
+                            onPressed: () => _editFlash(row),
+                            child: Text(_t('edit_action')),
+                          ),
+                        if (_t('delete_action').isNotEmpty)
+                          TextButton(
+                            onPressed: () async {
+                              final id = (row['id'] ?? '').toString().trim();
+                              if (id.isEmpty) return;
+                              if (!await _confirmDelete(
+                                  'flash_delete_confirm')) {
+                                return;
+                              }
+                              final res = await http.delete(
+                                Uri.parse(
+                                  '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/flash/$id',
+                                ),
+                                headers: _headers,
+                              );
+                              if (!await _ok(res)) return;
+                              await _load();
+                            },
+                            child: Text(_t('delete_action')),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
           ],
@@ -1068,7 +1311,60 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
             if (_t('redeem_nav').isNotEmpty) const SizedBox(height: 16),
             Text(_t('adjust_action'),
                 style: Theme.of(context).textTheme.titleMedium),
-            _field(_adjustUser, 'adjust_user_label', 'adjust_user_placeholder'),
+            if (_adjustUserName.trim().isNotEmpty) ...[
+              Text(_adjustUserName),
+              if (_t('adjust_user_clear').isNotEmpty)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => setState(() {
+                      _adjustUser.clear();
+                      _adjustUserQuery.clear();
+                      _adjustUserName = '';
+                    }),
+                    child: Text(_t('adjust_user_clear')),
+                  ),
+                ),
+            ],
+            _spaced(
+              TextField(
+                controller: _adjustUserQuery,
+                onChanged: (_) => setState(() {}),
+                decoration:
+                    _decoration('adjust_user_label', 'adjust_user_placeholder'),
+              ),
+            ),
+            ..._allMembers
+                .whereType<Map<String, dynamic>>()
+                .where((m) {
+                  final q = _adjustUserQuery.text.trim().toLowerCase();
+                  if (q.isEmpty) return false;
+                  return (m['username'] ?? '')
+                      .toString()
+                      .toLowerCase()
+                      .contains(q);
+                })
+                .take(8)
+                .map(
+                  (m) => ListTile(
+                    title: Text((m['username'] ?? '').toString()),
+                    onTap: () => setState(() {
+                      _adjustUser.text = (m['user_id'] ?? '').toString();
+                      _adjustUserName = (m['username'] ?? '').toString();
+                      _adjustUserQuery.clear();
+                    }),
+                  ),
+                ),
+            if (_adjustUserQuery.text.trim().isNotEmpty &&
+                _allMembers.whereType<Map<String, dynamic>>().where((m) {
+                  final q = _adjustUserQuery.text.trim().toLowerCase();
+                  return (m['username'] ?? '')
+                      .toString()
+                      .toLowerCase()
+                      .contains(q);
+                }).isEmpty &&
+                _t('adjust_user_empty').isNotEmpty)
+              Text(_t('adjust_user_empty')),
             _field(
                 _adjustDelta, 'adjust_delta_label', 'adjust_delta_placeholder',
                 keyboard: const TextInputType.numberWithOptions(signed: true),
@@ -1090,6 +1386,9 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                   }),
                 );
                 if (!await _ok(res)) return;
+                _adjustUser.clear();
+                _adjustUserQuery.clear();
+                _adjustUserName = '';
                 await _load();
               },
               child: Text(_t('adjust_action')),
@@ -1116,7 +1415,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                         headers: _headers,
                         body: jsonEncode({'code': _code.text.trim()}),
                       );
-                      if (!await _ok(res, failKey: 'redeem_used')) return;
+                      if (!await _ok(res)) return;
                       await _load();
                     },
                     child: Text(_t('expire_action')),
