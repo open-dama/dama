@@ -45,6 +45,9 @@ export function refreshPlayerNotifications(qc: QueryClient) {
     qc.invalidateQueries({ queryKey: ["event-by-code"] }),
     qc.invalidateQueries({ queryKey: ["events-dashboard"] }),
     qc.invalidateQueries({ queryKey: ["my-transactions"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-cup"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-player-cups"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-passes"] }),
   ]);
 }
 

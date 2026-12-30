@@ -169,6 +169,10 @@ export function CupCampaignCloseoutCard({
         <Input
           id="cup-pass-closeout-code"
           className="font-mono"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder={label(chrome, "redeem_code_placeholder")}
           value={code}
           disabled={verifying}
           onChange={(e) => setPassCode(e.target.value.toUpperCase())}

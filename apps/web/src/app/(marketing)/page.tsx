@@ -3,7 +3,6 @@
 import { HomePlayHub } from "@/components/home/HomePlayHub";
 import { PaymentEnrollModal } from "@/components/tournaments/PaymentEnrollModal";
 import { useTournamentEnrollMutation } from "@/hooks/mutation/useTournamentEnrollMutation";
-import { officialJoinCodeFor } from "@/lib/official-join-code";
 import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
 import { useHomeChromeQuery } from "@/hooks/query/useHomeChromeQuery";
 import { usePaymentModalChromeQuery } from "@/hooks/query/usePaymentModalChromeQuery";
@@ -13,6 +12,7 @@ import { softCommunityJoinStatusMessage } from "@/lib/community-player-chrome-so
 import { cupLifecyclePhase } from "@/lib/cupLifecycle";
 import { isHomeViewportLocked } from "@/lib/home-shell";
 import { invalidateTournamentCup, invalidateTournaments } from "@/lib/invalidate";
+import { officialJoinCodeFor } from "@/lib/official-join-code";
 import { prizePoolCardLabelsFromHome } from "@/lib/prize-pool-lines";
 import {
   freeJoinPlayHref,

@@ -164,8 +164,6 @@ function CupOffersInner() {
   const cupsQuery = useQuery({
     queryKey: ["cup-campaign-player-cups", token ?? "", cupSkip, pageSize, cupQDebounced],
     enabled: Boolean(token) && pageSize > 0 && !(kind && id),
-    staleTime: 0,
-    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<{
         enabled?: boolean;
@@ -187,8 +185,6 @@ function CupOffersInner() {
   const passesQuery = useQuery({
     queryKey: ["cup-campaign-passes", token ?? "", skip, pageSize, kind, id, passQDebounced],
     enabled: Boolean(token) && pageSize > 0,
-    staleTime: 0,
-    refetchOnMount: "always",
     queryFn: async () => {
       const params: Record<string, string | number> = { skip, limit: pageSize, status: "all" };
       if (kind && id) {

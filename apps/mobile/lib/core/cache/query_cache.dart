@@ -92,6 +92,11 @@ abstract final class CacheKeys {
   static String matchmaking(String token) => 'live:matchmaking:$token';
   static String player(String id) => 'session:player:$id';
 
+  /// Campaign screens. Mutations drop the whole [cupCampaigns] prefix.
+  static const cupCampaigns = 'session:cup-campaign';
+  static String cupCampaign(String token, String scope) =>
+      '$cupCampaigns:$token:$scope';
+
   /// Play / spectate / tournament / PvP board hydrate (web game-state session tier).
   static String gameState(String id) => 'session:game-state:$id';
   static String geoAd(String country, String region, String district) =>

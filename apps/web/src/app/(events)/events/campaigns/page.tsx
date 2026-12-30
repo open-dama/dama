@@ -76,8 +76,6 @@ function CampaignsInner() {
   const query = useQuery({
     queryKey: ["cup-campaign-mine", token ?? "", skip, pageSize, qDebounced, enabledFilter],
     enabled: Boolean(token) && pageSize > 0,
-    staleTime: 0,
-    refetchOnMount: "always",
     queryFn: async () => {
       const params: Record<string, string | number> = { skip, limit: pageSize };
       if (qDebounced.trim()) params.q = qDebounced.trim();

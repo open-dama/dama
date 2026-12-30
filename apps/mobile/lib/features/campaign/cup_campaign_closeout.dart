@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/features/campaign/cup_campaign_pass_scan_page.dart';
 import 'package:dama_mobile/features/campaign/parse_cup_campaign_pass_code.dart';
@@ -166,6 +167,7 @@ class _CupCampaignCloseoutState extends State<CupCampaignCloseout> {
         return;
       }
       _toast('redeem_ok');
+      QueryCache.invalidatePrefix(CacheKeys.cupCampaigns);
       setState(() {
         _code.clear();
         _found = '';
@@ -207,7 +209,17 @@ class _CupCampaignCloseoutState extends State<CupCampaignCloseout> {
           controller: _code,
           enabled: !_verifying,
           textCapitalization: TextCapitalization.characters,
-          decoration: InputDecoration(labelText: _t('redeem_code_label')),
+          autocorrect: false,
+          enableSuggestions: false,
+          style: const TextStyle(fontFamily: 'monospace', letterSpacing: 1.5),
+          decoration: InputDecoration(
+            labelText: _t('redeem_code_label'),
+            hintText: _t('redeem_code_placeholder').isEmpty
+                ? null
+                : _t('redeem_code_placeholder'),
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            border: const OutlineInputBorder(),
+          ),
           onChanged: (value) {
             final upper = value.toUpperCase();
             if (upper != value) {
@@ -216,6 +228,8 @@ class _CupCampaignCloseoutState extends State<CupCampaignCloseout> {
                 selection: TextSelection.collapsed(offset: upper.length),
               );
             }
+            // Verify stays disabled until the field rebuilds with a code.
+            setState(() {});
           },
         ),
         const SizedBox(height: 8),

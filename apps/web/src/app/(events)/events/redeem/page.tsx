@@ -59,8 +59,6 @@ function RedeemInner() {
   const historyQuery = useQuery({
     queryKey: ["cup-campaign-history", token ?? "", skip, pageSize, qDebounced],
     enabled: Boolean(token) && campaignOn && pageSize > 0,
-    staleTime: 0,
-    refetchOnMount: "always",
     queryFn: async () => {
       const params: Record<string, string | number> = { skip, limit: pageSize };
       if (qDebounced.trim()) params.q = qDebounced.trim();

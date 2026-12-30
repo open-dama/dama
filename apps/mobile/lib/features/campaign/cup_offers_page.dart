@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/cache/skip_store.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
@@ -55,11 +56,37 @@ class _CupOffersPageState extends State<CupOffersPage> {
   bool get _hasCup =>
       widget.entityKind.trim().isNotEmpty && widget.entityId.trim().isNotEmpty;
 
+  String get _cacheKey => CacheKeys.cupCampaign(
+        widget.accessToken,
+        'offers:${widget.entityKind.trim()}:${widget.entityId.trim()}',
+      );
+
+  void _paintCached() {
+    final cached = QueryCache.read<Map<String, Object?>>(
+      _cacheKey,
+      allowStale: true,
+    );
+    if (cached == null ||
+        cached['skip'] != _skip ||
+        cached['cupSkip'] != _cupSkip) {
+      return;
+    }
+    _chrome = cached['chrome'] as Map<String, dynamic>?;
+    _cup = cached['cup'] as Map<String, dynamic>?;
+    _passes = cached['passes'] as List<dynamic>;
+    _cups = cached['cups'] as List<dynamic>;
+    _meta = cached['meta'] as SkipMeta?;
+    _cupMeta = cached['cupMeta'] as SkipMeta?;
+    _passesEnabled = cached['passesEnabled'] as bool;
+    _loading = false;
+  }
+
   @override
   void initState() {
     super.initState();
     _skip = SkipStore.read(_skipKey);
     _cupSkip = SkipStore.read(_cupSkipKey);
+    _paintCached();
     _load();
     _refresh = Timer.periodic(const Duration(seconds: 8), (_) {
       if (mounted) unawaited(_load());
@@ -113,6 +140,8 @@ class _CupOffersPageState extends State<CupOffersPage> {
   Future<void> _load({int? skip, int? cupSkip}) async {
     final nextSkip = skip ?? _skip;
     final nextCupSkip = cupSkip ?? _cupSkip;
+    // Polls and revalidation keep the painted data when a request fails.
+    final silent = skip == null && cupSkip == null && !_loading;
     try {
       final headers = {'Authorization': 'Bearer ${widget.accessToken}'};
       final chromeRes = await http.get(
@@ -123,7 +152,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
       }
       final pageSize = _pageSize;
       if (pageSize < 1) {
-        if (mounted) {
+        if (mounted && !silent) {
           setState(() {
             _loading = false;
             _error = _t('chrome_unavailable').isNotEmpty
@@ -148,7 +177,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
         headers: headers,
       );
       if (passRes.statusCode >= 300) {
-        if (mounted) {
+        if (mounted && !silent) {
           setState(() {
             _loading = false;
             _error = _t('load_failed').isNotEmpty
@@ -183,7 +212,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
           headers: headers,
         );
         if (cupsRes.statusCode >= 300) {
-          if (mounted) {
+          if (mounted && !silent) {
             setState(() {
               _loading = false;
               _error = _t('load_failed').isNotEmpty
@@ -216,7 +245,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
         if (cupRes.statusCode < 300) {
           _cup = jsonDecode(cupRes.body) as Map<String, dynamic>;
           _chrome = (_cup?['chrome'] as Map<String, dynamic>?) ?? _chrome;
-        } else if (mounted) {
+        } else if (mounted && !silent) {
           setState(() {
             _loading = false;
             _error = _t('load_failed').isNotEmpty
@@ -231,9 +260,23 @@ class _CupOffersPageState extends State<CupOffersPage> {
           _loading = false;
           _error = '';
         });
+        // Searches reset on a new visit, so cache the unsearched view.
+        if (_cupQ.trim().isEmpty && _passQ.trim().isEmpty) {
+          QueryCache.write(_cacheKey, <String, Object?>{
+            'skip': _skip,
+            'cupSkip': _cupSkip,
+            'chrome': _chrome,
+            'cup': _cup,
+            'passes': _passes,
+            'cups': _cups,
+            'meta': _meta,
+            'cupMeta': _cupMeta,
+            'passesEnabled': _passesEnabled,
+          });
+        }
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && !silent) {
         setState(() {
           _loading = false;
           _error = _t('load_failed').isNotEmpty
@@ -267,6 +310,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
       }
       return;
     }
+    QueryCache.invalidatePrefix(CacheKeys.cupCampaigns);
     await _load();
     try {
       final map = jsonDecode(res.body);
@@ -437,7 +481,10 @@ class _CupOffersPageState extends State<CupOffersPage> {
               const SizedBox(height: 8),
               TextField(
                 controller: _cupSearch,
-                decoration: InputDecoration(hintText: _t('search_placeholder')),
+                decoration: InputDecoration(
+                  hintText: _t('search_placeholder'),
+                  border: const OutlineInputBorder(),
+                ),
                 onChanged: (value) {
                   _cupSearchDebounce?.cancel();
                   _cupSearchDebounce =
@@ -656,8 +703,10 @@ class _CupOffersPageState extends State<CupOffersPage> {
             const SizedBox(height: 8),
             TextField(
               controller: _passSearch,
-              decoration:
-                  InputDecoration(hintText: _t('search_passes_placeholder')),
+              decoration: InputDecoration(
+                hintText: _t('search_passes_placeholder'),
+                border: const OutlineInputBorder(),
+              ),
               onChanged: (value) {
                 _passSearchDebounce?.cancel();
                 _passSearchDebounce =

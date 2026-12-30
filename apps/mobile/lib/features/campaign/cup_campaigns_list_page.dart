@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/cache/skip_store.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/types/types.dart';
@@ -10,6 +11,7 @@ import 'package:dama_mobile/features/campaign/cup_campaign_manage_page.dart';
 import 'package:dama_mobile/features/campaign/cup_campaign_redeem_page.dart';
 import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
     show SkipMeta;
+import 'package:dama_mobile/core/ui/chrome_select_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -41,16 +43,36 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
   Timer? _searchDebounce;
   final _search = TextEditingController();
   static const _skipKey = 'host_campaigns';
+  bool _painted = false;
 
   String _t(String key) => ((_chrome?[key] ?? '') as String).trim();
 
   int get _pageSize => int.tryParse(_t('list_page_size')) ?? 0;
 
+  String get _cacheKey =>
+      CacheKeys.cupCampaign(widget.accessToken, 'host-list');
+
   @override
   void initState() {
     super.initState();
     _skip = SkipStore.read(_skipKey);
+    _paintCached();
     _load();
+  }
+
+  void _paintCached() {
+    final cached = QueryCache.read<Map<String, Object?>>(
+      _cacheKey,
+      allowStale: true,
+    );
+    if (cached == null || cached['skip'] != _skip) return;
+    _chrome = cached['chrome'] as Map<String, dynamic>?;
+    _rows = cached['rows'] as List<dynamic>;
+    _meta = cached['meta'] as SkipMeta?;
+    _enabled = cached['enabled'] as bool;
+    _redeemHref = cached['redeemHref'] as String;
+    _loading = false;
+    _painted = true;
   }
 
   @override
@@ -62,6 +84,8 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
 
   Future<void> _load({int? skip}) async {
     final nextSkip = skip ?? _skip;
+    // A failed background revalidation keeps the cached rows on screen.
+    final silent = skip == null && _painted;
     try {
       final chromeRes = await http.get(
         Uri.parse('${widget.config.restUrl}/public/cup-campaign-chrome'),
@@ -88,7 +112,7 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
       } catch (_) {}
       final pageSize = _pageSize;
       if (pageSize < 1) {
-        if (!mounted) return;
+        if (!mounted || silent) return;
         setState(() {
           _loading = false;
           _error = _t('chrome_unavailable').isNotEmpty
@@ -112,6 +136,7 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
       );
       if (!mounted) return;
       if (res.statusCode >= 300) {
+        if (silent) return;
         setState(() {
           _loading = false;
           _error = _t('load_failed').isNotEmpty
@@ -134,8 +159,19 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
             ? SkipMeta.fromJson(Map<String, dynamic>.from(metaRaw))
             : null;
       });
+      // Search and filter reset on a new visit, so cache the unfiltered view.
+      if (q.isEmpty && _enabledFilter == 'all') {
+        QueryCache.write(_cacheKey, <String, Object?>{
+          'skip': nextSkip,
+          'chrome': _chrome,
+          'rows': _rows,
+          'meta': _meta,
+          'enabled': _enabled,
+          'redeemHref': _redeemHref,
+        });
+      }
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _loading = false;
         _error = _t('load_failed').isNotEmpty
@@ -204,7 +240,10 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
             const SizedBox(height: 16),
             TextField(
               controller: _search,
-              decoration: InputDecoration(hintText: _t('search_placeholder')),
+              decoration: InputDecoration(
+                hintText: _t('search_placeholder'),
+                border: const OutlineInputBorder(),
+              ),
               onChanged: (value) {
                 _searchDebounce?.cancel();
                 _searchDebounce = Timer(const Duration(milliseconds: 250), () {
@@ -220,16 +259,25 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
               _t('filter_on').isNotEmpty &&
               _t('filter_off').isNotEmpty) ...[
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              value: _enabledFilter,
-              decoration: InputDecoration(labelText: _t('col_status')),
-              items: [
-                DropdownMenuItem(value: 'all', child: Text(_t('filter_all'))),
-                DropdownMenuItem(value: 'on', child: Text(_t('filter_on'))),
-                DropdownMenuItem(value: 'off', child: Text(_t('filter_off'))),
-              ],
-              onChanged: (value) {
-                if (value == null) return;
+            ChromeSelectField(
+              label: _t('col_status'),
+              valueLabel: _t(switch (_enabledFilter) {
+                'on' => 'filter_on',
+                'off' => 'filter_off',
+                _ => 'filter_all',
+              }),
+              onTap: () async {
+                final value = await showChromeOptionSheet<String>(
+                  context: context,
+                  title: _t('col_status'),
+                  selected: _enabledFilter,
+                  options: [
+                    ChromeSelectOption(value: 'all', label: _t('filter_all')),
+                    ChromeSelectOption(value: 'on', label: _t('filter_on')),
+                    ChromeSelectOption(value: 'off', label: _t('filter_off')),
+                  ],
+                );
+                if (value == null || !mounted) return;
                 setState(() => _enabledFilter = value);
                 unawaited(SkipStore.clear(_skipKey));
                 unawaited(_load(skip: 0));

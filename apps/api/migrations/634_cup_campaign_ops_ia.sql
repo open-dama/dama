@@ -56,6 +56,7 @@ updated_at = NOW()
 WHERE key = 'cup_campaign_chrome';
 
 -- Hosting rail and bottom nav: Campaigns + Redeem pass after My hosted tournaments.
+-- Migrations re-run on every API boot: keep existing entries and add only missing ones.
 UPDATE platform_settings
 SET value = jsonb_set(
   value,
@@ -65,8 +66,6 @@ SET value = jsonb_set(
     FROM (
       SELECT elem, ordinality AS ord
       FROM jsonb_array_elements(COALESCE(value->'events', '[]'::jsonb)) WITH ORDINALITY AS t(elem, ordinality)
-      WHERE elem->>'route_key' IS DISTINCT FROM 'events_campaigns'
-        AND elem->>'route_key' IS DISTINCT FROM 'events_redeem'
       UNION ALL
       SELECT '{"title": "Campaigns", "href": "/events/campaigns", "route_key": "events_campaigns"}'::jsonb, 25
       WHERE NOT EXISTS (
@@ -94,8 +93,6 @@ SET value = jsonb_set(
     FROM (
       SELECT elem, ordinality AS ord
       FROM jsonb_array_elements(COALESCE(value->'bottom_nav'->'events', '[]'::jsonb)) WITH ORDINALITY AS t(elem, ordinality)
-      WHERE elem->>'route_key' IS DISTINCT FROM 'events_campaigns'
-        AND elem->>'route_key' IS DISTINCT FROM 'events_redeem'
       UNION ALL
       SELECT '{"title": "Campaigns", "href": "/events/campaigns", "route_key": "events_campaigns"}'::jsonb, 25
       WHERE NOT EXISTS (

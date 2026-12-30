@@ -1,16 +1,32 @@
 "use client";
 
 import { CupCampaignCloseoutCard } from "@/components/campaign/CupCampaignCloseoutCard";
+import {
+  CampaignDecimalInput,
+  CampaignIntegerInput,
+} from "@/components/campaign/CupCampaignNumberInputs";
 import { CupCampaignPagedTables } from "@/components/campaign/CupCampaignPagedTables";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DateTimeField } from "@/components/ui/date-time-field";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { KpiCard } from "@/components/ui/kpi-card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { CupCampaignWorkspaceSkeleton } from "@/components/ui/shimmer-skeletons";
+import { Textarea } from "@/components/ui/textarea";
 import { authHeaders, restClient } from "@/lib/api";
 import { invalidateCupCampaign } from "@/lib/invalidate";
+import { sanitizeIntegerInput } from "@/lib/sanitize-integer-input";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -134,13 +150,6 @@ function chromeReady(chrome: Chrome | undefined): boolean {
   return REQUIRED.every((key) => (chrome[key] || "").trim() !== "");
 }
 
-function numOrNull(value: string): number | null {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : null;
-}
-
 function pointsRate(value: number | undefined): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
@@ -205,6 +214,8 @@ export function CupCampaignWorkspace({
     one_per_player: true,
     active: true,
   });
+  // Remounts the offer type Select so a reset form shows its placeholder again.
+  const [offerFormKey, setOfferFormKey] = useState(0);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -323,6 +334,7 @@ export function CupCampaignWorkspace({
     },
     onSuccess: async () => {
       setOffer({ title: "", offer_type: "", one_per_player: true, active: true });
+      setOfferFormKey((k) => k + 1);
       await invalidateCupCampaign(qc);
     },
     onError: () => {
@@ -472,6 +484,8 @@ export function CupCampaignWorkspace({
             <Field id="camp-sponsor" label={label(chrome, "sponsor_name_label")}>
               <Input
                 id="camp-sponsor"
+                placeholder={label(chrome, "sponsor_name_placeholder")}
+                autoComplete="off"
                 value={form.sponsor_name || ""}
                 onChange={(e) => setDraft((d) => ({ ...d, sponsor_name: e.target.value }))}
               />
@@ -479,6 +493,10 @@ export function CupCampaignWorkspace({
             <Field id="camp-logo" label={label(chrome, "sponsor_logo_label")}>
               <Input
                 id="camp-logo"
+                placeholder={label(chrome, "sponsor_logo_placeholder")}
+                autoComplete="off"
+                inputMode="url"
+                spellCheck={false}
                 value={form.sponsor_logo_url || ""}
                 onChange={(e) => setDraft((d) => ({ ...d, sponsor_logo_url: e.target.value }))}
               />
@@ -486,20 +504,35 @@ export function CupCampaignWorkspace({
             <Field id="camp-sponsor-user" label={label(chrome, "sponsor_user_label")}>
               <Input
                 id="camp-sponsor-user"
+                placeholder={label(chrome, "sponsor_user_placeholder")}
+                autoComplete="off"
+                spellCheck={false}
                 value={form.sponsor_user_id || ""}
                 onChange={(e) => setDraft((d) => ({ ...d, sponsor_user_id: e.target.value }))}
               />
             </Field>
-            <Field id="camp-message" label={label(chrome, "sponsor_message_label")}>
-              <Input
+            <Field
+              id="camp-message"
+              label={label(chrome, "sponsor_message_label")}
+              className="md:col-span-2"
+            >
+              <Textarea
                 id="camp-message"
+                rows={3}
+                placeholder={label(chrome, "sponsor_message_placeholder")}
                 value={form.sponsor_message || ""}
                 onChange={(e) => setDraft((d) => ({ ...d, sponsor_message: e.target.value }))}
               />
             </Field>
-            <Field id="camp-note" label={label(chrome, "post_game_note_label")}>
-              <Input
+            <Field
+              id="camp-note"
+              label={label(chrome, "post_game_note_label")}
+              className="md:col-span-2"
+            >
+              <Textarea
                 id="camp-note"
+                rows={3}
+                placeholder={label(chrome, "post_game_note_placeholder")}
                 value={form.post_game_note || ""}
                 onChange={(e) => setDraft((d) => ({ ...d, post_game_note: e.target.value }))}
               />
@@ -517,6 +550,8 @@ export function CupCampaignWorkspace({
             <Field id="camp-points-name" label={label(chrome, "points_name_label")}>
               <Input
                 id="camp-points-name"
+                placeholder={label(chrome, "points_name_placeholder")}
+                autoComplete="off"
                 value={form.points_name || ""}
                 onChange={(e) => setDraft((d) => ({ ...d, points_name: e.target.value }))}
               />
@@ -524,100 +559,88 @@ export function CupCampaignWorkspace({
             <Field id="camp-points-symbol" label={label(chrome, "points_symbol_label")}>
               <Input
                 id="camp-points-symbol"
+                placeholder={label(chrome, "points_symbol_placeholder")}
+                autoComplete="off"
                 value={form.points_symbol || ""}
                 onChange={(e) => setDraft((d) => ({ ...d, points_symbol: e.target.value }))}
               />
             </Field>
             <Field id="camp-points-win" label={label(chrome, "points_per_win_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="camp-points-win"
-                value={typeof form.points_per_win === "number" ? String(form.points_per_win) : ""}
-                onChange={(e) =>
-                  setDraft((d) => ({
-                    ...d,
-                    points_per_win: numOrNull(e.target.value) ?? undefined,
-                  }))
+                placeholder={label(chrome, "points_per_win_placeholder")}
+                value={form.points_per_win}
+                onValueChange={(next) =>
+                  setDraft((d) => ({ ...d, points_per_win: next ?? undefined }))
                 }
               />
             </Field>
             <Field id="camp-points-finish" label={label(chrome, "points_for_finish_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="camp-points-finish"
-                value={
-                  typeof form.points_for_finish === "number" ? String(form.points_for_finish) : ""
-                }
-                onChange={(e) =>
-                  setDraft((d) => ({
-                    ...d,
-                    points_for_finish: numOrNull(e.target.value) ?? undefined,
-                  }))
+                placeholder={label(chrome, "points_for_finish_placeholder")}
+                value={form.points_for_finish}
+                onValueChange={(next) =>
+                  setDraft((d) => ({ ...d, points_for_finish: next ?? undefined }))
                 }
               />
             </Field>
             <Field id="camp-points-invite" label={label(chrome, "points_for_invite_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="camp-points-invite"
-                value={
-                  typeof form.points_for_invite === "number" ? String(form.points_for_invite) : ""
-                }
-                onChange={(e) =>
-                  setDraft((d) => ({
-                    ...d,
-                    points_for_invite: numOrNull(e.target.value) ?? undefined,
-                  }))
+                placeholder={label(chrome, "points_for_invite_placeholder")}
+                value={form.points_for_invite}
+                onValueChange={(next) =>
+                  setDraft((d) => ({ ...d, points_for_invite: next ?? undefined }))
                 }
               />
             </Field>
             <Field id="camp-min-moves" label={label(chrome, "min_moves_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="camp-min-moves"
-                value={form.min_moves == null ? "" : String(form.min_moves)}
-                onChange={(e) => setDraft((d) => ({ ...d, min_moves: numOrNull(e.target.value) }))}
+                placeholder={label(chrome, "min_moves_placeholder")}
+                value={form.min_moves}
+                onValueChange={(next) => setDraft((d) => ({ ...d, min_moves: next }))}
               />
             </Field>
             <Field id="camp-daily-win" label={label(chrome, "daily_win_cap_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="camp-daily-win"
-                value={form.daily_win_cap == null ? "" : String(form.daily_win_cap)}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, daily_win_cap: numOrNull(e.target.value) }))
-                }
+                placeholder={label(chrome, "daily_win_cap_placeholder")}
+                value={form.daily_win_cap}
+                onValueChange={(next) => setDraft((d) => ({ ...d, daily_win_cap: next }))}
               />
             </Field>
             <Field id="camp-same-opp" label={label(chrome, "same_opponent_cap_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="camp-same-opp"
-                value={form.same_opponent_cap == null ? "" : String(form.same_opponent_cap)}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, same_opponent_cap: numOrNull(e.target.value) }))
-                }
+                placeholder={label(chrome, "same_opponent_cap_placeholder")}
+                value={form.same_opponent_cap}
+                onValueChange={(next) => setDraft((d) => ({ ...d, same_opponent_cap: next }))}
               />
             </Field>
             <Field id="camp-daily-pts" label={label(chrome, "daily_points_cap_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="camp-daily-pts"
-                value={form.daily_points_cap == null ? "" : String(form.daily_points_cap)}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, daily_points_cap: numOrNull(e.target.value) }))
-                }
+                placeholder={label(chrome, "daily_points_cap_placeholder")}
+                value={form.daily_points_cap}
+                onValueChange={(next) => setDraft((d) => ({ ...d, daily_points_cap: next }))}
               />
             </Field>
             <Field id="camp-life-pts" label={label(chrome, "lifetime_points_cap_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="camp-life-pts"
-                value={form.lifetime_points_cap == null ? "" : String(form.lifetime_points_cap)}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, lifetime_points_cap: numOrNull(e.target.value) }))
-                }
+                placeholder={label(chrome, "lifetime_points_cap_placeholder")}
+                value={form.lifetime_points_cap}
+                onValueChange={(next) => setDraft((d) => ({ ...d, lifetime_points_cap: next }))}
               />
             </Field>
             <Field id="camp-claim-cap" label={label(chrome, "claim_cap_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="camp-claim-cap"
-                value={form.claim_cap_per_player == null ? "" : String(form.claim_cap_per_player)}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, claim_cap_per_player: numOrNull(e.target.value) }))
-                }
+                placeholder={label(chrome, "claim_cap_placeholder")}
+                value={form.claim_cap_per_player}
+                onValueChange={(next) => setDraft((d) => ({ ...d, claim_cap_per_player: next }))}
               />
             </Field>
           </div>
@@ -631,28 +654,19 @@ export function CupCampaignWorkspace({
           </label>
           <div className="grid gap-3 md:grid-cols-2">
             <Field id="camp-wb-days" label={label(chrome, "welcome_back_idle_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="camp-wb-days"
-                value={
-                  form.welcome_back_idle_days == null ? "" : String(form.welcome_back_idle_days)
-                }
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, welcome_back_idle_days: numOrNull(e.target.value) }))
-                }
+                placeholder={label(chrome, "welcome_back_idle_placeholder")}
+                value={form.welcome_back_idle_days}
+                onValueChange={(next) => setDraft((d) => ({ ...d, welcome_back_idle_days: next }))}
               />
             </Field>
             <Field id="camp-wb-mult" label={label(chrome, "welcome_back_multiplier_label")}>
-              <Input
+              <CampaignDecimalInput
                 id="camp-wb-mult"
-                value={
-                  form.welcome_back_multiplier == null ? "" : String(form.welcome_back_multiplier)
-                }
-                onChange={(e) =>
-                  setDraft((d) => ({
-                    ...d,
-                    welcome_back_multiplier: e.target.value.trim() ? Number(e.target.value) : null,
-                  }))
-                }
+                placeholder={label(chrome, "welcome_back_multiplier_placeholder")}
+                value={form.welcome_back_multiplier}
+                onValueChange={(next) => setDraft((d) => ({ ...d, welcome_back_multiplier: next }))}
               />
             </Field>
           </div>
@@ -704,93 +718,109 @@ export function CupCampaignWorkspace({
             <Field id="offer-title" label={label(chrome, "offer_title_label")}>
               <Input
                 id="offer-title"
+                placeholder={label(chrome, "offer_title_placeholder")}
+                autoComplete="off"
                 value={offer.title}
                 onChange={(e) => setOffer((o) => ({ ...o, title: e.target.value }))}
               />
             </Field>
             {label(chrome, "offer_description_label") ? (
-              <Field id="offer-description" label={label(chrome, "offer_description_label")}>
-                <Input
+              <Field
+                id="offer-description"
+                label={label(chrome, "offer_description_label")}
+                className="md:col-span-2"
+              >
+                <Textarea
                   id="offer-description"
+                  rows={3}
+                  placeholder={label(chrome, "offer_description_placeholder")}
                   value={offer.description || ""}
                   onChange={(e) => setOffer((o) => ({ ...o, description: e.target.value }))}
                 />
               </Field>
             ) : null}
             <Field id="offer-type" label={label(chrome, "offer_type_label")}>
-              <select
-                id="offer-type"
-                className="h-10 w-full rounded-md border border-[var(--dama-border)] bg-transparent px-3 text-sm"
+              <Select
+                key={offerFormKey}
                 value={offer.offer_type}
-                onChange={(e) => setOffer((o) => ({ ...o, offer_type: e.target.value }))}
+                onValueChange={(next) => setOffer((o) => ({ ...o, offer_type: next }))}
               >
-                <option value="">{label(chrome, "offer_type_label")}</option>
-                <option value="percent_off">{label(chrome, "offer_type_percent")}</option>
-                <option value="fixed_off">{label(chrome, "offer_type_fixed")}</option>
-                <option value="free_item">{label(chrome, "offer_type_free")}</option>
-                <option value="perk">{label(chrome, "offer_type_perk")}</option>
-              </select>
+                <SelectTrigger id="offer-type">
+                  <SelectValue placeholder={label(chrome, "offer_type_placeholder")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="percent_off">{label(chrome, "offer_type_percent")}</SelectItem>
+                  <SelectItem value="fixed_off">{label(chrome, "offer_type_fixed")}</SelectItem>
+                  <SelectItem value="free_item">{label(chrome, "offer_type_free")}</SelectItem>
+                  <SelectItem value="perk">{label(chrome, "offer_type_perk")}</SelectItem>
+                </SelectContent>
+              </Select>
             </Field>
             <Field id="offer-wins" label={label(chrome, "offer_milestone_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="offer-wins"
-                value={offer.milestone_wins == null ? "" : String(offer.milestone_wins)}
-                onChange={(e) =>
-                  setOffer((o) => ({ ...o, milestone_wins: numOrNull(e.target.value) }))
-                }
+                placeholder={label(chrome, "offer_milestone_placeholder")}
+                value={offer.milestone_wins}
+                onValueChange={(next) => setOffer((o) => ({ ...o, milestone_wins: next }))}
               />
             </Field>
             <Field id="offer-cost" label={label(chrome, "offer_points_cost_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="offer-cost"
-                value={offer.points_cost == null ? "" : String(offer.points_cost)}
-                onChange={(e) =>
-                  setOffer((o) => ({ ...o, points_cost: numOrNull(e.target.value) }))
-                }
+                placeholder={label(chrome, "offer_points_cost_placeholder")}
+                value={offer.points_cost}
+                onValueChange={(next) => setOffer((o) => ({ ...o, points_cost: next }))}
               />
             </Field>
             <Field id="offer-pct" label={label(chrome, "offer_percent_label")}>
-              <Input
+              <CampaignDecimalInput
                 id="offer-pct"
-                value={offer.percent_off == null ? "" : String(offer.percent_off)}
-                onChange={(e) =>
-                  setOffer((o) => ({ ...o, percent_off: numOrNull(e.target.value) }))
-                }
+                placeholder={label(chrome, "offer_percent_placeholder")}
+                value={offer.percent_off}
+                onValueChange={(next) => setOffer((o) => ({ ...o, percent_off: next }))}
               />
             </Field>
             <Field id="offer-amt" label={label(chrome, "offer_amount_label")}>
-              <Input
+              <CampaignDecimalInput
                 id="offer-amt"
-                value={offer.amount_off == null ? "" : String(offer.amount_off)}
-                onChange={(e) => setOffer((o) => ({ ...o, amount_off: numOrNull(e.target.value) }))}
+                placeholder={label(chrome, "offer_amount_placeholder")}
+                value={offer.amount_off}
+                onValueChange={(next) => setOffer((o) => ({ ...o, amount_off: next }))}
               />
             </Field>
             <Field id="offer-min" label={label(chrome, "offer_min_spend_label")}>
-              <Input
+              <CampaignDecimalInput
                 id="offer-min"
-                value={offer.min_spend == null ? "" : String(offer.min_spend)}
-                onChange={(e) => setOffer((o) => ({ ...o, min_spend: numOrNull(e.target.value) }))}
+                placeholder={label(chrome, "offer_min_spend_placeholder")}
+                value={offer.min_spend}
+                onValueChange={(next) => setOffer((o) => ({ ...o, min_spend: next }))}
               />
             </Field>
             <Field id="offer-exp" label={label(chrome, "offer_expiry_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="offer-exp"
-                value={offer.expiry_days == null ? "" : String(offer.expiry_days)}
-                onChange={(e) =>
-                  setOffer((o) => ({ ...o, expiry_days: numOrNull(e.target.value) }))
-                }
+                placeholder={label(chrome, "offer_expiry_placeholder")}
+                value={offer.expiry_days}
+                onValueChange={(next) => setOffer((o) => ({ ...o, expiry_days: next }))}
               />
             </Field>
             <Field id="offer-cap" label={label(chrome, "offer_cap_label")}>
-              <Input
+              <CampaignIntegerInput
                 id="offer-cap"
-                value={offer.total_cap == null ? "" : String(offer.total_cap)}
-                onChange={(e) => setOffer((o) => ({ ...o, total_cap: numOrNull(e.target.value) }))}
+                placeholder={label(chrome, "offer_cap_placeholder")}
+                value={offer.total_cap}
+                onValueChange={(next) => setOffer((o) => ({ ...o, total_cap: next }))}
               />
             </Field>
-            <Field id="offer-note" label={label(chrome, "offer_note_label")}>
-              <Input
+            <Field
+              id="offer-note"
+              label={label(chrome, "offer_note_label")}
+              className="md:col-span-2"
+            >
+              <Textarea
                 id="offer-note"
+                rows={3}
+                placeholder={label(chrome, "offer_note_placeholder")}
                 value={offer.claim_note || ""}
                 onChange={(e) => setOffer((o) => ({ ...o, claim_note: e.target.value }))}
               />
@@ -826,7 +856,8 @@ export function CupCampaignWorkspace({
                 <button
                   type="button"
                   className="w-full rounded-md border border-[var(--dama-border)] px-3 py-2 text-left text-sm"
-                  onClick={() =>
+                  onClick={() => {
+                    setOfferFormKey((k) => k + 1);
                     setOffer({
                       id: row.id,
                       title: row.title,
@@ -842,8 +873,8 @@ export function CupCampaignWorkspace({
                       one_per_player: row.one_per_player === true,
                       claim_note: row.claim_note,
                       active: row.active === true,
-                    })
-                  }
+                    });
+                  }}
                 >
                   {joinMeta(chrome, [
                     row.title,
@@ -865,35 +896,70 @@ export function CupCampaignWorkspace({
             <Field id="flash-title" label={label(chrome, "flash_name_label")}>
               <Input
                 id="flash-title"
+                placeholder={label(chrome, "flash_name_placeholder")}
+                autoComplete="off"
                 value={flashTitle}
                 onChange={(e) => setFlashTitle(e.target.value)}
               />
             </Field>
             <Field id="flash-mult" label={label(chrome, "flash_multiplier_label")}>
-              <Input
+              <AmountInput
                 id="flash-mult"
+                placeholder={label(chrome, "flash_multiplier_placeholder")}
                 value={flashMult}
-                onChange={(e) => setFlashMult(e.target.value)}
+                onValueChange={setFlashMult}
               />
             </Field>
             {label(chrome, "flash_start_label") ? (
               <Field id="flash-start" label={label(chrome, "flash_start_label")}>
-                <Input
-                  id="flash-start"
-                  type="datetime-local"
-                  value={flashStart}
-                  onChange={(e) => setFlashStart(e.target.value)}
-                />
+                <div className="flex items-center gap-2">
+                  <DateTimeField
+                    id="flash-start"
+                    className="mt-0 min-w-0 flex-1"
+                    placeholder={label(chrome, "flash_start_placeholder")}
+                    value={flashStart}
+                    onChange={setFlashStart}
+                  />
+                  {flashStart ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="shrink-0"
+                      aria-label={label(chrome, "flash_clear_action") || undefined}
+                      title={label(chrome, "flash_clear_action") || undefined}
+                      onClick={() => setFlashStart("")}
+                    >
+                      <X className="h-4 w-4" aria-hidden />
+                    </Button>
+                  ) : null}
+                </div>
               </Field>
             ) : null}
             {label(chrome, "flash_end_label") ? (
               <Field id="flash-end" label={label(chrome, "flash_end_label")}>
-                <Input
-                  id="flash-end"
-                  type="datetime-local"
-                  value={flashEnd}
-                  onChange={(e) => setFlashEnd(e.target.value)}
-                />
+                <div className="flex items-center gap-2">
+                  <DateTimeField
+                    id="flash-end"
+                    className="mt-0 min-w-0 flex-1"
+                    placeholder={label(chrome, "flash_end_placeholder")}
+                    value={flashEnd}
+                    onChange={setFlashEnd}
+                  />
+                  {flashEnd ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="shrink-0"
+                      aria-label={label(chrome, "flash_clear_action") || undefined}
+                      title={label(chrome, "flash_clear_action") || undefined}
+                      onClick={() => setFlashEnd("")}
+                    >
+                      <X className="h-4 w-4" aria-hidden />
+                    </Button>
+                  ) : null}
+                </div>
               </Field>
             ) : null}
           </div>
@@ -982,6 +1048,9 @@ export function CupCampaignWorkspace({
                 <Field id="adj-user" label={label(chrome, "adjust_user_label")}>
                   <Input
                     id="adj-user"
+                    placeholder={label(chrome, "adjust_user_placeholder")}
+                    autoComplete="off"
+                    spellCheck={false}
                     value={adjustUser}
                     onChange={(e) => setAdjustUser(e.target.value)}
                   />
@@ -989,13 +1058,24 @@ export function CupCampaignWorkspace({
                 <Field id="adj-delta" label={label(chrome, "adjust_delta_label")}>
                   <Input
                     id="adj-delta"
+                    placeholder={label(chrome, "adjust_delta_placeholder")}
+                    autoComplete="off"
+                    maxLength={10}
                     value={adjustDelta}
-                    onChange={(e) => setAdjustDelta(e.target.value)}
+                    onChange={(e) =>
+                      setAdjustDelta(sanitizeIntegerInput(e.target.value, { allowNegative: true }))
+                    }
                   />
                 </Field>
-                <Field id="adj-reason" label={label(chrome, "adjust_reason_label")}>
-                  <Input
+                <Field
+                  id="adj-reason"
+                  label={label(chrome, "adjust_reason_label")}
+                  className="md:col-span-3"
+                >
+                  <Textarea
                     id="adj-reason"
+                    rows={3}
+                    placeholder={label(chrome, "adjust_reason_placeholder")}
                     value={adjustReason}
                     onChange={(e) => setAdjustReason(e.target.value)}
                   />
@@ -1052,11 +1132,19 @@ export function CupCampaignWorkspace({
               </div>
               {label(chrome, "reverse_action") ? (
                 <div className="flex flex-wrap gap-2">
-                  <Input
-                    value={reverseReason}
-                    onChange={(e) => setReverseReason(e.target.value)}
-                    placeholder={label(chrome, "reverse_reason_label")}
-                  />
+                  <Field
+                    id="reverse-reason"
+                    label={label(chrome, "reverse_reason_label")}
+                    className="w-full"
+                  >
+                    <Textarea
+                      id="reverse-reason"
+                      rows={3}
+                      placeholder={label(chrome, "reverse_reason_placeholder")}
+                      value={reverseReason}
+                      onChange={(e) => setReverseReason(e.target.value)}
+                    />
+                  </Field>
                   <Button
                     variant="outline"
                     disabled={!reverseReason.trim()}

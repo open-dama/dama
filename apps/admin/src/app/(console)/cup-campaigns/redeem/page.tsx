@@ -10,6 +10,7 @@ import {
   OpsDataTableSkeleton,
 } from "@/components/ui/shimmer-skeletons";
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
+import { Textarea } from "@/components/ui/textarea";
 import { useConsoleFeatureFlagsQuery } from "@/hooks/query/useConsoleFeatureFlagsQuery";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
@@ -72,8 +73,6 @@ function RedeemInner() {
   const historyQuery = useQuery({
     queryKey: ["cup-campaign-history", token ?? "", skip, pageSize, qDebounced],
     enabled: Boolean(token) && campaignOn && pageSize > 0,
-    staleTime: 0,
-    refetchOnMount: "always",
     queryFn: async () => {
       const params: Record<string, string | number> = { skip, limit: pageSize };
       if (qDebounced.trim()) params.q = qDebounced.trim();
@@ -173,12 +172,16 @@ function RedeemInner() {
           </Button>
         ) : null}
         {label(chrome, "reverse_action") ? (
-          <div className="flex gap-2">
-            <Input
-              value={reverseReason}
-              onChange={(e) => setReverseReason(e.target.value)}
-              placeholder={label(chrome, "reverse_reason_label")}
-            />
+          <div className="space-y-2">
+            <Field id="admin-reverse-reason" label={label(chrome, "reverse_reason_label")}>
+              <Textarea
+                id="admin-reverse-reason"
+                rows={3}
+                placeholder={label(chrome, "reverse_reason_placeholder")}
+                value={reverseReason}
+                onChange={(e) => setReverseReason(e.target.value)}
+              />
+            </Field>
             <Button
               variant="outline"
               disabled={!reverseReason.trim() || !lookup.trim()}

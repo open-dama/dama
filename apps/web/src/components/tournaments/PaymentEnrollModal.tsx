@@ -9,7 +9,6 @@ import { Field } from "@/components/ui/field";
 import { ShimmerBlock } from "@/components/ui/shimmer-skeletons";
 import { useCheckoutMutation } from "@/hooks/mutation/useCheckoutMutation";
 import { useTournamentEnrollMutation } from "@/hooks/mutation/useTournamentEnrollMutation";
-import { officialJoinCodeFor } from "@/lib/official-join-code";
 import { useCashEligibilityQuery } from "@/hooks/query/useCashEligibilityQuery";
 import { useCashRmgChromeQuery } from "@/hooks/query/useCashRmgChromeQuery";
 import { useDetectBrowserCountryQuery } from "@/hooks/query/useDetectBrowserCountryQuery";
@@ -27,6 +26,7 @@ import {
   softPaymentModalTitle,
 } from "@/lib/community-player-chrome-soft";
 import { softHostingCancelAction } from "@/lib/hosting-organizer-chrome-soft";
+import { officialJoinCodeFor } from "@/lib/official-join-code";
 import { type PrizePoolCardLabels, tournamentPrizePoolLines } from "@/lib/prize-pool-lines";
 import { parsePositiveDecimal, sanitizeDecimalInput } from "@/lib/sanitize-decimal-input";
 import { latchEnrolledTournamentId } from "@/lib/tournament-cup-lobby";

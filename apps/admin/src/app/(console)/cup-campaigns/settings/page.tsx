@@ -1,11 +1,13 @@
 "use client";
 
+import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { CupCampaignSettingsPageSkeleton } from "@/components/ui/shimmer-skeletons";
 import { authHeaders, restClient } from "@/lib/api";
 import { invalidateCupCampaign } from "@/lib/invalidate";
+import { sanitizeIntegerInput } from "@/lib/sanitize-integer-input";
 import { useAuthStore } from "@/store/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -141,13 +143,22 @@ export default function CupCampaignSettingsPage() {
         <Field id="pass-len" label={label(chrome, "settings_pass_length")}>
           <Input
             id="pass-len"
+            inputMode="numeric"
+            maxLength={3}
+            autoComplete="off"
+            placeholder={label(chrome, "settings_pass_length_placeholder")}
             value={form.pass_code_length}
-            onChange={(e) => setSettings({ ...form, pass_code_length: e.target.value })}
+            onChange={(e) =>
+              setSettings({ ...form, pass_code_length: sanitizeIntegerInput(e.target.value) })
+            }
           />
         </Field>
         <Field id="pass-alpha" label={label(chrome, "settings_pass_alphabet")}>
           <Input
             id="pass-alpha"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={label(chrome, "settings_pass_alphabet_placeholder")}
             value={form.pass_code_alphabet}
             onChange={(e) => setSettings({ ...form, pass_code_alphabet: e.target.value })}
           />
@@ -155,32 +166,43 @@ export default function CupCampaignSettingsPage() {
         <Field id="pass-group" label={label(chrome, "settings_pass_group")}>
           <Input
             id="pass-group"
+            inputMode="numeric"
+            maxLength={3}
+            autoComplete="off"
+            placeholder={label(chrome, "settings_pass_group_placeholder")}
             value={form.pass_code_group}
-            onChange={(e) => setSettings({ ...form, pass_code_group: e.target.value })}
+            onChange={(e) =>
+              setSettings({ ...form, pass_code_group: sanitizeIntegerInput(e.target.value) })
+            }
           />
         </Field>
         <Field id="qr-prefix" label={label(chrome, "settings_qr_prefix")}>
           <Input
             id="qr-prefix"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={label(chrome, "settings_qr_prefix_placeholder")}
             value={form.qr_filename_prefix}
             onChange={(e) => setSettings({ ...form, qr_filename_prefix: e.target.value })}
           />
         </Field>
         <Field id="comm-community" label={label(chrome, "settings_community_commission")}>
-          <Input
+          <AmountInput
             id="comm-community"
+            placeholder={label(chrome, "settings_community_commission_placeholder")}
             value={form.community_prize_commission_percent}
-            onChange={(e) =>
-              setSettings({ ...form, community_prize_commission_percent: e.target.value })
+            onValueChange={(next) =>
+              setSettings({ ...form, community_prize_commission_percent: next })
             }
           />
         </Field>
         <Field id="comm-official" label={label(chrome, "settings_official_commission")}>
-          <Input
+          <AmountInput
             id="comm-official"
+            placeholder={label(chrome, "settings_official_commission_placeholder")}
             value={form.official_prize_commission_percent}
-            onChange={(e) =>
-              setSettings({ ...form, official_prize_commission_percent: e.target.value })
+            onValueChange={(next) =>
+              setSettings({ ...form, official_prize_commission_percent: next })
             }
           />
         </Field>

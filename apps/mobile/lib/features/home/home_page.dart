@@ -84,8 +84,6 @@ class _HomePageState extends State<HomePage> {
   String _tournamentsOfficialBadge = '';
   List<ClientNavLink> _marketingFooterLinks = const [];
   String _dashboardNavTitle = '';
-  String _cupOffersNavTitle = '';
-  String _walletNavTitle = '';
   String _profileNavTitle = '';
   PlayChrome? _playChrome;
   bool _playChromeLoading = true;
@@ -697,9 +695,7 @@ class _HomePageState extends State<HomePage> {
       // Prefer client_nav.dashboard_page_title (web PlayerUserMenu parity).
       String dash = payload.dashboardPageTitle.trim();
       String profile = '';
-      String cupOffers = '';
-      String wallet = '';
-      for (final l in [...all, ...payload.dashboard]) {
+      for (final l in all) {
         if (dash.isEmpty &&
             l.routeKey == 'dashboard' &&
             l.title.trim().isNotEmpty) {
@@ -707,17 +703,6 @@ class _HomePageState extends State<HomePage> {
         }
         if (l.routeKey == 'profile' && l.title.trim().isNotEmpty) {
           profile = l.title.trim();
-        }
-        if (cupOffers.isEmpty &&
-            l.routeKey == 'cup_offers' &&
-            l.title.trim().isNotEmpty) {
-          cupOffers = l.title.trim();
-        }
-        if (wallet.isEmpty &&
-            l.routeKey == 'wallet' &&
-            l.title.trim().isNotEmpty &&
-            (l.href ?? '').trim().isNotEmpty) {
-          wallet = l.title.trim();
         }
       }
       // Footer: marketing surface - remap Event-sport titles (web marketing layout parity).
@@ -740,8 +725,6 @@ class _HomePageState extends State<HomePage> {
         _marketingFooterLinks = marketing;
         _dashboardNavTitle = dash;
         _profileNavTitle = profile;
-        _cupOffersNavTitle = cupOffers;
-        _walletNavTitle = wallet;
       });
     } catch (_) {}
   }
@@ -1261,34 +1244,6 @@ class _HomePageState extends State<HomePage> {
                                 );
                                 return;
                               }
-                              if (value == 'dashboard') {
-                                final tok = await _ensureToken();
-                                if (!mounted || tok == null) return;
-                                await _withSoftAdBlocked(
-                                  () => nav.push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          DashboardPage(accessToken: tok),
-                                    ),
-                                  ),
-                                );
-                                return;
-                              }
-                              if (value == 'cup_offers') {
-                                final tok = await _ensureToken();
-                                if (!mounted || tok == null) return;
-                                await _withSoftAdBlocked(
-                                  () => nav.push(
-                                    MaterialPageRoute(
-                                      builder: (_) => CupOffersPage(
-                                        accessToken: tok,
-                                        config: ApiConfig.defaults,
-                                      ),
-                                    ),
-                                  ),
-                                );
-                                return;
-                              }
                               if (value == 'wallet') {
                                 final tok = await _ensureToken();
                                 if (!mounted || tok == null) return;
@@ -1313,18 +1268,8 @@ class _HomePageState extends State<HomePage> {
                                 ),
                               if (_dashboardNavTitle.isNotEmpty)
                                 PopupMenuItem(
-                                  value: 'dashboard',
-                                  child: Text(_dashboardNavTitle),
-                                ),
-                              if (_cupOffersNavTitle.isNotEmpty)
-                                PopupMenuItem(
-                                  value: 'cup_offers',
-                                  child: Text(_cupOffersNavTitle),
-                                ),
-                              if (_walletNavTitle.isNotEmpty)
-                                PopupMenuItem(
                                   value: 'wallet',
-                                  child: Text(_walletNavTitle),
+                                  child: Text(_dashboardNavTitle),
                                 ),
                               if (signOutLabel.isNotEmpty)
                                 PopupMenuItem(
