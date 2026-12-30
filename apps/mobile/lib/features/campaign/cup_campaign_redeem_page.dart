@@ -155,9 +155,7 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
           if (!mounted || silent) return;
           setState(() {
             _loading = false;
-            _error = _t('load_failed').isNotEmpty
-                ? _t('load_failed')
-                : _t('unavailable');
+            _error = _t('load_failed');
           });
           return;
         }
@@ -184,9 +182,7 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
         if (!mounted) return;
         setState(() {
           _loading = false;
-          _error = _t('chrome_unavailable').isNotEmpty
-              ? _t('chrome_unavailable')
-              : _t('unavailable');
+          _error = _t('chrome_unavailable');
         });
         return;
       }
@@ -211,9 +207,7 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
       if (!mounted || silent) return;
       setState(() {
         _loading = false;
-        _error = _t('load_failed').isNotEmpty
-            ? _t('load_failed')
-            : _t('unavailable');
+        _error = _t('load_failed');
       });
     }
   }
@@ -221,14 +215,12 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
   String _join(List<String> parts) {
     final clean = parts.where((s) => s.trim().isNotEmpty).toList();
     final sep = _t('meta_separator');
-    if (sep.isEmpty) return clean.isEmpty ? '' : clean.first;
+    if (sep.isEmpty) return '';
     return clean.join(sep);
   }
 
   Widget _body() {
-    final title = _t('redeem_page_title').isNotEmpty
-        ? _t('redeem_page_title')
-        : _t('redeem_closeout_title');
+    final title = _t('redeem_page_title');
     final ready = title.isNotEmpty &&
         _t('redeem_closeout_blurb').isNotEmpty &&
         _t('redeem_code_label').isNotEmpty &&
@@ -258,10 +250,14 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
     if (_error.isNotEmpty) {
       return Center(child: Text(_error, textAlign: TextAlign.center));
     }
-    if (!_platformEnabled || _chrome == null || !ready) {
-      final msg = _t('campaign_off').isNotEmpty
-          ? _t('campaign_off')
-          : _t('unavailable');
+    if (!_platformEnabled) {
+      final msg = _t('campaign_off');
+      return msg.isEmpty
+          ? const CampaignRedeemPageSkeleton()
+          : Center(child: Text(msg, textAlign: TextAlign.center));
+    }
+    if (_chrome == null || !ready) {
+      final msg = _t('chrome_unavailable');
       return msg.isEmpty
           ? const CampaignRedeemPageSkeleton()
           : Center(child: Text(msg, textAlign: TextAlign.center));
@@ -339,9 +335,7 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
 
   @override
   Widget build(BuildContext context) {
-    final title = _t('redeem_page_title').isNotEmpty
-        ? _t('redeem_page_title')
-        : _t('redeem_closeout_title');
+    final title = _t('redeem_page_title');
     if (widget.embedded) return _body();
     return Scaffold(
       appBar: AppBar(title: title.isEmpty ? null : Text(title)),

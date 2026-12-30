@@ -155,9 +155,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
         if (mounted && !silent) {
           setState(() {
             _loading = false;
-            _error = _t('chrome_unavailable').isNotEmpty
-                ? _t('chrome_unavailable')
-                : _t('unavailable');
+            _error = _t('chrome_unavailable');
           });
         }
         return;
@@ -180,9 +178,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
         if (mounted && !silent) {
           setState(() {
             _loading = false;
-            _error = _t('load_failed').isNotEmpty
-                ? _t('load_failed')
-                : _t('unavailable');
+            _error = _t('load_failed');
           });
         }
         return;
@@ -215,9 +211,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
           if (mounted && !silent) {
             setState(() {
               _loading = false;
-              _error = _t('load_failed').isNotEmpty
-                  ? _t('load_failed')
-                  : _t('unavailable');
+              _error = _t('load_failed');
             });
           }
           return;
@@ -248,9 +242,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
         } else if (mounted && !silent) {
           setState(() {
             _loading = false;
-            _error = _t('load_failed').isNotEmpty
-                ? _t('load_failed')
-                : _t('unavailable');
+            _error = _t('load_failed');
           });
           return;
         }
@@ -279,9 +271,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
       if (mounted && !silent) {
         setState(() {
           _loading = false;
-          _error = _t('load_failed').isNotEmpty
-              ? _t('load_failed')
-              : _t('unavailable');
+          _error = _t('load_failed');
         });
       }
     }
@@ -419,9 +409,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
       );
     }
     if (!_ready) {
-      final msg = _t('chrome_unavailable').isNotEmpty
-          ? _t('chrome_unavailable')
-          : _t('unavailable');
+      final msg = _t('chrome_unavailable');
       return Scaffold(
         appBar: AppBar(),
         body: msg.isEmpty
@@ -430,9 +418,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
       );
     }
     if (!_passesEnabled && (!_hasCup || _cup?['enabled'] != true)) {
-      final msg = _t('campaign_off').isNotEmpty
-          ? _t('campaign_off')
-          : _t('unavailable');
+      final msg = _t('campaign_off');
       return Scaffold(
         appBar: AppBar(),
         body: msg.isEmpty
@@ -447,9 +433,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
     final balance = (_cup?['balance'] as num?)?.toInt();
     final cupTitle =
         ((_cup?['entity_title'] ?? '') as Object).toString().trim();
-    final pageTitle = _hasCup
-        ? (cupTitle.isNotEmpty ? cupTitle : _t('player_offers_title'))
-        : _t('player_offers_title');
+    final pageTitle = _hasCup ? cupTitle : _t('player_offers_title');
     return Scaffold(
       appBar: AppBar(title: Text(pageTitle)),
       body: ListView(
@@ -467,9 +451,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
             ),
           if (_hasCup && _cup?['enabled'] != true)
             Text(
-              _t('campaign_off').isNotEmpty
-                  ? _t('campaign_off')
-                  : _t('unavailable'),
+              _t('campaign_off'),
               style: TextStyle(color: tokens.onSurfaceMuted),
             ),
           if (!_hasCup) ...[
@@ -504,15 +486,14 @@ class _CupOffersPageState extends State<CupOffersPage> {
             else
               ..._cups.whereType<Map>().map((raw) {
                 final row = Map<String, dynamic>.from(raw);
-                final cup =
-                    (row['entity_title'] ?? row['entity_id'] ?? '').toString();
+                final cup = (row['entity_title'] ?? '').toString();
                 final sponsor = (row['sponsor_name'] ?? '').toString();
                 final winsVal = row['wins'];
                 final winsText =
                     winsVal is num ? '${_t('col_wins')} $winsVal' : '';
                 return Card(
                   child: ListTile(
-                    title: Text(cup.isNotEmpty ? cup : _t('col_cup')),
+                    title: Text(cup),
                     subtitle: Text(
                       _join([
                         sponsor.isNotEmpty

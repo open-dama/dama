@@ -41,12 +41,13 @@ function label(chrome: Chrome | undefined, key: string): string {
   return (chrome?.[key] || "").trim();
 }
 
-function passErrorMessage(err: unknown, chrome: Chrome | undefined, fallback: string): string {
+function passErrorMessage(err: unknown, chrome: Chrome | undefined): string {
   const key =
     err && typeof err === "object" && "errorKey" in err
       ? String((err as { errorKey?: string }).errorKey || "").trim()
       : "";
-  return (key && label(chrome, key)) || label(chrome, fallback);
+  if (key) return label(chrome, key);
+  return "";
 }
 
 function RedeemInner() {
@@ -88,7 +89,7 @@ function RedeemInner() {
     return <CupCampaignRedeemPageSkeleton />;
   }
   if (!campaignOn) {
-    const msg = label(chrome, "campaign_off") || label(chrome, "unavailable");
+    const msg = label(chrome, "campaign_off");
     return msg ? <p className="text-sm text-[var(--dama-muted)]">{msg}</p> : null;
   }
   if (
@@ -97,7 +98,7 @@ function RedeemInner() {
     !label(chrome, "redeem_nav") ||
     pageSize < 1
   ) {
-    const msg = label(chrome, "chrome_unavailable") || label(chrome, "unavailable");
+    const msg = label(chrome, "chrome_unavailable");
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
 
@@ -163,7 +164,7 @@ function RedeemInner() {
                 if (msg) toast.success(msg);
                 await invalidateCupCampaign(qc);
               } catch (err) {
-                const msg = passErrorMessage(err, chrome, "save_failed");
+                const msg = passErrorMessage(err, chrome);
                 if (msg) toast.error(msg);
               }
             }}
@@ -198,7 +199,7 @@ function RedeemInner() {
                   setReverseReason("");
                   await invalidateCupCampaign(qc);
                 } catch (err) {
-                  const msg = passErrorMessage(err, chrome, "save_failed");
+                  const msg = passErrorMessage(err, chrome);
                   if (msg) toast.error(msg);
                 }
               }}
@@ -227,9 +228,7 @@ function RedeemInner() {
             </Field>
           ) : null}
           {historyQuery.isError ? (
-            <p className="text-sm text-[var(--dama-danger)]">
-              {label(chrome, "load_failed") || label(chrome, "unavailable")}
-            </p>
+            <p className="text-sm text-[var(--dama-danger)]">{label(chrome, "load_failed")}</p>
           ) : historyQuery.isLoading ? (
             <OpsDataTableSkeleton columns={columns.length || 5} rows={6} />
           ) : (

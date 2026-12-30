@@ -115,9 +115,7 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
         if (!mounted || silent) return;
         setState(() {
           _loading = false;
-          _error = _t('chrome_unavailable').isNotEmpty
-              ? _t('chrome_unavailable')
-              : _t('unavailable');
+          _error = _t('chrome_unavailable');
         });
         return;
       }
@@ -139,9 +137,7 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
         if (silent) return;
         setState(() {
           _loading = false;
-          _error = _t('load_failed').isNotEmpty
-              ? _t('load_failed')
-              : _t('unavailable');
+          _error = _t('load_failed');
         });
         return;
       }
@@ -174,9 +170,7 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
       if (!mounted || silent) return;
       setState(() {
         _loading = false;
-        _error = _t('load_failed').isNotEmpty
-            ? _t('load_failed')
-            : _t('unavailable');
+        _error = _t('load_failed');
       });
     }
   }
@@ -190,18 +184,12 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
       return Center(child: Text(_error, textAlign: TextAlign.center));
     }
     if (!_enabled) {
-      final msg = _t('campaign_off').isNotEmpty
-          ? _t('campaign_off')
-          : _t('unavailable');
+      final msg = _t('campaign_off');
       return Center(child: Text(msg, textAlign: TextAlign.center));
     }
-    final title = _t('campaigns_nav').isNotEmpty
-        ? _t('campaigns_nav')
-        : _t('host_campaigns_title');
+    final title = _t('campaigns_nav');
     if (title.isEmpty) {
-      final msg = _t('chrome_unavailable').isNotEmpty
-          ? _t('chrome_unavailable')
-          : _t('unavailable');
+      final msg = _t('chrome_unavailable');
       return msg.isEmpty
           ? const SizedBox.shrink()
           : Center(child: Text(msg, textAlign: TextAlign.center));
@@ -291,7 +279,7 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
             final row = Map<String, dynamic>.from(raw);
             final kind = (row['entity_kind'] ?? '').toString();
             final id = (row['entity_id'] ?? '').toString();
-            final cup = (row['entity_title'] ?? id).toString();
+            final cup = (row['entity_title'] ?? '').toString();
             final sponsor = (row['sponsor_name'] ?? '').toString();
             final enabled = row['enabled'] == true;
             final status = enabled ? _t('setup_enabled') : _t('filter_off');
@@ -299,9 +287,7 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
             final parts = [cup, sponsor, status]
                 .where((part) => part.trim().isNotEmpty)
                 .toList();
-            final line = sep.isEmpty
-                ? (parts.isEmpty ? '' : parts.first)
-                : parts.join(sep);
+            final line = sep.isEmpty ? '' : parts.join(sep);
             return Card(
               child: ListTile(
                 title: Text(line),

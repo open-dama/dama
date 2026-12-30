@@ -1,15 +1,19 @@
 "use client";
 
-import { AmountInput } from "@/components/ui/amount-input";
+import {
+  CampaignDecimalInput,
+  CampaignIntegerInput,
+} from "@/components/campaign/CupCampaignNumberInputs";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { CupCampaignSettingsPageSkeleton } from "@/components/ui/shimmer-skeletons";
+import { useConsoleNavQuery } from "@/hooks/query/useConsoleNavQuery";
 import { authHeaders, restClient } from "@/lib/api";
 import { invalidateCupCampaign } from "@/lib/invalidate";
-import { sanitizeIntegerInput } from "@/lib/sanitize-integer-input";
 import { useAuthStore } from "@/store/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -77,6 +81,18 @@ function label(chrome: Chrome | undefined, key: string): string {
   return (chrome?.[key] || "").trim();
 }
 
+function consoleHrefById(
+  nav: { sections?: { items?: { id?: string; href?: string }[] }[] } | undefined,
+  id: string,
+): string {
+  for (const section of nav?.sections ?? []) {
+    for (const item of section.items ?? []) {
+      if ((item.id || "").trim() === id) return (item.href || "").trim();
+    }
+  }
+  return "";
+}
+
 export default function CupCampaignSettingsPage() {
   const token = useAuthStore((s) => s.token);
   const qc = useQueryClient();
@@ -100,6 +116,8 @@ export default function CupCampaignSettingsPage() {
     },
   });
   const chrome = query.data?.chrome || chromeQuery.data;
+  const navQuery = useConsoleNavQuery(Boolean(token));
+  const flagsHref = consoleHrefById(navQuery.data, "feature-flags");
   const form = settings || (query.data?.settings ? settingsDraftFrom(query.data.settings) : null);
   const save = useMutation({
     mutationFn: async () => {
@@ -116,8 +134,14 @@ export default function CupCampaignSettingsPage() {
       const msg = label(chrome, "saved");
       if (msg) toast.success(msg);
     },
-    onError: () => {
-      const msg = label(chrome, "save_failed");
+    onError: (err) => {
+      const key =
+        err && typeof err === "object" && "errorKey" in err
+          ? String((err as { errorKey?: string }).errorKey || "").trim()
+          : err instanceof Error
+            ? err.message.trim()
+            : "";
+      const msg = key ? label(chrome, key) : "";
       if (msg) toast.error(msg);
     },
   });
@@ -130,7 +154,7 @@ export default function CupCampaignSettingsPage() {
     !label(chrome, "settings_page_title") ||
     !form
   ) {
-    const msg = label(chrome, "load_failed") || label(chrome, "unavailable");
+    const msg = label(chrome, "load_failed");
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
 
@@ -139,17 +163,23 @@ export default function CupCampaignSettingsPage() {
       <h1 className="text-xl font-semibold tracking-tight">
         {label(chrome, "settings_page_title")}
       </h1>
+      {label(chrome, "flags_settings_blurb") ? (
+        <p className="text-sm text-[var(--dama-muted)]">{label(chrome, "flags_settings_blurb")}</p>
+      ) : null}
+      {flagsHref && label(chrome, "flags_open_action") ? (
+        <Button asChild variant="outline" size="sm">
+          <Link href={flagsHref}>{label(chrome, "flags_open_action")}</Link>
+        </Button>
+      ) : null}
       <section className="grid gap-3 rounded-lg border border-[var(--dama-border)] p-4 md:grid-cols-2">
         <Field id="pass-len" label={label(chrome, "settings_pass_length")}>
-          <Input
+          <CampaignIntegerInput
             id="pass-len"
-            inputMode="numeric"
-            maxLength={3}
-            autoComplete="off"
+            min={1}
             placeholder={label(chrome, "settings_pass_length_placeholder")}
-            value={form.pass_code_length}
-            onChange={(e) =>
-              setSettings({ ...form, pass_code_length: sanitizeIntegerInput(e.target.value) })
+            value={form.pass_code_length.trim() ? Number(form.pass_code_length) : null}
+            onValueChange={(next) =>
+              setSettings({ ...form, pass_code_length: next == null ? "" : String(next) })
             }
           />
         </Field>
@@ -164,15 +194,13 @@ export default function CupCampaignSettingsPage() {
           />
         </Field>
         <Field id="pass-group" label={label(chrome, "settings_pass_group")}>
-          <Input
+          <CampaignIntegerInput
             id="pass-group"
-            inputMode="numeric"
-            maxLength={3}
-            autoComplete="off"
+            min={1}
             placeholder={label(chrome, "settings_pass_group_placeholder")}
-            value={form.pass_code_group}
-            onChange={(e) =>
-              setSettings({ ...form, pass_code_group: sanitizeIntegerInput(e.target.value) })
+            value={form.pass_code_group.trim() ? Number(form.pass_code_group) : null}
+            onValueChange={(next) =>
+              setSettings({ ...form, pass_code_group: next == null ? "" : String(next) })
             }
           />
         </Field>
@@ -187,22 +215,38 @@ export default function CupCampaignSettingsPage() {
           />
         </Field>
         <Field id="comm-community" label={label(chrome, "settings_community_commission")}>
-          <AmountInput
+          <CampaignDecimalInput
             id="comm-community"
+            min={0}
             placeholder={label(chrome, "settings_community_commission_placeholder")}
-            value={form.community_prize_commission_percent}
+            value={
+              form.community_prize_commission_percent.trim()
+                ? Number(form.community_prize_commission_percent)
+                : null
+            }
             onValueChange={(next) =>
-              setSettings({ ...form, community_prize_commission_percent: next })
+              setSettings({
+                ...form,
+                community_prize_commission_percent: next == null ? "" : String(next),
+              })
             }
           />
         </Field>
         <Field id="comm-official" label={label(chrome, "settings_official_commission")}>
-          <AmountInput
+          <CampaignDecimalInput
             id="comm-official"
+            min={0}
             placeholder={label(chrome, "settings_official_commission_placeholder")}
-            value={form.official_prize_commission_percent}
+            value={
+              form.official_prize_commission_percent.trim()
+                ? Number(form.official_prize_commission_percent)
+                : null
+            }
             onValueChange={(next) =>
-              setSettings({ ...form, official_prize_commission_percent: next })
+              setSettings({
+                ...form,
+                official_prize_commission_percent: next == null ? "" : String(next),
+              })
             }
           />
         </Field>

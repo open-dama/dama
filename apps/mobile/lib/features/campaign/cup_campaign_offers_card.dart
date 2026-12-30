@@ -141,9 +141,7 @@ class _CupCampaignOffersCardState extends State<CupCampaignOffersCard> {
         .where((p) => (p['status'] ?? '') == 'active')
         .take(3)
         .toList();
-    final destTitle = _t('player_offers_title').isNotEmpty
-        ? _t('player_offers_title')
-        : _t('card_title');
+    final destTitle = _t('player_offers_title');
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 12),

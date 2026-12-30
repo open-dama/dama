@@ -62,7 +62,7 @@ function CampaignsInner() {
   const navQuery = useClientNavFullQuery(Boolean(token));
   const chrome = chromeQuery.data;
   const pageSize = parseListPageSize(chrome?.list_page_size);
-  const pageTitle = label(chrome, "campaigns_nav") || label(chrome, "host_campaigns_title");
+  const pageTitle = label(chrome, "campaigns_nav");
   const redeemHref = (
     (navQuery.data?.events ?? []).find((link) => (link.route_key || "").trim() === "events_redeem")
       ?.href || ""
@@ -101,19 +101,19 @@ function CampaignsInner() {
     return <SearchableListPageSkeleton columns={6} showCreateCta showStatusFilter />;
   }
   if (pageSize < 1) {
-    const msg = label(chrome, "chrome_unavailable") || label(chrome, "unavailable");
+    const msg = label(chrome, "chrome_unavailable");
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
   if (chromeQuery.isError || query.isError) {
-    const msg = label(chrome, "load_failed") || label(chrome, "unavailable");
+    const msg = label(chrome, "load_failed");
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
   if (query.data?.platform_enabled !== true) {
-    const msg = label(chrome, "campaign_off") || label(chrome, "unavailable");
+    const msg = label(chrome, "campaign_off");
     return msg ? <p className="text-sm text-[var(--dama-muted)]">{msg}</p> : null;
   }
   if (!pageTitle) {
-    const msg = label(chrome, "chrome_unavailable") || label(chrome, "unavailable");
+    const msg = label(chrome, "chrome_unavailable");
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
 
@@ -121,7 +121,7 @@ function CampaignsInner() {
     {
       id: "cup",
       header: label(chrome, "col_cup"),
-      cell: (row: Campaign) => row.entity_title || row.entity_id,
+      cell: (row: Campaign) => (row.entity_title || "").trim(),
     },
     {
       id: "sponsor",
@@ -146,7 +146,7 @@ function CampaignsInner() {
     },
     {
       id: "open",
-      header: label(chrome, "col_open") || label(chrome, "open_campaign"),
+      header: label(chrome, "col_open"),
       cell: (row: Campaign) => {
         const href = hostCampaignWorkspaceHref(campaignsHref, row.entity_kind, row.entity_id);
         if (!href || !label(chrome, "open_campaign")) return "";

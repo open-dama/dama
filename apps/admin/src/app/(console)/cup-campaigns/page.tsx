@@ -132,15 +132,15 @@ function CupCampaignsInner() {
     return <CupCampaignsListPageSkeleton />;
   }
   if (pageSize < 1 || !label(chrome, "admin_nav")) {
-    const msg = label(chrome, "chrome_unavailable") || label(chrome, "unavailable");
+    const msg = label(chrome, "chrome_unavailable");
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
   if (chromeQuery.isError || query.isError) {
-    const msg = label(chrome, "load_failed") || label(chrome, "unavailable");
+    const msg = label(chrome, "load_failed");
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
   if (query.data?.platform_enabled !== true) {
-    const msg = label(chrome, "campaign_off") || label(chrome, "unavailable");
+    const msg = label(chrome, "campaign_off");
     return msg ? <p className="text-sm text-[var(--dama-muted)]">{msg}</p> : null;
   }
 
@@ -148,7 +148,7 @@ function CupCampaignsInner() {
     {
       id: "cup",
       header: label(chrome, "col_cup"),
-      cell: (row: Campaign) => row.entity_title || row.entity_id,
+      cell: (row: Campaign) => (row.entity_title || "").trim(),
     },
     {
       id: "kind",
@@ -183,7 +183,7 @@ function CupCampaignsInner() {
     },
     {
       id: "open",
-      header: label(chrome, "col_open") || label(chrome, "open_campaign"),
+      header: label(chrome, "col_open"),
       cell: (row: Campaign) =>
         listHref ? (
           <Link
@@ -209,12 +209,32 @@ function CupCampaignsInner() {
             </p>
           ) : null}
         </div>
-        {redeemLabel && redeemHref ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={redeemHref}>{redeemLabel}</Link>
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {redeemLabel && redeemHref ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href={redeemHref}>{redeemLabel}</Link>
+            </Button>
+          ) : null}
+          {consoleHrefById(navQuery.data, "cup-campaigns-settings") &&
+          label(chrome, "settings_page_title") ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href={consoleHrefById(navQuery.data, "cup-campaigns-settings")}>
+                {label(chrome, "settings_page_title")}
+              </Link>
+            </Button>
+          ) : null}
+          {consoleHrefById(navQuery.data, "feature-flags") && label(chrome, "flags_open_action") ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href={consoleHrefById(navQuery.data, "feature-flags")}>
+                {label(chrome, "flags_open_action")}
+              </Link>
+            </Button>
+          ) : null}
+        </div>
       </div>
+      {label(chrome, "flags_settings_blurb") ? (
+        <p className="text-sm text-[var(--dama-muted)]">{label(chrome, "flags_settings_blurb")}</p>
+      ) : null}
       <AdminFilterBar
         filters={[
           {
@@ -231,7 +251,7 @@ function CupCampaignsInner() {
             label: label(chrome, "col_kind"),
             value: kindFilter,
             onChange: setKindFilter,
-            allLabel: label(chrome, "filter_kind_all") || label(chrome, "filter_all"),
+            allLabel: label(chrome, "filter_kind_all"),
             options: [
               { value: "tournament", label: label(chrome, "entity_kind_tournament") },
               { value: "event", label: label(chrome, "entity_kind_event") },

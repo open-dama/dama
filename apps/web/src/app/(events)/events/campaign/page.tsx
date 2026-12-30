@@ -34,7 +34,7 @@ function CampaignInner() {
     (navQuery.data?.events ?? []).find((link) => (link.route_key || "").trim() === "events_redeem")
       ?.href || ""
   ).trim();
-  const backLabel = (chrome?.campaigns_nav || chrome?.host_campaigns_title || "").trim();
+  const backLabel = (chrome?.campaigns_nav || "").trim();
   if (!token || !id || !kind) {
     const msg = (chrome?.unavailable || "").trim();
     return msg ? (
