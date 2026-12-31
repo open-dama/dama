@@ -74,8 +74,9 @@ BUSINESS_MODEL = [
         "Official and Community cups are forced to free entry. Each cup stores its own "
         "board size, 8x8 or 10x10, without changing the global FMJD default. "
         "A cup Stop ends the live game and does not award cup standings or arena points. "
-        "An optional cup campaign can sit on an Official or Community cup while the admin Cup campaign flag is on. "
+        "An optional cup campaign can sit on an Official or Community cup. The Cup campaign flag starts on. "
         "Players join and play as today, then claim a unique sponsor offer pass. The host or admin marks that pass used. "
+        "Host or admin can upload the sponsor logo, prepare offers while the campaign is still off, and set offer expiry as length plus hours, days, weeks, or months. "
         "Sponsor points stay non-cash and never enter the wallet. Official and Community prize commission flags start off.",
     ),
     (
@@ -102,7 +103,7 @@ HOW_SPONSORSHIP_WORKS = [
     "Server serves creatives into lobby tile and/or in-match timed breaks under eligibility + viewer/session frequency caps.",
     "Optional Phase B soft interstitial (admin opt-in) and Phase C lobby_takeover packages for premium certainty.",
     "Publisher reviews analytics / invoices; buying fields lock after create.",
-    "Optional cup campaign, after the admin flag is on: host or admin sets offers on a cup, players claim a unique pass, and redeem is marked used in Dama.",
+    "Optional cup campaign (flag starts on): host or admin prepares offers on a cup, players claim a unique pass, and redeem is marked used in Dama. Sponsor logo uploads by drag and drop. Official commission applies only when a brand funds an Official prize. Community commission applies when a host funds a Community prize.",
 ]
 
 STACK_EVIDENCE = [

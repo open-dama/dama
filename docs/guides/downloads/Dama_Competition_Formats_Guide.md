@@ -433,7 +433,7 @@ What: An optional sponsor campaign on that Official or Community cup. Players jo
 When: Only if the platform flag is on and that cup campaign is enabled. A cup with no campaign stays as today.
 Why: A sponsor can convert players through claim and redeem without changing formats, clocks, or prize modes.
 Where: Official lobby, Community lobby, finished match result, player offers, Hosting Manage Campaign, web Redeem pass `/events/redeem`, Flutter Redeem pass, Admin Cup campaigns, Admin Redeem pass `/cup-campaigns/redeem`.
-How: Create the cup as today. Turn the campaign on. Set milestones or points. Add offers. Share the existing cup link or existing cup QR. After play, host or admin opens Redeem pass, types the code or taps Scan QR, then taps Verify. After a scan, Verify runs. Verify looks up the pass, then marks it used. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
+How: Create the cup as today. Prepare offers while the campaign can still be off. Upload the sponsor logo by drag and drop. Set milestones or points on number fields. Set offer expiry as length plus hours, days, weeks, or months. Official admin searches the paying account by username or email. Turn the campaign on. Share the existing cup link or existing cup QR. After play, host or admin opens Redeem pass, types the code or taps Scan QR, then taps Verify. After a scan, Verify runs. Verify looks up the pass, then marks it used. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
 
 ## Arena win rewards (separate from cup points)
 Who: Arena players, after admin turns the Arena win rewards program on.
@@ -1185,6 +1185,9 @@ If the page says waiting for a live match: keep the source; Pin match or wait un
 ## Optional cup campaign checklist
 - [ ] Cup campaign flag starts on, and a cup with no campaign stays as today
 - [ ] Cup is created as today before the campaign is turned on
+- [ ] Offers and flash hours can be prepared while the campaign is still off
+- [ ] Sponsor logo uploads by drag and drop
+- [ ] Offer expiry uses length plus hours, days, weeks, or months
 - [ ] Existing cup QR and share link still open the cup
 - [ ] Offers stay hidden on a cup with no campaign
 - [ ] Host or admin opens Redeem pass, types the code or taps Scan QR, then one Verify looks up the pass and marks it used

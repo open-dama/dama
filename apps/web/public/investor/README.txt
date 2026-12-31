@@ -1,5 +1,5 @@
 Open Dama - investor materials for Dire Lej / Nyle follow-up
-Generated: 2026-12-29
+Generated: 2026-12-31
 
 Files:
 - OpenDama_Investor_Briefing_DireLej.docx  Full written response covering all diligence questions

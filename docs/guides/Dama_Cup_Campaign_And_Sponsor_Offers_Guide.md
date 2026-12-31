@@ -100,23 +100,32 @@ The cash wallet stays money only: ETB balance, KYC, withdraw. Sponsor points nev
 ## 7. Host and admin campaign workspace
 Who: Community organizer for their event. Admin for an Official tournament, and for oversight of any cup.
 What: One campaign workspace with setup, offers, passes, members, ledger, flash, adjust, redeem, and report.
-When: After the cup exists. Create stays as today. Then turn the campaign on.
+When: After the cup exists. Create stays as today. Then prepare offers and flash hours, then turn the campaign on when ready.
 Why: One flexible form works for a cafe, shop, bank, NGO, school, or creator. Host and admin set every number.
 Where: Web Hosting Manage Campaign tab and Redeem pass `/events/redeem`. Flutter host manage and Redeem pass. Admin Cup campaigns, Redeem pass `/cup-campaigns/redeem`, and Official tournament detail.
 How:
 1. Create the cup as today: format, fee, prize, visibility, branding, existing QR and share link.
-2. Open the campaign workspace.
-3. Turn campaign on.
-4. Set sponsor name, logo, message, and post-game note if wanted.
+2. Open the campaign workspace. A draft campaign row can exist while the campaign is still off.
+3. Set sponsor name. Upload the sponsor logo by drag and drop or file pick on the existing media dropzone. A pasted logo URL is not the setup path.
+4. If sponsor message or post-game note is still empty, the workspace can fill the worldwide starter text. Host and admin can still edit every word.
 5. Choose milestones only, or turn branded points on.
-6. Set earn rates, caps, welcome-back, and flash if wanted.
-7. Add catalog offers: percent off, fixed amount off, free item, or perk.
-8. Each offer needs a points cost or a win milestone, plus expiry, total cap, one-per-player, and active as the host chooses.
-9. Share the existing cup link or existing cup QR.
-10. After players claim, open Redeem pass. Type the code or tap Scan QR. After a scan, Verify runs. Tap Verify if the code was typed. Verify looks up the pass, then marks it used.
-11. Read the report: joined, played, leads, claimed, redeemed.
+6. Set earn rates, caps, welcome-back, and flash if wanted. Every campaign number uses a real number field.
+7. Add, edit, or delete catalog offers and flash hours even while the campaign is still off.
+8. Add catalog offers: percent off, fixed amount off, free item, or perk. Optional minimum spend protects margin.
+9. Each offer needs a points cost or a win milestone, plus expiry, total cap, one-per-player, and active as the host chooses.
+10. Offer expiry is a length plus a unit: hours, days, weeks, or months. Empty means no expiry.
+11. Community cups hide the sponsor payer field. The Community host wallet already funds that cup.
+12. Official tournaments: admin searches a real paying account by username or email. The form does not ask for a raw account user ID.
+13. Turn campaign on when the offers and flash hours are ready.
+14. Share the existing cup link or existing cup QR.
+15. After players claim, open Redeem pass. Type the code or tap Scan QR. After a scan, Verify runs. Tap Verify if the code was typed. Verify looks up the pass, then marks it used.
+16. Read the report: joined, played, leads, claimed, redeemed.
 
 A host who skips the campaign gets today's cup.
+
+Delete offer is refused if that offer already has claimed passes. Turn the offer off instead.
+
+Points adjust searches campaign members by username, then saves a signed delta with a reason. The form does not ask for a raw player user ID.
 
 ---
 
@@ -143,7 +152,7 @@ How:
 4. Optional welcome-back: on or off, idle days, multiplier greater than 1.
 5. Optional flash events: title, multiplier greater than 1, start and end, optional weekdays.
 6. Highest active flash above 1 wins. Welcome-back can stack after that.
-7. Host can adjust a member balance with a reason.
+7. Host can adjust a member balance with a reason. Search the player by username. The form does not ask for a raw player user ID.
 8. Player spends points on a catalog offer. Claim locks the wallet, deducts points, and mints the pass.
 
 Draw, resign, forfeit, unfinished games, and games below the host minimum moves do not count as campaign wins. Each counted win is stored once per game and player.
@@ -248,7 +257,7 @@ Labels come from database chrome. If required campaign chrome is missing, the su
 ## 16. Host checklist
 1. Create the cup as today.
 2. Turn campaign on only if this cup should convert players through claim and redeem.
-3. Set every number yourself: wins, points, expiry, caps, offer text.
+3. Set every number yourself: wins, points, expiry length and unit, caps, offer text. Upload the logo by drag and drop. Prepare offers while the campaign is still off, then turn it on.
 4. Share the existing cup link or existing cup QR.
 5. After play, open Redeem pass. Type the code or tap Scan QR. After a scan, Verify runs. Tap Verify if the code was typed. Verify looks up the pass, then marks it used.
 6. Read joined, played, claimed, and redeemed.
@@ -279,6 +288,6 @@ Labels come from database chrome. If required campaign chrome is missing, the su
 ---
 
 ## 19. Document control
-Update this bible when cup campaign flags, offer rules, pass redeem, prize commission toggles, or Official sponsor hold rules change.
+Update this bible when cup campaign flags, offer rules, logo upload, expiry units, username search, pass redeem, prize commission toggles, or Official sponsor hold rules change.
 Keep Markdown sources and `docs/guides/downloads/` mirrors in sync.
 Regenerate DOCX with `python scripts/build-dama-guide-docx.py` when the download pack should refresh.
