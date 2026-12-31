@@ -1,16 +1,14 @@
 "use client";
 
 import { AdminFilterBar } from "@/components/admin/admin-filter-bar";
-import { CupCampaignWorkspace } from "@/components/campaign/CupCampaignWorkspace";
-import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type OpsColumn, OpsDataTable } from "@/components/ui/ops-data-table";
+import { OpsDataTableRowActions } from "@/components/ui/ops-data-table-row-actions";
 import {
-  CupCampaignWorkspaceSkeleton,
   CupCampaignsListPageSkeleton,
   OpsDataTableSkeleton,
 } from "@/components/ui/shimmer-skeletons";
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
-import { useConsoleNavQuery } from "@/hooks/query/useConsoleNavQuery";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
 import { useUrlSkip } from "@/hooks/useUrlSkip";
@@ -18,10 +16,10 @@ import { filterAllSentinel, isFilterAll } from "@/lib/admin-filter-options";
 import { authHeaders, restClient } from "@/lib/api";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { useAuthStore } from "@/store/auth";
-import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 type Chrome = Record<string, string | undefined>;
 
@@ -41,29 +39,32 @@ function label(chrome: Chrome | undefined, key: string): string {
   return (chrome?.[key] || "").trim();
 }
 
-function consoleHrefById(
-  nav: { sections?: { items?: { id?: string; href?: string }[] }[] } | undefined,
-  id: string,
-): string {
-  for (const section of nav?.sections ?? []) {
-    for (const item of section.items ?? []) {
-      if ((item.id || "").trim() === id) return (item.href || "").trim();
-    }
-  }
-  return "";
-}
-
 function CupCampaignsInner() {
   const token = useAuthStore((s) => s.token);
+  const router = useRouter();
   const params = useSearchParams();
+  const qc = useQueryClient();
   const kind = (params.get("kind") || "").trim();
   const id = (params.get("id") || "").trim();
   const [skip, setSkip] = useUrlSkip("cup_campaigns_skip");
   const [q, setQ] = useState("");
   const [kindFilter, setKindFilter] = useState(filterAllSentinel());
   const [enabledFilter, setEnabledFilter] = useState(filterAllSentinel());
+  const [pending, setPending] = useState<{
+    kind: string;
+    id: string;
+    action: "on" | "off" | "delete";
+  } | null>(null);
   const qDebounced = useDebouncedValue(q);
   useResetSkipOnChange(setSkip, [qDebounced, kindFilter, enabledFilter]);
+
+  useEffect(() => {
+    if ((kind === "tournament" || kind === "event") && id) {
+      router.replace(
+        `/cup-campaigns/overview?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`,
+      );
+    }
+  }, [kind, id, router]);
 
   const chromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
@@ -74,10 +75,6 @@ function CupCampaignsInner() {
   });
   const chrome = chromeQuery.data;
   const pageSize = parseListPageSize(chrome?.list_page_size);
-  const navQuery = useConsoleNavQuery(Boolean(token));
-  const redeemHref = consoleHrefById(navQuery.data, "cup-campaigns-redeem");
-  const listHref = consoleHrefById(navQuery.data, "cup-campaigns");
-  const redeemLabel = label(chrome, "redeem_nav");
 
   const query = useQuery({
     queryKey: [
@@ -108,30 +105,53 @@ function CupCampaignsInner() {
     },
   });
 
-  const entityKind = kind === "tournament" || kind === "event" ? kind : null;
-  if (entityKind && id && token) {
-    if (chromeQuery.isLoading) return <CupCampaignWorkspaceSkeleton />;
-    return (
-      <div className="space-y-4">
-        {label(chrome, "admin_nav") && listHref ? (
-          <Link className="text-sm text-[var(--dama-gold)] underline" href={listHref}>
-            {label(chrome, "admin_nav")}
-          </Link>
-        ) : null}
-        <CupCampaignWorkspace
-          token={token}
-          entityKind={entityKind}
-          entityId={id}
-          redeemHref={redeemHref}
-        />
-      </div>
-    );
-  }
+  const toggle = useMutation({
+    mutationFn: async (row: { kind: string; id: string; enabled: boolean }) => {
+      await restClient.put(
+        `/cup-campaigns/${row.kind}/${row.id}/enabled`,
+        { enabled: row.enabled },
+        { headers: authHeaders(token) },
+      );
+    },
+    onSuccess: async (_data, vars) => {
+      setPending(null);
+      await qc.invalidateQueries({ queryKey: ["console-cup-campaigns"] });
+      const msg = label(chrome, vars.enabled ? "campaign_turned_on" : "campaign_turned_off");
+      if (msg) toast.success(msg);
+    },
+    onError: () => {
+      const msg = label(chrome, "save_failed") || label(chrome, "load_failed");
+      if (msg) toast.error(msg);
+    },
+  });
+  const remove = useMutation({
+    mutationFn: async (row: { kind: string; id: string }) => {
+      await restClient.delete(`/cup-campaigns/${row.kind}/${row.id}/manage`, {
+        headers: authHeaders(token),
+      });
+    },
+    onSuccess: async () => {
+      setPending(null);
+      await qc.invalidateQueries({ queryKey: ["console-cup-campaigns"] });
+      const msg = label(chrome, "campaign_deleted");
+      if (msg) toast.success(msg);
+    },
+    onError: (err: unknown) => {
+      const key =
+        err && typeof err === "object" && "errorKey" in err
+          ? String((err as { errorKey?: string }).errorKey || "")
+          : "";
+      const msg =
+        label(chrome, key) || label(chrome, "save_failed") || label(chrome, "load_failed");
+      if (msg) toast.error(msg);
+    },
+  });
 
+  if (kind && id) return <CupCampaignsListPageSkeleton />;
   if (chromeQuery.isLoading || query.isLoading || (pageSize < 1 && !chromeQuery.isFetched)) {
     return <CupCampaignsListPageSkeleton />;
   }
-  if (pageSize < 1 || !label(chrome, "admin_nav")) {
+  if (pageSize < 1 || (!label(chrome, "list_nav") && !label(chrome, "admin_nav"))) {
     const msg = label(chrome, "chrome_unavailable");
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
@@ -143,6 +163,13 @@ function CupCampaignsInner() {
     const msg = label(chrome, "campaign_off");
     return msg ? <p className="text-sm text-[var(--dama-muted)]">{msg}</p> : null;
   }
+
+  const actionsLabel = label(chrome, "row_actions_label");
+  const openPage = (row: Campaign, page: "overview" | "setup") => {
+    router.push(
+      `/cup-campaigns/${page}?kind=${encodeURIComponent(row.entity_kind)}&id=${encodeURIComponent(row.entity_id)}`,
+    );
+  };
 
   const columns: OpsColumn<Campaign>[] = [
     {
@@ -182,59 +209,70 @@ function CupCampaignsInner() {
       cell: (row: Campaign) => (typeof row.redeemed === "number" ? String(row.redeemed) : ""),
     },
     {
-      id: "open",
-      header: label(chrome, "col_open"),
-      cell: (row: Campaign) =>
-        listHref ? (
-          <Link
-            className="text-[var(--dama-gold)] underline"
-            href={`${listHref}?kind=${encodeURIComponent(row.entity_kind)}&id=${encodeURIComponent(row.entity_id)}`}
-          >
-            {label(chrome, "open_campaign")}
-          </Link>
-        ) : (
-          ""
-        ),
+      id: "actions",
+      header: actionsLabel,
+      className: "w-12 text-right",
+      cell: (row: Campaign) => (
+        <OpsDataTableRowActions
+          triggerLabel={actionsLabel}
+          actions={[
+            {
+              id: "view",
+              label: label(chrome, "view_action"),
+              onSelect: () => openPage(row, "overview"),
+            },
+            {
+              id: "edit",
+              label: label(chrome, "edit_action"),
+              onSelect: () => openPage(row, "setup"),
+            },
+            row.enabled
+              ? {
+                  id: "off",
+                  label: label(chrome, "turn_off_action"),
+                  onSelect: () =>
+                    setPending({ kind: row.entity_kind, id: row.entity_id, action: "off" }),
+                }
+              : {
+                  id: "on",
+                  label: label(chrome, "turn_on_action"),
+                  onSelect: () =>
+                    setPending({ kind: row.entity_kind, id: row.entity_id, action: "on" }),
+                },
+            {
+              id: "delete",
+              label: label(chrome, "delete_campaign_action"),
+              destructive: true,
+              onSelect: () =>
+                setPending({ kind: row.entity_kind, id: row.entity_id, action: "delete" }),
+            },
+          ]}
+        />
+      ),
     },
   ];
 
+  const confirmCopy =
+    pending?.action === "delete"
+      ? label(chrome, "delete_campaign_confirm")
+      : pending?.action === "on"
+        ? label(chrome, "turn_on_confirm")
+        : pending?.action === "off"
+          ? label(chrome, "turn_off_confirm")
+          : "";
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{label(chrome, "admin_nav")}</h1>
-          {label(chrome, "host_campaigns_blurb") ? (
-            <p className="mt-1 text-sm text-[var(--dama-muted)]">
-              {label(chrome, "host_campaigns_blurb")}
-            </p>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {redeemLabel && redeemHref ? (
-            <Button asChild variant="outline" size="sm">
-              <Link href={redeemHref}>{redeemLabel}</Link>
-            </Button>
-          ) : null}
-          {consoleHrefById(navQuery.data, "cup-campaigns-settings") &&
-          label(chrome, "settings_page_title") ? (
-            <Button asChild variant="outline" size="sm">
-              <Link href={consoleHrefById(navQuery.data, "cup-campaigns-settings")}>
-                {label(chrome, "settings_page_title")}
-              </Link>
-            </Button>
-          ) : null}
-          {consoleHrefById(navQuery.data, "feature-flags") && label(chrome, "flags_open_action") ? (
-            <Button asChild variant="outline" size="sm">
-              <Link href={consoleHrefById(navQuery.data, "feature-flags")}>
-                {label(chrome, "flags_open_action")}
-              </Link>
-            </Button>
-          ) : null}
-        </div>
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight">
+          {label(chrome, "list_nav") || label(chrome, "admin_nav")}
+        </h1>
+        {label(chrome, "host_campaigns_blurb") ? (
+          <p className="mt-1 text-sm text-[var(--dama-muted)]">
+            {label(chrome, "host_campaigns_blurb")}
+          </p>
+        ) : null}
       </div>
-      {label(chrome, "flags_settings_blurb") ? (
-        <p className="text-sm text-[var(--dama-muted)]">{label(chrome, "flags_settings_blurb")}</p>
-      ) : null}
       <AdminFilterBar
         filters={[
           {
@@ -284,6 +322,38 @@ function CupCampaignsInner() {
           empty={label(chrome, "empty_campaigns")}
         />
       )}
+      <ConfirmDialog
+        open={Boolean(pending)}
+        onOpenChange={(open) => {
+          if (!open) setPending(null);
+        }}
+        title={
+          pending?.action === "delete"
+            ? label(chrome, "delete_campaign_action")
+            : pending?.action === "on"
+              ? label(chrome, "turn_on_action")
+              : label(chrome, "turn_off_action")
+        }
+        description={confirmCopy}
+        cancelLabel={label(chrome, "cancel_action")}
+        confirmLabel={
+          pending?.action === "delete"
+            ? label(chrome, "delete_campaign_action")
+            : pending?.action === "on"
+              ? label(chrome, "turn_on_action")
+              : label(chrome, "turn_off_action")
+        }
+        isPending={toggle.isPending || remove.isPending}
+        destructive={pending?.action === "delete"}
+        onConfirm={() => {
+          if (!pending) return;
+          if (pending.action === "delete") {
+            remove.mutate({ kind: pending.kind, id: pending.id });
+            return;
+          }
+          toggle.mutate({ kind: pending.kind, id: pending.id, enabled: pending.action === "on" });
+        }}
+      />
     </div>
   );
 }

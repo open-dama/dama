@@ -26,12 +26,14 @@ class CupCampaignManagePage extends StatefulWidget {
     required this.config,
     required this.entityKind,
     required this.entityId,
+    this.page = 'setup',
   });
 
   final String accessToken;
   final ApiConfig config;
   final String entityKind;
   final String entityId;
+  final String page;
 
   @override
   State<CupCampaignManagePage> createState() => _CupCampaignManagePageState();
@@ -48,6 +50,11 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   List<dynamic> _allMembers = const [];
   List<dynamic> _invites = const [];
   List<dynamic> _ledger = const [];
+  List<dynamic> _social = const [];
+  final _socialPlatform = TextEditingController();
+  final _socialName = TextEditingController();
+  final _socialUrl = TextEditingController();
+  final _socialPoints = TextEditingController();
   SkipMeta? _passMeta;
   SkipMeta? _memberMeta;
   SkipMeta? _inviteMeta;
@@ -130,6 +137,8 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   @override
   void initState() {
     super.initState();
+    final page = widget.page.trim();
+    if (page.isNotEmpty) _tab = page;
     _paintCached();
     unawaited(_loadMediaUploadChrome());
     _load(revalidate: _paintedCampaign != null);
@@ -330,6 +339,10 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       _minMoves,
       _dailyWin,
       _sameOpp,
+      _socialPlatform,
+      _socialName,
+      _socialUrl,
+      _socialPoints,
       _dailyPts,
       _lifePts,
       _claimCap,
@@ -425,6 +438,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     _offers = map['offers'] as List<dynamic>? ?? const [];
     _flash = map['flash'] as List<dynamic>? ?? const [];
     _allMembers = map['members'] as List<dynamic>? ?? const [];
+    _social = map['social'] as List<dynamic>? ?? const [];
     _platformEnabled = map['platform_enabled'] == true;
     _entityTitle = (map['entity_title'] ?? '').toString().trim();
     _error = '';
@@ -652,6 +666,40 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     await _load();
   }
 
+  Future<void> _saveSocial() async {
+    final res = await http.put(
+      Uri.parse(
+        '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/social',
+      ),
+      headers: _headers,
+      body: jsonEncode({
+        'platform_key': _socialPlatform.text.trim(),
+        'name': _socialName.text.trim(),
+        'url': _socialUrl.text.trim(),
+        'points': _intOrNull(_socialPoints) ?? 0,
+        'active': true,
+      }),
+    );
+    if (!await _ok(res)) return;
+    _socialPlatform.clear();
+    _socialName.clear();
+    _socialUrl.clear();
+    _socialPoints.clear();
+    await _load();
+  }
+
+  Future<void> _deleteSocial(String id) async {
+    if (id.trim().isEmpty) return;
+    final res = await http.delete(
+      Uri.parse(
+        '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/social/${Uri.encodeComponent(id)}',
+      ),
+      headers: _headers,
+    );
+    if (!await _ok(res)) return;
+    await _load();
+  }
+
   Future<void> _saveOffer() async {
     if (_offerType.trim().isEmpty) return;
     final res = await http.post(
@@ -738,10 +786,12 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     LengthLimitingTextInputFormatter(9),
   ];
 
+  static final _integerKeyboard = TextInputType.number;
+
   static final _decimalFormatters = <TextInputFormatter>[
     TextInputFormatter.withFunction((oldValue, newValue) {
       final next = newValue.copyWith(text: newValue.text.replaceAll(',', '.'));
-      return RegExp(r'^\d*\.?\d{0,2}$').hasMatch(next.text) ? next : oldValue;
+      return RegExp(r'^\d*\.?\d{0,4}$').hasMatch(next.text) ? next : oldValue;
     }),
   ];
 
@@ -782,6 +832,8 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
         controller: c,
         keyboardType: keyboard,
         inputFormatters: formatters,
+        autocorrect: false,
+        enableSuggestions: false,
         decoration: _decoration(labelKey, hintKey),
       ),
     );
@@ -802,7 +854,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
 
   Widget _integer(TextEditingController c, String labelKey, String hintKey) {
     return _field(c, labelKey, hintKey,
-        keyboard: TextInputType.number, formatters: _integerFormatters);
+        keyboard: _integerKeyboard, formatters: _integerFormatters);
   }
 
   Widget _decimal(TextEditingController c, String labelKey, String hintKey) {
@@ -903,10 +955,14 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
         body: Center(child: Text(msg, textAlign: TextAlign.center)),
       );
     }
+    final page = widget.page.trim();
+    final showOverview = page == 'overview' || page.isEmpty;
     final showSetup = _tab == 'setup';
     final showOffers = _tab == 'offers';
     final showPasses = _tab == 'passes';
     final showReport = _tab == 'report';
+    final showKpis = showOverview;
+    final showChips = page.isEmpty;
     return Scaffold(
       appBar: AppBar(
         title: Text(_entityTitle),
@@ -931,62 +987,68 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              if (_t('kpi_joined').isNotEmpty && _insights?['joined'] is num)
-                Text(_join([_t('kpi_joined'), '${_insights?['joined']}'])),
-              if (_t('kpi_played').isNotEmpty && _insights?['played'] is num)
-                Text(_join([_t('kpi_played'), '${_insights?['played']}'])),
-              if (_t('kpi_games').isNotEmpty && _insights?['games'] is num)
-                Text(_join([_t('kpi_games'), '${_insights?['games']}'])),
-              if (_t('kpi_leads').isNotEmpty && _insights?['leads'] is num)
-                Text(_join([_t('kpi_leads'), '${_insights?['leads']}'])),
-              if (_t('kpi_unlocked').isNotEmpty &&
-                  _insights?['unlocked'] is num)
-                Text(_join([_t('kpi_unlocked'), '${_insights?['unlocked']}'])),
-              if (_t('kpi_redeemed').isNotEmpty &&
-                  _insights?['redeemed'] is num)
-                Text(_join([_t('kpi_redeemed'), '${_insights?['redeemed']}'])),
-              if (_t('kpi_customers').isNotEmpty &&
-                  _insights?['customers'] is num)
-                Text(
-                    _join([_t('kpi_customers'), '${_insights?['customers']}'])),
-              if (_t('kpi_remaining').isNotEmpty &&
-                  _insights?['remaining'] is num)
-                Text(
-                    _join([_t('kpi_remaining'), '${_insights?['remaining']}'])),
-              if (_t('kpi_active_passes').isNotEmpty &&
-                  _insights?['active_passes'] is num)
-                Text(_join([
-                  _t('kpi_active_passes'),
-                  '${_insights?['active_passes']}'
-                ])),
-              if (_t('kpi_campaign_players').isNotEmpty &&
-                  _insights?['campaign_players'] is num)
-                Text(_join([
-                  _t('kpi_campaign_players'),
-                  '${_insights?['campaign_players']}'
-                ])),
-            ],
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final tab in [
-                ('setup', 'tab_setup'),
-                ('offers', 'tab_offers'),
-                ('passes', 'tab_passes'),
-                ('report', 'tab_report'),
-              ])
-                ChoiceChip(
-                  label: Text(_t(tab.$2)),
-                  selected: _tab == tab.$1,
-                  onSelected: (_) => setState(() => _tab = tab.$1),
-                ),
-            ],
-          ),
+          if (showKpis)
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                if (_t('kpi_joined').isNotEmpty && _insights?['joined'] is num)
+                  Text(_join([_t('kpi_joined'), '${_insights?['joined']}'])),
+                if (_t('kpi_played').isNotEmpty && _insights?['played'] is num)
+                  Text(_join([_t('kpi_played'), '${_insights?['played']}'])),
+                if (_t('kpi_games').isNotEmpty && _insights?['games'] is num)
+                  Text(_join([_t('kpi_games'), '${_insights?['games']}'])),
+                if (_t('kpi_leads').isNotEmpty && _insights?['leads'] is num)
+                  Text(_join([_t('kpi_leads'), '${_insights?['leads']}'])),
+                if (_t('kpi_unlocked').isNotEmpty &&
+                    _insights?['unlocked'] is num)
+                  Text(
+                      _join([_t('kpi_unlocked'), '${_insights?['unlocked']}'])),
+                if (_t('kpi_redeemed').isNotEmpty &&
+                    _insights?['redeemed'] is num)
+                  Text(
+                      _join([_t('kpi_redeemed'), '${_insights?['redeemed']}'])),
+                if (_t('kpi_customers').isNotEmpty &&
+                    _insights?['customers'] is num)
+                  Text(_join(
+                      [_t('kpi_customers'), '${_insights?['customers']}'])),
+                if (_t('kpi_remaining').isNotEmpty &&
+                    _insights?['remaining'] is num)
+                  Text(_join(
+                      [_t('kpi_remaining'), '${_insights?['remaining']}'])),
+                if (page.isEmpty &&
+                    _t('kpi_active_passes').isNotEmpty &&
+                    _insights?['active_passes'] is num)
+                  Text(_join([
+                    _t('kpi_active_passes'),
+                    '${_insights?['active_passes']}'
+                  ])),
+                if (page.isEmpty &&
+                    _t('kpi_campaign_players').isNotEmpty &&
+                    _insights?['campaign_players'] is num)
+                  Text(_join([
+                    _t('kpi_campaign_players'),
+                    '${_insights?['campaign_players']}'
+                  ])),
+              ],
+            ),
+          if (showChips)
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final tab in [
+                  ('setup', 'tab_setup'),
+                  ('offers', 'tab_offers'),
+                  ('passes', 'tab_passes'),
+                  ('report', 'tab_report'),
+                ])
+                  ChoiceChip(
+                    label: Text(_t(tab.$2)),
+                    selected: _tab == tab.$1,
+                    onSelected: (_) => setState(() => _tab = tab.$1),
+                  ),
+              ],
+            ),
           if (showSetup) ...[
             if (_t('setup_offers_blurb').isNotEmpty)
               Padding(
@@ -1037,6 +1099,11 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                 _dailyWin, 'daily_win_cap_label', 'daily_win_cap_placeholder'),
             _integer(_sameOpp, 'same_opponent_cap_label',
                 'same_opponent_cap_placeholder'),
+            if (_t('same_opponent_protect_blurb').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(_t('same_opponent_protect_blurb')),
+              ),
             _integer(_dailyPts, 'daily_points_cap_label',
                 'daily_points_cap_placeholder'),
             _integer(_lifePts, 'lifetime_points_cap_label',
@@ -1053,6 +1120,40 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                 'welcome_back_multiplier_placeholder'),
             _spaced(
                 FilledButton(onPressed: _save, child: Text(_t('save_action')))),
+            if (_t('social_setup_title').isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(_t('social_setup_title'),
+                  style: Theme.of(context).textTheme.titleMedium),
+              if (_t('social_setup_blurb').isNotEmpty)
+                Text(_t('social_setup_blurb')),
+              if (_social.isEmpty && _t('social_empty').isNotEmpty)
+                Text(_t('social_empty')),
+              ..._social.whereType<Map>().map((raw) {
+                final row = Map<String, dynamic>.from(raw);
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('${row['name'] ?? ''} · ${row['points'] ?? 0}'),
+                  trailing: _t('social_remove').isEmpty
+                      ? null
+                      : TextButton(
+                          onPressed: () => _deleteSocial(
+                            (row['id'] ?? '').toString(),
+                          ),
+                          child: Text(_t('social_remove')),
+                        ),
+                );
+              }),
+              _field(_socialPlatform, 'social_platform_label',
+                  'social_platform_placeholder'),
+              _field(
+                  _socialName, 'social_name_label', 'social_name_placeholder'),
+              _field(_socialUrl, 'social_url_label', 'social_url_placeholder'),
+              _integer(_socialPoints, 'social_points_label',
+                  'social_points_placeholder'),
+              if (_t('social_save').isNotEmpty)
+                _spaced(FilledButton(
+                    onPressed: _saveSocial, child: Text(_t('social_save')))),
+            ],
           ],
           if (showOffers) ...[
             const SizedBox(height: 16),

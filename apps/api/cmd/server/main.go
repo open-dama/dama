@@ -420,7 +420,7 @@ func main() {
 	rulesAPI := &rest.GameRulesAPI{Settings: settings}
 	geoAPI := &rest.GeoAPI{Geo: geoResolver, Payments: paySvc, Presence: presenceSvc, Users: users, Settings: settings, Flags: flags, DB: handle, Activity: activityAPI}
 	otpAPI := &rest.OTPAPI{OTP: otpStore, Flags: flags, Users: users, Redis: redisClient, Settings: settings}
-	fpAPI := &rest.FingerprintAPI{Fingerprints: fingerprints, Settings: settings}
+	fpAPI := &rest.FingerprintAPI{Fingerprints: fingerprints, Settings: settings, Campaigns: cupCampaigns}
 	authMW := auth.Middleware{Tokens: tokens, Revoked: revoked, Disabled: disabled}
 	otpGate := rest.RequireOTPWhenEnabled(flags, redisClient, settings)
 
@@ -474,6 +474,10 @@ func main() {
 		r.Get("/public/events-player-chrome", payAPI.EventsPlayerChrome)
 		r.Get("/public/events-admin-chrome", payAPI.EventsAdminChrome)
 		r.Get("/public/cup-campaign-chrome", cupCampaignAPI.PublicChrome)
+		r.With(auth.RequireAuth).Get("/host-doors/mine", cupCampaignAPI.HostDoorGet)
+		r.With(auth.RequireAuth).Post("/host-doors/mine/rotate", cupCampaignAPI.HostDoorRotate)
+		r.Get("/host-doors/{token}", cupCampaignAPI.ResolveDoor)
+		r.Get("/host-doors/{token}/qr.png", cupCampaignAPI.DoorQR)
 		r.Get("/public/home-chrome", payAPI.HomeSurfaceChrome)
 		r.Get("/public/app-shell-chrome", payAPI.AppShellChrome)
 		r.Get("/public/platform-stats-chrome", payAPI.PlatformStatsChrome)
@@ -504,6 +508,11 @@ func main() {
 		r.With(auth.RequireAuth).Get("/me/cup-campaign-game/{gameId}", cupCampaignAPI.PlayerGame)
 		r.With(auth.RequireAuth).Get("/cup-campaigns/prize-quote", cupCampaignAPI.PrizeQuote)
 		r.With(auth.RequireAuth).Get("/cup-campaigns/mine", cupCampaignAPI.HostList)
+		r.With(auth.RequireAuth).Post("/cup-campaigns/{kind}/{id}/social/start", cupCampaignAPI.StartSocial)
+		r.With(auth.RequireAuth).Get("/cup-campaigns/social/sessions/{sessionId}", cupCampaignAPI.SocialSession)
+		r.With(auth.RequireAuth).Post("/cup-campaigns/{kind}/{id}/social/claim", cupCampaignAPI.ClaimSocial)
+		r.With(auth.RequireAuth).Put("/cup-campaigns/{kind}/{id}/social", cupCampaignAPI.ManageSocialPut)
+		r.With(auth.RequireAuth).Delete("/cup-campaigns/{kind}/{id}/social/{linkId}", cupCampaignAPI.ManageSocialDelete)
 		r.With(auth.RequireAuth).Get("/cup-campaigns/passes/history", cupCampaignAPI.RedeemedHistory)
 		r.With(auth.RequireAuth).Get("/cup-campaigns/passes/lookup", cupCampaignAPI.Lookup)
 		r.With(auth.RequireAuth).Post("/cup-campaigns/passes/redeem", cupCampaignAPI.Redeem)
@@ -519,6 +528,8 @@ func main() {
 		r.With(auth.RequireAuth).Post("/cup-campaigns/{kind}/{id}/claim", cupCampaignAPI.Claim)
 		r.With(auth.RequireAuth).Get("/cup-campaigns/{kind}/{id}/manage", cupCampaignAPI.ManageGet)
 		r.With(auth.RequireAuth).Put("/cup-campaigns/{kind}/{id}/manage", cupCampaignAPI.ManagePut)
+		r.With(auth.RequireAuth).Put("/cup-campaigns/{kind}/{id}/enabled", cupCampaignAPI.ManageSetEnabled)
+		r.With(auth.RequireAuth).Delete("/cup-campaigns/{kind}/{id}/manage", cupCampaignAPI.ManageDelete)
 		r.With(auth.RequireAuth).Post("/cup-campaigns/{kind}/{id}/offers", cupCampaignAPI.ManageOffer)
 		r.With(auth.RequireAuth).Delete("/cup-campaigns/{kind}/{id}/offers/{offerId}", cupCampaignAPI.DeleteOffer)
 		r.With(auth.RequireAuth).Post("/cup-campaigns/{kind}/{id}/flash", cupCampaignAPI.ManageFlash)
@@ -828,6 +839,8 @@ func main() {
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Get("/competition/points-toast-settings", adminAPI.GetCompetitionPointsToastSettings)
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Put("/competition/points-toast-settings", adminAPI.PutCompetitionPointsToastSettings)
 			r.With(auth.RequireAnyPermission(rbacStore, "tournaments.write", "events.manage_catalog")).Get("/cup-campaigns", cupCampaignAPI.ConsoleList)
+			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Get("/host-doors/official", cupCampaignAPI.OfficialDoorGet)
+			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Post("/host-doors/official/rotate", cupCampaignAPI.OfficialDoorRotate)
 			r.With(auth.RequireAnyPermission(rbacStore, "tournaments.write", "events.manage_catalog")).Get("/cup-campaigns/settings", cupCampaignAPI.ConsoleGetSettings)
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Put("/cup-campaigns/settings", cupCampaignAPI.ConsolePutSettings)
 			r.With(auth.RequirePermission(rbacStore, "tournaments.write")).Get("/arena-win-rewards", arenaWinRewardsAPI.ConsoleGet)

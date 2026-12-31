@@ -1220,6 +1220,9 @@ func (a *TournamentAPI) Enroll(w http.ResponseWriter, r *http.Request) {
 			_ = a.CupCampaigns.Campaigns.RecordInvite(r.Context(), store.CompetitionEntityTournament, t.ID, ref, userID)
 		}
 	}
+	if a.CupCampaigns != nil && a.CupCampaigns.Campaigns != nil && a.Settings != nil && tournamentIsPrivate(t, a.Settings.ClientEnums()) {
+		_ = a.CupCampaigns.Campaigns.RememberPrivateMember(r.Context(), store.CupDoorOfficial, store.CupDoorOfficialOwner, userID, store.CompetitionEntityTournament, t.ID)
+	}
 	writeJSON(w, http.StatusCreated, out)
 }
 

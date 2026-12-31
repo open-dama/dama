@@ -19,6 +19,7 @@ import { BoardSeatBar } from "@/components/play/BoardSeatBar";
 import { type LivePlayEmbedApi, LivePlayHub } from "@/components/play/LivePlayHub";
 import { PlayBoardColumn } from "@/components/play/PlayBoardColumn";
 import { SmartBoardHost } from "@/components/play/SmartBoardHost";
+import { HostDoorPanel } from "@/components/campaign/HostDoorPanel";
 import { CompetitionTournamentsHub } from "@/components/tournaments/CompetitionTournamentsHub";
 import { TournamentCupLobby } from "@/components/tournaments/TournamentCupLobby";
 import { DamaUserAvatar } from "@/components/ui/DamaUserAvatar";
@@ -142,7 +143,15 @@ function useStoredPlayGameId(): string {
 
 type RailTab = "new" | "games" | "players";
 type NewSub = "ai" | "challenge";
-type PublicView = "leaderboard" | "spectate" | "match" | "tournaments" | "events" | "status" | "";
+type PublicView =
+  | "leaderboard"
+  | "spectate"
+  | "match"
+  | "tournaments"
+  | "events"
+  | "host-door"
+  | "status"
+  | "";
 
 /** In-memory latch when sessionStorage is unavailable (private mode / Strict Mode). */
 const challengeAcceptInFlight = new Set<string>();
@@ -602,6 +611,7 @@ export function HomePlayHub({
     (viewParam === "match" && showMatchmakingPage) ||
     viewParam === "tournaments" ||
     viewParam === "events" ||
+    viewParam === "host-door" ||
     viewParam === "status"
       ? viewParam
       : "";
@@ -623,8 +633,9 @@ export function HomePlayHub({
   const centerTournaments = publicView === "tournaments" || showTournaments;
   /** Legacy view=events redirects to tournaments Community; treat as browse until replace. */
   const centerEvents = publicView === "events";
+  const centerHostDoor = publicView === "host-door";
   /** VS-AI / live practice always uses the Play board center (leave tournaments/events browse). */
-  const centerBrowse = !aiLive && (centerTournaments || centerEvents);
+  const centerBrowse = !aiLive && (centerTournaments || centerEvents || centerHostDoor);
   /** Phone/tablet tournaments browse: play rail is a FAB → right sheet (center scrolls alone). */
   const maxLg = useMaxLg();
   const compactPlayRail = centerBrowse && maxLg;
@@ -1420,11 +1431,15 @@ export function HomePlayHub({
             // Keep the cup list out of SmartBoardHost. That host preventDefaults
             // touchmove/wheel on phone and tablet, which froze tournaments browse.
             <div className="order-1 flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden overscroll-contain justify-start pt-1 max-lg:touch-pan-y lg:order-none">
-              <CompetitionTournamentsHub
-                onEnrollTournament={onEnrollTournament}
-                onOpenOfficialLobby={(id) => cupLobby.openWith(id)}
-                localEnrolledIds={localEnrolledIds}
-              />
+              {centerHostDoor ? (
+                <HostDoorPanel />
+              ) : (
+                <CompetitionTournamentsHub
+                  onEnrollTournament={onEnrollTournament}
+                  onOpenOfficialLobby={(id) => cupLobby.openWith(id)}
+                  localEnrolledIds={localEnrolledIds}
+                />
+              )}
             </div>
           ) : (
             <SmartBoardHost

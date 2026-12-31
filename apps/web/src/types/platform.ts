@@ -151,6 +151,7 @@ export type ClientNavLink = {
   body?: string;
   body_when_vs_ai?: string;
   cta?: string;
+  children?: ClientNavLink[];
 };
 
 /** Bottom nav groups from client_nav.bottom_nav (DB only). */

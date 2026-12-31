@@ -1,5 +1,6 @@
 "use client";
 
+import { CupCampaignSocialEarn } from "@/components/campaign/CupCampaignSocialEarn";
 import { Button } from "@/components/ui/button";
 import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
 import { authHeaders, restClient } from "@/lib/api";
@@ -35,6 +36,14 @@ type Summary = {
   wins?: number;
   balance?: number;
   offers?: Offer[];
+  social?: {
+    id: string;
+    platform_key: string;
+    name: string;
+    url: string;
+    points: number;
+    claimed?: boolean;
+  }[];
   chrome?: Chrome;
 };
 
@@ -207,6 +216,13 @@ export function CupCampaignLobbyStrip({
           </Button>
         </div>
       ) : null}
+      <CupCampaignSocialEarn
+        token={token}
+        entityKind={entityKind}
+        entityId={entityId || ""}
+        chrome={chrome}
+        links={data.social}
+      />
       {inviteHref && (chrome?.invite_title || "").trim() ? (
         <div className="space-y-1">
           <p className="text-xs text-[var(--dama-muted)]">{chrome?.invite_blurb}</p>

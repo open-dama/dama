@@ -72,7 +72,7 @@ Host trust / scammer protection (all organizers, platform-wide, mig 522 to 529):
 - KYC auto-approve (default ON) approves government ID right away; when OFF, review at Payments → KYC.
 - Admins edit gates, caps, and reputation on Sales → Host trust policy.
 Full human steps: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`.
-- Optional cup campaign (Feature flags **Cup campaign**, starts on): after create, the host can prepare offers while the campaign is still off, upload the sponsor logo by drag and drop, set sponsor points or win milestones, set offer expiry as length plus hours, days, weeks, or months, share the existing cup link, open Redeem pass, type the code or tap Scan QR, then tap Verify. After a scan, Verify runs. Verify looks up the pass, then marks it used. Community cups do not ask for a sponsor payer user ID. Official tournaments let admin search the paying account by username or email. Sponsor points never enter the wallet. Full steps: Cup Campaign and Sponsor Offers Guide.
+- Optional cup campaign (Feature flags **Cup campaign**, starts on): after create, the host can prepare offers while the campaign is still off, upload the sponsor logo by drag and drop, set sponsor points or win milestones, set offer expiry as length plus hours, days, weeks, or months, add more than one social page with follow points, share the existing cup link or the permanent host door QR, open Redeem pass, type the code or tap Scan QR, then tap Verify. After a scan, Verify runs. Verify looks up the pass, then marks it used. Community cups do not ask for a sponsor payer user ID. Official tournaments let admin search the paying account by username or email. Sponsor points never enter the wallet. Same opponent cap also counts linked devices and accounts. Full steps: Cup Campaign and Sponsor Offers Guide.
 Cannot: Edit global catalog (formats/fees) - that is admin; cannot edit Official cups.
 Where: Hosting `/events/*`, Host CTA on Tournaments hub.
 How: Create -> pay host fee -> share -> Start -> players check-in/Ready or arena queue -> finish.
@@ -142,7 +142,7 @@ Where: Telegram DMs; bridge configured in Admin -> Payments -> Telegram ops.
 | Arena | Timed continuous queue inside a cup |
 | Arena win reward Safety | Admin fair-play brakes on Arena win cash: same-opponent limit, minimum moves, and the forfeit switch. Cup types own max paid wins and USD and ETB money caps |
 | Ads campaign | Publisher schedule that can show inside eligible matches |
-| Cup campaign | Optional sponsor layer on one Official or Community cup. Players can earn non-cash progress or points, unlock a unique pass, and redeem it on Redeem pass with Scan QR or a typed code and one Verify. Cup campaign starts on. A cup with no campaign stays as today. |
+| Cup campaign | Optional sponsor layer on one Official or Community cup. Players can earn non-cash progress or points, follow social pages for points, unlock a unique pass, and redeem it on Redeem pass with Scan QR or a typed code and one Verify. A permanent host or Official door QR opens the current allowed cups. Cup campaign starts on. A cup with no campaign stays as today. |
 | Sponsor offer pass | Unique code and QR bound to one player, one cup, and one offer. Host or admin types the code or scans the QR, then taps Verify. A used pass cannot be reused. |
 | Prize commission | Optional extra percent on a funded prize. Two admin toggles: Official sponsor prize commission, and Community host prize commission. Winners still receive the prize amount. |
 | Ad marketplace | Optional Auction / Reservation buying with floors, levels, and packages (admin switch) |
@@ -512,11 +512,11 @@ How:
 
 ### 8.14 Optional cup campaign (admin flag, starts on)
 Who: Admin, Community host, Official operator, and signed-in players on that cup.
-What: An optional sponsor campaign on one Official or Community cup. Players join and play as today. After verified play they can see progress, claim a unique offer pass, and show QR or copy the code. Host or admin opens Redeem pass, types the code or taps Scan QR, then taps Verify. After a scan, Verify runs. Verify looks up the pass, then marks it used.
+What: An optional sponsor campaign on one Official or Community cup. Players join and play as today. After verified play they can see progress, claim a unique offer pass, follow social pages for points, and show QR or copy the code. A permanent host or Official door QR opens the current allowed cups. Host or admin opens Redeem pass, types the code or taps Scan QR, then taps Verify. After a scan, Verify runs. Verify looks up the pass, then marks it used.
 When: While **Cup campaign** is on, and only if that cup campaign is enabled.
 Why: Sponsors need measurable claim and redeem, not only a banner. Sponsor points stay non-cash and never enter the wallet.
-Where: Cup lobby, finished match result, dashboard, wallet offer card, `/cup-offers`, Hosting Manage Campaign, web Redeem pass `/events/redeem`, Flutter host manage, Flutter Redeem pass, Admin Cup campaigns, Admin Redeem pass `/cup-campaigns/redeem`.
-How: Create the cup as today. Prepare offers and flash hours while the campaign can still be off. Upload the sponsor logo by drag and drop. Set number fields, expiry length and unit, and worldwide sponsor text. Official admin searches the paying account by username or email. Community setup hides that payer field. Turn the campaign on. Share the existing cup link or existing cup QR. Play. Claim. Host or admin opens Redeem pass and uses Scan QR or the typed code, then one Verify. Read joined, played, claimed, and redeemed. Points adjust searches a campaign player by username.
+Where: Cup lobby, finished match result, dashboard, wallet offer card, `/cup-offers`, host Cup campaigns menus, web Redeem pass `/events/redeem`, Flutter host manage, Flutter Redeem pass, Admin Cup campaigns menus, Admin Redeem pass `/cup-campaigns/redeem`, and the permanent host or Official door QR.
+How: Create the cup as today. Prepare offers and flash hours while the campaign can still be off. Upload the sponsor logo by drag and drop. Set number-only fields, expiry length and unit, social follow points, and worldwide sponsor text. Official admin searches the paying account by username or email. Community setup hides that payer field. Turn the campaign on. Share the existing cup link, existing cup QR, or the permanent door QR. Play. Claim. Host or admin opens Redeem pass and uses Scan QR or the typed code, then one Verify. Read joined, played, claimed, and redeemed. Points adjust searches a campaign player by username. The list Actions menu is View, Edit, Turn on or off, and Delete.
 A cup with no campaign stays exactly as today. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
 
 ## 9. Ads overview (day-one plain)
@@ -576,7 +576,8 @@ Sections typically include:
 - Overview / Activity
 - Customers (Users, Avatars)
 - Sales and revenue (Currency, Geo, KYC, Payouts, Receipts, Transactions, Banks, Telegram ops)
-- Competition (Tournaments, Events catalog, Cup campaigns, Progression / match clock + pause + rated match rewards)
+- Cup campaigns (Overview, Setup, Offers, Passes, Report, Cup campaigns, Redeem pass, Campaign settings)
+- Competition (Tournaments, Events catalog, Progression / match clock + pause + rated match rewards)
 - Product and growth (Ads, Media pool)
 - Access and security (Feature flags, including Paid game creation, Free cup cash prizes, Prize pool display, Prize pool guarantee, Cup campaign, Official sponsor prize commission, and Community host prize commission; RBAC; Telemetry)
 
@@ -587,7 +588,7 @@ Permissions gate every sensitive page. Superadmin usually has all; admin usually
 ## 11. Master checklists
 
 Player: Google sign-in; VS-AI; queue pair; invite 60s preset; friend+DM; spectate; KYC paths; wallet top-up; join free cup (still free even when the cup locked a cash prize); Ready; portal pages. If a cup campaign is on, claim the offer, show the unique pass, and keep sponsor points out of the cash wallet.
-Organizer: Fund wallet; create public and private cups; test each enabled format including Arena Unlimited catalog size (null or high max); Ready and arena; prize path. For a funded free Community cup, lock the guaranteed prize from the wallet. If Cup campaign is on, turn the cup campaign on after create, set offers, share the existing QR, open Redeem pass, type the code or tap Scan QR, then tap Verify. After a scan, Verify runs.
+Organizer: Fund wallet; create public and private cups; test each enabled format including Arena Unlimited catalog size (null or high max); Ready and arena; prize path. For a funded free Community cup, lock the guaranteed prize from the wallet. If Cup campaign is on, turn the cup campaign on after create, set offers, share the existing QR or the permanent door QR, open Redeem pass, type the code or tap Scan QR, then tap Verify. After a scan, Verify runs.
 Publisher: Fund wallet; create campaign (Standard, or Auction/Reservation when marketplace on); schedule; analytics; invoice/receipt.
 Admin: Role+permissions; currency/geo; banks; match_clock (incl. pause); Official cup + catalog; flags (including Paid game creation, Free cup cash prizes, Cup campaign, Official sponsor prize commission, and Community host prize commission); receipt/payout review; Telegram Ready if used. Cup campaigns console owns Redeem pass, Scan QR, one Verify, and commission percents. After a scan, Verify runs.
 
@@ -691,8 +692,8 @@ Menu labels come from database navigation settings.
 
 ### Story B3 - Community cup with a sponsor campaign
 1. **Cup campaign** starts on. Commission toggles can stay off.
-2. Host creates the cup as today, then opens Manage Campaign.
-3. Host uploads the sponsor logo by drag and drop, sets win milestones or branded points, adds an offer with optional expiry length and unit, prepares that offer while the campaign can still be off, then turns the campaign on and shares the existing cup QR.
+2. Host creates the cup as today, then opens Cup campaigns.
+3. Host uploads the sponsor logo by drag and drop, sets win milestones or branded points, adds an offer with optional expiry length and unit, adds social follow pages if wanted, prepares that offer while the campaign can still be off, then turns the campaign on and shares the existing cup QR or the permanent door QR.
 4. Players join, play, and claim a unique pass after the milestone or points cost.
 5. Host opens Redeem pass, types the code or taps Scan QR, then taps Verify. After a scan, Verify runs. Verify looks up the pass, then marks it used. A second use fails.
 6. Host reads joined, played, claimed, and redeemed. Sponsor points never enter the cash wallet.

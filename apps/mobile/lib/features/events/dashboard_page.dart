@@ -4,6 +4,7 @@ import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:dama_mobile/core/types/types.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
+import 'package:dama_mobile/features/campaign/host_door_card.dart';
 import 'package:dama_mobile/features/events/event_invite_share_url.dart';
 import 'package:dama_mobile/features/events/events_dialog_shell.dart';
 import 'package:dama_mobile/features/events/hosting_organizer_chrome_soft.dart';
@@ -393,6 +394,11 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
             style: TextStyle(color: tokens.onSurfaceMuted),
           ),
           const SizedBox(height: 12),
+          if (_campaignOn && _campaignChrome != null)
+            HostDoorCard(
+              accessToken: widget.accessToken,
+              chrome: _campaignChrome!,
+            ),
           Wrap(
             spacing: 8,
             runSpacing: 8,

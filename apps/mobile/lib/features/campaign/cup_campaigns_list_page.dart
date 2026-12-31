@@ -40,6 +40,7 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
   String _q = '';
   String _enabledFilter = 'all';
   String _redeemHref = '';
+  String _opsPage = 'overview';
   Timer? _searchDebounce;
   final _search = TextEditingController();
   static const _skipKey = 'host_campaigns';
@@ -82,6 +83,94 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
     super.dispose();
   }
 
+  void _openManage(String kind, String id, String page) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CupCampaignManagePage(
+          accessToken: widget.accessToken,
+          config: widget.config,
+          entityKind: kind,
+          entityId: id,
+          page: page,
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _confirm(String body, String confirmLabel) async {
+    if (body.isEmpty || confirmLabel.isEmpty || _t('cancel_action').isEmpty) {
+      return false;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(_t('cancel_action')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _confirmToggle(String kind, String id, bool enabled) async {
+    final body = enabled ? _t('turn_on_confirm') : _t('turn_off_confirm');
+    final label = enabled ? _t('turn_on_action') : _t('turn_off_action');
+    if (!await _confirm(body, label) || !mounted) return;
+    final res = await http.put(
+      Uri.parse('${widget.config.restUrl}/cup-campaigns/$kind/$id/enabled'),
+      headers: {
+        'Authorization': 'Bearer ${widget.accessToken}',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'enabled': enabled}),
+    );
+    if (!mounted) return;
+    if (res.statusCode >= 300) {
+      final msg = _t('load_failed');
+      if (msg.isNotEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
+      }
+      return;
+    }
+    unawaited(_load(skip: _skip));
+  }
+
+  Future<void> _confirmDelete(String kind, String id) async {
+    if (!await _confirm(
+            _t('delete_campaign_confirm'), _t('delete_campaign_action')) ||
+        !mounted) {
+      return;
+    }
+    final res = await http.delete(
+      Uri.parse('${widget.config.restUrl}/cup-campaigns/$kind/$id/manage'),
+      headers: {'Authorization': 'Bearer ${widget.accessToken}'},
+    );
+    if (!mounted) return;
+    if (res.statusCode >= 300) {
+      var key = '';
+      try {
+        final map = jsonDecode(res.body);
+        if (map is Map) key = (map['error_key'] ?? '').toString();
+      } catch (_) {}
+      final msg = _t(key).isNotEmpty ? _t(key) : _t('load_failed');
+      if (msg.isNotEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
+      }
+      return;
+    }
+    unawaited(_load(skip: _skip));
+  }
+
   Future<void> _load({int? skip}) async {
     final nextSkip = skip ?? _skip;
     // A failed background revalidation keeps the cached rows on screen.
@@ -99,14 +188,34 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
           Uri.parse('${widget.config.restUrl}/platform/client-nav'),
         );
         if (navRes.statusCode < 300) {
-          final payload = ClientNavPayload.fromJson(
-            jsonDecode(navRes.body) as Map<String, dynamic>,
-          );
-          for (final link in payload.bottomNav.events) {
-            if (link.routeKey.trim() != 'events_redeem') continue;
-            final href = (link.href ?? '').trim();
-            if (href.isNotEmpty) _redeemHref = href;
-            break;
+          final navMap = jsonDecode(navRes.body) as Map<String, dynamic>;
+          final payload = ClientNavPayload.fromJson(navMap);
+          String findRedeem(List<ClientNavLink> links) {
+            for (final link in links) {
+              if (link.routeKey.trim() == 'events_redeem') {
+                final href = (link.href ?? '').trim();
+                if (href.isNotEmpty) return href;
+              }
+              final nested = findRedeem(link.children);
+              if (nested.isNotEmpty) return nested;
+            }
+            return '';
+          }
+
+          final redeem = findRedeem(payload.bottomNav.events);
+          if (redeem.isNotEmpty) {
+            _redeemHref = redeem;
+          } else {
+            final eventsRaw = navMap['events'];
+            if (eventsRaw is List) {
+              _redeemHref = findRedeem(
+                eventsRaw
+                    .whereType<Map>()
+                    .map((row) =>
+                        ClientNavLink.fromJson(Map<String, dynamic>.from(row)))
+                    .toList(),
+              );
+            }
           }
         }
       } catch (_) {}
@@ -187,7 +296,8 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
       final msg = _t('campaign_off');
       return Center(child: Text(msg, textAlign: TextAlign.center));
     }
-    final title = _t('campaigns_nav');
+    final title =
+        _t('list_nav').isNotEmpty ? _t('list_nav') : _t('campaigns_nav');
     if (title.isEmpty) {
       final msg = _t('chrome_unavailable');
       return msg.isEmpty
@@ -205,25 +315,44 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
             const SizedBox(height: 8),
             Text(_t('host_campaigns_blurb')),
           ],
-          if (_t('redeem_nav').isNotEmpty && _redeemHref.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => CupCampaignRedeemPage(
-                        accessToken: widget.accessToken,
-                        config: widget.config,
-                      ),
-                    ),
-                  );
-                },
-                child: Text(_t('redeem_nav')),
-              ),
-            ),
+          if (_t('pick_cup_blurb').isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(_t('pick_cup_blurb')),
           ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in [
+                ('overview', 'overview_nav'),
+                ('setup', 'setup_nav'),
+                ('offers', 'offers_nav'),
+                ('passes', 'passes_nav'),
+                ('report', 'report_nav'),
+              ])
+                if (_t(item.$2).isNotEmpty)
+                  ChoiceChip(
+                    label: Text(_t(item.$2)),
+                    selected: _opsPage == item.$1,
+                    onSelected: (_) => setState(() => _opsPage = item.$1),
+                  ),
+              if (_t('redeem_nav').isNotEmpty && _redeemHref.isNotEmpty)
+                OutlinedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CupCampaignRedeemPage(
+                          accessToken: widget.accessToken,
+                          config: widget.config,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Text(_t('redeem_nav')),
+                ),
+            ],
+          ),
           if (_t('search_placeholder').isNotEmpty) ...[
             const SizedBox(height: 16),
             TextField(
@@ -291,23 +420,57 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
             return Card(
               child: ListTile(
                 title: Text(line),
-                subtitle: _t('open_campaign').isEmpty
-                    ? null
-                    : Text(_t('open_campaign')),
                 onTap: kind.isEmpty || id.isEmpty
                     ? null
-                    : () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => CupCampaignManagePage(
-                              accessToken: widget.accessToken,
-                              config: widget.config,
-                              entityKind: kind,
-                              entityId: id,
-                            ),
-                          ),
-                        );
-                      },
+                    : () => _openManage(kind, id, _opsPage),
+                trailing: PopupMenuButton<String>(
+                  tooltip: _t('row_actions_label'),
+                  onSelected: (value) {
+                    if (kind.isEmpty || id.isEmpty) return;
+                    switch (value) {
+                      case 'view':
+                        _openManage(kind, id, 'overview');
+                        break;
+                      case 'edit':
+                        _openManage(kind, id, 'setup');
+                        break;
+                      case 'on':
+                      case 'off':
+                        unawaited(_confirmToggle(kind, id, value == 'on'));
+                        break;
+                      case 'delete':
+                        unawaited(_confirmDelete(kind, id));
+                        break;
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    if (_t('view_action').isNotEmpty)
+                      PopupMenuItem(
+                        value: 'view',
+                        child: Text(_t('view_action')),
+                      ),
+                    if (_t('edit_action').isNotEmpty)
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Text(_t('edit_action')),
+                      ),
+                    if (enabled && _t('turn_off_action').isNotEmpty)
+                      PopupMenuItem(
+                        value: 'off',
+                        child: Text(_t('turn_off_action')),
+                      ),
+                    if (!enabled && _t('turn_on_action').isNotEmpty)
+                      PopupMenuItem(
+                        value: 'on',
+                        child: Text(_t('turn_on_action')),
+                      ),
+                    if (_t('delete_campaign_action').isNotEmpty)
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Text(_t('delete_campaign_action')),
+                      ),
+                  ],
+                ),
               ),
             );
           }),

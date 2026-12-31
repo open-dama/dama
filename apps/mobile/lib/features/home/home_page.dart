@@ -21,6 +21,7 @@ import 'package:dama_mobile/features/auth/sign_in_dialog.dart';
 import 'package:dama_mobile/features/auth/otp_session.dart';
 import 'package:dama_mobile/features/auth/practice_token.dart';
 import 'package:dama_mobile/features/campaign/cup_invite_ref.dart';
+import 'package:dama_mobile/features/campaign/host_door_page.dart';
 import 'package:dama_mobile/features/campaign/cup_offers_page.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
 import 'package:dama_mobile/features/events/events_shell.dart';
@@ -146,6 +147,7 @@ class _HomePageState extends State<HomePage> {
       if (mounted) unawaited(_tryAcceptPendingChallenge());
       if (mounted) unawaited(_tryOpenEventsDeepLink());
       if (mounted) unawaited(_tryOpenTournamentsDeepLink());
+      if (mounted) unawaited(_tryOpenHostDoorDeepLink());
     });
     // After OTP verify, retry pending challenge accept (web subscribeOtpSession parity).
     _otpSessionSub = otpSessionChanges.listen((_) {
@@ -196,6 +198,21 @@ class _HomePageState extends State<HomePage> {
     );
     if (!mounted) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  Future<void> _tryOpenHostDoorDeepLink() async {
+    final uri = widget.launchUri;
+    if (uri == null) return;
+    final view = (uri.queryParameters['view'] ?? '').trim().toLowerCase();
+    if (view != 'host-door') return;
+    final token = (uri.queryParameters['token'] ?? '').trim();
+    if (token.isEmpty || !mounted) return;
+    final access = context.read<AuthCubit>().state.token?.trim() ?? '';
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => HostDoorPage(doorToken: token, accessToken: access),
+      ),
+    );
   }
 
   Future<void> _tryOpenTournamentsDeepLink() async {
@@ -267,6 +284,7 @@ class _HomePageState extends State<HomePage> {
       _tournamentsDeepLinkHandled = false;
       unawaited(_tryOpenEventsDeepLink());
       unawaited(_tryOpenTournamentsDeepLink());
+      unawaited(_tryOpenHostDoorDeepLink());
     }
   }
 

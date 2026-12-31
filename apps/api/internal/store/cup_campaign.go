@@ -39,6 +39,12 @@ type CupCampaignSettings struct {
 	QRFilenamePrefix                string  `json:"qr_filename_prefix"`
 	CommunityPrizeCommissionPercent float64 `json:"community_prize_commission_percent"`
 	OfficialPrizeCommissionPercent  float64 `json:"official_prize_commission_percent"`
+	DoorSharePathTemplate           string  `json:"door_share_path_template"`
+	DoorTokenLength                 int     `json:"door_token_length"`
+	SocialMinAwaySeconds            int     `json:"social_min_away_seconds"`
+	SocialSessionTTLSeconds         int     `json:"social_session_ttl_seconds"`
+	GPSClusterMeters                int     `json:"gps_cluster_meters"`
+	SocialPointsSource              string  `json:"social_points_source"`
 }
 
 type CupCampaign struct {
@@ -167,6 +173,29 @@ func (s *CupCampaignStore) Settings(ctx context.Context) (CupCampaignSettings, e
 	return out, nil
 }
 
+func (s *CupCampaignStore) DoorSocialSettings(ctx context.Context) (CupCampaignSettings, error) {
+	out, err := s.Settings(ctx)
+	if err != nil {
+		return out, err
+	}
+	if strings.TrimSpace(out.DoorSharePathTemplate) == "" || !strings.Contains(out.DoorSharePathTemplate, "{token}") {
+		return out, errors.New("cup_campaign_settings door_share_path_template requires {token}")
+	}
+	if out.DoorTokenLength < 8 {
+		return out, errors.New("cup_campaign_settings door_token_length required")
+	}
+	if out.SocialMinAwaySeconds < 1 || out.SocialSessionTTLSeconds < out.SocialMinAwaySeconds {
+		return out, errors.New("cup_campaign_settings social session timing required")
+	}
+	if out.GPSClusterMeters < 1 {
+		return out, errors.New("cup_campaign_settings gps_cluster_meters required")
+	}
+	if strings.TrimSpace(out.SocialPointsSource) == "" {
+		return out, errors.New("cup_campaign_settings social_points_source required")
+	}
+	return out, nil
+}
+
 func (s *CupCampaignStore) SaveSettings(ctx context.Context, in CupCampaignSettings) error {
 	if !s.ready() {
 		return ErrCupCampaignUnavailable
@@ -176,6 +205,27 @@ func (s *CupCampaignStore) SaveSettings(ctx context.Context, in CupCampaignSetti
 	}
 	if in.CommunityPrizeCommissionPercent < 0 || in.CommunityPrizeCommissionPercent > 100 || in.OfficialPrizeCommissionPercent < 0 || in.OfficialPrizeCommissionPercent > 100 {
 		return ErrCupCampaignInvalid
+	}
+	cur, curErr := s.Settings(ctx)
+	if curErr == nil {
+		if strings.TrimSpace(in.DoorSharePathTemplate) == "" {
+			in.DoorSharePathTemplate = cur.DoorSharePathTemplate
+		}
+		if in.DoorTokenLength < 8 {
+			in.DoorTokenLength = cur.DoorTokenLength
+		}
+		if in.SocialMinAwaySeconds < 1 {
+			in.SocialMinAwaySeconds = cur.SocialMinAwaySeconds
+		}
+		if in.SocialSessionTTLSeconds < 1 {
+			in.SocialSessionTTLSeconds = cur.SocialSessionTTLSeconds
+		}
+		if in.GPSClusterMeters < 1 {
+			in.GPSClusterMeters = cur.GPSClusterMeters
+		}
+		if strings.TrimSpace(in.SocialPointsSource) == "" {
+			in.SocialPointsSource = cur.SocialPointsSource
+		}
 	}
 	raw, err := json.Marshal(in)
 	if err != nil {
@@ -660,15 +710,46 @@ func (s *CupCampaignStore) RecordWin(ctx context.Context, in CampaignWinInput) e
 		}
 	}
 	if counted && camp.SameOpponentCap != nil && strings.TrimSpace(in.OpponentID) != "" {
-		var n int
-		if err := tx.QueryRow(ctx, `
-			SELECT COUNT(1) FROM cup_campaign_wins
-			WHERE campaign_id=$1::uuid AND user_id=$2::uuid AND opponent_id=$3::uuid AND counted
-		`, camp.ID, in.UserID, in.OpponentID).Scan(&n); err != nil {
-			return err
+		cfg, cfgErr := s.DoorSocialSettings(ctx)
+		gpsMeters := 0
+		if cfgErr == nil {
+			gpsMeters = cfg.GPSClusterMeters
 		}
-		if n >= *camp.SameOpponentCap {
+		winnerIDs, winLinkErr := s.LinkedUserIDs(ctx, in.UserID, gpsMeters)
+		if winLinkErr != nil {
+			return winLinkErr
+		}
+		oppIDs, oppLinkErr := s.LinkedUserIDs(ctx, in.OpponentID, gpsMeters)
+		if oppLinkErr != nil {
+			return oppLinkErr
+		}
+		selfFarm := false
+		for _, wid := range winnerIDs {
+			for _, oid := range oppIDs {
+				if wid == oid {
+					selfFarm = true
+					break
+				}
+			}
+			if selfFarm {
+				break
+			}
+		}
+		if selfFarm {
 			counted, skip = false, "same_opponent"
+		} else {
+			var n int
+			if err := tx.QueryRow(ctx, `
+				SELECT COUNT(1) FROM cup_campaign_wins
+				WHERE campaign_id=$1::uuid AND counted
+				  AND user_id = ANY($2::uuid[])
+				  AND opponent_id = ANY($3::uuid[])
+			`, camp.ID, winnerIDs, oppIDs).Scan(&n); err != nil {
+				return err
+			}
+			if n >= *camp.SameOpponentCap {
+				counted, skip = false, "same_opponent"
+			}
 		}
 	}
 	points := 0
@@ -1953,4 +2034,49 @@ func (s *CupCampaignStore) ListCampaigns(ctx context.Context) ([]CupCampaign, er
 		out = append(out, *c)
 	}
 	return out, rows.Err()
+}
+
+func (s *CupCampaignStore) SetEnabled(ctx context.Context, kind, entityID string, enabled bool) (*CupCampaign, error) {
+	camp, err := s.EnsureDraft(ctx, kind, entityID)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.db.Pool.Exec(ctx, `
+		UPDATE cup_campaigns SET enabled=$2, updated_at=NOW()
+		WHERE id=$1::uuid
+	`, camp.ID, enabled); err != nil {
+		return nil, err
+	}
+	return s.GetByEntity(ctx, kind, entityID)
+}
+
+func (s *CupCampaignStore) DeleteCampaign(ctx context.Context, kind, entityID string) error {
+	camp, err := s.GetByEntity(ctx, kind, entityID)
+	if errors.Is(err, ErrCupCampaignNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var used int
+	if err := s.db.Pool.QueryRow(ctx, `
+		SELECT COUNT(1) FROM cup_campaign_passes WHERE campaign_id=$1::uuid AND status='used'
+	`, camp.ID).Scan(&used); err != nil {
+		return err
+	}
+	if used > 0 {
+		return ErrCupCampaignInUse
+	}
+	tx, err := s.db.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `DELETE FROM cup_campaign_passes WHERE campaign_id=$1::uuid`, camp.ID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM cup_campaigns WHERE id=$1::uuid`, camp.ID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }

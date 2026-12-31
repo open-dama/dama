@@ -1,9 +1,10 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { type OpsColumn, OpsDataTable } from "@/components/ui/ops-data-table";
+import { OpsDataTableRowActions } from "@/components/ui/ops-data-table-row-actions";
 import {
   Select,
   SelectContent,
@@ -21,12 +22,13 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
 import { useUrlSkip } from "@/hooks/useUrlSkip";
 import { authHeaders, restClient } from "@/lib/api";
-import { hostCampaignWorkspaceHref } from "@/lib/cup-campaign-href";
+import { findClientNavHref, hostCampaignWorkspaceHref } from "@/lib/cup-campaign-href";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { useAuthStore } from "@/store/auth";
-import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
+import { toast } from "sonner";
 
 type Chrome = Record<string, string | undefined>;
 
@@ -47,9 +49,16 @@ function label(chrome: Chrome | undefined, key: string): string {
 
 function CampaignsInner() {
   const token = useAuthStore((s) => s.token);
+  const router = useRouter();
+  const qc = useQueryClient();
   const [skip, setSkip] = useUrlSkip("host_campaigns_skip");
   const [q, setQ] = useState("");
   const [enabledFilter, setEnabledFilter] = useState("all");
+  const [pending, setPending] = useState<{
+    kind: string;
+    id: string;
+    action: "on" | "off" | "delete";
+  } | null>(null);
   const qDebounced = useDebouncedValue(q);
   useResetSkipOnChange(setSkip, [qDebounced, enabledFilter]);
   const chromeQuery = useQuery({
@@ -62,17 +71,8 @@ function CampaignsInner() {
   const navQuery = useClientNavFullQuery(Boolean(token));
   const chrome = chromeQuery.data;
   const pageSize = parseListPageSize(chrome?.list_page_size);
-  const pageTitle = label(chrome, "campaigns_nav");
-  const redeemHref = (
-    (navQuery.data?.events ?? []).find((link) => (link.route_key || "").trim() === "events_redeem")
-      ?.href || ""
-  ).trim();
-  const campaignsHref = (
-    (navQuery.data?.events ?? []).find(
-      (link) => (link.route_key || "").trim() === "events_campaigns",
-    )?.href || ""
-  ).trim();
-  const redeemLabel = label(chrome, "redeem_nav");
+  const pageTitle = label(chrome, "list_nav") || label(chrome, "campaigns_nav");
+  const campaignsHref = findClientNavHref(navQuery.data?.events, "events_campaigns");
   const query = useQuery({
     queryKey: ["cup-campaign-mine", token ?? "", skip, pageSize, qDebounced, enabledFilter],
     enabled: Boolean(token) && pageSize > 0,
@@ -88,6 +88,48 @@ function CampaignsInner() {
         platform_enabled?: boolean;
       }>("/cup-campaigns/mine", { headers: authHeaders(token), params });
       return data;
+    },
+  });
+
+  const toggle = useMutation({
+    mutationFn: async (row: { kind: string; id: string; enabled: boolean }) => {
+      await restClient.put(
+        `/cup-campaigns/${row.kind}/${row.id}/enabled`,
+        { enabled: row.enabled },
+        { headers: authHeaders(token) },
+      );
+    },
+    onSuccess: async (_data, vars) => {
+      setPending(null);
+      await qc.invalidateQueries({ queryKey: ["cup-campaign-mine"] });
+      const msg = label(chrome, vars.enabled ? "campaign_turned_on" : "campaign_turned_off");
+      if (msg) toast.success(msg);
+    },
+    onError: () => {
+      const msg = label(chrome, "save_failed") || label(chrome, "load_failed");
+      if (msg) toast.error(msg);
+    },
+  });
+  const remove = useMutation({
+    mutationFn: async (row: { kind: string; id: string }) => {
+      await restClient.delete(`/cup-campaigns/${row.kind}/${row.id}/manage`, {
+        headers: authHeaders(token),
+      });
+    },
+    onSuccess: async () => {
+      setPending(null);
+      await qc.invalidateQueries({ queryKey: ["cup-campaign-mine"] });
+      const msg = label(chrome, "campaign_deleted");
+      if (msg) toast.success(msg);
+    },
+    onError: (err: unknown) => {
+      const key =
+        err && typeof err === "object" && "errorKey" in err
+          ? String((err as { errorKey?: string }).errorKey || "")
+          : "";
+      const msg =
+        label(chrome, key) || label(chrome, "save_failed") || label(chrome, "load_failed");
+      if (msg) toast.error(msg);
     },
   });
 
@@ -117,6 +159,12 @@ function CampaignsInner() {
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
 
+  const actionsLabel = label(chrome, "row_actions_label");
+  const openPage = (row: Campaign, page: "overview" | "setup") => {
+    const href = hostCampaignWorkspaceHref(campaignsHref, row.entity_kind, row.entity_id, page);
+    if (href) router.push(href);
+  };
+
   const columns: OpsColumn<Campaign>[] = [
     {
       id: "cup",
@@ -145,19 +193,57 @@ function CampaignsInner() {
       cell: (row: Campaign) => (typeof row.redeemed === "number" ? String(row.redeemed) : ""),
     },
     {
-      id: "open",
-      header: label(chrome, "col_open"),
-      cell: (row: Campaign) => {
-        const href = hostCampaignWorkspaceHref(campaignsHref, row.entity_kind, row.entity_id);
-        if (!href || !label(chrome, "open_campaign")) return "";
-        return (
-          <Link className="text-[var(--dama-gold)] underline" href={href}>
-            {label(chrome, "open_campaign")}
-          </Link>
-        );
-      },
+      id: "actions",
+      header: actionsLabel,
+      className: "w-12 text-right",
+      cell: (row: Campaign) => (
+        <OpsDataTableRowActions
+          triggerLabel={actionsLabel}
+          actions={[
+            {
+              id: "view",
+              label: label(chrome, "view_action"),
+              onSelect: () => openPage(row, "overview"),
+            },
+            {
+              id: "edit",
+              label: label(chrome, "edit_action"),
+              onSelect: () => openPage(row, "setup"),
+            },
+            row.enabled
+              ? {
+                  id: "off",
+                  label: label(chrome, "turn_off_action"),
+                  onSelect: () =>
+                    setPending({ kind: row.entity_kind, id: row.entity_id, action: "off" }),
+                }
+              : {
+                  id: "on",
+                  label: label(chrome, "turn_on_action"),
+                  onSelect: () =>
+                    setPending({ kind: row.entity_kind, id: row.entity_id, action: "on" }),
+                },
+            {
+              id: "delete",
+              label: label(chrome, "delete_campaign_action"),
+              destructive: true,
+              onSelect: () =>
+                setPending({ kind: row.entity_kind, id: row.entity_id, action: "delete" }),
+            },
+          ]}
+        />
+      ),
     },
   ];
+
+  const confirmCopy =
+    pending?.action === "delete"
+      ? label(chrome, "delete_campaign_confirm")
+      : pending?.action === "on"
+        ? label(chrome, "turn_on_confirm")
+        : pending?.action === "off"
+          ? label(chrome, "turn_off_confirm")
+          : "";
 
   return (
     <div className="space-y-6">
@@ -170,11 +256,6 @@ function CampaignsInner() {
             </p>
           ) : null}
         </div>
-        {redeemLabel && redeemHref ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={redeemHref}>{redeemLabel}</Link>
-          </Button>
-        ) : null}
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         {label(chrome, "search_placeholder") ? (
@@ -227,6 +308,38 @@ function CampaignsInner() {
           empty={label(chrome, "empty_campaigns")}
         />
       )}
+      <ConfirmDialog
+        open={Boolean(pending)}
+        onOpenChange={(open) => {
+          if (!open) setPending(null);
+        }}
+        title={
+          pending?.action === "delete"
+            ? label(chrome, "delete_campaign_action")
+            : pending?.action === "on"
+              ? label(chrome, "turn_on_action")
+              : label(chrome, "turn_off_action")
+        }
+        description={confirmCopy}
+        cancelLabel={label(chrome, "cancel_action")}
+        confirmLabel={
+          pending?.action === "delete"
+            ? label(chrome, "delete_campaign_action")
+            : pending?.action === "on"
+              ? label(chrome, "turn_on_action")
+              : label(chrome, "turn_off_action")
+        }
+        isPending={toggle.isPending || remove.isPending}
+        destructive={pending?.action === "delete"}
+        onConfirm={() => {
+          if (!pending) return;
+          if (pending.action === "delete") {
+            remove.mutate({ kind: pending.kind, id: pending.id });
+            return;
+          }
+          toggle.mutate({ kind: pending.kind, id: pending.id, enabled: pending.action === "on" });
+        }}
+      />
     </div>
   );
 }

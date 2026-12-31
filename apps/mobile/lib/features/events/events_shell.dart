@@ -159,10 +159,20 @@ class _EventsShellState extends State<EventsShell> {
           body: l.body,
           bodyWhenVsAi: l.bodyWhenVsAi,
           cta: l.cta,
+          children: l.children,
         );
       }).toList();
       final isManual = await fetchIsManualTransferRoute();
-      final filtered = filterManualTransferNavLinks(events, isManual);
+      final manualFiltered = filterManualTransferNavLinks(events, isManual);
+      final nestedRedeem = manualFiltered.any(
+        (l) =>
+            l.children.any((child) => child.routeKey.trim() == 'events_redeem'),
+      );
+      final filtered = nestedRedeem
+          ? manualFiltered
+              .where((l) => l.routeKey.trim() != 'events_redeem')
+              .toList()
+          : manualFiltered;
       var idx = filtered.indexWhere(
         (l) => l.routeKey == widget.initialRouteKey,
       );

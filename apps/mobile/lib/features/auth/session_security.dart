@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' as ui;
 
+import 'package:dama_mobile/core/geo/device_locate.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/features/auth/auth_cubit.dart';
+import 'package:dama_mobile/features/campaign/cup_campaign_social.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -85,6 +87,8 @@ class _SessionSecurityState extends State<SessionSecurity> {
 
   Future<void> _upsertFingerprint(String token) async {
     try {
+      final gps = await readDeviceCoordinates();
+      final visitorId = await cupMobileVisitorId();
       await http.post(
         Uri.parse('${ApiConfig.defaults.restUrl}/devices/fingerprint'),
         headers: {
@@ -95,6 +99,9 @@ class _SessionSecurityState extends State<SessionSecurity> {
           'fingerprint': _deviceFingerprint(),
           'platform': 'mobile',
           'user_agent': 'dama_mobile/${defaultTargetPlatform.name}',
+          'visitor_id': visitorId,
+          if (gps.$1 != null) 'latitude': gps.$1,
+          if (gps.$2 != null) 'longitude': gps.$2,
         }),
       );
     } catch (_) {}

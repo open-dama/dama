@@ -234,6 +234,15 @@ func (a *CupCampaignAPI) PlayerCup(w http.ResponseWriter, r *http.Request) {
 	if title, titleErr := a.Campaigns.EntityTitle(r.Context(), kind, id); titleErr == nil {
 		sum["entity_title"] = title
 	}
+	if camp, campErr := a.Campaigns.GetByEntity(r.Context(), kind, id); campErr == nil && camp != nil {
+		if links, linkErr := a.Campaigns.ListSocialLinks(r.Context(), camp.ID, true); linkErr == nil {
+			claimed, _ := a.Campaigns.ClaimedSocialKeys(r.Context(), camp.ID, uid)
+			for i := range links {
+				links[i].Claimed = claimed[links[i].PlatformKey]
+			}
+			sum["social"] = links
+		}
+	}
 	writeJSON(w, http.StatusOK, sum)
 }
 
@@ -400,6 +409,9 @@ func (a *CupCampaignAPI) ManageGet(w http.ResponseWriter, r *http.Request) {
 		out["members"] = members
 		out["invites"] = invites
 		out["ledger"] = ledger
+		if links, linkErr := a.Campaigns.ListSocialLinks(r.Context(), camp.ID, false); linkErr == nil {
+			out["social"] = links
+		}
 	}
 	cfg, err := a.Campaigns.Settings(r.Context())
 	if err != nil {
@@ -408,6 +420,54 @@ func (a *CupCampaignAPI) ManageGet(w http.ResponseWriter, r *http.Request) {
 	}
 	out["settings"] = cfg
 	writeJSON(w, http.StatusOK, out)
+}
+
+func (a *CupCampaignAPI) ManageSetEnabled(w http.ResponseWriter, r *http.Request) {
+	kind := strings.TrimSpace(chi.URLParam(r, "kind"))
+	id := strings.TrimSpace(chi.URLParam(r, "id"))
+	if !a.canManage(r, kind, id) {
+		a.writeChromeErr(w, r, http.StatusForbidden, "err_forbidden")
+		return
+	}
+	if !a.platformOn(r) {
+		a.writeChromeErr(w, r, http.StatusConflict, "err_campaign_off")
+		return
+	}
+	var body struct {
+		Enabled bool `json:"enabled"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		a.writeChromeErr(w, r, http.StatusBadRequest, "save_failed")
+		return
+	}
+	camp, err := a.Campaigns.SetEnabled(r.Context(), kind, id, body.Enabled)
+	if err != nil {
+		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"campaign": camp})
+}
+
+func (a *CupCampaignAPI) ManageDelete(w http.ResponseWriter, r *http.Request) {
+	kind := strings.TrimSpace(chi.URLParam(r, "kind"))
+	id := strings.TrimSpace(chi.URLParam(r, "id"))
+	if !a.canManage(r, kind, id) {
+		a.writeChromeErr(w, r, http.StatusForbidden, "err_forbidden")
+		return
+	}
+	if !a.platformOn(r) {
+		a.writeChromeErr(w, r, http.StatusConflict, "err_campaign_off")
+		return
+	}
+	if err := a.Campaigns.DeleteCampaign(r.Context(), kind, id); err != nil {
+		if errors.Is(err, store.ErrCupCampaignInUse) {
+			a.writeChromeErr(w, r, http.StatusConflict, "err_campaign_in_use")
+			return
+		}
+		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 func (a *CupCampaignAPI) ManagePut(w http.ResponseWriter, r *http.Request) {
@@ -1054,7 +1114,7 @@ func (a *CupCampaignAPI) PassQR(w http.ResponseWriter, r *http.Request) {
 		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
 		return
 	}
-	pngBytes, err := encodeJoinQRPNG(pass.Code, 512)
+	pngBytes, err := encodeJoinQRPNGLogo(pass.Code, 512, a.Campaigns.CampaignSponsorLogo(r.Context(), pass.EntityKind, pass.EntityID))
 	if err != nil {
 		a.writeChromeErr(w, r, http.StatusInternalServerError, "unavailable")
 		return

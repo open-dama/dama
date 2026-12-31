@@ -14,8 +14,8 @@ Who: Sponsors, Community hosts, platform admin, and players.
 What: A cup can carry an optional sponsor campaign. Players join and play as today. After verified play they can earn progress or non-cash sponsor points, unlock a unique pass, and redeem that pass. The host or admin then sees joined, played, claimed, and redeemed.
 When: While **Cup campaign** is on, and only on a cup whose campaign is enabled.
 Why: A sponsor needs measurable people, not only a banner. A redeemed pass is the conversion proof. Sponsor points and offers stay non-cash. They never enter the ETB wallet.
-Where: Cup lobby, post-game result, player dashboard, player wallet offer card, cup offers page, Hosting manage Campaign tab, Flutter host manage, web Redeem pass `/events/redeem`, Flutter Redeem pass, Admin Cup campaigns, Admin Redeem pass `/cup-campaigns/redeem`, Official tournament detail.
-How: Create the cup as today. Then turn the campaign on and set the numbers. Share the existing cup link or existing cup QR. Players play. Players claim. Host or admin opens Redeem pass, types the code or taps Scan QR, then Verify looks up the pass and marks it used. After a scan, Verify runs.
+Where: Cup lobby, post-game result, player dashboard, player wallet offer card, cup offers page, host Cup campaigns menus, Flutter host manage, web Redeem pass `/events/redeem`, Flutter Redeem pass, Admin Cup campaigns menus, Admin Redeem pass `/cup-campaigns/redeem`, Official tournament detail, and the permanent host or Official door QR.
+How: Create the cup as today. Then turn the campaign on and set the numbers. Share the existing cup link, existing cup QR, or the permanent door QR. Players play. Players claim. Host or admin opens Redeem pass, types the code or taps Scan QR, then Verify looks up the pass and marks it used. After a scan, Verify runs.
 
 ---
 
@@ -46,7 +46,7 @@ The host already has the proof in Dama:
 
 Redeemed is the strongest conversion number. Claimed means the player took the offer. Played and joined show reach.
 
-Dama does not need a Telegram app, a WhatsApp app, a client website builder, a new join QR, or a table scan session for this loop. If a host wants to paste a shop note or a link into the offer text, that is their text.
+Dama does not need a Telegram app, a WhatsApp app, a client website builder, or a table scan session for this loop. The per-cup join QR stays. A permanent host or Official door QR is the print-once wall code. If a host wants to paste a shop note or a link into the offer text, that is their text.
 
 ---
 
@@ -69,10 +69,12 @@ Official cups can show sponsor name and logo when the campaign is on. Community 
 - Public and private cup access
 - Existing cup join QR and share link
 - Existing live-game Watch QR
+- Unique offer pass QR
 - In-match ads and lobby ads
 - Play board, clocks, chat, and pause
+- Per-cup host fee, prize lock, and wallet money
 
-No new join QR. No in-place scan session. Cups stay worldwide. For a shop offer, presence is proven when the player shows the pass and the host or admin verifies it.
+The permanent door QR is a new print-once door. It does not replace the per-cup join QR. No in-place scan session. Cups stay worldwide. For a shop offer, presence is proven when the player shows the pass and the host or admin verifies it.
 
 ---
 
@@ -83,7 +85,7 @@ When: After join, after a finished cup match, and whenever the player opens offe
 Why: The player always sees balance or progress, the next goal, and the pass.
 Where: Official lobby, Community lobby, finished match result, dashboard **My cup offers** card, wallet offer card, `/cup-offers`.
 How:
-1. Open the cup with the existing list, share link, or existing cup QR.
+1. Open the cup with the existing list, share link, existing cup QR, or the permanent host or Official door QR.
 2. Join or enroll as today. If the share link carried `ref`, that invite can credit both people once after both are seated.
 3. Play as today. No offer popup covers a timed move.
 4. After the match ends, the result can show campaign progress, points if points are on, and a post-game note.
@@ -99,17 +101,17 @@ The cash wallet stays money only: ETB balance, KYC, withdraw. Sponsor points nev
 
 ## 7. Host and admin campaign workspace
 Who: Community organizer for their event. Admin for an Official tournament, and for oversight of any cup.
-What: One campaign workspace with setup, offers, passes, members, ledger, flash, adjust, redeem, and report.
+What: Dedicated Cup campaigns pages: Overview, Setup, Offers, Passes, Report, the cup list, Redeem pass, and admin Campaign settings.
 When: After the cup exists. Create stays as today. Then prepare offers and flash hours, then turn the campaign on when ready.
-Why: One flexible form works for a cafe, shop, bank, NGO, school, or creator. Host and admin set every number.
-Where: Web Hosting Manage Campaign tab and Redeem pass `/events/redeem`. Flutter host manage and Redeem pass. Admin Cup campaigns, Redeem pass `/cup-campaigns/redeem`, and Official tournament detail.
+Why: One flexible form works for a cafe, shop, bank, NGO, school, or creator. Host and admin set every number. Overview keeps only the cup title and the count cards, including 0.
+Where: Web host Cup campaigns menus `/events/campaigns`, `/events/campaigns/overview`, `/events/campaigns/setup`, `/events/campaigns/offers`, `/events/campaigns/passes`, `/events/campaigns/report`, and Redeem pass `/events/redeem`. Flutter host manage and Redeem pass. Admin Cup campaigns menus, Redeem pass `/cup-campaigns/redeem`, Campaign settings, and Official tournament detail.
 How:
 1. Create the cup as today: format, fee, prize, visibility, branding, existing QR and share link.
-2. Open the campaign workspace. A draft campaign row can exist while the campaign is still off.
+2. Open Cup campaigns. The list shows cups even before the campaign is on. Use the row Actions menu: View, Edit, Turn on or Turn off, and Delete. Delete is refused if that campaign already has used or redeemed passes.
 3. Set sponsor name. Upload the sponsor logo by drag and drop or file pick on the existing media dropzone. A pasted logo URL is not the setup path.
 4. If sponsor message or post-game note is still empty, the workspace can fill the worldwide starter text. Host and admin can still edit every word.
 5. Choose milestones only, or turn branded points on.
-6. Set earn rates, caps, welcome-back, and flash if wanted. Every campaign number uses a real number field.
+6. Set earn rates, caps, welcome-back, and flash if wanted. Every campaign number uses a real number-only field. Letters and extra symbols are blocked.
 7. Add, edit, or delete catalog offers and flash hours even while the campaign is still off.
 8. Add catalog offers: percent off, fixed amount off, free item, or perk. Optional minimum spend protects margin.
 9. Each offer needs a points cost or a win milestone, plus expiry, total cap, one-per-player, and active as the host chooses.
@@ -117,7 +119,7 @@ How:
 11. Community cups hide the sponsor payer field. The Community host wallet already funds that cup.
 12. Official tournaments: admin searches a real paying account by username or email. The form does not ask for a raw account user ID.
 13. Turn campaign on when the offers and flash hours are ready.
-14. Share the existing cup link or existing cup QR.
+14. Share the existing cup link, existing cup QR, or the permanent door QR.
 15. After players claim, open Redeem pass. Type the code or tap Scan QR. After a scan, Verify runs. Tap Verify if the code was typed. Verify looks up the pass, then marks it used.
 16. Read the report: joined, played, leads, claimed, redeemed.
 
@@ -148,7 +150,7 @@ Where: Lobby, offers, wallet offer card, host members and ledger.
 How:
 1. Host sets points name and symbol. Both are required when points are on.
 2. Host sets points per verified win, points for cup finish, and points for a successful invite.
-3. Optional caps: minimum moves, daily win cap, same-opponent cap, daily points cap, lifetime points cap, claim cap per player.
+3. Optional caps: minimum moves, daily win cap, same-opponent cap, daily points cap, lifetime points cap, claim cap per player. Same opponent cap also counts linked accounts. Two players match when they share the same user, the same device fingerprint, the same visitor id, or the same fingerprint with the same IP or user agent. GPS is used only with a matching fingerprint or visitor id. Cafe Wi-Fi IP alone does not merge nearby players. GPS alone does not merge nearby strangers.
 4. Optional welcome-back: on or off, idle days, multiplier greater than 1.
 5. Optional flash events: title, multiplier greater than 1, start and end, optional weekdays.
 6. Highest active flash above 1 wins. Welcome-back can stack after that.
@@ -187,6 +189,53 @@ Where: Cup lobby invite card. Join and enroll send `referrer_id` when a ref was 
 How: Friend opens the existing cup link, signs in, joins, and becomes seated. Self-invite is skipped. Rejoin does not pay twice.
 
 The host copy and download QR stay the existing cup share kit. The campaign invite card is the referral path.
+
+---
+
+## 11a. Permanent host and Official door QR
+Who: Community host prints one public door. Admin prints one Official door. Players scan that same code later.
+What: One printed QR for that host, or one Official platform door. The sticker never stores tonight's cup. After scan, Dama looks up the current open cups this player is allowed to see.
+When: After the host or admin downloads the door QR. Rotate if a printed door is abused.
+Why: A cafe wall cannot reprint a new cup QR every week. The printed code stays. The server chooses the current cup.
+Where: Web host dashboard and Cup campaigns Overview. Flutter host dashboard. Admin Cup campaigns Overview Official door QR. Player scan opens `/?view=host-door&token=...`. Flutter host door page.
+How:
+1. Host or admin downloads one public door QR and prints it once.
+2. Host keeps creating cups as today, public or private.
+3. After scan: one matching open cup opens that cup. Several matching cups show that allowed list. No open cup shows the host or Official page and says no open cup right now.
+4. A walk-in sees current public cups only. A signed-in player who already joined that host's private cup also sees current private cups.
+5. First private join still uses that cup invite link, join code, or that cup QR. Later weeks the same wall QR is enough, because Dama remembers the player.
+6. Hosts do not add player usernames. Join still needs sign-in.
+7. Private cups stay hidden from a stranger who scans the public wall QR.
+8. Per-cup join QR, unique pass QR, and per-game Watch QR stay.
+
+The door QR can show the host or Official sponsor logo. If that logo is missing, the Dama mark is used. Watch QR stays the Dama mark.
+
+---
+
+## 11b. Social follow points
+Who: Host or admin adds the social pages. Signed-in player claims follow points.
+What: More than one social page can be added. Each page has a platform, display name, profile URL, points, and on or off.
+When: Campaign setup, even before the campaign is turned on. Player claim happens from the cup lobby after start.
+Why: A sponsor can reward a follow without putting cash in the wallet.
+Where: Campaign Setup social media block. Player lobby social earn strip.
+How:
+1. Add each social page and set the points for that follow.
+2. Player starts the follow, opens the profile, then claims.
+3. Each player can claim each platform once on that campaign.
+4. Claim needs a device fingerprint. A claim with no device proof is refused.
+5. The same device, visitor id, IP, similar email, or similar phone cannot farm the same follow. The host cannot claim their own campaign.
+
+Social points stay campaign points. They never enter the cash wallet.
+
+---
+
+## 11c. QR logos
+Who: Host or admin who uploaded a sponsor or company logo.
+What: Door QR, Community cup QR, and offer pass QR can show that logo in the center.
+When: After a logo is saved on the campaign or cup.
+Why: A printed code should show the host or sponsor brand, the same idea as Smart Menu venue logos, using Dama cup behavior.
+Where: Host door download, Community cup QR download, player pass QR.
+How: Save the logo on the campaign. Download the QR. If the remote logo cannot load, the Dama mark is used. Watch QR stays per match with the Dama mark.
 
 ---
 
@@ -235,7 +284,7 @@ How:
 1. **Cup campaign** starts on. Leave **Official sponsor prize commission** and **Community host prize commission** off until ready. Those two start off.
 2. Set pass code length, alphabet, group size, QR filename prefix, and commission percents. Empty or invalid settings fail closed.
 3. Turn Cup campaign off only if player and host campaign surfaces should hide.
-4. Open a cup campaign from the list or Official detail.
+4. Open a cup campaign from the Cup campaigns list Actions menu, or from Official detail. The admin sidebar Cup campaigns menu holds Overview, Setup, Offers, Passes, Report, Cup campaigns, Redeem pass, and Campaign settings. Those pages are no longer mixed into Competition.
 5. Open Redeem pass. Type the code or tap Scan QR. After a scan, Verify runs. Tap Verify if the code was typed. Verify looks up the pass, then marks it used. Expire or reverse with a reason stays on the campaign console.
 
 ---
@@ -246,8 +295,8 @@ How:
 | Player lobby strip | Official and Community cup lobby | Official and Community cup lobby | Not a player surface |
 | After match | Finished result only | After game over only | Not a player surface |
 | Offers and passes | `/cup-offers`, dashboard, wallet, Redeem pass `/events/redeem` | Cup offers page, dashboard, wallet, Redeem pass | Redeem pass `/cup-campaigns/redeem`, Scan QR, Verify |
-| Host workspace | Manage Campaign tab | Host manage page | Official and Community campaign workspace |
-| Report | Host dashboard and analytics when campaign fields exist | Host dashboard and analytics when API fields exist | Campaign list and workspace report |
+| Host workspace | Cup campaigns Overview, Setup, Offers, Passes, Report | Host manage pages with the same split | Official and Community Cup campaigns pages |
+| Report | Host Report page and dashboard counts | Host Report page and dashboard counts | Campaign list and Report page |
 | Prize quote | Community create and campaign workspace | Community create | Official campaign workspace and settings |
 
 Labels come from database chrome. If required campaign chrome is missing, the surface fails closed instead of inventing English fallbacks.
@@ -258,7 +307,7 @@ Labels come from database chrome. If required campaign chrome is missing, the su
 1. Create the cup as today.
 2. Turn campaign on only if this cup should convert players through claim and redeem.
 3. Set every number yourself: wins, points, expiry length and unit, caps, offer text. Upload the logo by drag and drop. Prepare offers while the campaign is still off, then turn it on.
-4. Share the existing cup link or existing cup QR.
+4. Share the existing cup link, existing cup QR, or the permanent door QR.
 5. After play, open Redeem pass. Type the code or tap Scan QR. After a scan, Verify runs. Tap Verify if the code was typed. Verify looks up the pass, then marks it used.
 6. Read joined, played, claimed, and redeemed.
 
@@ -266,7 +315,8 @@ Labels come from database chrome. If required campaign chrome is missing, the su
 
 ## 17. What this bible does not add
 - No new game mode
-- No new join QR
+- No reuse of one cup join code for every future cup
+- No reusable public redeem code
 - No table scan session
 - No Telegram, WhatsApp, or website product
 - No cash for every win
@@ -288,6 +338,6 @@ Labels come from database chrome. If required campaign chrome is missing, the su
 ---
 
 ## 19. Document control
-Update this bible when cup campaign flags, offer rules, logo upload, expiry units, username search, pass redeem, prize commission toggles, or Official sponsor hold rules change.
+Update this bible when cup campaign flags, offer rules, logo upload, expiry units, username search, pass redeem, prize commission toggles, Official sponsor hold rules, permanent door QR, social follow points, same-opponent identity, campaign menus, or number-only fields change.
 Keep Markdown sources and `docs/guides/downloads/` mirrors in sync.
 Regenerate DOCX with `python scripts/build-dama-guide-docx.py` when the download pack should refresh.

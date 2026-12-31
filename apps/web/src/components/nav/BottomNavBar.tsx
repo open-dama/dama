@@ -93,6 +93,12 @@ const ROUTE_ICONS: Record<string, LucideIcon> = {
   events_list: Trophy,
   events_events: Trophy,
   events_campaigns: Ticket,
+  events_campaigns_overview: Ticket,
+  events_campaigns_setup: Ticket,
+  events_campaigns_offers: Ticket,
+  events_campaigns_passes: QrCode,
+  events_campaigns_report: BarChart3,
+  events_campaigns_list: Ticket,
   events_redeem: QrCode,
   events_analytics: BarChart3,
   events_join: Ticket,
@@ -146,7 +152,20 @@ export function BottomNavBar({ surface }: BottomNavBarProps) {
               softHostingBrandName(nav?.events_brand_name),
             )
           : (nav?.bottom_nav?.ads ?? []);
-    return filterManualTransferNavLinks(raw, isManual);
+    const filtered = filterManualTransferNavLinks(raw, isManual);
+    if (surface !== "events") return filtered;
+    const nestedRedeem = filtered.some((item) =>
+      (item.children ?? []).some((child) => (child.route_key || "").trim() === "events_redeem"),
+    );
+    const visible = nestedRedeem
+      ? filtered.filter((item) => (item.route_key || "").trim() !== "events_redeem")
+      : filtered;
+    return visible.flatMap((item) => {
+      const children = (item.children ?? []).filter(
+        (child) => (child.href || "").trim() && (child.title || "").trim(),
+      );
+      return children.length > 0 ? children : [item];
+    });
   }, [ready, surface, nav, isManual]);
   const [storedGameId, setStoredGameId] = useState<string | null>(null);
   const [storedMode, setStoredMode] = useState<string | null>(null);

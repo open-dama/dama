@@ -2515,6 +2515,9 @@ func (a *HostedEventsAPI) Join(w http.ResponseWriter, r *http.Request) {
 			_ = a.CupCampaigns.Campaigns.RecordInvite(r.Context(), store.CompetitionEntityEvent, ev.ID, ref, userID)
 		}
 	}
+	if a.CupCampaigns != nil && a.CupCampaigns.Campaigns != nil && strings.TrimSpace(enums.HostedEventPrivateVisibility) != "" && strings.TrimSpace(ev.Visibility) == strings.TrimSpace(enums.HostedEventPrivateVisibility) {
+		_ = a.CupCampaigns.Campaigns.RememberPrivateMember(r.Context(), store.CupDoorCommunity, ev.OrganizerID, userID, store.CompetitionEntityEvent, ev.ID)
+	}
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"entry": entry,
 		"event": a.publicEventWithHost(r.Context(), ev, enums),
@@ -3922,7 +3925,11 @@ func (a *HostedEventsAPI) GetQRPNG(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": msg})
 		return
 	}
-	pngBytes, err := encodeJoinQRPNG(url, 512)
+	logo := ""
+	if a.CupCampaigns != nil && a.CupCampaigns.Campaigns != nil {
+		logo = a.CupCampaigns.Campaigns.CampaignSponsorLogo(r.Context(), store.CompetitionEntityEvent, ev.ID)
+	}
+	pngBytes, err := encodeJoinQRPNGLogo(url, 512, logo)
 	if err != nil {
 		msg := eventsOrganizerChromeString(a.Settings, r.Context(), "qr_unavailable")
 		if msg == "" {

@@ -648,12 +648,24 @@ type EventsCatalogConfig struct {
 
 // ClientNavLink is one nav entry from platform_settings.client_nav.
 type ClientNavLink struct {
-	Title        string `json:"title"`
-	Href         string `json:"href,omitempty"`
-	RouteKey     string `json:"route_key"`
-	Body         string `json:"body,omitempty"`
-	BodyWhenVsAI string `json:"body_when_vs_ai,omitempty"`
-	CTA          string `json:"cta,omitempty"`
+	Title        string          `json:"title"`
+	Href         string          `json:"href,omitempty"`
+	RouteKey     string          `json:"route_key"`
+	Body         string          `json:"body,omitempty"`
+	BodyWhenVsAI string          `json:"body_when_vs_ai,omitempty"`
+	CTA          string          `json:"cta,omitempty"`
+	Children     []ClientNavLink `json:"children,omitempty"`
+}
+
+func cloneClientNavLinks(in []ClientNavLink) []ClientNavLink {
+	out := make([]ClientNavLink, len(in))
+	for i, link := range in {
+		out[i] = link
+		if len(link.Children) > 0 {
+			out[i].Children = cloneClientNavLinks(link.Children)
+		}
+	}
+	return out
 }
 
 // ClientNavBottomNav is nested bottom_nav from platform_settings.client_nav.
@@ -3166,6 +3178,11 @@ func (s *SettingsStore) ReloadClientNav(ctx context.Context) error {
 			if m.Title == "" || m.RouteKey == "" {
 				return fmt.Errorf("client_nav link title and route_key required (title=%q route_key=%q)", m.Title, m.RouteKey)
 			}
+			for _, child := range m.Children {
+				if child.Title == "" || child.RouteKey == "" {
+					return fmt.Errorf("client_nav child title and route_key required (title=%q route_key=%q)", child.Title, child.RouteKey)
+				}
+			}
 		}
 	}
 	cfg.Source = "database"
@@ -3179,16 +3196,16 @@ func (s *SettingsStore) ClientNav() ClientNavConfig {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	cp := s.cNav
-	cp.Player = append([]ClientNavLink{}, s.cNav.Player...)
-	cp.Ads = append([]ClientNavLink{}, s.cNav.Ads...)
-	cp.Events = append([]ClientNavLink{}, s.cNav.Events...)
-	cp.Marketing = append([]ClientNavLink{}, s.cNav.Marketing...)
-	cp.Mobile = append([]ClientNavLink{}, s.cNav.Mobile...)
-	cp.Dashboard = append([]ClientNavLink{}, s.cNav.Dashboard...)
-	cp.BottomNav.Player = append([]ClientNavLink{}, s.cNav.BottomNav.Player...)
-	cp.BottomNav.Mobile = append([]ClientNavLink{}, s.cNav.BottomNav.Mobile...)
-	cp.BottomNav.Ads = append([]ClientNavLink{}, s.cNav.BottomNav.Ads...)
-	cp.BottomNav.Events = append([]ClientNavLink{}, s.cNav.BottomNav.Events...)
+	cp.Player = cloneClientNavLinks(s.cNav.Player)
+	cp.Ads = cloneClientNavLinks(s.cNav.Ads)
+	cp.Events = cloneClientNavLinks(s.cNav.Events)
+	cp.Marketing = cloneClientNavLinks(s.cNav.Marketing)
+	cp.Mobile = cloneClientNavLinks(s.cNav.Mobile)
+	cp.Dashboard = cloneClientNavLinks(s.cNav.Dashboard)
+	cp.BottomNav.Player = cloneClientNavLinks(s.cNav.BottomNav.Player)
+	cp.BottomNav.Mobile = cloneClientNavLinks(s.cNav.BottomNav.Mobile)
+	cp.BottomNav.Ads = cloneClientNavLinks(s.cNav.BottomNav.Ads)
+	cp.BottomNav.Events = cloneClientNavLinks(s.cNav.BottomNav.Events)
 	return cp
 }
 
