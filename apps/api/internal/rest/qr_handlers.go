@@ -7,12 +7,15 @@ import (
 	"image"
 	"image/color"
 	imagedraw "image/draw"
+	"image/jpeg"
 	"image/png"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"dama/apps/api/internal/auth"
 	"dama/apps/api/internal/brandassets"
@@ -328,6 +331,41 @@ func fillRoundedRect(dst *image.RGBA, x0, y0, w, h, rad int, c color.Color) {
 // plate provides scan contrast; burgundy mark sits on top (interchangeable with
 // dama-mark-white.png for dark surfaces elsewhere).
 func encodeJoinQRPNG(joinURL string, size int) ([]byte, error) {
+	return encodeJoinQRPNGLogo(joinURL, size, "")
+}
+
+func loadRemoteLogo(logoURL string) image.Image {
+	logoURL = strings.TrimSpace(logoURL)
+	if logoURL == "" || (!strings.HasPrefix(logoURL, "https://") && !strings.HasPrefix(logoURL, "http://")) {
+		return nil
+	}
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get(logoURL)
+	if err != nil || resp == nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	if err != nil || len(raw) == 0 {
+		return nil
+	}
+	if img, err := png.Decode(bytes.NewReader(raw)); err == nil {
+		return img
+	}
+	if img, err := jpeg.Decode(bytes.NewReader(raw)); err == nil {
+		return img
+	}
+	img, _, err := image.Decode(bytes.NewReader(raw))
+	if err != nil {
+		return nil
+	}
+	return img
+}
+
+func encodeJoinQRPNGLogo(joinURL string, size int, logoURL string) ([]byte, error) {
 	if size < 128 {
 		size = 512
 	}
@@ -339,6 +377,10 @@ func encodeJoinQRPNG(joinURL string, size int) ([]byte, error) {
 	qrImg := q.Image(size)
 
 	logo, err := loadBrandLogo()
+	if remote := loadRemoteLogo(logoURL); remote != nil {
+		logo = remote
+		err = nil
+	}
 	if err != nil || logo == nil {
 		return nil, fmt.Errorf("brand logo unavailable")
 	}

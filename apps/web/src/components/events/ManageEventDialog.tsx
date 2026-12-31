@@ -79,7 +79,7 @@ import {
   payoutModeOptions,
   placePercentsSumInvalid,
 } from "@/lib/competition-payout";
-import { hostCampaignWorkspaceHref } from "@/lib/cup-campaign-href";
+import { findClientNavHref, hostCampaignWorkspaceHref } from "@/lib/cup-campaign-href";
 import { apiRestUrl } from "@/lib/env";
 import { resolveEventInviteShareUrl } from "@/lib/event-invite-share-url";
 import { bracketChromeFrom } from "@/lib/events-bracket-chrome";
@@ -185,15 +185,8 @@ export function ManageEventDialog({
   });
   const campaignNav = (campaignChromeQuery.data?.host_nav || "").trim();
   const navQuery = useClientNavFullQuery(open);
-  const redeemHref = (
-    (navQuery.data?.events ?? []).find((link) => (link.route_key || "").trim() === "events_redeem")
-      ?.href || ""
-  ).trim();
-  const campaignsHref = (
-    (navQuery.data?.events ?? []).find(
-      (link) => (link.route_key || "").trim() === "events_campaigns",
-    )?.href || ""
-  ).trim();
+  const redeemHref = findClientNavHref(navQuery.data?.events, "events_redeem");
+  const campaignsHref = findClientNavHref(navQuery.data?.events, "events_campaigns");
   const campaignWorkspaceHref = hostCampaignWorkspaceHref(campaignsHref, "event", event?.id || "");
   const [editTitle, setEditTitle] = useState("");
   const [description, setDescription] = useState("");

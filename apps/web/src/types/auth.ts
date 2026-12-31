@@ -16,6 +16,9 @@ export type DeviceFingerprintInput = {
   fingerprint: string;
   platform: string;
   user_agent: string;
+  visitor_id?: string;
+  latitude?: number;
+  longitude?: number;
 };
 
 export type OtpStartResult = {

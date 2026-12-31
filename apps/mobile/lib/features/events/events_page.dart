@@ -5260,6 +5260,7 @@ class _ManageEventPageState extends State<_ManageEventPage>
                         config: ApiConfig.defaults,
                         entityKind: 'event',
                         entityId: widget.eventId,
+                        page: 'setup',
                       ),
                     ),
                   );

@@ -8,6 +8,7 @@ import {
   CampaignIntegerInput,
 } from "@/components/campaign/CupCampaignNumberInputs";
 import { CupCampaignPagedTables } from "@/components/campaign/CupCampaignPagedTables";
+import { CupCampaignSocialSetup } from "@/components/campaign/CupCampaignSocialSetup";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -117,6 +118,14 @@ type ManagePayload = {
     invitee_id: string;
     invitee_username?: string;
   }[];
+  social?: {
+    id?: string;
+    platform_key: string;
+    name: string;
+    url: string;
+    points?: number | null;
+    active?: boolean;
+  }[];
   ledger?: {
     user_id: string;
     username?: string;
@@ -204,16 +213,20 @@ function campaignChromeError(err: unknown, chrome: Chrome | undefined): string {
   return "";
 }
 
+export type CupCampaignOpsPageId = "overview" | "setup" | "offers" | "passes" | "report";
+
 export function CupCampaignWorkspace({
   token,
   entityKind,
   entityId,
   redeemHref,
+  page,
 }: {
   token?: string | null;
   entityKind: "tournament" | "event";
   entityId: string;
   redeemHref?: string;
+  page?: CupCampaignOpsPageId;
 }) {
   const qc = useQueryClient();
   const chromeQuery = useQuery({
@@ -254,7 +267,16 @@ export function CupCampaignWorkspace({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const tabRaw = (searchParams.get("cup_campaign_tab") || "").trim();
-  const tab = tabRaw === "offers" || tabRaw === "passes" || tabRaw === "report" ? tabRaw : "setup";
+  const tab =
+    page === "overview" ||
+    page === "setup" ||
+    page === "offers" ||
+    page === "passes" ||
+    page === "report"
+      ? page
+      : tabRaw === "offers" || tabRaw === "passes" || tabRaw === "report"
+        ? tabRaw
+        : "setup";
   const setTab = (next: string) => {
     const params = new URLSearchParams(searchParams.toString());
     if (next === "setup") params.delete("cup_campaign_tab");
@@ -555,48 +577,60 @@ export function CupCampaignWorkspace({
   }
   const insights = query.data?.insights || {};
   const kpi = (key: string) => (typeof insights[key] === "number" ? String(insights[key]) : "");
+  const showOverview = tab === "overview" || !page;
   const showSetup = tab === "setup";
   const showOffers = tab === "offers";
   const showPasses = tab === "passes";
   const showReport = tab === "report";
+  const showKpis = showOverview;
+  const showLegacyTabs = !page;
 
   const cupTitle = (query.data?.entity_title || "").trim();
+  const overviewTitle = label(chrome, "overview_title") || label(chrome, "list_nav");
   return (
     <div className="space-y-6">
-      {cupTitle ? <h1 className="text-xl font-semibold tracking-tight">{cupTitle}</h1> : null}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {kpi("joined") && label(chrome, "kpi_joined") ? (
-          <KpiCard label={label(chrome, "kpi_joined")} value={kpi("joined")} />
-        ) : null}
-        {kpi("played") && label(chrome, "kpi_played") ? (
-          <KpiCard label={label(chrome, "kpi_played")} value={kpi("played")} />
-        ) : null}
-        {kpi("games") && label(chrome, "kpi_games") ? (
-          <KpiCard label={label(chrome, "kpi_games")} value={kpi("games")} />
-        ) : null}
-        {kpi("leads") && label(chrome, "kpi_leads") ? (
-          <KpiCard label={label(chrome, "kpi_leads")} value={kpi("leads")} />
-        ) : null}
-        {kpi("unlocked") && label(chrome, "kpi_unlocked") ? (
-          <KpiCard label={label(chrome, "kpi_unlocked")} value={kpi("unlocked")} />
-        ) : null}
-        {kpi("redeemed") && label(chrome, "kpi_redeemed") ? (
-          <KpiCard label={label(chrome, "kpi_redeemed")} value={kpi("redeemed")} />
-        ) : null}
-        {kpi("customers") && label(chrome, "kpi_customers") ? (
-          <KpiCard label={label(chrome, "kpi_customers")} value={kpi("customers")} />
-        ) : null}
-        {kpi("remaining") && label(chrome, "kpi_remaining") ? (
-          <KpiCard label={label(chrome, "kpi_remaining")} value={kpi("remaining")} />
-        ) : null}
-        {kpi("active_passes") && label(chrome, "kpi_active_passes") ? (
-          <KpiCard label={label(chrome, "kpi_active_passes")} value={kpi("active_passes")} />
-        ) : null}
-        {kpi("campaign_players") && label(chrome, "kpi_campaign_players") ? (
-          <KpiCard label={label(chrome, "kpi_campaign_players")} value={kpi("campaign_players")} />
-        ) : null}
-      </div>
-      {
+      {page === "overview" && overviewTitle ? (
+        <h1 className="text-xl font-semibold tracking-tight">{overviewTitle}</h1>
+      ) : null}
+      {cupTitle ? <h2 className="text-lg font-semibold tracking-tight">{cupTitle}</h2> : null}
+      {showKpis ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {kpi("joined") !== "" && label(chrome, "kpi_joined") ? (
+            <KpiCard label={label(chrome, "kpi_joined")} value={kpi("joined")} />
+          ) : null}
+          {kpi("played") !== "" && label(chrome, "kpi_played") ? (
+            <KpiCard label={label(chrome, "kpi_played")} value={kpi("played")} />
+          ) : null}
+          {kpi("games") !== "" && label(chrome, "kpi_games") ? (
+            <KpiCard label={label(chrome, "kpi_games")} value={kpi("games")} />
+          ) : null}
+          {kpi("leads") !== "" && label(chrome, "kpi_leads") ? (
+            <KpiCard label={label(chrome, "kpi_leads")} value={kpi("leads")} />
+          ) : null}
+          {kpi("unlocked") !== "" && label(chrome, "kpi_unlocked") ? (
+            <KpiCard label={label(chrome, "kpi_unlocked")} value={kpi("unlocked")} />
+          ) : null}
+          {kpi("redeemed") !== "" && label(chrome, "kpi_redeemed") ? (
+            <KpiCard label={label(chrome, "kpi_redeemed")} value={kpi("redeemed")} />
+          ) : null}
+          {kpi("customers") !== "" && label(chrome, "kpi_customers") ? (
+            <KpiCard label={label(chrome, "kpi_customers")} value={kpi("customers")} />
+          ) : null}
+          {kpi("remaining") !== "" && label(chrome, "kpi_remaining") ? (
+            <KpiCard label={label(chrome, "kpi_remaining")} value={kpi("remaining")} />
+          ) : null}
+          {!page && kpi("active_passes") !== "" && label(chrome, "kpi_active_passes") ? (
+            <KpiCard label={label(chrome, "kpi_active_passes")} value={kpi("active_passes")} />
+          ) : null}
+          {!page && kpi("campaign_players") !== "" && label(chrome, "kpi_campaign_players") ? (
+            <KpiCard
+              label={label(chrome, "kpi_campaign_players")}
+              value={kpi("campaign_players")}
+            />
+          ) : null}
+        </div>
+      ) : null}
+      {showLegacyTabs ? (
         <div className="flex flex-wrap gap-2">
           {(
             [
@@ -616,7 +650,7 @@ export function CupCampaignWorkspace({
             </Button>
           ))}
         </div>
-      }
+      ) : null}
 
       {showSetup ? (
         <section className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4">
@@ -769,6 +803,11 @@ export function CupCampaignWorkspace({
                 onValueChange={(next) => setDraft((d) => ({ ...d, same_opponent_cap: next }))}
               />
             </Field>
+            {label(chrome, "same_opponent_protect_blurb") ? (
+              <p className="text-xs text-[var(--dama-muted)]">
+                {label(chrome, "same_opponent_protect_blurb")}
+              </p>
+            ) : null}
             <Field id="camp-daily-pts" label={label(chrome, "daily_points_cap_label")}>
               <CampaignIntegerInput
                 id="camp-daily-pts"
@@ -858,6 +897,13 @@ export function CupCampaignWorkspace({
           <Button onClick={() => save.mutate()} disabled={save.isPending}>
             {label(chrome, "save_action")}
           </Button>
+          <CupCampaignSocialSetup
+            token={token}
+            entityKind={entityKind}
+            entityId={entityId}
+            chrome={chrome}
+            links={query.data?.social}
+          />
         </section>
       ) : null}
 

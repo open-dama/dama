@@ -284,8 +284,8 @@ Who: Community hosts and players on a cup whose campaign is on.
 What: An optional sponsor campaign. Players can unlock a unique offer pass. Host or admin opens Redeem pass, types the code or taps Scan QR, then taps Verify. After a scan, Verify runs. Verify looks up the pass, then marks it used. Sponsor points are not wallet money and are not a host prize guarantee.
 When: While **Cup campaign** is on, and only if that cup campaign is enabled.
 Why: Host trust still protects entry money and guaranteed prizes. A unique pass is conversion proof, not cash-out.
-Where: Hosting Manage Campaign, player offers, web Redeem pass `/events/redeem`, Flutter Redeem pass, Admin Cup campaigns, Admin Redeem pass `/cup-campaigns/redeem`.
-How: Create the cup under the current trust rules. Prepare offers while the campaign can still be off. Upload the sponsor logo by drag and drop. Then turn the campaign on. Share the existing cup QR. Redeem happens when host or admin opens Redeem pass and verifies the unused pass. A used pass cannot be reused. Existing cup join QR stays. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
+Where: Host Cup campaigns menus, player offers, web Redeem pass `/events/redeem`, Flutter Redeem pass, Admin Cup campaigns menus, Admin Redeem pass `/cup-campaigns/redeem`, and the permanent door QR.
+How: Create the cup under the current trust rules. Prepare offers while the campaign can still be off. Upload the sponsor logo by drag and drop. Then turn the campaign on. Share the existing cup QR or the permanent door QR. Redeem happens when host or admin opens Redeem pass and verifies the unused pass. A used pass cannot be reused. Existing cup join QR stays. Same opponent cap counts linked user accounts, device fingerprint, visitor id, and fingerprint with IP or user agent. GPS corroborates a device signal. Cafe Wi-Fi IP alone does not merge players. Social follow claims need a device fingerprint and refuse the host claiming their own campaign. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
 
 ## 12b. Arena win rewards and funded cups
 Who: Community hosts and players in Arena cups.

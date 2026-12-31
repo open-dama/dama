@@ -1,0 +1,181 @@
+"use client";
+
+import {
+  CupCampaignWorkspace,
+  type CupCampaignOpsPageId,
+} from "@/components/campaign/CupCampaignWorkspace";
+import { HostDoorCard } from "@/components/campaign/HostDoorCard";
+import { Field } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { CupCampaignWorkspaceSkeleton } from "@/components/ui/shimmer-skeletons";
+import { authHeaders, restClient } from "@/lib/api";
+import { findClientNavHref } from "@/lib/cup-campaign-href";
+import { parseListPageSize } from "@/lib/parse-list-page-size";
+import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
+import { useAuthStore } from "@/store/auth";
+import { useQuery } from "@tanstack/react-query";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+
+type Chrome = Record<string, string | undefined>;
+
+type Campaign = {
+  entity_kind: string;
+  entity_id: string;
+  entity_title?: string;
+};
+
+function label(chrome: Chrome | undefined, key: string): string {
+  return (chrome?.[key] || "").trim();
+}
+
+export function CupCampaignOpsPage({ page }: { page: CupCampaignOpsPageId }) {
+  const token = useAuthStore((s) => s.token);
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const kindRaw = (params.get("kind") || "").trim();
+  const id = (params.get("id") || "").trim();
+  const kind = kindRaw === "tournament" || kindRaw === "event" ? kindRaw : null;
+  const chromeQuery = useQuery({
+    queryKey: ["cup-campaign-chrome"],
+    queryFn: async () => {
+      const { data } = await restClient.get<Chrome>("/public/cup-campaign-chrome");
+      return data;
+    },
+  });
+  const chrome = chromeQuery.data;
+  const navQuery = useClientNavFullQuery(Boolean(token));
+  const redeemHref = findClientNavHref(navQuery.data?.events, "events_redeem");
+  const pageSize = parseListPageSize(chrome?.list_page_size);
+  const listQuery = useQuery({
+    queryKey: ["cup-campaign-mine-picker", token ?? "", pageSize],
+    enabled: Boolean(token) && pageSize > 0,
+    queryFn: async () => {
+      const { data } = await restClient.get<{
+        campaigns: Campaign[];
+        chrome: Chrome;
+        platform_enabled?: boolean;
+      }>("/cup-campaigns/mine", {
+        headers: authHeaders(token),
+        params: { skip: 0, limit: pageSize },
+      });
+      return data;
+    },
+  });
+
+  if (!token || chromeQuery.isLoading || (pageSize < 1 && !chromeQuery.isFetched)) {
+    return <CupCampaignWorkspaceSkeleton />;
+  }
+  if (chromeQuery.isError || listQuery.isError) {
+    const msg = label(chrome, "load_failed");
+    return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
+  }
+  if (listQuery.data?.platform_enabled === false) {
+    const msg = label(chrome, "campaign_off");
+    return msg ? <p className="text-sm text-[var(--dama-muted)]">{msg}</p> : null;
+  }
+
+  const pick = (nextKind: string, nextId: string) => {
+    const qs = new URLSearchParams();
+    qs.set("kind", nextKind);
+    qs.set("id", nextId);
+    router.replace(`${pathname}?${qs.toString()}`);
+  };
+
+  if (!kind || !id) {
+    const rows = listQuery.data?.campaigns || [];
+    return (
+      <div className="space-y-4">
+        {label(chrome, page === "overview" ? "overview_title" : `${page}_nav`) ? (
+          <h1 className="text-xl font-semibold tracking-tight">
+            {label(chrome, page === "overview" ? "overview_title" : `${page}_nav`)}
+          </h1>
+        ) : null}
+        {label(chrome, "pick_cup_blurb") ? (
+          <p className="text-sm text-[var(--dama-muted)]">{label(chrome, "pick_cup_blurb")}</p>
+        ) : null}
+        {page === "overview" && token ? <HostDoorCard token={token} chrome={chrome} /> : null}
+        {label(chrome, "pick_cup_label") ? (
+          <Field
+            id="host-campaign-pick"
+            label={label(chrome, "pick_cup_label")}
+            className="max-w-md"
+          >
+            <Select
+              value=""
+              onValueChange={(value) => {
+                const [nextKind, nextId] = value.split(":");
+                if (nextKind && nextId) pick(nextKind, nextId);
+              }}
+            >
+              <SelectTrigger id="host-campaign-pick">
+                <SelectValue placeholder={label(chrome, "pick_cup_placeholder")} />
+              </SelectTrigger>
+              <SelectContent>
+                {rows.map((row) => (
+                  <SelectItem
+                    key={`${row.entity_kind}-${row.entity_id}`}
+                    value={`${row.entity_kind}:${row.entity_id}`}
+                  >
+                    {(row.entity_title || "").trim()}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        ) : null}
+        {rows.length === 0 && label(chrome, "empty_campaigns") ? (
+          <p className="text-sm text-[var(--dama-muted)]">{label(chrome, "empty_campaigns")}</p>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {page === "overview" && token ? <HostDoorCard token={token} chrome={chrome} /> : null}
+      {label(chrome, "pick_cup_label") ? (
+        <Field
+          id="host-campaign-pick-selected"
+          label={label(chrome, "pick_cup_label")}
+          className="max-w-md"
+        >
+          <Select
+            value={`${kind}:${id}`}
+            onValueChange={(value) => {
+              const [nextKind, nextId] = value.split(":");
+              if (nextKind && nextId) pick(nextKind, nextId);
+            }}
+          >
+            <SelectTrigger id="host-campaign-pick-selected">
+              <SelectValue placeholder={label(chrome, "pick_cup_placeholder")} />
+            </SelectTrigger>
+            <SelectContent>
+              {(listQuery.data?.campaigns || []).map((row) => (
+                <SelectItem
+                  key={`${row.entity_kind}-${row.entity_id}`}
+                  value={`${row.entity_kind}:${row.entity_id}`}
+                >
+                  {(row.entity_title || "").trim()}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      ) : null}
+      <CupCampaignWorkspace
+        token={token}
+        entityKind={kind}
+        entityId={id}
+        page={page}
+        redeemHref={redeemHref}
+      />
+    </div>
+  );
+}

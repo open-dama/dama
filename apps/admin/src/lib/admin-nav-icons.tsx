@@ -56,6 +56,11 @@ const ADMIN_NAV_ICONS: Readonly<Record<string, LucideIcon>> = {
   ads: Megaphone,
   events: CalendarDays,
   "cup-campaigns": Ticket,
+  "cup-campaigns/overview": Ticket,
+  "cup-campaigns/setup": Settings,
+  "cup-campaigns/offers": Ticket,
+  "cup-campaigns/passes": QrCode,
+  "cup-campaigns/report": ChartColumn,
   "cup-campaigns/redeem": QrCode,
   "cup-campaigns/settings": Settings,
 };

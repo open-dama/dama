@@ -1,5 +1,6 @@
 "use client";
 
+import { HostDoorCard } from "@/components/campaign/HostDoorCard";
 import { SignInLink } from "@/components/auth/SignInLink";
 import { HostTrustBadge } from "@/components/trust/HostTrustBadge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { useWalletChromeQuery } from "@/hooks/query/useWalletChromeQuery";
 import { useWalletQuery } from "@/hooks/query/useWalletQuery";
 import { restClient } from "@/lib/api";
 import { chromeSeparator, chromeSeparatorPresent } from "@/lib/chrome-separator";
+import { findClientNavHref } from "@/lib/cup-campaign-href";
 import { resolveEventInviteShareUrl } from "@/lib/event-invite-share-url";
 import { hostReputationLine } from "@/lib/host-reputation-line";
 import {
@@ -57,15 +59,8 @@ export default function EventsDashboardPage() {
     },
   });
   const navQuery = useClientNavFullQuery(Boolean(token));
-  const campaignsHref = (
-    (navQuery.data?.events ?? []).find(
-      (link) => (link.route_key || "").trim() === "events_campaigns",
-    )?.href || ""
-  ).trim();
-  const redeemHref = (
-    (navQuery.data?.events ?? []).find((link) => (link.route_key || "").trim() === "events_redeem")
-      ?.href || ""
-  ).trim();
+  const campaignsHref = findClientNavHref(navQuery.data?.events, "events_campaigns");
+  const redeemHref = findClientNavHref(navQuery.data?.events, "events_redeem");
 
   if (!hydrated) {
     return (
@@ -222,6 +217,7 @@ export default function EventsDashboardPage() {
           </Button>
         </div>
       </div>
+      {campaignOn ? <HostDoorCard token={token} chrome={campaignChromeQuery.data} /> : null}
 
       {dashQuery.error ? (
         <p className="text-sm text-[var(--dama-danger)]">

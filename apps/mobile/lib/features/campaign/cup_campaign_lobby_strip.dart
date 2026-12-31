@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
+import 'package:dama_mobile/features/campaign/cup_campaign_social.dart';
 import 'package:dama_mobile/features/campaign/cup_offers_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -192,6 +193,15 @@ class _CupCampaignLobbyStripState extends State<CupCampaignLobbyStrip> {
                 'symbol': (campaign['points_symbol'] ?? '').toString(),
               }),
             ),
+          CupCampaignSocialEarn(
+            accessToken: widget.accessToken,
+            entityKind: widget.entityKind,
+            entityId: widget.entityId,
+            chrome: _chrome ?? const {},
+            links: (_data?['social'] as List<dynamic>?) ?? const [],
+            fingerprint: cupMobileFingerprint(),
+            onChanged: _load,
+          ),
           Wrap(
             spacing: 8,
             children: [

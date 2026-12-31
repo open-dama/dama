@@ -73,6 +73,7 @@ class ClientNavLink {
     this.body,
     this.bodyWhenVsAi,
     this.cta,
+    this.children = const [],
   });
 
   final String title;
@@ -81,8 +82,10 @@ class ClientNavLink {
   final String? body;
   final String? bodyWhenVsAi;
   final String? cta;
+  final List<ClientNavLink> children;
 
   factory ClientNavLink.fromJson(Map<String, dynamic> json) {
+    final rawChildren = json['children'];
     return ClientNavLink(
       title: json['title']?.toString() ?? '',
       routeKey: json['route_key']?.toString() ?? '',
@@ -90,6 +93,13 @@ class ClientNavLink {
       body: json['body']?.toString(),
       bodyWhenVsAi: json['body_when_vs_ai']?.toString(),
       cta: json['cta']?.toString(),
+      children: rawChildren is List
+          ? rawChildren
+              .whereType<Map>()
+              .map((row) =>
+                  ClientNavLink.fromJson(Map<String, dynamic>.from(row)))
+              .toList()
+          : const [],
     );
   }
 }

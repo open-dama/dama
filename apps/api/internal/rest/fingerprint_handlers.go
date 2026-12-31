@@ -6,18 +6,23 @@ import (
 	"strings"
 
 	"dama/apps/api/internal/auth"
+	"dama/apps/api/internal/geo"
 	"dama/apps/api/internal/store"
 )
 
 type FingerprintAPI struct {
 	Fingerprints *store.FingerprintStore
 	Settings     *store.SettingsStore
+	Campaigns    *store.CupCampaignStore
 }
 
 type fingerprintBody struct {
-	Fingerprint string `json:"fingerprint"`
-	UserAgent   string `json:"user_agent"`
-	Platform    string `json:"platform"`
+	Fingerprint string   `json:"fingerprint"`
+	UserAgent   string   `json:"user_agent"`
+	Platform    string   `json:"platform"`
+	VisitorID   string   `json:"visitor_id"`
+	Latitude    *float64 `json:"latitude"`
+	Longitude   *float64 `json:"longitude"`
 }
 
 func (a *FingerprintAPI) writeAuthProvidersErr(w http.ResponseWriter, status int, key string) {
@@ -39,11 +44,20 @@ func (a *FingerprintAPI) Upsert(w http.ResponseWriter, r *http.Request) {
 		a.writeAuthProvidersErr(w, http.StatusBadRequest, "err_fingerprint_required")
 		return
 	}
-	ipHint := r.RemoteAddr
+	ipHint := geo.ClientIP(r)
+	if ipHint == "" {
+		ipHint = r.RemoteAddr
+	}
 	rec, err := a.Fingerprints.Upsert(r.Context(), userID, body.Fingerprint, body.UserAgent, body.Platform, ipHint)
 	if err != nil {
 		a.writeAuthProvidersErr(w, http.StatusInternalServerError, "err_fingerprint_save_failed")
 		return
+	}
+	if a.Campaigns != nil {
+		_ = a.Campaigns.UpsertIdentity(r.Context(), store.CupIdentitySignal{
+			UserID: userID, Fingerprint: body.Fingerprint, VisitorID: body.VisitorID,
+			UserAgent: body.UserAgent, IPHint: ipHint, Latitude: body.Latitude, Longitude: body.Longitude,
+		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"id":           rec.ID,

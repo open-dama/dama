@@ -14,6 +14,7 @@ import {
 import { useOtpChromeQuery } from "@/hooks/query/useOtpChromeQuery";
 import { useRestFeatureFlagsQuery } from "@/hooks/query/useRestFeatureFlagsQuery";
 import { clearOtpSession, isOtpSessionVerified, markOtpSessionVerified } from "@/lib/otp-session";
+import { cupGps, cupVisitorId } from "@/lib/cup-visitor-id";
 import { useAuthStore } from "@/store/auth";
 import { isOtpChromeReady } from "@/types/otp-chrome";
 import { useEffect, useRef, useState } from "react";
@@ -104,10 +105,15 @@ export function SessionSecurity() {
     };
     beat();
     const id = window.setInterval(beat, 25_000);
-    fingerprint.mutate({
-      fingerprint: deviceFingerprint(),
-      platform: "web",
-      user_agent: navigator.userAgent,
+    void cupGps().then((gps) => {
+      fingerprint.mutate({
+        fingerprint: deviceFingerprint(),
+        platform: "web",
+        user_agent: navigator.userAgent,
+        visitor_id: cupVisitorId(),
+        ...(typeof gps.latitude === "number" ? { latitude: gps.latitude } : {}),
+        ...(typeof gps.longitude === "number" ? { longitude: gps.longitude } : {}),
+      });
     });
     // feature_flags WS invalidation: MatchmakingRealtimeProvider (single socket).
     return () => {

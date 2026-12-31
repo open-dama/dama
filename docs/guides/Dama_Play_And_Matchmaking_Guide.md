@@ -90,7 +90,7 @@ How a move works:
 
 Spectators: watch only; do not claim clock flag. Spectate status uses database "White/Black won on time" / "Draw on time."
 
-If the finished game belongs to a cup with a campaign, the result can show campaign progress after the board is over. The result can also show the sponsor name and logo. Nothing covers a timed move. Sponsor points stay off the cash wallet. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
+If the finished game belongs to a cup with a campaign, the result can show campaign progress after the board is over. The result can also show the sponsor name and logo. Nothing covers a timed move. Sponsor points stay off the cash wallet. If that cup has a same-opponent cap, linked accounts and devices count as the same opponent. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
 
 ## 7. Timer detail for support
 Q: Does 0:00 end the game?
