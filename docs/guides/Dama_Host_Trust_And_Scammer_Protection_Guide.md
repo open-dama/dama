@@ -300,7 +300,7 @@ What: An optional sponsor campaign. Players can unlock a unique offer pass. Host
 When: While **Cup campaign** is on, and only if that cup campaign is enabled.
 Why: Host trust still protects entry money and guaranteed prizes. A unique pass is conversion proof, not cash-out.
 Where: Host Cup campaigns menus, player offers, web Redeem pass `/events/redeem`, Flutter Redeem pass, Admin Cup campaigns menus, Admin Redeem pass `/cup-campaigns/redeem`, and the permanent door QR.
-How: Create the cup under the current trust rules. Prepare offers while the campaign can still be off. Upload the sponsor logo by drag and drop. Then turn the campaign on. Share the existing cup QR or the permanent door QR. Redeem happens when host or admin opens Redeem pass and verifies the unused pass. A used pass cannot be reused. Existing cup join QR stays. Same opponent cap counts linked user accounts, device fingerprint, visitor id, and fingerprint with IP or user agent. GPS corroborates a device signal. Cafe Wi-Fi IP alone does not merge players. Social follow claims need a device fingerprint and refuse the host claiming their own campaign. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
+How: Create the cup under the current trust rules. Prepare offers while the campaign can still be off. Upload the sponsor logo by drag and drop. Add social pages on Social media if wanted. Then turn the campaign on. Share the existing cup QR or the permanent door QR as PNG or SVG. Redeem happens when host or admin opens Redeem pass and verifies the unused pass. A used pass cannot be reused. Existing cup join QR stays. Same opponent cap counts linked user accounts, device fingerprint, visitor id, and fingerprint with IP or user agent. GPS corroborates a device signal. Cafe Wi-Fi IP alone does not merge players. Social follow claims need a device fingerprint and refuse the host claiming their own campaign. Full steps: `Dama_Cup_Campaign_And_Sponsor_Offers_Guide`.
 
 ## 12b. Arena win rewards and funded cups
 Who: Community hosts and players in Arena cups.
@@ -419,6 +419,6 @@ That is the whole Safety tab. Safety decides when a win is too easy or too repea
 
 ## 13. Document control
 
-Update this bible when host trust policy, KYC flags, money lock / unlock / start / finish, free cup cash prize flags, paid prize display and prize images, Arena win reward Safety fair-play, Cup types win and money caps and Cup types budgets with remaining and Unlimited, badge surfaces, Go Live verify rules, or cup campaign redeem rules change.
+Update this bible when host trust policy, KYC flags, money lock / unlock / start / finish, free cup cash prize flags, paid prize display and prize images, Arena win reward Safety fair-play, Cup types win and money caps and Cup types budgets with remaining and Unlimited, badge surfaces, Go Live verify rules, cup campaign redeem rules, Social media follow claims, or door QR PNG and SVG download change.
 Keep Markdown sources and `docs/guides/downloads/` mirrors in sync.
 Regenerate DOCX with `python scripts/build-dama-guide-docx.py` when the download pack should refresh.
