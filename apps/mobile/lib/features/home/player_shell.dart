@@ -23,6 +23,7 @@ import 'package:dama_mobile/features/home/home_page.dart';
 import 'package:dama_mobile/features/home/platform_stats_page.dart';
 import 'package:dama_mobile/features/home/player_shell_controller.dart';
 import 'package:dama_mobile/features/home/player_shell_rail_access.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/features/leaderboard/leaderboard_page.dart';
 import 'package:dama_mobile/features/legal/legal_page.dart';
 import 'package:dama_mobile/features/profile/avatar_page.dart';
@@ -53,6 +54,8 @@ class _PlayerShellState extends State<PlayerShell> {
   int _index = 0;
   bool _loading = true;
   PlayChrome? _playChrome;
+  StreamSubscription<void>? _navLive;
+  bool _routeCovered = false;
 
   /// Deep-link / notif params for the Tournaments tab (web active-nav parity).
   String? _tourSource;
@@ -65,8 +68,25 @@ class _PlayerShellState extends State<PlayerShell> {
     super.initState();
     PlayerShellController.instance.addListener(_onShellController);
     _loadNav();
+    _navLive = NotificationInboxLive.changes.listen((_) {
+      if (mounted && _tabs.isNotEmpty) unawaited(_loadNav(silent: true));
+    });
     unawaited(PlaySessionStore.instance.ensureLoaded());
     unawaited(_loadPlayChrome());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _routeCovered = true;
+      return;
+    }
+    if (_routeCovered) {
+      _routeCovered = false;
+      if (_tabs.isNotEmpty) unawaited(_loadNav(silent: true));
+    }
   }
 
   Future<void> _loadPlayChrome() async {
@@ -104,6 +124,7 @@ class _PlayerShellState extends State<PlayerShell> {
 
   @override
   void dispose() {
+    unawaited(_navLive?.cancel() ?? Future<void>.value());
     PlayerShellController.instance.removeListener(_onShellController);
     super.dispose();
   }
@@ -155,20 +176,20 @@ class _PlayerShellState extends State<PlayerShell> {
     apply();
   }
 
-  Future<void> _loadNav() async {
+  Future<void> _loadNav({bool silent = false}) async {
     try {
       final res = await http.get(
         Uri.parse('${ApiConfig.baseUrl}/api/v1/platform/client-nav'),
       );
       if (res.statusCode >= 300) {
-        if (mounted) setState(() => _loading = false);
+        if (mounted && !silent) setState(() => _loading = false);
         return;
       }
       final payload = ClientNavPayload.fromJson(
         jsonDecode(res.body) as Map<String, dynamic>,
       );
       if (!isMobileBottomNavReady(payload)) {
-        if (!mounted) return;
+        if (!mounted || silent) return;
         setState(() {
           _tabs = const [];
           _railLinks = const [];
@@ -232,18 +253,26 @@ class _PlayerShellState extends State<PlayerShell> {
         break;
       }
       if (!mounted) return;
+      final currentKey =
+          (_index >= 0 && _index < _tabs.length) ? _tabs[_index].routeKey : '';
+      var nextIndex = _index;
+      if (silent && currentKey.isNotEmpty) {
+        final kept = tabs.indexWhere((l) => l.routeKey == currentKey);
+        if (kept >= 0) nextIndex = kept;
+      }
       setState(() {
         _tabs = tabs;
         _railLinks = rail;
         _cupOffersRailLink = cupOffers;
         _brandName = payload.brandName.trim();
         _navUnavailable = payload.mobileNavUnavailable;
+        _index = nextIndex.clamp(0, tabs.isEmpty ? 0 : tabs.length - 1);
         _loading = false;
       });
       // Apply any deep-link that arrived before tabs were ready.
-      _onShellController();
+      if (!silent) _onShellController();
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && !silent) setState(() => _loading = false);
     }
   }
 

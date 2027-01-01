@@ -87,7 +87,13 @@ export function CupCampaignMatchNote({
 
   const data = query.data;
   const chrome = data?.chrome;
-  if (!token || query.isLoading || !data || data.enabled !== true || !chromeReady(chrome)) {
+  if (
+    !token ||
+    (query.isLoading && !data) ||
+    !data ||
+    data.enabled !== true ||
+    !chromeReady(chrome)
+  ) {
     return null;
   }
   if (typeof data.wins !== "number") return null;

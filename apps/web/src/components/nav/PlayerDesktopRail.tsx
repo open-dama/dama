@@ -146,7 +146,7 @@ export function PlayerDesktopRail() {
   }, [mounted]);
 
   // SSR + first paint: always skeleton (matches SurfaceHomeLink mount gate).
-  const showNavSkeleton = !mounted || navQuery.isLoading;
+  const showNavSkeleton = !mounted || (navQuery.isLoading && !navQuery.data);
   // Auth CTA must wait: token persist + providers label or we hydrate SignInLink vs Button.
   const showAuthSkeleton =
     !mounted || !authHydrated || (providersQuery.isLoading && !providersQuery.data);

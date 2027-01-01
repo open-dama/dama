@@ -130,7 +130,7 @@ export function PlayerMobileMenu() {
   const brand = mounted ? (nav?.brand_name || "").trim() : "";
   const showNavSkeleton =
     !mounted ||
-    navQuery.isLoading ||
+    (navQuery.isLoading && !navQuery.data) ||
     (Boolean(token) && (geoQuery.isLoading || routeQuery.isLoading));
   const showAuthSkeleton =
     !mounted || !authHydrated || (providersQuery.isLoading && !providersQuery.data);

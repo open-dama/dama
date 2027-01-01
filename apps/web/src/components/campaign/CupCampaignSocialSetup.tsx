@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { authHeaders, restClient } from "@/lib/api";
+import { invalidateCupCampaign } from "@/lib/invalidate";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -64,7 +65,7 @@ export function CupCampaignSocialSetup({
       setDraft({ platform_key: "", name: "", url: "", points: null, active: true });
       const msg = label(chrome, "social_saved");
       if (msg) toast.success(msg);
-      await qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] });
+      await invalidateCupCampaign(qc);
     },
     onError: () => {
       const msg = label(chrome, "err_social_invalid");
@@ -78,7 +79,7 @@ export function CupCampaignSocialSetup({
       });
     },
     onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] });
+      await invalidateCupCampaign(qc);
     },
   });
   if (!label(chrome, "social_setup_title")) return null;
@@ -101,7 +102,18 @@ export function CupCampaignSocialSetup({
                 {link.name} · {link.points ?? 0}
               </span>
               {link.id && label(chrome, "social_remove") ? (
-                <Button size="sm" variant="outline" onClick={() => remove.mutate(link.id || "")}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={remove.isPending}
+                  isLoading={
+                    remove.isPending &&
+                    remove.variables === (link.id || "") &&
+                    Boolean(label(chrome, "social_remove_pending"))
+                  }
+                  pendingLabel={label(chrome, "social_remove_pending") || undefined}
+                  onClick={() => remove.mutate(link.id || "")}
+                >
                   {label(chrome, "social_remove")}
                 </Button>
               ) : null}
@@ -154,7 +166,13 @@ export function CupCampaignSocialSetup({
         </label>
       ) : null}
       {label(chrome, "social_save") ? (
-        <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending}>
+        <Button
+          size="sm"
+          onClick={() => save.mutate()}
+          disabled={save.isPending}
+          isLoading={save.isPending && Boolean(label(chrome, "social_save_pending"))}
+          pendingLabel={label(chrome, "social_save_pending") || undefined}
+        >
           {label(chrome, "social_save")}
         </Button>
       ) : null}

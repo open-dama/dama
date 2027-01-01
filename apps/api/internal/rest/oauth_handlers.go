@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"regexp"
 	"strings"
@@ -55,6 +56,7 @@ func (a *AuthAPI) ExchangeSupabaseOAuth(w http.ResponseWriter, r *http.Request) 
 
 	ident, err := auth.VerifySupabaseAccessToken(body.AccessToken, a.SupabaseJWTSecret, a.SupabaseURL)
 	if err != nil {
+		log.Printf("oauth: token verify failed: %v", err)
 		a.writeAuthProvidersErr(w, http.StatusUnauthorized, "err_invalid_oauth_token")
 		return
 	}
@@ -65,25 +67,32 @@ func (a *AuthAPI) ExchangeSupabaseOAuth(w http.ResponseWriter, r *http.Request) 
 
 	// Email-policy for brand-new OAuth identities only (mobile + complete page exchange).
 	// Returning linked users skip denylist (same rule as Trim handle_new_user / callback).
+	linked := false
 	if a.Users != nil {
-		_, lookupErr := a.Users.GetBySupabaseID(r.Context(), ident.Sub)
-		if lookupErr != nil {
+		if existing, lookupErr := a.Users.GetBySupabaseID(r.Context(), ident.Sub); lookupErr == nil && existing != nil {
+			linked = true
+		} else if lookupErr != nil {
 			if !strings.Contains(lookupErr.Error(), "user not found") {
+				log.Printf("oauth: supabase lookup failed: %v", lookupErr)
 				a.writeAuthProvidersErr(w, http.StatusServiceUnavailable, "err_email_policy_unavailable")
 				return
 			}
-			if a.DB == nil || !a.DB.Ready() {
-				a.writeAuthProvidersErr(w, http.StatusServiceUnavailable, "err_email_policy_unavailable")
-				return
-			}
-			var denied bool
-			if qerr := a.DB.Pool.QueryRow(r.Context(), `SELECT email_domain_is_denied($1)`, ident.Email).Scan(&denied); qerr != nil {
-				a.writeAuthProvidersErr(w, http.StatusServiceUnavailable, "err_email_policy_unavailable")
-				return
-			}
-			if denied {
-				a.writeAuthProvidersErr(w, http.StatusForbidden, "err_oauth_email_denied")
-				return
+			if byEmail, emailErr := a.Users.GetByEmail(r.Context(), ident.Email); emailErr == nil && byEmail != nil {
+				linked = true
+			} else {
+				if a.DB == nil || !a.DB.Ready() {
+					a.writeAuthProvidersErr(w, http.StatusServiceUnavailable, "err_email_policy_unavailable")
+					return
+				}
+				var denied bool
+				if qerr := a.DB.Pool.QueryRow(r.Context(), `SELECT email_domain_is_denied($1)`, ident.Email).Scan(&denied); qerr != nil {
+					a.writeAuthProvidersErr(w, http.StatusServiceUnavailable, "err_email_policy_unavailable")
+					return
+				}
+				if denied {
+					a.writeAuthProvidersErr(w, http.StatusForbidden, "err_oauth_email_denied")
+					return
+				}
 			}
 		}
 	}
@@ -127,10 +136,7 @@ func (a *AuthAPI) ExchangeSupabaseOAuth(w http.ResponseWriter, r *http.Request) 
 
 	role := ""
 	if a.Settings != nil {
-		enums := a.Settings.ClientEnums()
-		if enums.Source == "database" {
-			role = enums.DefaultRole
-		}
+		role = a.Settings.AuthDefaultRole(r.Context())
 	}
 	if role == "" {
 		a.writeAuthProvidersErr(w, http.StatusServiceUnavailable, "err_default_role_unavailable")
@@ -150,18 +156,24 @@ func (a *AuthAPI) ExchangeSupabaseOAuth(w http.ResponseWriter, r *http.Request) 
 
 	startingRating := -1
 	if a.Settings != nil {
-		rewards := a.Settings.FreshMatchRewards(r.Context())
+		rewards := a.Settings.MatchRewards()
 		if rewards.Source == "database" && rewards.StartingRating >= rewards.RatingFloor && rewards.RatingFloor >= 0 {
 			startingRating = rewards.StartingRating
 		}
 	}
 	if startingRating < 0 {
-		a.writeAuthProvidersErr(w, http.StatusServiceUnavailable, "err_sign_in_incomplete")
-		return
+		if !linked {
+			log.Printf("oauth: starting rating unavailable for new account")
+			a.writeAuthProvidersErr(w, http.StatusServiceUnavailable, "err_sign_in_incomplete")
+			return
+		}
+		// Existing accounts keep their stored rating; upsert ignores this value.
+		startingRating = 0
 	}
 
 	user, err := a.Users.UpsertOAuthGoogle(r.Context(), ident.Sub, ident.Email, username, role, ident.Avatar, startingRating)
 	if err != nil {
+		log.Printf("oauth: upsert failed: %v", err)
 		a.writeAuthProvidersErr(w, http.StatusConflict, "err_sign_in_incomplete")
 		return
 	}

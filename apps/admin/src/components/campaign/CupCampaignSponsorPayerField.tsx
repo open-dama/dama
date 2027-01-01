@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ListRowsSkeleton } from "@/components/ui/shimmer-skeletons";
 import { useAdminUsersQuery } from "@/hooks/query/useAdminUsersQuery";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useState } from "react";
@@ -78,6 +79,9 @@ export function CupCampaignSponsorPayerField({
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
+      {qDebounced.trim() && usersQuery.isLoading && !usersQuery.data ? (
+        <ListRowsSkeleton count={3} />
+      ) : null}
       {qDebounced.trim() && usersQuery.isFetched && users.length === 0 && emptyLabel ? (
         <p className="text-xs text-[var(--dama-muted)]">{emptyLabel}</p>
       ) : null}

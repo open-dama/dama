@@ -14,6 +14,7 @@ import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
 import { useUrlSkip } from "@/hooks/useUrlSkip";
 import { filterAllSentinel, isFilterAll } from "@/lib/admin-filter-options";
 import { authHeaders, restClient } from "@/lib/api";
+import { invalidateCupCampaign } from "@/lib/invalidate";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { useAuthStore } from "@/store/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -68,6 +69,8 @@ function CupCampaignsInner() {
 
   const chromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Chrome>("/public/cup-campaign-chrome");
       return data;
@@ -87,6 +90,8 @@ function CupCampaignsInner() {
       enabledFilter,
     ],
     enabled: Boolean(token) && pageSize > 0 && !(kind && id),
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const req: Record<string, string | number> = { skip, limit: pageSize };
       if (qDebounced.trim()) req.q = qDebounced.trim();
@@ -115,7 +120,7 @@ function CupCampaignsInner() {
     },
     onSuccess: async (_data, vars) => {
       setPending(null);
-      await qc.invalidateQueries({ queryKey: ["console-cup-campaigns"] });
+      await invalidateCupCampaign(qc);
       const msg = label(chrome, vars.enabled ? "campaign_turned_on" : "campaign_turned_off");
       if (msg) toast.success(msg);
     },
@@ -132,7 +137,7 @@ function CupCampaignsInner() {
     },
     onSuccess: async () => {
       setPending(null);
-      await qc.invalidateQueries({ queryKey: ["console-cup-campaigns"] });
+      await invalidateCupCampaign(qc);
       const msg = label(chrome, "campaign_deleted");
       if (msg) toast.success(msg);
     },
@@ -148,7 +153,11 @@ function CupCampaignsInner() {
   });
 
   if (kind && id) return <CupCampaignsListPageSkeleton />;
-  if (chromeQuery.isLoading || query.isLoading || (pageSize < 1 && !chromeQuery.isFetched)) {
+  if (
+    (chromeQuery.isLoading && !chromeQuery.data) ||
+    (query.isLoading && !query.data) ||
+    (pageSize < 1 && !chromeQuery.isFetched)
+  ) {
     return <CupCampaignsListPageSkeleton />;
   }
   if (pageSize < 1 || (!label(chrome, "list_nav") && !label(chrome, "admin_nav"))) {
@@ -309,14 +318,14 @@ function CupCampaignsInner() {
           },
         ]}
       />
-      {query.isFetching && !query.data ? (
+      {query.isLoading && !query.data ? (
         <OpsDataTableSkeleton columns={columns.length || 7} rows={8} />
       ) : (
         <OpsDataTable
           columns={columns}
           data={query.data?.campaigns || []}
           getRowId={(row) => `${row.entity_kind}-${row.entity_id}`}
-          isFetching={query.isFetching}
+          isFetching={query.isFetching && !query.isLoading}
           meta={query.data?.meta}
           onPage={setSkip}
           empty={label(chrome, "empty_campaigns")}
@@ -342,6 +351,13 @@ function CupCampaignsInner() {
             : pending?.action === "on"
               ? label(chrome, "turn_on_action")
               : label(chrome, "turn_off_action")
+        }
+        pendingLabel={
+          pending?.action === "delete"
+            ? label(chrome, "delete_pending") || undefined
+            : pending?.action === "on"
+              ? label(chrome, "turn_on_pending") || undefined
+              : label(chrome, "turn_off_pending") || undefined
         }
         isPending={toggle.isPending || remove.isPending}
         destructive={pending?.action === "delete"}

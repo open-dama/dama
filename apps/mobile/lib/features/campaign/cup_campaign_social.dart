@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' as ui;
 
+import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/geo/device_locate.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:flutter/foundation.dart';
@@ -67,54 +68,76 @@ class CupCampaignSocialEarn extends StatefulWidget {
   State<CupCampaignSocialEarn> createState() => _CupCampaignSocialEarnState();
 }
 
-class _CupCampaignSocialEarnState extends State<CupCampaignSocialEarn> {
+class _CupCampaignSocialEarnState extends State<CupCampaignSocialEarn>
+    with WidgetsBindingObserver {
   String _sessionId = '';
   String _activeKey = '';
   String _state = '';
   Timer? _poll;
+  bool _busy = false;
 
   String _t(String key) => ((widget.chrome[key] ?? '') as String).trim();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
     super.dispose();
   }
 
-  Future<void> _start(Map<String, dynamic> link) async {
-    final gps = await readDeviceCoordinates();
-    final res = await http.post(
-      Uri.parse(
-        '${ApiConfig.defaults.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/social/start',
-      ),
-      headers: {
-        'Authorization': 'Bearer ${widget.accessToken}',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        'platform_key': link['platform_key'],
-        'fingerprint': widget.fingerprint,
-        'visitor_id': await cupMobileVisitorId(),
-        'user_agent': 'dama_mobile',
-        if (gps.$1 != null) 'latitude': gps.$1,
-        if (gps.$2 != null) 'longitude': gps.$2,
-      }),
-    );
-    if (res.statusCode >= 300) return;
-    final map = jsonDecode(res.body) as Map<String, dynamic>;
-    final session = map['session'] as Map<String, dynamic>?;
-    final id = (session?['id'] ?? '').toString();
-    setState(() {
-      _sessionId = id;
-      _activeKey = (link['platform_key'] ?? '').toString();
-      _state = (session?['state'] ?? '').toString();
-    });
-    final url = Uri.tryParse((link['url'] ?? '').toString());
-    if (url != null) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _sessionId.isNotEmpty) {
+      unawaited(_refresh());
     }
-    _poll?.cancel();
-    _poll = Timer.periodic(const Duration(seconds: 2), (_) => _refresh());
+  }
+
+  Future<void> _start(Map<String, dynamic> link) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final gps = await readDeviceCoordinates();
+      final res = await http.post(
+        Uri.parse(
+          '${ApiConfig.defaults.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/social/start',
+        ),
+        headers: {
+          'Authorization': 'Bearer ${widget.accessToken}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'platform_key': link['platform_key'],
+          'fingerprint': widget.fingerprint,
+          'visitor_id': await cupMobileVisitorId(),
+          'user_agent': 'dama_mobile',
+          if (gps.$1 != null) 'latitude': gps.$1,
+          if (gps.$2 != null) 'longitude': gps.$2,
+        }),
+      );
+      if (res.statusCode >= 300) return;
+      final map = jsonDecode(res.body) as Map<String, dynamic>;
+      final session = map['session'] as Map<String, dynamic>?;
+      final id = (session?['id'] ?? '').toString();
+      setState(() {
+        _sessionId = id;
+        _activeKey = (link['platform_key'] ?? '').toString();
+        _state = (session?['state'] ?? '').toString();
+      });
+      final url = Uri.tryParse((link['url'] ?? '').toString());
+      if (url != null) {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+      }
+      _poll?.cancel();
+      _poll = Timer.periodic(const Duration(seconds: 2), (_) => _refresh());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _refresh() async {
@@ -132,42 +155,49 @@ class _CupCampaignSocialEarnState extends State<CupCampaignSocialEarn> {
   }
 
   Future<void> _claim() async {
-    final gps = await readDeviceCoordinates();
-    final res = await http.post(
-      Uri.parse(
-        '${ApiConfig.defaults.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/social/claim',
-      ),
-      headers: {
-        'Authorization': 'Bearer ${widget.accessToken}',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        'session_id': _sessionId,
-        'fingerprint': widget.fingerprint,
-        'visitor_id': await cupMobileVisitorId(),
-        'user_agent': 'dama_mobile',
-        if (gps.$1 != null) 'latitude': gps.$1,
-        if (gps.$2 != null) 'longitude': gps.$2,
-      }),
-    );
-    if (!mounted) return;
-    if (res.statusCode >= 300) {
-      final map = jsonDecode(res.body) as Map<String, dynamic>;
-      final key = (map['error_key'] ?? '').toString();
-      final msg = _t(key).isNotEmpty ? _t(key) : _t('err_social_claimed');
-      if (msg.isNotEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final gps = await readDeviceCoordinates();
+      final res = await http.post(
+        Uri.parse(
+          '${ApiConfig.defaults.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/social/claim',
+        ),
+        headers: {
+          'Authorization': 'Bearer ${widget.accessToken}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'session_id': _sessionId,
+          'fingerprint': widget.fingerprint,
+          'visitor_id': await cupMobileVisitorId(),
+          'user_agent': 'dama_mobile',
+          if (gps.$1 != null) 'latitude': gps.$1,
+          if (gps.$2 != null) 'longitude': gps.$2,
+        }),
+      );
+      if (!mounted) return;
+      if (res.statusCode >= 300) {
+        final map = jsonDecode(res.body) as Map<String, dynamic>;
+        final key = (map['error_key'] ?? '').toString();
+        final msg = _t(key).isNotEmpty ? _t(key) : _t('err_social_claimed');
+        if (msg.isNotEmpty) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(msg)));
+        }
+        return;
       }
-      return;
+      _poll?.cancel();
+      QueryCache.invalidatePrefix(CacheKeys.cupCampaigns);
+      setState(() {
+        _sessionId = '';
+        _activeKey = '';
+        _state = '';
+      });
+      widget.onChanged();
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    _poll?.cancel();
-    setState(() {
-      _sessionId = '';
-      _activeKey = '';
-      _state = '';
-    });
-    widget.onChanged();
   }
 
   @override
@@ -194,14 +224,26 @@ class _CupCampaignSocialEarnState extends State<CupCampaignSocialEarn> {
                 ? Text(_t('social_claimed'))
                 : waiting && _state == 'ready' && _t('social_claim').isNotEmpty
                     ? TextButton(
-                        onPressed: _claim, child: Text(_t('social_claim')))
+                        onPressed: _busy ? null : _claim,
+                        child: Text(
+                            _busy && _t('social_claim_pending').isNotEmpty
+                                ? _t('social_claim_pending')
+                                : _t('social_claim')))
                     : waiting && _t('social_wait').isNotEmpty
                         ? Text(_t('social_wait'))
                         : _t('social_open').isEmpty
                             ? null
                             : TextButton(
-                                onPressed: () => _start(link),
-                                child: Text(_t('social_open')),
+                                onPressed: _busy ? null : () => _start(link),
+                                child: Text(
+                                  _busy &&
+                                          _activeKey ==
+                                              (link['platform_key'] ?? '')
+                                                  .toString() &&
+                                          _t('social_open_pending').isNotEmpty
+                                      ? _t('social_open_pending')
+                                      : _t('social_open'),
+                                ),
                               ),
           );
         }),

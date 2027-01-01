@@ -39,6 +39,7 @@ import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
     show SkipMeta;
 import 'package:dama_mobile/features/notifications/notification_app_bar_actions.dart';
 import 'package:dama_mobile/features/notifications/notification_href_nav.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/features/wallet/portal_wallet_focus.dart';
 import 'package:dama_mobile/features/wallet/wallet_checkout_resume.dart';
 import 'package:dama_mobile/features/wallet/wallet_cubit.dart';
@@ -112,16 +113,45 @@ class _EventsPageState extends State<EventsPage> {
   String _sharePathTemplate = '';
   Map<String, int> _swissRoundsByMaxPlayers = const {};
   EventsDashboardStats? _hostStats;
+  Timer? _listPoll;
+  StreamSubscription<void>? _listLive;
+  bool? _tabVisible;
+  bool _listRouteCovered = false;
 
   @override
   void initState() {
     super.initState();
     _skip = SkipStore.read(_skipKey);
     _load(skip: _skip);
+    _listLive = NotificationInboxLive.changes.listen((_) {
+      if (mounted && _chrome != null) unawaited(_load());
+    });
+    _listPoll = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (mounted && _chrome != null) unawaited(_load());
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _listRouteCovered = true;
+    } else if (_listRouteCovered) {
+      _listRouteCovered = false;
+      if (_chrome != null) unawaited(_load());
+    }
+    final visible = TickerMode.of(context);
+    if (_tabVisible == false && visible && _chrome != null) {
+      unawaited(_load());
+    }
+    _tabVisible = visible;
   }
 
   @override
   void dispose() {
+    _listPoll?.cancel();
+    unawaited(_listLive?.cancel() ?? Future<void>.value());
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -1344,6 +1374,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
   double? _quoteNet;
   double? _quotePercent;
   bool _prizeQuoteOn = false;
+  bool _prizeQuoteLoading = false;
   double? _prizeQuotePrize;
   double? _prizeQuoteCommission;
   double? _prizeQuotePercent;
@@ -1574,6 +1605,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
       if (!mounted) return;
       setState(() {
         _prizeQuoteOn = false;
+        _prizeQuoteLoading = false;
         _prizeQuotePrize = null;
         _prizeQuoteCommission = null;
         _prizeQuotePercent = null;
@@ -1583,6 +1615,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
       });
       return;
     }
+    if (mounted) setState(() => _prizeQuoteLoading = true);
     try {
       final res = await http.get(
         Uri.parse('${ApiConfig.baseUrl}/api/v1/cup-campaigns/prize-quote')
@@ -1596,6 +1629,7 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         setState(() {
           _prizeQuoteOn = false;
           _prizeQuoteChrome = null;
+          _prizeQuoteLoading = false;
         });
         return;
       }
@@ -1608,12 +1642,14 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
         _prizeQuotePay = (body['you_pay'] as num?)?.toDouble();
         _prizeQuotePlayers = (body['players_receive'] as num?)?.toDouble();
         _prizeQuoteChrome = body['chrome'] as Map<String, dynamic>?;
+        _prizeQuoteLoading = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _prizeQuoteOn = false;
         _prizeQuoteChrome = null;
+        _prizeQuoteLoading = false;
       });
     }
   }
@@ -3085,7 +3121,10 @@ class _CreateEventDialogState extends State<_CreateEventDialog>
                                 unawaited(_refreshPrizeCommissionQuote());
                               },
                             ),
-                            if (_prizeQuoteOn &&
+                            if (_prizeQuoteLoading && !_prizeQuoteOn) ...[
+                              const SizedBox(height: 8),
+                              const CupCampaignPrizeQuoteSkeleton(),
+                            ] else if (_prizeQuoteOn &&
                                 ((_prizeQuoteChrome?['prize_quote_prize'] ?? '')
                                         as String)
                                     .trim()
@@ -3397,6 +3436,8 @@ class _ManageEventPageState extends State<_ManageEventPage>
   bool _qrDownloading = false;
   WebSocketChannel? _flagsWs;
   StreamSubscription? _flagsSub;
+  StreamSubscription<void>? _campaignLive;
+  bool _manageRouteCovered = false;
   OfficialPauseChrome? _officialPauseChrome;
   Set<String> _officiallyPausedGameIds = {};
   Set<String> _liveSelectedGameIds = {};
@@ -3476,6 +3517,9 @@ class _ManageEventPageState extends State<_ManageEventPage>
     unawaited(_loadCampaignFlagsAndNav());
     unawaited(_loadMediaUploadChrome());
     unawaited(_listenFeatureFlags());
+    _campaignLive = NotificationInboxLive.changes.listen((_) {
+      if (mounted) unawaited(_loadCampaignFlagsAndNav());
+    });
     // Cross-operator pause/resume/meta: poll while manage is open (admin control room cadence).
     _officialPausePoll = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted || _closing) return;
@@ -3510,6 +3554,20 @@ class _ManageEventPageState extends State<_ManageEventPage>
     _closing = true;
     _officialPausePoll?.cancel();
     _officialPausePoll = null;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _manageRouteCovered = true;
+      return;
+    }
+    if (_manageRouteCovered) {
+      _manageRouteCovered = false;
+      unawaited(_loadCampaignFlagsAndNav());
+    }
   }
 
   @override
@@ -3579,6 +3637,8 @@ class _ManageEventPageState extends State<_ManageEventPage>
     _flagsWs = null;
     unawaited(sub?.cancel() ?? Future<void>.value());
     unawaited(ws?.sink.close() ?? Future<void>.value());
+    unawaited(_campaignLive?.cancel() ?? Future<void>.value());
+    _campaignLive = null;
     _tabs.dispose();
     _titleCtrl.dispose();
     _descriptionCtrl.dispose();

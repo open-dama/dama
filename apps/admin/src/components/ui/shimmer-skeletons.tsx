@@ -397,19 +397,112 @@ export function UsersListSkeleton() {
   );
 }
 
-/** Cup workspace: title + KPI grid + tabs + setup form. */
-export function CupCampaignWorkspaceSkeleton() {
+type CupCampaignSkeletonPage = "overview" | "setup" | "offers" | "passes" | "report";
+
+/** Cup workspace: page body matches the live split or legacy tab layout. */
+export function CupCampaignWorkspaceSkeleton({
+  page,
+}: {
+  page?: CupCampaignSkeletonPage;
+} = {}) {
+  const showKpis = !page || page === "overview";
+  const showTabs = !page;
   return (
     <div className="space-y-6" aria-hidden>
       <ShimmerBlock className="h-8 w-48" />
-      <MetricCardsSkeleton count={6} columns={3} showIcon={false} />
-      <TabsShimmer count={4} />
-      <FormCardSkeleton />
+      {showKpis ? <MetricCardsSkeleton count={8} columns={3} showIcon={false} /> : null}
+      {showTabs ? <TabsShimmer count={4} /> : null}
+      {page === "passes" ? (
+        <>
+          <FilterBarSkeleton count={2} />
+          <OpsDataTableSkeleton columns={4} rows={6} />
+        </>
+      ) : page === "report" ? (
+        <>
+          <OpsDataTableSkeleton columns={3} rows={6} />
+          <OpsDataTableSkeleton columns={2} rows={6} />
+          <OpsDataTableSkeleton columns={3} rows={6} />
+        </>
+      ) : (
+        <FormCardSkeleton />
+      )}
     </div>
   );
 }
 
-/** Redeem pass: title, Scan QR / Verify card, then history table. */
+/** Official door card: title, blurb, copy/download/rotate actions. */
+export function HostDoorCardSkeleton() {
+  return (
+    <div className="space-y-2 rounded-lg border border-[var(--dama-border)] p-4" aria-hidden>
+      <ShimmerBlock className="h-4 w-32" />
+      <ShimmerBlock className="h-3 w-full max-w-md" />
+      <div className="flex flex-wrap gap-2">
+        <ShimmerBlock className="h-8 w-20 rounded-md" />
+        <ShimmerBlock className="h-8 w-24 rounded-md" />
+        <ShimmerBlock className="h-8 w-20 rounded-md" />
+      </div>
+    </div>
+  );
+}
+
+function campaignSearchSelected(): boolean {
+  if (typeof window === "undefined") return false;
+  const params = new URLSearchParams(window.location.search);
+  return Boolean((params.get("kind") || "").trim() && (params.get("id") || "").trim());
+}
+
+/** Ops route boot: picker chrome, plus workspace body when a cup is already selected. */
+export function CupCampaignOpsRouteFallback({
+  page,
+}: {
+  page: CupCampaignSkeletonPage;
+}) {
+  return (
+    <div className="space-y-4">
+      <CupCampaignOpsPageSkeleton page={page} />
+      {campaignSearchSelected() ? <CupCampaignWorkspaceSkeleton page={page} /> : null}
+    </div>
+  );
+}
+
+/** Split Cup campaigns ops page: title, optional door card, then cup picker. */
+export function CupCampaignOpsPageSkeleton({
+  page = "setup",
+}: {
+  page?: CupCampaignSkeletonPage;
+} = {}) {
+  return (
+    <div className="space-y-4" aria-hidden>
+      <ShimmerBlock className="h-7 w-40" />
+      {page === "overview" ? <HostDoorCardSkeleton /> : null}
+      <ShimmerBlock className="h-4 w-full max-w-xl" />
+      <div className="w-full max-w-md space-y-1.5">
+        <ShimmerBlock className="h-4 w-24" />
+        <ShimmerBlock className="h-10 w-full rounded-md" />
+      </div>
+    </div>
+  );
+}
+
+/** Scan QR / Verify closeout card: title, blurb, code field, two actions. */
+export function CupCampaignCloseoutSkeleton() {
+  return (
+    <div className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4" aria-hidden>
+      <ShimmerBlock className="h-6 w-40" />
+      <ShimmerBlock className="h-4 w-72 max-w-full" />
+      <div className="space-y-1.5">
+        <ShimmerBlock className="h-4 w-24" />
+        <ShimmerBlock className="h-10 w-full rounded-md" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <ShimmerBlock className="h-10 w-28 rounded-md" />
+        <ShimmerBlock className="h-10 w-24 rounded-md" />
+      </div>
+    </div>
+  );
+}
+
+/** Redeem pass: title, Scan QR / Verify, lookup expire/reverse, then history. */
 export function CupCampaignRedeemPageSkeleton() {
   return (
     <div className="space-y-6" aria-hidden>
@@ -417,23 +510,32 @@ export function CupCampaignRedeemPageSkeleton() {
         <ShimmerBlock className="h-7 w-40" />
         <ShimmerBlock className="h-4 w-full max-w-xl" />
       </div>
-      <FormCardSkeleton />
-      <FilterBarSkeleton count={1} />
-      <OpsDataTableSkeleton columns={6} rows={6} />
+      <CupCampaignCloseoutSkeleton />
+      <div className="space-y-2 rounded-lg border border-[var(--dama-border)] p-4">
+        <ShimmerBlock className="h-5 w-32" />
+        <ShimmerBlock className="h-10 w-28 rounded-md" />
+        <ShimmerBlock className="h-10 w-full rounded-md" />
+        <ShimmerBlock className="h-10 w-28 rounded-md" />
+      </div>
+      <div className="space-y-3">
+        <ShimmerBlock className="h-6 w-48" />
+        <div className="w-full space-y-1.5 sm:max-w-md">
+          <ShimmerBlock className="h-4 w-28" />
+          <ShimmerBlock className="h-10 w-full rounded-md" />
+        </div>
+        <OpsDataTableSkeleton columns={6} rows={6} />
+      </div>
     </div>
   );
 }
 
-/** Console Cup campaigns list: title, Redeem CTA, search/kind/status, 7-col table. */
+/** Console Cup campaigns list: title, blurb, search/kind/status, 7-col table. */
 export function CupCampaignsListPageSkeleton() {
   return (
     <div className="space-y-6" aria-hidden>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <ShimmerBlock className="h-7 w-40" />
-          <ShimmerBlock className="h-4 w-full max-w-xl" />
-        </div>
-        <ShimmerBlock className="h-9 w-32 rounded-md" />
+      <div className="space-y-2">
+        <ShimmerBlock className="h-7 w-40" />
+        <ShimmerBlock className="h-4 w-full max-w-xl" />
       </div>
       <FilterBarSkeleton count={3} />
       <OpsDataTableSkeleton columns={7} rows={8} />
@@ -441,12 +543,26 @@ export function CupCampaignsListPageSkeleton() {
   );
 }
 
-/** Campaign settings: title + six fields. */
+/** Campaign settings: title, blurb, flags action, six fields, save. */
 export function CupCampaignSettingsPageSkeleton() {
   return (
     <div className="space-y-6" aria-hidden>
       <ShimmerBlock className="h-7 w-48" />
+      <ShimmerBlock className="h-4 w-full max-w-xl" />
+      <ShimmerBlock className="h-9 w-36 rounded-md" />
       <FormCardSkeleton fields={6} />
+    </div>
+  );
+}
+
+/** Campaign prize commission quote: four muted summary lines. */
+export function CupCampaignPrizeQuoteSkeleton() {
+  return (
+    <div className="space-y-1" aria-hidden>
+      <ShimmerBlock className="h-3 w-48 max-w-full" />
+      <ShimmerBlock className="h-3 w-56 max-w-full" />
+      <ShimmerBlock className="h-3 w-44 max-w-full" />
+      <ShimmerBlock className="h-3 w-52 max-w-full" />
     </div>
   );
 }
@@ -512,11 +628,11 @@ function RbacTabsShimmer() {
   return <TabsShimmer count={3} />;
 }
 
-function TournamentListTabBody() {
+function TournamentListTabBody({ columns = 5 }: { columns?: number } = {}) {
   return (
     <div className="space-y-4">
       <FilterBarSkeleton />
-      <OpsDataTableSkeleton columns={5} rows={5} showSelection />
+      <OpsDataTableSkeleton columns={columns} rows={5} showSelection />
     </div>
   );
 }
@@ -544,12 +660,18 @@ export type TournamentBodyTab =
   | "prize-settle"
   | "reports";
 
-export function TournamentBodySkeleton({ tab = "list" }: { tab?: TournamentBodyTab }) {
+export function TournamentBodySkeleton({
+  tab = "list",
+  listColumns = 5,
+}: {
+  tab?: TournamentBodyTab;
+  listColumns?: number;
+}) {
   return (
     <div className="space-y-6">
       <TabsShimmer count={8} />
       {tab === "list" ? (
-        <TournamentListTabBody />
+        <TournamentListTabBody columns={listColumns} />
       ) : tab === "live-boards" ? (
         <OpsDataTableSkeleton columns={6} rows={5} />
       ) : tab === "reports" ? (
@@ -561,7 +683,13 @@ export function TournamentBodySkeleton({ tab = "list" }: { tab?: TournamentBodyT
   );
 }
 
-export function TournamentListSkeleton({ tab = "list" }: { tab?: TournamentBodyTab } = {}) {
+export function TournamentListSkeleton({
+  tab = "list",
+  listColumns = 5,
+}: {
+  tab?: TournamentBodyTab;
+  listColumns?: number;
+} = {}) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -571,7 +699,7 @@ export function TournamentListSkeleton({ tab = "list" }: { tab?: TournamentBodyT
         </div>
         {tab === "list" ? <ShimmerBlock className="h-10 w-36 rounded-md" /> : null}
       </div>
-      <TournamentBodySkeleton tab={tab} />
+      <TournamentBodySkeleton tab={tab} listColumns={listColumns} />
     </div>
   );
 }
@@ -686,7 +814,7 @@ function EventsFlagsTabBody() {
   );
 }
 
-function EventsHostedTabBody() {
+function EventsHostedTabBody({ columns = 9 }: { columns?: number } = {}) {
   return (
     <div className="space-y-3">
       <div className="space-y-2">
@@ -694,7 +822,7 @@ function EventsHostedTabBody() {
         <ShimmerBlock className="h-3 w-full max-w-lg" />
       </div>
       <FilterBarSkeleton count={2} />
-      <OpsDataTableSkeleton columns={9} rows={5} showSelection />
+      <OpsDataTableSkeleton columns={columns} rows={5} showSelection />
     </div>
   );
 }
@@ -739,19 +867,31 @@ function EventsSizesTabBody() {
 export type EventsBodyTab = "hosted" | "flags" | "reports" | "catalog" | "formats" | "sizes";
 
 /** Hosted events / reports console (not progression form). */
-export function EventsPageSkeleton({ tab = "hosted" }: { tab?: EventsBodyTab }) {
+export function EventsPageSkeleton({
+  tab = "hosted",
+  hostedColumns = 9,
+}: {
+  tab?: EventsBodyTab;
+  hostedColumns?: number;
+}) {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
         <ShimmerBlock className="h-7 w-36" />
         <ShimmerBlock className="h-4 w-full max-w-xl" />
       </div>
-      <EventsBodySkeleton tab={tab} />
+      <EventsBodySkeleton tab={tab} hostedColumns={hostedColumns} />
     </div>
   );
 }
 
-export function EventsBodySkeleton({ tab = "hosted" }: { tab?: EventsBodyTab }) {
+export function EventsBodySkeleton({
+  tab = "hosted",
+  hostedColumns = 9,
+}: {
+  tab?: EventsBodyTab;
+  hostedColumns?: number;
+}) {
   return (
     <div className="space-y-6">
       <TabsShimmer count={6} />
@@ -766,14 +906,14 @@ export function EventsBodySkeleton({ tab = "hosted" }: { tab?: EventsBodyTab }) 
       ) : tab === "sizes" ? (
         <EventsSizesTabBody />
       ) : (
-        <EventsHostedTabBody />
+        <EventsHostedTabBody columns={hostedColumns} />
       )}
     </div>
   );
 }
 
-export function TournamentListBodySkeleton() {
-  return <TournamentListTabBody />;
+export function TournamentListBodySkeleton({ columns = 5 }: { columns?: number } = {}) {
+  return <TournamentListTabBody columns={columns} />;
 }
 
 export function BanksListBodySkeleton() {

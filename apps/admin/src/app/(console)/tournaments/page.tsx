@@ -1343,6 +1343,28 @@ function TournamentFormFields({
   );
 }
 
+function TournamentCampaignSponsorLogo({ src }: { src: string }) {
+  const [ready, setReady] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  useEffect(() => {
+    const img = imgRef.current;
+    setReady(Boolean(img?.complete && img.naturalWidth > 0));
+  }, []);
+  return (
+    <span className="relative mt-2 block h-16 w-16">
+      {!ready ? <ShimmerBlock className="absolute inset-0 rounded-md" /> : null}
+      <img
+        ref={imgRef}
+        src={src}
+        alt=""
+        className={`h-16 w-16 rounded-md object-cover ${ready ? "" : "opacity-0"}`}
+        onLoad={() => setReady(true)}
+        onError={() => setReady(true)}
+      />
+    </span>
+  );
+}
+
 export default function AdminTournamentsPage() {
   const token = useAuthStore((s) => s.token);
   const { isConsole: isAdmin, isLoading: roleLoading } = useIsConsoleRole();
@@ -1528,6 +1550,8 @@ export default function AdminTournamentsPage() {
   const flagsQuery = useConsoleFeatureFlagsQuery(token);
   const campaignChromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Record<string, string>>("/public/cup-campaign-chrome");
       return data;
@@ -1591,7 +1615,10 @@ export default function AdminTournamentsPage() {
   const currencySelectLoading = currencyQuery.isLoading;
   const pageLoading =
     roleLoading ||
-    (isAdmin && (listQuery.isLoading || currencySelectLoading || flagsQuery.isLoading));
+    (isAdmin &&
+      ((listQuery.isLoading && !listQuery.data) ||
+        (currencySelectLoading && !currencyQuery.data) ||
+        (flagsQuery.isLoading && !flagsQuery.data)));
   const softFetching = listQuery.isFetching && !listQuery.isLoading;
 
   useEffect(() => {
@@ -2161,10 +2188,12 @@ export default function AdminTournamentsPage() {
     });
   }
 
-  if (chromeQuery.isLoading) {
+  const listSkeletonColumns = 5 + (flagsQuery.data?.cupCampaignEnabled === true ? 3 : 0);
+
+  if ((chromeQuery.isLoading && !chromeQuery.data) || (flagsQuery.isLoading && !flagsQuery.data)) {
     return (
       <div className="space-y-8">
-        <TournamentListSkeleton tab={tab} />
+        <TournamentListSkeleton tab={tab} listColumns={listSkeletonColumns} />
       </div>
     );
   }
@@ -2229,7 +2258,7 @@ export default function AdminTournamentsPage() {
       </div>
 
       {roleLoading ? (
-        <TournamentBodySkeleton tab={tab} />
+        <TournamentBodySkeleton tab={tab} listColumns={listSkeletonColumns} />
       ) : !isAdmin ? (
         <p className="text-sm text-[var(--dama-muted)]">
           <SignInLink className="text-[var(--dama-gold)] underline" />
@@ -2313,7 +2342,7 @@ export default function AdminTournamentsPage() {
                 ]}
               />
               {pageLoading ? (
-                <TournamentListBodySkeleton />
+                <TournamentListBodySkeleton columns={listSkeletonColumns} />
               ) : (
                 <OpsDataTable
                   columns={tournamentColumns}
@@ -2859,26 +2888,33 @@ export default function AdminTournamentsPage() {
                 </p>
               ) : null}
               {detailTournament.campaignEnabled === true &&
-              (detailTournament.sponsorName || "").trim() &&
-              (campaignChromeQuery.data?.sponsor_name_label || "").trim() ? (
-                <DetailRow
-                  label={(campaignChromeQuery.data?.sponsor_name_label || "").trim()}
-                  value={(detailTournament.sponsorName || "").trim()}
-                />
+              (detailTournament.sponsorName || "").trim() ? (
+                campaignChromeQuery.isLoading && !campaignChromeQuery.data ? (
+                  <ShimmerBlock className="h-10 w-40" />
+                ) : (campaignChromeQuery.data?.sponsor_name_label || "").trim() ? (
+                  <DetailRow
+                    label={(campaignChromeQuery.data?.sponsor_name_label || "").trim()}
+                    value={(detailTournament.sponsorName || "").trim()}
+                  />
+                ) : null
               ) : null}
               {(() => {
                 const sponsorSrc = resolvePublicMediaUrl(detailTournament.sponsorLogoUrl);
                 const logoLabel = (campaignChromeQuery.data?.sponsor_logo_label || "").trim();
-                if (detailTournament.campaignEnabled !== true || !sponsorSrc || !logoLabel)
-                  return null;
+                if (detailTournament.campaignEnabled !== true || !sponsorSrc) return null;
+                if (campaignChromeQuery.isLoading && !campaignChromeQuery.data) {
+                  return (
+                    <div className="min-w-0 sm:col-span-2">
+                      <ShimmerBlock className="h-3 w-24" />
+                      <ShimmerBlock className="mt-2 h-16 w-16 rounded-md" />
+                    </div>
+                  );
+                }
+                if (!logoLabel) return null;
                 return (
                   <div className="min-w-0 sm:col-span-2">
                     <p className="text-xs text-[var(--dama-muted)]">{logoLabel}</p>
-                    <img
-                      src={sponsorSrc}
-                      alt=""
-                      className="mt-2 h-16 w-16 rounded-md object-cover"
-                    />
+                    <TournamentCampaignSponsorLogo key={sponsorSrc} src={sponsorSrc} />
                   </div>
                 );
               })()}
@@ -3355,7 +3391,7 @@ export default function AdminTournamentsPage() {
                       ) : null}
                     </div>
                   ) : null}
-                  {detailEntriesQuery.isLoading ? (
+                  {detailEntriesQuery.isLoading && !detailEntriesQuery.data ? (
                     <OpsDataTableSkeleton columns={5} rows={4} />
                   ) : (
                     <div className="space-y-3">

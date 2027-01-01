@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dama_mobile/core/network/api_config.dart';
@@ -9,6 +10,7 @@ import 'package:dama_mobile/features/events/event_invite_share_url.dart';
 import 'package:dama_mobile/features/events/events_dialog_shell.dart';
 import 'package:dama_mobile/features/events/hosting_organizer_chrome_soft.dart';
 import 'package:dama_mobile/features/notifications/notification_href_nav.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/features/wallet/portal_wallet_focus.dart';
 import 'package:dama_mobile/features/wallet/wallet_page.dart';
 import 'package:dama_mobile/widgets/host_trust_badge.dart';
@@ -39,10 +41,45 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
   String _campaignsHref = '';
   String _redeemHref = '';
 
+  bool? _tabVisible;
+  bool _routeCovered = false;
+  Timer? _livePoll;
+  StreamSubscription<void>? _live;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (mounted && _chrome != null) unawaited(_load(silent: true));
+    });
+    _livePoll = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (mounted && _chrome != null) unawaited(_load(silent: true));
+    });
+  }
+
+  @override
+  void dispose() {
+    _livePoll?.cancel();
+    unawaited(_live?.cancel());
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _routeCovered = true;
+    } else if (_routeCovered) {
+      _routeCovered = false;
+      if (_chrome != null) unawaited(_load(silent: true));
+    }
+    final visible = TickerMode.of(context);
+    if (_tabVisible == false && visible && _chrome != null) {
+      unawaited(_load(silent: true));
+    }
+    _tabVisible = visible;
   }
 
   Future<(WalletChrome?, String)> _loadWalletBalanceKpi() async {
@@ -109,11 +146,13 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
     }
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = '';
-    });
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = '';
+      });
+    }
     try {
       final chromeRes = await http.get(
         Uri.parse('${ApiConfig.baseUrl}/api/v1/public/events-organizer-chrome'),
@@ -128,7 +167,7 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
                 '';
       }
       if (chrome == null) {
-        if (!mounted) return;
+        if (!mounted || silent) return;
         setState(() {
           _chrome = null;
           _walletChrome = null;
@@ -152,7 +191,7 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
                 (catMap['share_path_template'] as String?)?.trim() ?? '';
             if (catMap.containsKey('hosted_events_enabled') &&
                 catMap['hosted_events_enabled'] != true) {
-              if (!mounted) return;
+              if (!mounted || silent) return;
               final ready = chrome;
               setState(() {
                 _chrome = ready;
@@ -174,6 +213,7 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
       if (!mounted) return;
       final ready = chrome;
       if (dashRes.statusCode == 503 || dashRes.statusCode >= 300) {
+        if (silent) return;
         // Web parity: chrome.feature_disabled only (never invent API error bodies).
         setState(() {
           _chrome = ready;
@@ -240,7 +280,7 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _loading = false;
         _error = softHostingFeatureDisabled(_chrome?.featureDisabled ?? '');
@@ -312,7 +352,7 @@ class _EventsDashboardPageState extends State<EventsDashboardPage> {
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
     if (_loading) {
-      return const Padding(padding: EdgeInsets.zero, child: WalletSkeleton());
+      return const EventsOrganizerDashboardSkeleton();
     }
     final chrome = _chrome;
     if (chrome == null) {

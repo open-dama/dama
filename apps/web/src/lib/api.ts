@@ -36,7 +36,9 @@ restClient.interceptors.response.use(
           ? String((err as { config?: { url?: string } }).config?.url || "")
           : "";
       const softBackground =
-        reqUrl.includes("/presence/heartbeat") || reqUrl.includes("/devices/fingerprint");
+        reqUrl.includes("/presence/heartbeat") ||
+        reqUrl.includes("/devices/fingerprint") ||
+        reqUrl.includes("/auth/oauth/supabase");
       if (softBackground) {
         useAuthStore.getState().clearSession();
         // Quiet reject - presence probes must not surface Axios "status code 401" toasts.

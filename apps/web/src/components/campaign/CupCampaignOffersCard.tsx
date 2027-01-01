@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { FormCardSkeleton } from "@/components/ui/shimmer-skeletons";
+import { CupCampaignOffersCardSkeleton } from "@/components/ui/shimmer-skeletons";
 import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
 import { authHeaders, restClient } from "@/lib/api";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
@@ -46,6 +46,8 @@ export function CupCampaignOffersCard({ token }: { token?: string | null }) {
   const chromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
     enabled: Boolean(token),
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Chrome>("/public/cup-campaign-chrome");
       return data;
@@ -55,6 +57,8 @@ export function CupCampaignOffersCard({ token }: { token?: string | null }) {
   const query = useQuery({
     queryKey: ["cup-campaign-passes", token ?? "", 0, pageSize, "active"],
     enabled: Boolean(token) && pageSize > 0,
+    staleTime: 0,
+    refetchOnMount: "always",
     refetchInterval: 8000,
     queryFn: async () => {
       const { data } = await restClient.get<{ enabled?: boolean; chrome: Chrome; passes: Pass[] }>(
@@ -71,12 +75,12 @@ export function CupCampaignOffersCard({ token }: { token?: string | null }) {
   const chrome = query.data?.chrome || chromeQuery.data;
   if (!token) return null;
   if (
-    chromeQuery.isLoading ||
-    navQuery.isLoading ||
-    (pageSize > 0 && query.isLoading) ||
+    (chromeQuery.isLoading && !chromeQuery.data) ||
+    (navQuery.isLoading && !navQuery.data) ||
+    (pageSize > 0 && query.isLoading && !query.data) ||
     (pageSize < 1 && !chromeQuery.isFetched)
   ) {
-    return <FormCardSkeleton />;
+    return <CupCampaignOffersCardSkeleton />;
   }
   if (pageSize < 1 || query.data?.enabled !== true || !chromeReady(chrome)) return null;
   const active = (query.data?.passes || []).filter((p) => p.status === "active");

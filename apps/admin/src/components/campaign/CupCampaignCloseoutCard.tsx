@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { authHeaders, restClient } from "@/lib/api";
+import { invalidateCupCampaign } from "@/lib/invalidate";
 import { parseCupCampaignPassCode } from "@/lib/parse-cup-campaign-pass-code";
+import { useQueryClient } from "@tanstack/react-query";
 import { Camera } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -92,6 +94,7 @@ export function CupCampaignCloseoutCard({
   onCodeChange?: (code: string) => void;
   onRedeemed?: () => void | Promise<void>;
 }) {
+  const qc = useQueryClient();
   const [code, setCode] = useState("");
   const [found, setFound] = useState("");
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -149,6 +152,7 @@ export function CupCampaignCloseoutCard({
       if (msg) toast.success(msg);
       setPassCode("");
       setFound("");
+      await invalidateCupCampaign(qc);
       await onRedeemed?.();
     } catch (err) {
       const msg = passErrorMessage(err, chrome);
@@ -188,8 +192,14 @@ export function CupCampaignCloseoutCard({
           <Camera className="mr-2 h-4 w-4" />
           {label(chrome, "redeem_scan")}
         </Button>
-        <Button type="button" disabled={verifying || !code.trim()} onClick={() => void verify()}>
-          {verifying ? label(chrome, "redeem_verifying") : label(chrome, "redeem_verify")}
+        <Button
+          type="button"
+          disabled={verifying || !code.trim()}
+          isLoading={verifying && Boolean(label(chrome, "redeem_verifying"))}
+          pendingLabel={label(chrome, "redeem_verifying") || undefined}
+          onClick={() => void verify()}
+        >
+          {label(chrome, "redeem_verify")}
         </Button>
       </div>
       {found ? <p className="text-sm">{found}</p> : null}

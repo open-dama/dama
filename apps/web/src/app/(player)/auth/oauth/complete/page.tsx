@@ -27,7 +27,7 @@ function OAuthCompleteContent() {
   const setSession = useAuthStore((s) => s.setSession);
   const setOAuthProfile = useAuthStore((s) => s.setOAuthProfile);
   const exchange = useOAuthExchangeMutation();
-  const enumsQuery = useClientEnumsQuery();
+  const enumsQuery = useClientEnumsQuery(true, { authRolesOnly: true });
   const providersQuery = useAuthProvidersQuery();
   const adsNavQuery = useClientNavQuery("ads");
   const signInModal = useOptionalSignInModal();
@@ -123,11 +123,13 @@ function OAuthCompleteContent() {
         const errorCode =
           lower.includes("supabase auth unavailable") || lower.includes("jwt secret")
             ? "auth_providers_unavailable"
-            : lower.includes("provider not allowed")
+            : lower.includes("provider not allowed") || lower.includes("provider is not enabled")
               ? "provider_not_allowed"
-              : lower.includes("oauth_email_denied") || lower.includes("email")
+              : lower.includes("email domain")
                 ? "oauth_email_denied"
-                : "oauth_exchange_failed";
+                : lower.includes("email address")
+                  ? "oauth_email_missing"
+                  : "oauth_exchange_failed";
         failRedirect(errorCode);
       }
     })();

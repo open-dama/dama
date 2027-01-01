@@ -203,7 +203,10 @@ export function WalletWorkspace({ moneyBasePath = "" }: WalletWorkspaceProps) {
   const mediaChrome = isMediaUploadChromeReady(mediaChromeQuery.data)
     ? mediaChromeQuery.data
     : undefined;
-  const flagsSettled = !flagsQuery.isLoading && (flagsQuery.isFetched || flagsQuery.isError);
+  const flagsSettled =
+    Boolean(flagsQuery.data) ||
+    flagsQuery.isError ||
+    (!flagsQuery.isLoading && flagsQuery.isFetched);
   const cashEnabled = flagsQuery.data?.cash_rmg_enabled === true;
   const disabledCountries = flagsQuery.data?.cash_rmg_disabled_countries;
   const cashPolicy = isCashRmgChromeReady(cashChromeQuery.data)
@@ -384,9 +387,10 @@ export function WalletWorkspace({ moneyBasePath = "" }: WalletWorkspaceProps) {
   const panelLoading =
     !flagsSettled ||
     !geoReady ||
-    geoQuery.isLoading ||
-    (Boolean(token) && eligibilityQuery.isLoading) ||
-    (Boolean(country) && (walletQuery.isLoading || routeQuery.isLoading));
+    (geoQuery.isLoading && !geoQuery.data) ||
+    (Boolean(token) && eligibilityQuery.isLoading && !eligibilityQuery.data) ||
+    (Boolean(country) &&
+      ((walletQuery.isLoading && !walletQuery.data) || (routeQuery.isLoading && !routeQuery.data)));
 
   const chromeRecord = chrome as unknown as Record<string, unknown> | undefined;
   const emptyVal = chromeOpt(chromeRecord, "empty_value").trim();
@@ -532,7 +536,7 @@ export function WalletWorkspace({ moneyBasePath = "" }: WalletWorkspaceProps) {
     ];
   }, [chrome, chromeRecord, emptyVal, sep]);
 
-  if (!hydrated || walletChromeQuery.isLoading || !flagsSettled) {
+  if (!hydrated || (walletChromeQuery.isLoading && !walletChromeQuery.data) || !flagsSettled) {
     return (
       <div className="w-full space-y-4">
         <WalletPanelSkeleton />
@@ -929,7 +933,7 @@ export function WalletWorkspace({ moneyBasePath = "" }: WalletWorkspaceProps) {
                   </Button>
                 ) : null}
               </div>
-              {payoutMethodsQuery.isLoading ? (
+              {payoutMethodsQuery.isLoading && !payoutMethodsQuery.data ? (
                 <div className="p-2">
                   <OpsDataTableSkeleton columns={methodColumns.length} rows={6} embedded />
                 </div>
@@ -957,7 +961,7 @@ export function WalletWorkspace({ moneyBasePath = "" }: WalletWorkspaceProps) {
               <div className="border-b border-[var(--dama-border)] p-4">
                 <p className="text-sm font-medium">{histTitle}</p>
               </div>
-              {payoutHistoryQuery.isLoading ? (
+              {payoutHistoryQuery.isLoading && !payoutHistoryQuery.data ? (
                 <div className="p-2">
                   <OpsDataTableSkeleton columns={payoutColumns.length} rows={6} embedded />
                 </div>

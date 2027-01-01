@@ -697,23 +697,152 @@ export function CampaignListSkeleton({ columns = 5 }: { columns?: number } = {})
   return <SearchableListPageSkeleton columns={columns} showCreateCta showStatusFilter />;
 }
 
-/** Host/admin cup workspace: title + KPI grid + tabs + setup form. */
-export function CupCampaignWorkspaceSkeleton() {
+type CupCampaignSkeletonPage = "overview" | "setup" | "offers" | "passes" | "report";
+
+/** Host/admin cup workspace: page body matches the live split or legacy tab layout. */
+export function CupCampaignWorkspaceSkeleton({
+  page,
+}: {
+  page?: CupCampaignSkeletonPage;
+} = {}) {
+  const showKpis = !page || page === "overview";
+  const showTabs = !page;
   return (
     <div className="space-y-6" aria-hidden>
       <ShimmerBlock className="h-8 w-48" />
-      <StatGridSkeleton count={6} cols={3} />
-      <div className="flex flex-wrap gap-2">
-        {Array.from({ length: 4 }, (_, i) => (
-          <ShimmerBlock key={i} className="h-9 w-24 rounded-md" />
-        ))}
-      </div>
-      <FormCardSkeleton />
+      {showKpis ? <StatGridSkeleton count={8} cols={3} /> : null}
+      {showTabs ? (
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <ShimmerBlock key={i} className="h-9 w-24 rounded-md" />
+          ))}
+        </div>
+      ) : null}
+      {page === "passes" ? (
+        <>
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+            <div className="w-full space-y-1.5 sm:max-w-md">
+              <ShimmerBlock className="h-4 w-24" />
+              <ShimmerBlock className="h-10 w-full rounded-md" />
+            </div>
+            <div className="w-full space-y-1.5 sm:w-48">
+              <ShimmerBlock className="h-4 w-20" />
+              <ShimmerBlock className="h-10 w-full rounded-md" />
+            </div>
+          </div>
+          <OpsDataTableSkeleton columns={4} rows={6} />
+        </>
+      ) : page === "report" ? (
+        <>
+          <OpsDataTableSkeleton columns={3} rows={6} />
+          <OpsDataTableSkeleton columns={2} rows={6} />
+          <OpsDataTableSkeleton columns={3} rows={6} />
+        </>
+      ) : (
+        <FormCardSkeleton />
+      )}
     </div>
   );
 }
 
-/** Redeem pass: title, Scan QR / Verify card, then searchable history table. */
+/** Host door card: title, blurb, copy/download/rotate actions. */
+export function HostDoorCardSkeleton() {
+  return (
+    <div className="space-y-2 rounded-lg border border-[var(--dama-border)] p-4" aria-hidden>
+      <ShimmerBlock className="h-4 w-32" />
+      <ShimmerBlock className="h-3 w-full max-w-md" />
+      <div className="flex flex-wrap gap-2">
+        <ShimmerBlock className="h-8 w-20 rounded-md" />
+        <ShimmerBlock className="h-8 w-24 rounded-md" />
+        <ShimmerBlock className="h-8 w-20 rounded-md" />
+      </div>
+    </div>
+  );
+}
+
+/** Player door scan: title, host name, then cup rows. */
+export function HostDoorScanSkeleton() {
+  return (
+    <section className="mx-auto w-full max-w-xl space-y-3 p-4" aria-hidden>
+      <ShimmerBlock className="h-6 w-48" />
+      <ShimmerBlock className="h-4 w-32" />
+      {Array.from({ length: 3 }, (_, i) => (
+        <div
+          key={i}
+          className="flex items-center justify-between gap-2 rounded-lg border border-[var(--dama-border)] p-3"
+        >
+          <div className="min-w-0 flex-1 space-y-2">
+            <ShimmerBlock className="h-4 w-40 max-w-full" />
+            <ShimmerBlock className="h-3 w-16" />
+          </div>
+          <ShimmerBlock className="h-8 w-20 rounded-md" />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** Split Cup campaigns ops page: title, optional door card, then cup picker. */
+export function CupCampaignOpsPageSkeleton({
+  page = "setup",
+}: {
+  page?: CupCampaignSkeletonPage;
+} = {}) {
+  return (
+    <div className="space-y-4" aria-hidden>
+      <ShimmerBlock className="h-8 w-48" />
+      <ShimmerBlock className="h-4 w-80 max-w-full" />
+      {page === "overview" ? <HostDoorCardSkeleton /> : null}
+      <div className="w-full max-w-md space-y-1.5">
+        <ShimmerBlock className="h-4 w-24" />
+        <ShimmerBlock className="h-10 w-full rounded-md" />
+      </div>
+    </div>
+  );
+}
+
+/** Scan QR / Verify closeout card: title, blurb, code field, two actions. */
+export function CupCampaignCloseoutSkeleton() {
+  return (
+    <div className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4" aria-hidden>
+      <ShimmerBlock className="h-6 w-40" />
+      <ShimmerBlock className="h-4 w-72 max-w-full" />
+      <div className="space-y-1.5">
+        <ShimmerBlock className="h-4 w-24" />
+        <ShimmerBlock className="h-10 w-full rounded-md" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <ShimmerBlock className="h-10 w-28 rounded-md" />
+        <ShimmerBlock className="h-10 w-24 rounded-md" />
+      </div>
+    </div>
+  );
+}
+
+/** Host Cup campaigns list: title, blurb, search, status, 6-col table. */
+export function CupCampaignsListPageSkeleton() {
+  return (
+    <div className="space-y-6" aria-hidden>
+      <div>
+        <ShimmerBlock className="h-8 w-48 sm:h-9" />
+        <ShimmerBlock className="mt-1 h-4 w-80 max-w-full" />
+      </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+        <div className="w-full space-y-1.5 sm:max-w-md">
+          <ShimmerBlock className="h-4 w-24" />
+          <ShimmerBlock className="h-10 w-full rounded-md" />
+        </div>
+        <div className="w-full space-y-1.5 sm:w-48">
+          <ShimmerBlock className="h-4 w-20" />
+          <ShimmerBlock className="h-10 w-full rounded-md" />
+        </div>
+      </div>
+      <OpsDataTableSkeleton columns={6} rows={8} />
+    </div>
+  );
+}
+
+/** Redeem pass: title, Scan QR / Verify card, then history search and table. */
 export function CupCampaignRedeemPageSkeleton() {
   return (
     <div className="space-y-6" aria-hidden>
@@ -721,8 +850,49 @@ export function CupCampaignRedeemPageSkeleton() {
         <ShimmerBlock className="h-8 w-48" />
         <ShimmerBlock className="mt-1 h-4 w-80 max-w-full" />
       </div>
-      <FormCardSkeleton />
-      <SearchableListPageSkeleton columns={6} showBlurb={false} />
+      <CupCampaignCloseoutSkeleton />
+      <div className="space-y-3">
+        <ShimmerBlock className="h-6 w-48" />
+        <div className="w-full space-y-1.5 sm:max-w-md">
+          <ShimmerBlock className="h-4 w-28" />
+          <ShimmerBlock className="h-10 w-full rounded-md" />
+        </div>
+        <OpsDataTableSkeleton columns={6} rows={6} />
+      </div>
+    </div>
+  );
+}
+
+/** Player dashboard Cup offers card: title, blurb, pass rows, CTA. */
+export function CupCampaignOffersCardSkeleton() {
+  return (
+    <section
+      className="space-y-3 rounded-xl border border-[var(--dama-border)] bg-[var(--dama-card)] p-4 shadow-[var(--dama-card-shadow)]"
+      aria-hidden
+    >
+      <div>
+        <ShimmerBlock className="h-6 w-40" />
+        <ShimmerBlock className="mt-1 h-4 w-72 max-w-full" />
+      </div>
+      {Array.from({ length: 3 }, (_, i) => (
+        <div key={i} className="space-y-1 rounded-md border border-[var(--dama-border)] px-3 py-2">
+          <ShimmerBlock className="h-4 w-36" />
+          <ShimmerBlock className="h-3 w-24" />
+        </div>
+      ))}
+      <ShimmerBlock className="h-9 w-28 rounded-md" />
+    </section>
+  );
+}
+
+/** Campaign prize commission quote: four muted summary lines. */
+export function CupCampaignPrizeQuoteSkeleton() {
+  return (
+    <div className="space-y-1" aria-hidden>
+      <ShimmerBlock className="h-3 w-48 max-w-full" />
+      <ShimmerBlock className="h-3 w-56 max-w-full" />
+      <ShimmerBlock className="h-3 w-44 max-w-full" />
+      <ShimmerBlock className="h-3 w-52 max-w-full" />
     </div>
   );
 }
@@ -849,6 +1019,7 @@ export function PortalDashboardSkeleton({
   showCampaignList = true,
   listRows = 3,
   portalLinkCount = 4,
+  showHostDoor = false,
   /** Ads: create+manage button row, then blurb, then text links. Events: outline button pills. */
   portalVariant = "events",
 }: {
@@ -858,6 +1029,7 @@ export function PortalDashboardSkeleton({
   showCampaignList?: boolean;
   listRows?: number;
   portalLinkCount?: number;
+  showHostDoor?: boolean;
   portalVariant?: "ads" | "events";
 }) {
   return (
@@ -870,6 +1042,7 @@ export function PortalDashboardSkeleton({
         </div>
         {showCreateCta ? <ShimmerBlock className="h-10 w-36 rounded-md" /> : null}
       </div>
+      {showHostDoor ? <HostDoorCardSkeleton /> : null}
       <StatGridSkeleton
         cols={kpiCols}
         count={kpiCount ?? kpiCols}
@@ -936,6 +1109,7 @@ export function PlayerDashboardSkeleton() {
       </div>
       <StatGridSkeleton cols={4} />
       <StatGridSkeleton cols={3} />
+      <CupCampaignOffersCardSkeleton />
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <ShimmerBlock className="h-6 w-40" />
@@ -1310,14 +1484,39 @@ export function PortalMainSkeleton() {
  * Route-aware portal content skeleton for RequireAuth hydrate - matches the
  * destination page skeleton so auth→page does not flash a generic layout.
  */
-export function portalRouteSkeleton(pathname: string) {
+function campaignSearchSelected(search: string): boolean {
+  const raw = (search || "").startsWith("?") ? search.slice(1) : search || "";
+  const params = new URLSearchParams(raw);
+  return Boolean((params.get("kind") || "").trim() && (params.get("id") || "").trim());
+}
+
+function campaignOpsRouteSkeleton(page: CupCampaignSkeletonPage, search: string) {
+  return (
+    <div className="space-y-4">
+      <CupCampaignOpsPageSkeleton page={page} />
+      {campaignSearchSelected(search) ? <CupCampaignWorkspaceSkeleton page={page} /> : null}
+    </div>
+  );
+}
+
+/** Ops route boot: picker chrome, plus workspace body when a cup is already selected. */
+export function CupCampaignOpsRouteFallback({
+  page,
+}: {
+  page: CupCampaignSkeletonPage;
+}) {
+  const search = typeof window !== "undefined" ? window.location.search : "";
+  return campaignOpsRouteSkeleton(page, search);
+}
+
+export function portalRouteSkeleton(pathname: string, search = "") {
   const p = (pathname || "/").split("?")[0] || "/";
   if (p === "/dashboard" || p.startsWith("/dashboard/")) return <PlayerDashboardSkeleton />;
   if (p === "/profile" || p.startsWith("/profile/")) return <ProfilePageSkeleton />;
   if (p === "/settings" || p.startsWith("/settings/")) return <SettingsPageSkeleton />;
   if (p === "/wallet" || p.startsWith("/wallet/")) return <WalletPanelSkeleton />;
   if (p === "/cup-offers" || p.startsWith("/cup-offers/")) {
-    return <CupOffersPageSkeleton />;
+    return <CupOffersPageSkeleton viewingCup={campaignSearchSelected(search)} />;
   }
   if (p === "/transactions" || p.startsWith("/transactions/")) {
     return <SearchableListPageSkeleton columns={7} showBlurb />;
@@ -1373,20 +1572,45 @@ export function portalRouteSkeleton(pathname: string) {
     return (
       <PortalDashboardSkeleton
         kpiCols={7}
-        kpiCount={8}
+        kpiCount={15}
         showCreateCta
         showCampaignList={false}
         portalLinkCount={6}
+        showHostDoor
         portalVariant="events"
       />
     );
   }
-  if (p === "/events/events" || p.startsWith("/events/events/")) return <EventsListSkeleton />;
-  if (p === "/events/campaigns" || p.startsWith("/events/campaigns/")) {
-    return <SearchableListPageSkeleton columns={6} showCreateCta showStatusFilter />;
+  if (p === "/events/events" || p.startsWith("/events/events/")) {
+    return <EventsListSkeleton columns={11} />;
+  }
+  if (p === "/events/campaigns") {
+    return <CupCampaignsListPageSkeleton />;
+  }
+  if (p.startsWith("/events/campaigns/overview")) {
+    return campaignOpsRouteSkeleton("overview", search);
+  }
+  if (p.startsWith("/events/campaigns/setup")) {
+    return campaignOpsRouteSkeleton("setup", search);
+  }
+  if (p.startsWith("/events/campaigns/offers")) {
+    return campaignOpsRouteSkeleton("offers", search);
+  }
+  if (p.startsWith("/events/campaigns/passes")) {
+    return campaignOpsRouteSkeleton("passes", search);
+  }
+  if (p.startsWith("/events/campaigns/report")) {
+    return campaignOpsRouteSkeleton("report", search);
+  }
+  if (p.startsWith("/events/campaigns/")) {
+    return campaignOpsRouteSkeleton("setup", search);
   }
   if (p === "/events/campaign" || p.startsWith("/events/campaign/")) {
-    return <CupCampaignWorkspaceSkeleton />;
+    return campaignSearchSelected(search) ? (
+      <CupCampaignWorkspaceSkeleton />
+    ) : (
+      <CupCampaignsListPageSkeleton />
+    );
   }
   if (p === "/events/redeem" || p.startsWith("/events/redeem/")) {
     return <CupCampaignRedeemPageSkeleton />;
@@ -1394,7 +1618,14 @@ export function portalRouteSkeleton(pathname: string) {
   if (p === "/events/join" || p.startsWith("/events/join/")) return <EventsJoinSkeleton />;
   if (p === "/events/analytics" || p.startsWith("/events/analytics/")) {
     return (
-      <AnalyticsPageSkeleton kpiCols={7} tableColumns={8} tableRows={4} showMetricsNote wrapTable />
+      <AnalyticsPageSkeleton
+        kpiCols={7}
+        kpiCount={12}
+        tableColumns={10}
+        tableRows={4}
+        showMetricsNote
+        wrapTable
+      />
     );
   }
   if (p === "/events/wallet" || p.startsWith("/events/wallet/")) return <WalletPanelSkeleton />;

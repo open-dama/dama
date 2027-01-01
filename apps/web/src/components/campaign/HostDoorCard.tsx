@@ -2,8 +2,10 @@
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { HostDoorCardSkeleton } from "@/components/ui/shimmer-skeletons";
 import { authHeaders, restClient } from "@/lib/api";
 import { apiRestUrl } from "@/lib/env";
+import { invalidateCupCampaign } from "@/lib/invalidate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -37,6 +39,8 @@ export function HostDoorCard({
     queryKey: ["host-door-card", official ? "official" : "mine", token ?? ""],
     enabled:
       Boolean(token) && Boolean(label(chrome, official ? "door_official_title" : "door_title")),
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Door>(path, { headers: authHeaders(token) });
       return data;
@@ -51,12 +55,13 @@ export function HostDoorCard({
       setConfirm(false);
       const msg = label(chrome, "door_rotated");
       if (msg) toast.success(msg);
-      await qc.invalidateQueries({ queryKey: ["host-door-card"] });
+      await invalidateCupCampaign(qc);
     },
   });
   const door = query.data;
   const title = label(chrome, official ? "door_official_title" : "door_title");
   if (!token || !title) return null;
+  if (query.isLoading && !query.data) return <HostDoorCardSkeleton />;
   const share = (door?.share_url || "").trim();
   const qrToken = (door?.token || "").trim();
 
@@ -113,7 +118,9 @@ export function HostDoorCard({
           description={label(chrome, "door_rotate_confirm")}
           cancelLabel={label(chrome, "cancel_action")}
           confirmLabel={label(chrome, "door_rotate")}
+          pendingLabel={label(chrome, "door_rotate_pending") || undefined}
           onConfirm={() => rotate.mutate()}
+          isPending={rotate.isPending}
           onOpenChange={setConfirm}
         />
       ) : null}

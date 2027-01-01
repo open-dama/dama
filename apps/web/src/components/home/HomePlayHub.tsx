@@ -28,6 +28,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
   BoardAreaSkeleton,
   BoardColumnSkeleton,
+  HostDoorScanSkeleton,
   LeaderboardPageSkeleton,
   PlatformStatsPageSkeleton,
   PlayHubSkeleton,
@@ -1058,8 +1059,10 @@ export function HomePlayHub({
           {boardsKeepAlive}
           {matchKeepAlive}
           <TournamentsPlayHubSkeleton
-            // Legacy view=events redirects to Community; same Tournament skeleton.
-            center={<TournamentsHubSkeleton count={6} />}
+            // Host-door scan paints its own scan skeleton; tournaments keep the cup grid.
+            center={
+              centerHostDoor ? <HostDoorScanSkeleton /> : <TournamentsHubSkeleton count={6} />
+            }
           />
         </>
       );

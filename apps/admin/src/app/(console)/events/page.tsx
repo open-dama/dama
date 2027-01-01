@@ -692,10 +692,12 @@ export default function ConsoleEventsCatalogPage() {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [focusEventId, hostedDisplayRows]);
 
-  if (chromeQuery.isLoading) {
+  const hostedSkeletonColumns = 9 + (flagsQuery.data?.cupCampaignEnabled === true ? 3 : 0);
+
+  if ((chromeQuery.isLoading && !chromeQuery.data) || (flagsQuery.isLoading && !flagsQuery.data)) {
     return (
       <div className="space-y-6">
-        <EventsPageSkeleton tab={tab} />
+        <EventsPageSkeleton tab={tab} hostedColumns={hostedSkeletonColumns} />
       </div>
     );
   }
@@ -707,14 +709,18 @@ export default function ConsoleEventsCatalogPage() {
     ) : null;
   }
 
-  if (roleLoading || (isAdmin && permsQuery.isLoading)) {
+  if (
+    roleLoading ||
+    (isAdmin && permsQuery.isLoading && !permsQuery.data) ||
+    (flagsQuery.isLoading && !flagsQuery.data)
+  ) {
     return (
       <div className="space-y-6">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">{chrome.page_title}</h1>
           <p className="mt-1 text-sm text-[var(--dama-muted)]">{chrome.page_blurb}</p>
         </div>
-        <EventsBodySkeleton tab={tab} />
+        <EventsBodySkeleton tab={tab} hostedColumns={hostedSkeletonColumns} />
       </div>
     );
   }
@@ -747,7 +753,7 @@ export default function ConsoleEventsCatalogPage() {
     );
   }
 
-  const pageLoading = canManage && (catalogQuery.isLoading || !draft);
+  const pageLoading = canManage && ((catalogQuery.isLoading && !catalogQuery.data) || !draft);
   const busy = save.isPending;
   const publicEventsFlagKey = (chrome.public_events_flag_key || "").trim();
   const publicRatedFlagKey = (chrome.public_rated_flag_key || "").trim();
@@ -895,8 +901,8 @@ export default function ConsoleEventsCatalogPage() {
               },
             ]}
           />
-          {hostedEventsQuery.isLoading ? (
-            <OpsDataTableSkeleton columns={9} rows={5} showSelection />
+          {hostedEventsQuery.isLoading && !hostedEventsQuery.data ? (
+            <OpsDataTableSkeleton columns={hostedSkeletonColumns} rows={5} showSelection />
           ) : hostedEventsQuery.error ? (
             <p className="text-sm text-[var(--dama-danger)]">{chrome.load_failed}</p>
           ) : (
@@ -1148,7 +1154,7 @@ export default function ConsoleEventsCatalogPage() {
               ]}
             />
           ) : null}
-          {reportsStatusFilter === null || reportsQuery.isLoading ? (
+          {reportsStatusFilter === null || (reportsQuery.isLoading && !reportsQuery.data) ? (
             <OpsDataTableSkeleton columns={5} rows={5} showSelection />
           ) : reportsQuery.error ? (
             <p className="text-sm text-[var(--dama-danger)]">{chrome.load_failed}</p>
@@ -1656,7 +1662,7 @@ export default function ConsoleEventsCatalogPage() {
                     ) : null}
                   </div>
                 ) : null}
-                {detailEntriesQuery.isLoading ? (
+                {detailEntriesQuery.isLoading && !detailEntriesQuery.data ? (
                   <OpsDataTableSkeleton columns={5} rows={4} />
                 ) : detailEntriesQuery.isError ? (
                   <p className="text-sm text-[var(--dama-danger)]">{chrome.load_failed}</p>

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:dama_mobile/features/events/community_player_chrome_soft.dart';
@@ -185,6 +186,7 @@ class _NotificationBellButtonState extends State<NotificationBellButton> {
   void initState() {
     super.initState();
     _inboxSub = NotificationInboxLive.changes.listen((_) {
+      QueryCache.invalidatePrefix(CacheKeys.cupCampaigns);
       if (mounted) unawaited(_loadUnread());
     });
     unawaited(_loadUnread());

@@ -99,6 +99,8 @@ export function CupCampaignPagedTables({
       passStatus,
     ],
     enabled: Boolean(token) && pageSize > 0 && mode === "passes",
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const params: Record<string, string | number> = { skip: passSkip, limit: pageSize };
       if (passQDebounced.trim()) params.q = passQDebounced.trim();
@@ -116,6 +118,8 @@ export function CupCampaignPagedTables({
   const membersQuery = useQuery({
     queryKey: ["cup-campaign-members-paged", token, entityKind, entityId, memberSkip, pageSize],
     enabled: Boolean(token) && pageSize > 0 && mode === "report",
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<{ members: MemberRow[]; meta: SkipPaginationMeta }>(
         `/cup-campaigns/${entityKind}/${entityId}/members`,
@@ -128,6 +132,8 @@ export function CupCampaignPagedTables({
   const invitesQuery = useQuery({
     queryKey: ["cup-campaign-invites-paged", token, entityKind, entityId, inviteSkip, pageSize],
     enabled: Boolean(token) && pageSize > 0 && mode === "report",
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<{ invites: InviteRow[]; meta: SkipPaginationMeta }>(
         `/cup-campaigns/${entityKind}/${entityId}/invites`,
@@ -140,6 +146,8 @@ export function CupCampaignPagedTables({
   const ledgerQuery = useQuery({
     queryKey: ["cup-campaign-ledger-paged", token, entityKind, entityId, ledgerSkip, pageSize],
     enabled: Boolean(token) && pageSize > 0 && mode === "report",
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<{ ledger: LedgerRow[]; meta: SkipPaginationMeta }>(
         `/cup-campaigns/${entityKind}/${entityId}/ledger`,
@@ -166,7 +174,7 @@ export function CupCampaignPagedTables({
         cell: (row: PassRow) => statusLabel(chrome, row.status),
       },
     ];
-    if (passesQuery.isLoading)
+    if (passesQuery.isLoading && !passesQuery.data)
       return <OpsDataTableSkeleton columns={columns.length || 4} rows={6} />;
     if (passesQuery.isError) {
       const msg = label(chrome, "load_failed");
@@ -218,7 +226,7 @@ export function CupCampaignPagedTables({
           columns={columns}
           data={passesQuery.data?.passes || []}
           getRowId={(row) => row.id}
-          isFetching={passesQuery.isFetching}
+          isFetching={passesQuery.isFetching && !passesQuery.isLoading}
           meta={passesQuery.data?.meta}
           onPage={setPassSkip}
           empty={label(chrome, "empty_passes")}
@@ -282,7 +290,7 @@ export function CupCampaignPagedTables({
       {label(chrome, "members_title") ? (
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">{label(chrome, "members_title")}</h2>
-          {membersQuery.isLoading ? (
+          {membersQuery.isLoading && !membersQuery.data ? (
             <OpsDataTableSkeleton columns={memberCols.length || 3} rows={6} />
           ) : membersQuery.isError ? (
             <p className="text-sm text-[var(--dama-danger)]">{label(chrome, "load_failed")}</p>
@@ -291,7 +299,7 @@ export function CupCampaignPagedTables({
               columns={memberCols}
               data={membersQuery.data?.members || []}
               getRowId={(row) => row.user_id}
-              isFetching={membersQuery.isFetching}
+              isFetching={membersQuery.isFetching && !membersQuery.isLoading}
               meta={membersQuery.data?.meta}
               onPage={setMemberSkip}
               empty={label(chrome, "empty_members")}
@@ -302,7 +310,7 @@ export function CupCampaignPagedTables({
       {label(chrome, "invites_title") ? (
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">{label(chrome, "invites_title")}</h2>
-          {invitesQuery.isLoading ? (
+          {invitesQuery.isLoading && !invitesQuery.data ? (
             <OpsDataTableSkeleton columns={inviteCols.length || 2} rows={6} />
           ) : invitesQuery.isError ? (
             <p className="text-sm text-[var(--dama-danger)]">{label(chrome, "load_failed")}</p>
@@ -311,7 +319,7 @@ export function CupCampaignPagedTables({
               columns={inviteCols}
               data={invitesQuery.data?.invites || []}
               getRowId={(row) => `${row.inviter_id || ""}-${row.invitee_id || ""}`}
-              isFetching={invitesQuery.isFetching}
+              isFetching={invitesQuery.isFetching && !invitesQuery.isLoading}
               meta={invitesQuery.data?.meta}
               onPage={setInviteSkip}
               empty={label(chrome, "empty_invites")}
@@ -322,7 +330,7 @@ export function CupCampaignPagedTables({
       {label(chrome, "ledger_title") ? (
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">{label(chrome, "ledger_title")}</h2>
-          {ledgerQuery.isLoading ? (
+          {ledgerQuery.isLoading && !ledgerQuery.data ? (
             <OpsDataTableSkeleton columns={ledgerCols.length || 3} rows={6} />
           ) : ledgerQuery.isError ? (
             <p className="text-sm text-[var(--dama-danger)]">{label(chrome, "load_failed")}</p>
@@ -331,7 +339,7 @@ export function CupCampaignPagedTables({
               columns={ledgerCols}
               data={ledgerQuery.data?.ledger || []}
               getRowId={(row) => `${row.user_id || ""}-${row.source || ""}-${row.points || 0}`}
-              isFetching={ledgerQuery.isFetching}
+              isFetching={ledgerQuery.isFetching && !ledgerQuery.isLoading}
               meta={ledgerQuery.data?.meta}
               onPage={setLedgerSkip}
               empty={label(chrome, "empty_ledger")}

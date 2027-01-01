@@ -2231,6 +2231,12 @@ func (s *SettingsStore) FreshMatchRewards(ctx context.Context) MatchRewardsConfi
 		return MatchRewardsConfig{Source: "unavailable"}
 	}
 	if err := s.ReloadProgression(ctx); err != nil {
+		// Keep the last good cache so a transient reload cannot block sign-in or awards.
+		s.mu.RLock()
+		defer s.mu.RUnlock()
+		if s.rewards.Source == "database" {
+			return s.rewards
+		}
 		return MatchRewardsConfig{Source: "unavailable"}
 	}
 	s.mu.RLock()
@@ -2994,6 +3000,70 @@ func (s *SettingsStore) ReloadClientEnums(ctx context.Context) error {
 	s.enums = cfg
 	s.mu.Unlock()
 	return nil
+}
+
+func clientEnumsHaveAuthRoles(cfg ClientEnumsConfig) bool {
+	return len(cfg.Roles) > 0 &&
+		len(cfg.ConsoleRoles) > 0 &&
+		len(cfg.PublisherRoles) > 0 &&
+		strings.TrimSpace(cfg.DefaultRole) != "" &&
+		strings.TrimSpace(cfg.Unavailable) != ""
+}
+
+func (s *SettingsStore) loadClientEnumsRaw(ctx context.Context) (ClientEnumsConfig, error) {
+	if s == nil || s.db == nil || !s.db.Ready() {
+		return ClientEnumsConfig{}, errors.New("client enums unavailable")
+	}
+	row := s.db.Pool.QueryRow(ctx, `SELECT value FROM platform_settings WHERE key = 'client_enums'`)
+	var raw []byte
+	if err := row.Scan(&raw); err != nil {
+		return ClientEnumsConfig{}, err
+	}
+	var cfg ClientEnumsConfig
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		return ClientEnumsConfig{}, err
+	}
+	if !clientEnumsHaveAuthRoles(cfg) {
+		return ClientEnumsConfig{}, errors.New("client_enums auth roles incomplete")
+	}
+	cfg.Source = "database"
+	return cfg, nil
+}
+
+// ClientEnumsForRead returns DB enums for public reads. Campaign catalog writes stay fail-closed.
+// Sign-in only needs auth roles, so a campaign-extra validation miss must not 503 this payload.
+func (s *SettingsStore) ClientEnumsForRead(ctx context.Context) (ClientEnumsConfig, error) {
+	if s == nil {
+		return ClientEnumsConfig{Source: "unavailable"}, errors.New("client enums unavailable")
+	}
+	if err := s.ReloadClientEnums(ctx); err == nil {
+		enums := s.ClientEnums()
+		if enums.Source == "database" {
+			return enums, nil
+		}
+	}
+	cached := s.ClientEnums()
+	if cached.Source == "database" && clientEnumsHaveAuthRoles(cached) {
+		return cached, nil
+	}
+	return s.loadClientEnumsRaw(ctx)
+}
+
+// AuthDefaultRole returns client_enums.default_role for OAuth minting.
+func (s *SettingsStore) AuthDefaultRole(ctx context.Context) string {
+	if s == nil {
+		return ""
+	}
+	enums := s.ClientEnums()
+	if enums.Source == "database" {
+		if role := strings.TrimSpace(enums.DefaultRole); role != "" {
+			return role
+		}
+	}
+	if loaded, err := s.ClientEnumsForRead(ctx); err == nil {
+		return strings.TrimSpace(loaded.DefaultRole)
+	}
+	return ""
 }
 
 // requireWalletLedgerKinds fail-closes when prize-pool guarantee ledger kinds are missing from client_enums.

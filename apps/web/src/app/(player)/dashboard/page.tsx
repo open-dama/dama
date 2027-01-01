@@ -67,7 +67,10 @@ export default function PlayerDashboardPage() {
   const cupOffersTitle = (cupOffersLink?.title || "").trim();
   const cupOffersHref = (cupOffersLink?.href || "").trim();
 
-  if (navQuery.isLoading || inspectChromeQuery.isLoading) {
+  if (
+    (navQuery.isLoading && !navQuery.data) ||
+    (inspectChromeQuery.isLoading && !inspectChromeQuery.data)
+  ) {
     return <PlayerDashboardSkeleton />;
   }
 
@@ -151,7 +154,7 @@ export default function PlayerDashboardPage() {
         </div>
       </div>
 
-      {meQuery.isLoading ? (
+      {meQuery.isLoading && !meQuery.data ? (
         <div
           className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--dama-border)] bg-[var(--dama-card)] px-4 py-3 shadow-[var(--dama-card-shadow)]"
           aria-hidden
@@ -194,7 +197,7 @@ export default function PlayerDashboardPage() {
         </div>
       ) : null}
 
-      {meQuery.isLoading ? (
+      {meQuery.isLoading && !meQuery.data ? (
         <>
           <StatGridSkeleton cols={4} />
           <StatGridSkeleton cols={3} />
@@ -233,7 +236,7 @@ export default function PlayerDashboardPage() {
               <KpiCard
                 label={(walletChrome.balance_label || "").trim()}
                 value={
-                  walletQuery.isLoading || !country ? (
+                  (walletQuery.isLoading && !walletQuery.data) || !country ? (
                     <ShimmerBlock className="mt-1 h-8 w-28 rounded-md" />
                   ) : walletQuery.data &&
                     typeof walletQuery.data.balance === "number" &&
@@ -253,7 +256,7 @@ export default function PlayerDashboardPage() {
               <KpiCard
                 label={(nav.dashboard_recent_results_title || "").trim()}
                 value={
-                  matchesQuery.isLoading ? (
+                  matchesQuery.isLoading && !matchesQuery.data ? (
                     <ShimmerBlock className="mt-1 h-8 w-16 rounded-md" />
                   ) : (
                     recentPlayed
@@ -290,7 +293,7 @@ export default function PlayerDashboardPage() {
             </Button>
           </div>
         ) : null}
-        {matchesQuery.isLoading ? (
+        {matchesQuery.isLoading && !matchesQuery.data ? (
           <div className="overflow-x-auto rounded-lg border border-[var(--dama-border)] bg-[var(--dama-card)] shadow-[var(--dama-card-shadow)]">
             <OpsDataTableSkeleton
               columns={4}

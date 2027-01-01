@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dama_mobile/core/cup_lifecycle.dart';
@@ -7,6 +8,7 @@ import 'package:dama_mobile/core/types/types.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
 import 'package:dama_mobile/features/events/events_dialog_shell.dart';
 import 'package:dama_mobile/features/events/hosting_organizer_chrome_soft.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -27,17 +29,54 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
   String _error = '';
   bool _loading = true;
 
+  bool? _tabVisible;
+  bool _routeCovered = false;
+  Timer? _livePoll;
+  StreamSubscription<void>? _live;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (mounted && _chrome != null) unawaited(_load(silent: true));
+    });
+    _livePoll = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (mounted && _chrome != null) unawaited(_load(silent: true));
+    });
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = '';
-    });
+  @override
+  void dispose() {
+    _livePoll?.cancel();
+    unawaited(_live?.cancel());
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _routeCovered = true;
+    } else if (_routeCovered) {
+      _routeCovered = false;
+      if (_chrome != null) unawaited(_load(silent: true));
+    }
+    final visible = TickerMode.of(context);
+    if (_tabVisible == false && visible && _chrome != null) {
+      unawaited(_load(silent: true));
+    }
+    _tabVisible = visible;
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = '';
+      });
+    }
     try {
       final chromeRes = await http.get(
         Uri.parse('${ApiConfig.baseUrl}/api/v1/public/events-organizer-chrome'),
@@ -52,7 +91,7 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
                 '';
       }
       if (chrome == null) {
-        if (!mounted) return;
+        if (!mounted || silent) return;
         setState(() {
           _chrome = null;
           _loading = false;
@@ -71,7 +110,7 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
           if (catMap is Map<String, dynamic> &&
               catMap.containsKey('hosted_events_enabled') &&
               catMap['hosted_events_enabled'] != true) {
-            if (!mounted) return;
+            if (!mounted || silent) return;
             final ready = chrome;
             setState(() {
               _chrome = ready;
@@ -98,6 +137,7 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
       if (!mounted) return;
       final ready = chrome;
       if (res.statusCode == 503) {
+        if (silent) return;
         setState(() {
           _chrome = ready;
           _loading = false;
@@ -106,6 +146,7 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
         return;
       }
       if (res.statusCode >= 300) {
+        if (silent) return;
         setState(() {
           _chrome = ready;
           _loading = false;
@@ -122,7 +163,7 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _loading = false;
         _error = softHostingFeatureDisabled(_chrome?.featureDisabled ?? '');
@@ -147,7 +188,7 @@ class _EventsAnalyticsPageState extends State<EventsAnalyticsPage> {
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
     if (_loading) {
-      return const Padding(padding: EdgeInsets.zero, child: WalletSkeleton());
+      return const EventsOrganizerAnalyticsSkeleton();
     }
     final chrome = _chrome;
     if (chrome == null) {

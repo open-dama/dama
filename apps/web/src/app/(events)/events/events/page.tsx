@@ -31,7 +31,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { EventsListSkeleton, OpsDataTableSkeleton } from "@/components/ui/shimmer-skeletons";
+import {
+  CupCampaignPrizeQuoteSkeleton,
+  EventsListSkeleton,
+  OpsDataTableSkeleton,
+} from "@/components/ui/shimmer-skeletons";
 import { useCheckoutMutation } from "@/hooks/mutation/useCheckoutMutation";
 import { useCloseHostedEventMutation } from "@/hooks/mutation/useCloseHostedEventMutation";
 import {
@@ -98,6 +102,7 @@ import { useAuthHydrated, useAuthStore } from "@/store/auth";
 import type { HostedEvent } from "@/types/events";
 import { isEventsOrganizerChromeReady } from "@/types/events-organizer-chrome";
 import { isPaymentModalChromeReady } from "@/types/payment-modal-chrome";
+import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -406,37 +411,30 @@ export default function EventsListPage() {
     prizePoolDisplay &&
     prizePoolGuaranteeCatalog &&
     (freeFundedPrizeFields || prizePoolGuarantee);
-  const [prizeQuote, setPrizeQuote] = useState<{
-    enabled?: boolean;
-    prize?: number;
-    commission_percent?: number;
-    commission?: number;
-    you_pay?: number;
-    players_receive?: number;
-    chrome?: Record<string, string>;
-  } | null>(null);
-  useEffect(() => {
-    const prize = prizeGuaranteeActive ? parsePositiveDecimal(guaranteeAmount) : null;
-    if (!token || prize == null) {
-      setPrizeQuote(null);
-      return;
-    }
-    let cancelled = false;
-    void restClient
-      .get("/cup-campaigns/prize-quote", {
+  const prizeForQuote = prizeGuaranteeActive ? parsePositiveDecimal(guaranteeAmount) : null;
+  const prizeQuoteQuery = useQuery({
+    queryKey: ["cup-campaign-prize-quote", token ?? "", "event", prizeForQuote ?? ""],
+    enabled: Boolean(token) && prizeForQuote != null,
+    staleTime: 0,
+    refetchOnMount: "always",
+    queryFn: async () => {
+      const { data } = await restClient.get<{
+        enabled?: boolean;
+        prize?: number;
+        commission_percent?: number;
+        commission?: number;
+        you_pay?: number;
+        players_receive?: number;
+        chrome?: Record<string, string>;
+      }>("/cup-campaigns/prize-quote", {
         headers: { Authorization: `Bearer ${token}` },
-        params: { kind: "event", prize: String(prize) },
-      })
-      .then(({ data }) => {
-        if (!cancelled) setPrizeQuote(data);
-      })
-      .catch(() => {
-        if (!cancelled) setPrizeQuote(null);
+        params: { kind: "event", prize: String(prizeForQuote) },
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [token, prizeGuaranteeActive, guaranteeAmount]);
+      return data;
+    },
+  });
+  const prizeQuote =
+    prizeForQuote == null || prizeQuoteQuery.isError ? null : (prizeQuoteQuery.data ?? null);
   const walletNeedForCreate = useMemo(() => {
     const host = hostFee != null && hostFee > 0 ? hostFee : 0;
     const g = prizeGuaranteeActive ? parsePositiveDecimal(guaranteeAmount) : null;
@@ -824,7 +822,7 @@ export default function EventsListPage() {
     }
   }, [paidGamesEnabled, freeCupFundedPrizeEnabled]);
 
-  if (!hydrated) return <EventsListSkeleton />;
+  if (!hydrated) return <EventsListSkeleton columns={11} />;
 
   if (!token) {
     return (
@@ -837,12 +835,12 @@ export default function EventsListPage() {
   }
 
   if (
-    chromeQuery.isLoading ||
-    catalogQuery.isLoading ||
-    featureFlagsQuery.isLoading ||
-    boardRulesQuery.isLoading
+    (chromeQuery.isLoading && !chromeQuery.data) ||
+    (catalogQuery.isLoading && !catalogQuery.data) ||
+    (featureFlagsQuery.isLoading && !featureFlagsQuery.data) ||
+    (boardRulesQuery.isLoading && !boardRulesQuery.data)
   ) {
-    return <EventsListSkeleton />;
+    return <EventsListSkeleton columns={11} />;
   }
 
   if (chromeQuery.isError || !chrome) {
@@ -1057,7 +1055,7 @@ export default function EventsListPage() {
             ) : null}
           </div>
         </div>
-        {listQuery.isLoading ? (
+        {listQuery.isLoading && !listQuery.data ? (
           <div className="p-2">
             <OpsDataTableSkeleton columns={11} rows={6} embedded />
           </div>
@@ -1556,12 +1554,18 @@ export default function EventsListPage() {
                           onValueChange={setGuaranteeAmount}
                           placeholder={chrome.prize_pool_guarantee_amount_placeholder}
                         />
-                        {prizeQuote?.enabled === true &&
-                        prizeQuote.chrome &&
-                        (prizeQuote.chrome.prize_quote_prize || "").trim() &&
-                        (prizeQuote.chrome.prize_quote_commission_fmt || "").trim() &&
-                        (prizeQuote.chrome.prize_quote_pay || "").trim() &&
-                        (prizeQuote.chrome.prize_quote_players || "").trim() ? (
+                        {prizeForQuote != null &&
+                        prizeQuoteQuery.isLoading &&
+                        !prizeQuoteQuery.data ? (
+                          <div className="mt-2">
+                            <CupCampaignPrizeQuoteSkeleton />
+                          </div>
+                        ) : prizeQuote?.enabled === true &&
+                          prizeQuote.chrome &&
+                          (prizeQuote.chrome.prize_quote_prize || "").trim() &&
+                          (prizeQuote.chrome.prize_quote_commission_fmt || "").trim() &&
+                          (prizeQuote.chrome.prize_quote_pay || "").trim() &&
+                          (prizeQuote.chrome.prize_quote_players || "").trim() ? (
                           <div className="mt-2 space-y-1 text-xs text-[var(--dama-muted)]">
                             <p>
                               {(prizeQuote.chrome.prize_quote_prize || "").trim()}

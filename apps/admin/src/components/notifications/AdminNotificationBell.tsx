@@ -15,7 +15,7 @@ import {
 import { useInfinitePanelScroll } from "@/hooks/useInfinitePanelScroll";
 import { useNotificationHrefNavigate } from "@/hooks/useNotificationHrefNavigate";
 import { formatNotificationWhen } from "@/lib/format-notification-when";
-import { invalidateAdminAvatars } from "@/lib/invalidate";
+import { invalidateAdminAvatars, invalidateCupCampaign } from "@/lib/invalidate";
 import { cn } from "@/lib/utils";
 import type { NotificationItem } from "@/types/notifications";
 import { useQueryClient } from "@tanstack/react-query";
@@ -55,6 +55,7 @@ export function AdminNotificationBell({ token }: { token: string }) {
     prevUnreadRef.current = next;
     if (prev !== null && next > prev) {
       void invalidateAdminAvatars(qc);
+      void invalidateCupCampaign(qc);
     }
   }, [qc, unread.data?.count]);
 

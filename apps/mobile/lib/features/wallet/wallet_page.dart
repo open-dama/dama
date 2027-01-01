@@ -877,7 +877,9 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
             ),
             body: const Padding(
               padding: EdgeInsets.all(16),
-              child: WalletSkeleton(),
+              child: SingleChildScrollView(
+                child: WalletSkeleton(showOffersCard: true),
+              ),
             ),
           );
         }
@@ -973,7 +975,7 @@ class _WalletViewState extends State<_WalletView> with WidgetsBindingObserver {
                 ),
               if (panelBusy) ...[
                 const SizedBox(height: 8),
-                const WalletSkeleton(),
+                const WalletSkeleton(showOffersCard: true),
               ],
               if (!panelBusy) ...[
                 _walletCard(

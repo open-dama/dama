@@ -6,6 +6,7 @@ import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
 import 'package:dama_mobile/features/campaign/cup_offers_page.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -29,6 +30,7 @@ class _CupCampaignOffersCardState extends State<CupCampaignOffersCard> {
   bool _enabled = false;
   bool _loaded = false;
   Timer? _refresh;
+  StreamSubscription<void>? _live;
 
   String get _cacheKey =>
       CacheKeys.cupCampaign(widget.accessToken, 'offers-card');
@@ -50,11 +52,35 @@ class _CupCampaignOffersCardState extends State<CupCampaignOffersCard> {
     _refresh = Timer.periodic(const Duration(seconds: 8), (_) {
       if (mounted) unawaited(_load());
     });
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (mounted) unawaited(_load());
+    });
+  }
+
+  bool _routeCovered = false;
+  bool? _tabVisible;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _routeCovered = true;
+    } else if (_routeCovered) {
+      _routeCovered = false;
+      unawaited(_load());
+    }
+    final visible = TickerMode.of(context);
+    if (_tabVisible == false && visible) {
+      unawaited(_load());
+    }
+    _tabVisible = visible;
   }
 
   @override
   void dispose() {
     _refresh?.cancel();
+    unawaited(_live?.cancel());
     super.dispose();
   }
 
@@ -131,7 +157,7 @@ class _CupCampaignOffersCardState extends State<CupCampaignOffersCard> {
     if (!_loaded) {
       return const Padding(
         padding: EdgeInsets.only(top: 12),
-        child: FormCardSkeleton(fields: 2),
+        child: CupCampaignOffersCardSkeleton(),
       );
     }
     if (!_ready || !_enabled) return const SizedBox.shrink();
@@ -177,8 +203,8 @@ class _CupCampaignOffersCardState extends State<CupCampaignOffersCard> {
           const SizedBox(height: 8),
           if (_t('view_offers').isNotEmpty)
             TextButton(
-              onPressed: () {
-                Navigator.of(context).push(
+              onPressed: () async {
+                await Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => CupOffersPage(
                       accessToken: widget.accessToken,
@@ -186,6 +212,7 @@ class _CupCampaignOffersCardState extends State<CupCampaignOffersCard> {
                     ),
                   ),
                 );
+                if (mounted) unawaited(_load());
               },
               child: Text(_t('view_offers')),
             ),

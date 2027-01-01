@@ -10,7 +10,7 @@ function AdsWalletBody() {
   const playbackQuery = useAdPlaybackQuery(true);
   const chrome = playbackQuery.data?.schedule_chrome;
   const base = moneyBasePathFromHref((chrome?.publisher_portal_wallet_href || "").trim());
-  if (playbackQuery.isLoading) return <WalletPanelSkeleton />;
+  if (playbackQuery.isLoading && !playbackQuery.data) return <WalletPanelSkeleton />;
   if (!chrome || !base) return null;
   return <WalletWorkspace moneyBasePath={base} />;
 }

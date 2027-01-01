@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dama_mobile/core/nav/manual_transfer_nav.dart';
@@ -17,6 +18,7 @@ import 'package:dama_mobile/features/events/hosting_organizer_chrome_soft.dart';
 import 'package:dama_mobile/features/events/join_event_page.dart';
 import 'package:dama_mobile/features/notifications/notification_bell.dart';
 import 'package:dama_mobile/features/notifications/notification_href_nav.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:dama_mobile/features/wallet/manual_transfer_page.dart';
 import 'package:dama_mobile/features/wallet/portal_wallet_focus.dart';
 import 'package:dama_mobile/features/wallet/receipts_page.dart';
@@ -73,21 +75,46 @@ class _EventsShellState extends State<EventsShell> {
   String _brandName = '';
   int _index = 0;
   bool _loading = true;
+  StreamSubscription<void>? _navLive;
+  bool _routeCovered = false;
 
   @override
   void initState() {
     super.initState();
     _loadNav();
+    _navLive = NotificationInboxLive.changes.listen((_) {
+      if (mounted && _tabs.isNotEmpty) unawaited(_loadNav(silent: true));
+    });
   }
 
-  Future<void> _loadNav() async {
+  @override
+  void dispose() {
+    unawaited(_navLive?.cancel() ?? Future<void>.value());
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _routeCovered = true;
+      return;
+    }
+    if (_routeCovered) {
+      _routeCovered = false;
+      if (_tabs.isNotEmpty) unawaited(_loadNav(silent: true));
+    }
+  }
+
+  Future<void> _loadNav({bool silent = false}) async {
     try {
       final res = await http.get(
         Uri.parse('${ApiConfig.baseUrl}/api/v1/platform/client-nav'),
       );
       if (res.statusCode >= 300) {
         // Fail closed: no invented English; keep skeleton until chrome can explain.
-        if (mounted) {
+        if (mounted && !silent) {
           setState(() {
             _tabs = const [];
             _navUnavailable = '';
@@ -103,7 +130,7 @@ class _EventsShellState extends State<EventsShell> {
           ? payload.eventsNavUnavailable
           : payload.mobileNavUnavailable;
       if (!isEventsBottomNavReady(payload)) {
-        if (!mounted) return;
+        if (!mounted || silent) return;
         setState(() {
           _tabs = const [];
           _brandName = '';
@@ -185,16 +212,23 @@ class _EventsShellState extends State<EventsShell> {
         idx = filtered.indexWhere((l) => l.routeKey == 'events_join');
       }
       if (!mounted) return;
+      final currentKey =
+          (_index >= 0 && _index < _tabs.length) ? _tabs[_index].routeKey : '';
+      var nextIndex = idx >= 0 ? idx : 0;
+      if (silent && currentKey.isNotEmpty) {
+        final kept = filtered.indexWhere((l) => l.routeKey == currentKey);
+        if (kept >= 0) nextIndex = kept;
+      }
       setState(() {
         _tabs = filtered;
         _brandName = brand;
         // Filtered-empty Hosting still uses DB unavailable (never invent copy).
         _navUnavailable = unavailable;
-        _index = idx >= 0 ? idx : 0;
+        _index = nextIndex;
         _loading = false;
       });
     } catch (_) {
-      if (mounted) {
+      if (mounted && !silent) {
         setState(() {
           _tabs = const [];
           _brandName = '';

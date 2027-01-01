@@ -10,6 +10,7 @@ export const restFeatureFlagsQueryKey = ["rest-feature-flags"] as const;
 export function useRestFeatureFlagsQuery() {
   return useQuery({
     staleTime: QueryStale.platform,
+    refetchOnMount: "always",
     queryKey: restFeatureFlagsQueryKey,
     queryFn: async (): Promise<FeatureFlags> => {
       const { data } = await restClient.get<FeatureFlags>("/feature-flags");

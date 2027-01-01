@@ -38,9 +38,14 @@ export default function EventsAnalyticsPage() {
   const analyticsQuery = useEventsAnalyticsQuery(token);
   const featureFlagsQuery = useFeatureFlagsQuery();
   const campaignOn = featureFlagsQuery.data?.cupCampaignEnabled === true;
+  const campaignKnown = Boolean(featureFlagsQuery.data);
+  const analyticsKpiCount = !campaignKnown || campaignOn ? 12 : 7;
+  const analyticsTableColumns = !campaignKnown || campaignOn ? 10 : 8;
   const campaignChromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
     enabled: Boolean(token),
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Record<string, string>>("/public/cup-campaign-chrome");
       return data;
@@ -210,7 +215,14 @@ export default function EventsAnalyticsPage() {
 
   if (!hydrated) {
     return (
-      <AnalyticsPageSkeleton kpiCols={7} tableColumns={8} tableRows={4} showMetricsNote wrapTable />
+      <AnalyticsPageSkeleton
+        kpiCols={7}
+        kpiCount={analyticsKpiCount}
+        tableColumns={analyticsTableColumns}
+        tableRows={4}
+        showMetricsNote
+        wrapTable
+      />
     );
   }
 
@@ -224,9 +236,16 @@ export default function EventsAnalyticsPage() {
     );
   }
 
-  if (chromeQuery.isLoading) {
+  if (chromeQuery.isLoading && !chromeQuery.data) {
     return (
-      <AnalyticsPageSkeleton kpiCols={7} tableColumns={8} tableRows={4} showMetricsNote wrapTable />
+      <AnalyticsPageSkeleton
+        kpiCols={7}
+        kpiCount={analyticsKpiCount}
+        tableColumns={analyticsTableColumns}
+        tableRows={4}
+        showMetricsNote
+        wrapTable
+      />
     );
   }
 
@@ -245,9 +264,20 @@ export default function EventsAnalyticsPage() {
     );
   }
 
-  if (token && catalogQuery.isLoading) {
+  if (
+    (token && catalogQuery.isLoading && !catalogQuery.data) ||
+    (featureFlagsQuery.isLoading && !featureFlagsQuery.data) ||
+    (token && campaignOn && campaignChromeQuery.isLoading && !campaignChromeQuery.data)
+  ) {
     return (
-      <AnalyticsPageSkeleton kpiCols={7} tableColumns={8} tableRows={4} showMetricsNote wrapTable />
+      <AnalyticsPageSkeleton
+        kpiCols={7}
+        kpiCount={analyticsKpiCount}
+        tableColumns={analyticsTableColumns}
+        tableRows={4}
+        showMetricsNote
+        wrapTable
+      />
     );
   }
 
@@ -279,8 +309,8 @@ export default function EventsAnalyticsPage() {
         <p className="mt-1 text-xs text-[var(--dama-muted)]">{chrome.analytics_metrics_note}</p>
       </div>
 
-      {analyticsQuery.isLoading ? (
-        <StatGridSkeleton cols={7} />
+      {analyticsQuery.isLoading && !analyticsQuery.data ? (
+        <StatGridSkeleton cols={7} count={12} />
       ) : totals ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7">
           {(() => {
@@ -395,9 +425,14 @@ export default function EventsAnalyticsPage() {
       ) : null}
 
       <div className="rounded-lg border border-[var(--dama-border)] bg-[var(--dama-card)] shadow-[var(--dama-card-shadow)]">
-        {analyticsQuery.isLoading ? (
+        {analyticsQuery.isLoading && !analyticsQuery.data ? (
           <div className="p-2">
-            <OpsDataTableSkeleton columns={8} rows={4} embedded showPagination={false} />
+            <OpsDataTableSkeleton
+              columns={analyticsTableColumns}
+              rows={4}
+              embedded
+              showPagination={false}
+            />
           </div>
         ) : (
           <OpsDataTable

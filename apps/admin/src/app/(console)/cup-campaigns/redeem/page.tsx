@@ -61,9 +61,13 @@ function RedeemInner() {
   useResetSkipOnChange(setSkip, [qDebounced]);
   const [lookup, setLookup] = useState("");
   const [reverseReason, setReverseReason] = useState("");
+  const [expirePending, setExpirePending] = useState(false);
+  const [reversePending, setReversePending] = useState(false);
   const chromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
     enabled: Boolean(token),
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Chrome>("/public/cup-campaign-chrome");
       return data;
@@ -74,6 +78,8 @@ function RedeemInner() {
   const historyQuery = useQuery({
     queryKey: ["cup-campaign-history", token ?? "", skip, pageSize, qDebounced],
     enabled: Boolean(token) && campaignOn && pageSize > 0,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const params: Record<string, string | number> = { skip, limit: pageSize };
       if (qDebounced.trim()) params.q = qDebounced.trim();
@@ -85,7 +91,11 @@ function RedeemInner() {
     },
   });
 
-  if (!token || flagsQuery.isLoading || chromeQuery.isLoading) {
+  if (
+    !token ||
+    (flagsQuery.isLoading && !flagsQuery.data) ||
+    (chromeQuery.isLoading && !chromeQuery.data)
+  ) {
     return <CupCampaignRedeemPageSkeleton />;
   }
   if (!campaignOn) {
@@ -152,8 +162,12 @@ function RedeemInner() {
         {label(chrome, "expire_action") ? (
           <Button
             variant="outline"
-            disabled={!lookup.trim()}
+            disabled={!lookup.trim() || expirePending}
+            isLoading={expirePending && Boolean(label(chrome, "expire_pending"))}
+            pendingLabel={label(chrome, "expire_pending") || undefined}
             onClick={async () => {
+              if (expirePending) return;
+              setExpirePending(true);
               try {
                 await restClient.post(
                   "/cup-campaigns/passes/expire",
@@ -166,6 +180,8 @@ function RedeemInner() {
               } catch (err) {
                 const msg = passErrorMessage(err, chrome);
                 if (msg) toast.error(msg);
+              } finally {
+                setExpirePending(false);
               }
             }}
           >
@@ -185,9 +201,12 @@ function RedeemInner() {
             </Field>
             <Button
               variant="outline"
-              disabled={!reverseReason.trim() || !lookup.trim()}
+              disabled={!reverseReason.trim() || !lookup.trim() || reversePending}
+              isLoading={reversePending && Boolean(label(chrome, "reverse_pending"))}
+              pendingLabel={label(chrome, "reverse_pending") || undefined}
               onClick={async () => {
-                if (!reverseReason.trim()) return;
+                if (!reverseReason.trim() || reversePending) return;
+                setReversePending(true);
                 try {
                   await restClient.post(
                     "/cup-campaigns/passes/reverse",
@@ -201,6 +220,8 @@ function RedeemInner() {
                 } catch (err) {
                   const msg = passErrorMessage(err, chrome);
                   if (msg) toast.error(msg);
+                } finally {
+                  setReversePending(false);
                 }
               }}
             >
@@ -229,14 +250,14 @@ function RedeemInner() {
           ) : null}
           {historyQuery.isError ? (
             <p className="text-sm text-[var(--dama-danger)]">{label(chrome, "load_failed")}</p>
-          ) : historyQuery.isLoading ? (
+          ) : historyQuery.isLoading && !historyQuery.data ? (
             <OpsDataTableSkeleton columns={columns.length || 5} rows={6} />
           ) : (
             <OpsDataTable
               columns={columns}
               data={historyQuery.data?.passes || []}
               getRowId={(row) => row.id}
-              isFetching={historyQuery.isFetching}
+              isFetching={historyQuery.isFetching && !historyQuery.isLoading}
               meta={historyQuery.data?.meta}
               onPage={setSkip}
               empty={label(chrome, "empty_redemptions")}

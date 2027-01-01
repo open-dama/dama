@@ -67,7 +67,7 @@ export function AdsDesktopRail() {
     () => (nav ? filterManualTransferNavLinks(pickLinks(nav), isManual) : []),
     [nav, isManual],
   );
-  const showNavSkeleton = !mounted || navQuery.isLoading;
+  const showNavSkeleton = !mounted || (navQuery.isLoading && !navQuery.data);
 
   return (
     <aside className="sticky top-0 z-30 hidden h-screen w-60 shrink-0 flex-col self-start overflow-hidden border-r border-[var(--dama-border)] bg-[var(--dama-card)] md:flex">

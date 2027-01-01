@@ -1,34 +1,40 @@
-import { restClient } from "@/lib/api";
+import { apiRestUrl } from "@/lib/env";
 import { mapRestAuthUser } from "@/lib/map-rest-auth-user";
 import type { AuthUser } from "@/types/auth";
 import { useMutation } from "@tanstack/react-query";
-import axios from "axios";
 
 export type OAuthExchangeResult = {
   accessToken: string;
   user: AuthUser;
 };
 
+/** Public mint: bypass the session interceptor so a leftover JWT cannot bounce this POST. */
 export function useOAuthExchangeMutation() {
   return useMutation({
     mutationFn: async (accessToken: string): Promise<OAuthExchangeResult> => {
-      try {
-        const { data } = await restClient.post<{
-          access_token: string;
-          user: Record<string, unknown>;
-        }>("/auth/oauth/supabase", { access_token: accessToken });
-        return {
-          accessToken: data.access_token,
-          user: mapRestAuthUser(data.user),
-        };
-      } catch (err) {
-        if (axios.isAxiosError(err)) {
-          const body = err.response?.data as { error?: string } | undefined;
-          const apiErr = (body?.error || "").trim();
-          if (apiErr) throw new Error(apiErr);
-        }
-        throw err;
+      const res = await fetch(`${apiRestUrl()}/auth/oauth/supabase`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ access_token: accessToken }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        access_token?: string;
+        user?: Record<string, unknown>;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error((data.error || "").trim());
       }
+      const accessTokenOut = (data.access_token || "").trim();
+      const user = mapRestAuthUser(data.user);
+      if (!accessTokenOut || !user.id) {
+        throw new Error((data.error || "").trim());
+      }
+      return {
+        accessToken: accessTokenOut,
+        user,
+      };
     },
   });
 }

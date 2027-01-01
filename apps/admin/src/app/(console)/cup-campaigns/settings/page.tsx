@@ -99,6 +99,8 @@ export default function CupCampaignSettingsPage() {
   const [settings, setSettings] = useState<SettingsDraft | null>(null);
   const chromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Chrome>("/public/cup-campaign-chrome");
       return data;
@@ -107,6 +109,8 @@ export default function CupCampaignSettingsPage() {
   const query = useQuery({
     queryKey: ["console-cup-campaign-settings", token ?? ""],
     enabled: Boolean(token),
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<{ settings: Settings; chrome: Chrome }>(
         "/console/cup-campaigns/settings",
@@ -146,7 +150,12 @@ export default function CupCampaignSettingsPage() {
     },
   });
 
-  if (query.isLoading || chromeQuery.isLoading) return <CupCampaignSettingsPageSkeleton />;
+  if (
+    (query.isLoading && !query.data) ||
+    (chromeQuery.isLoading && !chromeQuery.data && !query.data)
+  ) {
+    return <CupCampaignSettingsPageSkeleton />;
+  }
   if (
     query.isError ||
     chromeQuery.isError ||
@@ -250,7 +259,14 @@ export default function CupCampaignSettingsPage() {
             }
           />
         </Field>
-        <Button onClick={() => save.mutate()}>{label(chrome, "save_action")}</Button>
+        <Button
+          onClick={() => save.mutate()}
+          disabled={save.isPending}
+          isLoading={save.isPending && Boolean(label(chrome, "save_pending"))}
+          pendingLabel={label(chrome, "save_pending") || undefined}
+        >
+          {label(chrome, "save_action")}
+        </Button>
       </section>
     </div>
   );

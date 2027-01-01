@@ -13,7 +13,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CupCampaignWorkspaceSkeleton } from "@/components/ui/shimmer-skeletons";
+import {
+  CupCampaignOpsPageSkeleton,
+  CupCampaignWorkspaceSkeleton,
+} from "@/components/ui/shimmer-skeletons";
 import { authHeaders, restClient } from "@/lib/api";
 import { findClientNavHref } from "@/lib/cup-campaign-href";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
@@ -44,6 +47,8 @@ export function CupCampaignOpsPage({ page }: { page: CupCampaignOpsPageId }) {
   const kind = kindRaw === "tournament" || kindRaw === "event" ? kindRaw : null;
   const chromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Chrome>("/public/cup-campaign-chrome");
       return data;
@@ -56,6 +61,8 @@ export function CupCampaignOpsPage({ page }: { page: CupCampaignOpsPageId }) {
   const listQuery = useQuery({
     queryKey: ["cup-campaign-mine-picker", token ?? "", pageSize],
     enabled: Boolean(token) && pageSize > 0,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<{
         campaigns: Campaign[];
@@ -69,8 +76,18 @@ export function CupCampaignOpsPage({ page }: { page: CupCampaignOpsPageId }) {
     },
   });
 
-  if (!token || chromeQuery.isLoading || (pageSize < 1 && !chromeQuery.isFetched)) {
-    return <CupCampaignWorkspaceSkeleton />;
+  if (
+    !token ||
+    (chromeQuery.isLoading && !chromeQuery.data) ||
+    (listQuery.isLoading && !listQuery.data) ||
+    (pageSize < 1 && !chromeQuery.isFetched)
+  ) {
+    return (
+      <div className="space-y-4">
+        <CupCampaignOpsPageSkeleton page={page} />
+        {kind && id ? <CupCampaignWorkspaceSkeleton page={page} /> : null}
+      </div>
+    );
   }
   if (chromeQuery.isError || listQuery.isError) {
     const msg = label(chrome, "load_failed");
