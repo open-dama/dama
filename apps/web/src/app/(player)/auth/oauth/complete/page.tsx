@@ -8,6 +8,8 @@ import { useClientEnumsQuery } from "@/hooks/query/useClientEnumsQuery";
 import { useClientNavQuery } from "@/hooks/query/useClientNavQuery";
 import {
   isSafeAppPath,
+  oauthLoginChromeMessage,
+  oauthLoginErrorCode,
   resolveLoginPath,
   sanitizeCasualLoginDefault,
   sanitizeLoginNext,
@@ -53,6 +55,9 @@ function OAuthCompleteContent() {
       try {
         if (!providersQuery.data) {
           throw new Error("");
+        }
+        if (enumsQuery.isError || !enumsQuery.data) {
+          throw new Error(providersQuery.data.login_failed_message || "");
         }
         const supabase = createClient();
         // PKCE cookies can lag one tick after the server callback redirect - retry briefly.
@@ -110,26 +115,17 @@ function OAuthCompleteContent() {
         }
         router.replace(next);
       } catch (e) {
-        const msg = (providersQuery.data?.login_failed_message || "").trim();
+        const errorCode = oauthLoginErrorCode(e);
+        const msg =
+          oauthLoginChromeMessage(providersQuery.data, errorCode) ||
+          (providersQuery.data?.login_failed_message || "").trim();
         setError(msg);
         if (msg) toast.error(msg);
-        const detail = e instanceof Error ? e.message : "";
         try {
           await createClient().auth.signOut();
         } catch {
           /* ignore */
         }
-        const lower = detail.toLowerCase();
-        const errorCode =
-          lower.includes("supabase auth unavailable") || lower.includes("jwt secret")
-            ? "auth_providers_unavailable"
-            : lower.includes("provider not allowed") || lower.includes("provider is not enabled")
-              ? "provider_not_allowed"
-              : lower.includes("email domain")
-                ? "oauth_email_denied"
-                : lower.includes("email address")
-                  ? "oauth_email_missing"
-                  : "oauth_exchange_failed";
         failRedirect(errorCode);
       }
     })();
@@ -137,6 +133,7 @@ function OAuthCompleteContent() {
     adsNavQuery.data,
     adsNavQuery.isLoading,
     enumsQuery.data,
+    enumsQuery.isError,
     enumsQuery.isLoading,
     params,
     providersQuery.data,

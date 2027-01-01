@@ -110,17 +110,14 @@ func (s *UserStore) GetByEmail(ctx context.Context, email string) (*domain.User,
 }
 
 // UpsertOAuthGoogle creates or links a Google/Supabase identity to a dama user.
-// startingRating is applied only when inserting a brand-new row (existing accounts keep their rating).
-// Pass match_rewards.starting_rating (must be >= match_rewards.rating_floor, enforced by callers/settings).
+// Existing linked or email-matched accounts keep their stored username, role, and rating.
+// New rows require username, role, and startingRating >= 0.
 func (s *UserStore) UpsertOAuthGoogle(ctx context.Context, supabaseUserID, email, username, role, avatarURL string, startingRating int) (*domain.User, error) {
 	if s.db == nil || !s.db.Ready() {
 		return nil, fmt.Errorf("service temporarily unavailable")
 	}
-	if supabaseUserID == "" || email == "" || username == "" || role == "" {
+	if supabaseUserID == "" || email == "" {
 		return nil, fmt.Errorf("oauth identity incomplete")
-	}
-	if startingRating < 0 {
-		return nil, fmt.Errorf("starting_rating must be >= 0")
 	}
 	if existing, err := s.GetBySupabaseID(ctx, supabaseUserID); err == nil {
 		// Fill empty avatars from Google only - never clobber an uploaded game avatar.
@@ -160,6 +157,12 @@ func (s *UserStore) UpsertOAuthGoogle(ctx context.Context, supabaseUserID, email
 			return nil, err
 		}
 		return s.GetByID(ctx, byEmail.ID)
+	}
+	if username == "" || role == "" {
+		return nil, fmt.Errorf("oauth identity incomplete")
+	}
+	if startingRating < 0 {
+		return nil, fmt.Errorf("starting_rating must be >= 0")
 	}
 
 	now := time.Now().UTC()

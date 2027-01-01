@@ -28,7 +28,16 @@ restClient.interceptors.response.use(
         ? (err as { response?: { data?: unknown } }).response?.data
         : undefined;
     const { error, errorKey } = normalizeApiErrorPayload(data);
-    if (status === 401 && useAuthStore.getState().token) {
+    const reqUrl =
+      err && typeof err === "object" && "config" in err
+        ? String((err as { config?: { url?: string } }).config?.url || "")
+        : "";
+    // Public mint 401 is an invalid Google token, not an expired dama JWT.
+    if (
+      status === 401 &&
+      useAuthStore.getState().token &&
+      !reqUrl.includes("/auth/oauth/supabase")
+    ) {
       clearSessionAndBounceToLogin();
     }
     if (errorKey) {

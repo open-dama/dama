@@ -5,7 +5,12 @@ import { useOAuthExchangeMutation } from "@/hooks/mutation/useOAuthExchangeMutat
 import { useAuthProvidersQuery } from "@/hooks/query/useAuthProvidersQuery";
 import { useClientEnumsQuery } from "@/hooks/query/useClientEnumsQuery";
 import { useConsoleNavQuery } from "@/hooks/query/useConsoleNavQuery";
-import { isSafeAppPath, resolveLoginPath } from "@/lib/auth-providers";
+import {
+  isSafeAppPath,
+  oauthLoginChromeMessage,
+  oauthLoginErrorCode,
+  resolveLoginPath,
+} from "@/lib/auth-providers";
 import { claimAdminOAuthExchange } from "@/lib/oauth-exchange-latch";
 import { isConsoleRole } from "@/lib/rbac";
 import { createClient } from "@/lib/supabase/client";
@@ -119,7 +124,10 @@ function OAuthCompleteContent() {
         // Hard navigation: persist + RequireAuth hydrate cleanly on dashboard.
         window.location.replace(next);
       } catch (e) {
-        const msg = (providersQuery.data?.login_failed_message || "").trim();
+        const errorCode = oauthLoginErrorCode(e);
+        const msg =
+          oauthLoginChromeMessage(providersQuery.data, errorCode) ||
+          (providersQuery.data?.login_failed_message || "").trim();
         setError(msg || "\u00a0");
         if (msg) toast.error(msg);
         try {
@@ -127,16 +135,6 @@ function OAuthCompleteContent() {
         } catch {
           /* ignore */
         }
-        const detail = e instanceof Error ? e.message : "";
-        const lower = detail.toLowerCase();
-        const errorCode =
-          lower.includes("rate limit") || lower.includes("429")
-            ? "oauth_exchange_failed"
-            : lower.includes("supabase auth unavailable") || lower.includes("jwt secret")
-              ? "auth_providers_unavailable"
-              : lower.includes("provider not allowed")
-                ? "provider_not_allowed"
-                : "oauth_exchange_failed";
         failRedirect(errorCode);
       }
     })();
