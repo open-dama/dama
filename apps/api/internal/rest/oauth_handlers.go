@@ -23,7 +23,7 @@ func (a *AuthAPI) writeAuthProvidersErr(w http.ResponseWriter, status int, key s
 	if a.Settings != nil {
 		msg = strings.TrimSpace(a.Settings.AuthProvidersChromeString(key))
 	}
-	writeJSON(w, status, map[string]string{"error": msg})
+	writeJSON(w, status, map[string]string{"error": msg, "error_key": strings.TrimSpace(key)})
 }
 
 // ListAuthProviders returns DB-backed Google social sign-in chrome.
@@ -135,7 +135,17 @@ func (a *AuthAPI) ExchangeSupabaseOAuth(w http.ResponseWriter, r *http.Request) 
 	}
 
 	role := ""
-	if a.Settings != nil {
+	username := ""
+	if linked && a.Users != nil {
+		if existing, lookupErr := a.Users.GetBySupabaseID(r.Context(), ident.Sub); lookupErr == nil && existing != nil {
+			role = strings.TrimSpace(existing.Role)
+			username = strings.TrimSpace(existing.Username)
+		} else if byEmail, emailErr := a.Users.GetByEmail(r.Context(), ident.Email); emailErr == nil && byEmail != nil {
+			role = strings.TrimSpace(byEmail.Role)
+			username = strings.TrimSpace(byEmail.Username)
+		}
+	}
+	if role == "" && a.Settings != nil {
 		role = a.Settings.AuthDefaultRole(r.Context())
 	}
 	if role == "" {
@@ -143,15 +153,17 @@ func (a *AuthAPI) ExchangeSupabaseOAuth(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	username, err := oauthUsername(ident.Name, ident.Email, ident.Sub)
-	if err != nil {
-		a.writeAuthProvidersErr(w, http.StatusBadRequest, "err_username_unavailable")
-		return
-	}
-	username, err = ensureUniqueUsername(r.Context(), a.Users, username)
-	if err != nil {
-		a.writeAuthProvidersErr(w, http.StatusConflict, "err_account_create_failed")
-		return
+	if username == "" {
+		username, err = oauthUsername(ident.Name, ident.Email, ident.Sub)
+		if err != nil {
+			a.writeAuthProvidersErr(w, http.StatusBadRequest, "err_username_unavailable")
+			return
+		}
+		username, err = ensureUniqueUsername(r.Context(), a.Users, username)
+		if err != nil {
+			a.writeAuthProvidersErr(w, http.StatusConflict, "err_account_create_failed")
+			return
+		}
 	}
 
 	startingRating := -1
@@ -161,14 +173,10 @@ func (a *AuthAPI) ExchangeSupabaseOAuth(w http.ResponseWriter, r *http.Request) 
 			startingRating = rewards.StartingRating
 		}
 	}
-	if startingRating < 0 {
-		if !linked {
-			log.Printf("oauth: starting rating unavailable for new account")
-			a.writeAuthProvidersErr(w, http.StatusServiceUnavailable, "err_sign_in_incomplete")
-			return
-		}
-		// Existing accounts keep their stored rating; upsert ignores this value.
-		startingRating = 0
+	if startingRating < 0 && !linked {
+		log.Printf("oauth: starting rating unavailable for new account")
+		a.writeAuthProvidersErr(w, http.StatusServiceUnavailable, "err_sign_in_incomplete")
+		return
 	}
 
 	user, err := a.Users.UpsertOAuthGoogle(r.Context(), ident.Sub, ident.Email, username, role, ident.Avatar, startingRating)

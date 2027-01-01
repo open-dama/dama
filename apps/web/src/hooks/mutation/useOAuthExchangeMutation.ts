@@ -1,4 +1,4 @@
-import { apiRestUrl } from "@/lib/env";
+import { restClient } from "@/lib/api";
 import { mapRestAuthUser } from "@/lib/map-rest-auth-user";
 import type { AuthUser } from "@/types/auth";
 import { useMutation } from "@tanstack/react-query";
@@ -8,28 +8,18 @@ export type OAuthExchangeResult = {
   user: AuthUser;
 };
 
-/** Public mint: bypass the session interceptor so a leftover JWT cannot bounce this POST. */
+/** Public mint: Axios keeps API `error_key` after interceptor normalization. */
 export function useOAuthExchangeMutation() {
   return useMutation({
     mutationFn: async (accessToken: string): Promise<OAuthExchangeResult> => {
-      const res = await fetch(`${apiRestUrl()}/auth/oauth/supabase`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ access_token: accessToken }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
+      const { data } = await restClient.post<{
         access_token?: string;
         user?: Record<string, unknown>;
-        error?: string;
-      };
-      if (!res.ok) {
-        throw new Error((data.error || "").trim());
-      }
+      }>("/auth/oauth/supabase", { access_token: accessToken });
       const accessTokenOut = (data.access_token || "").trim();
       const user = mapRestAuthUser(data.user);
       if (!accessTokenOut || !user.id) {
-        throw new Error((data.error || "").trim());
+        throw new Error("");
       }
       return {
         accessToken: accessTokenOut,

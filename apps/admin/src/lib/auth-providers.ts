@@ -1,3 +1,4 @@
+import { isApiClientError } from "@/lib/api-client-error";
 import type { AuthProvidersResponse } from "@/types/auth-providers";
 
 /** Provider ids come only from auth-providers API (Google-only while DB lists google). */
@@ -59,4 +60,62 @@ export function resolveOAuthCompletePath(chrome: AuthProvidersResponse | null | 
   const fromApi = (chrome?.site?.path_oauth_complete || "").trim();
   if (fromApi && isSafeAppPath(fromApi)) return fromApi;
   return "";
+}
+
+/** Map mint failures to login `?error=` codes. Prefer API `error_key`. */
+export function oauthLoginErrorCode(err: unknown): string {
+  const key = isApiClientError(err) ? (err.errorKey || "").trim() : "";
+  if (
+    key === "login_missing_supabase_env" ||
+    key === "login_auth_providers_unavailable" ||
+    key === "err_email_policy_unavailable" ||
+    key === "err_invalid_oauth_token"
+  ) {
+    return "auth_providers_unavailable";
+  }
+  if (key === "login_provider_disabled_message") return "provider_not_allowed";
+  if (key === "err_oauth_email_denied") return "oauth_email_denied";
+  if (key === "login_oauth_email_missing") return "oauth_email_missing";
+
+  const detail = err instanceof Error ? err.message : "";
+  const lower = detail.toLowerCase();
+  if (lower.includes("rate limit") || lower.includes("429")) {
+    return "oauth_exchange_failed";
+  }
+  if (lower.includes("supabase auth unavailable") || lower.includes("jwt secret")) {
+    return "auth_providers_unavailable";
+  }
+  if (lower.includes("provider not allowed") || lower.includes("provider is not enabled")) {
+    return "provider_not_allowed";
+  }
+  if (lower.includes("email domain")) return "oauth_email_denied";
+  if (lower.includes("email address")) return "oauth_email_missing";
+  return "oauth_exchange_failed";
+}
+
+/** Chrome copy for a login `?error=` code. Fail closed to empty, never invent English. */
+export function oauthLoginChromeMessage(
+  chrome: AuthProvidersResponse | null | undefined,
+  errorCode: string,
+): string {
+  if (!chrome) return "";
+  if (errorCode === "missing_supabase_env") return (chrome.login_missing_supabase_env || "").trim();
+  if (errorCode === "oauth_exchange_failed")
+    return (chrome.login_oauth_exchange_failed || "").trim();
+  if (errorCode === "oauth_email_missing") return (chrome.login_oauth_email_missing || "").trim();
+  if (errorCode === "oauth_email_denied") return (chrome.login_oauth_email_denied || "").trim();
+  if (errorCode === "provider_not_allowed" || errorCode === "provider_missing") {
+    return (chrome.login_provider_disabled_message || "").trim();
+  }
+  if (errorCode === "auth_providers_unavailable") {
+    return (chrome.login_auth_providers_unavailable || "").trim();
+  }
+  if (errorCode === "login_default_next_missing") {
+    return (
+      chrome.admin_login_default_next_missing ||
+      chrome.login_default_next_missing ||
+      ""
+    ).trim();
+  }
+  return (chrome.login_failed_message || "").trim();
 }

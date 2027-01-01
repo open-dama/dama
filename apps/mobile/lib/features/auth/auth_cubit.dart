@@ -94,6 +94,33 @@ class AuthCubit extends Cubit<AuthState> {
     return (_chrome?.loginFailedMessage ?? '').trim();
   }
 
+  String _oauthFailMsg(String errorKey) {
+    final chrome = _chrome;
+    switch (errorKey.trim()) {
+      case 'login_missing_supabase_env':
+        return _failMsg(chrome?.missingSupabaseEnv);
+      case 'login_auth_providers_unavailable':
+      case 'err_email_policy_unavailable':
+      case 'err_invalid_oauth_token':
+        return _failMsg(chrome?.authProvidersUnavailable);
+      case 'login_provider_disabled_message':
+        return _failMsg(chrome?.providerDisabledMessage);
+      case 'login_oauth_email_missing':
+        return _failMsg(chrome?.oauthEmailMissing);
+      case 'err_oauth_email_denied':
+        return _failMsg(chrome?.oauthEmailDenied);
+      case 'err_sign_in_incomplete':
+      case 'err_account_create_failed':
+      case 'err_default_role_unavailable':
+      case 'err_username_unavailable':
+      case 'err_account_disabled':
+      case 'err_token_issue_failed':
+        return _failMsg(chrome?.oauthExchangeFailed);
+      default:
+        return _failMsg(chrome?.oauthExchangeFailed);
+    }
+  }
+
   /// Smoke / integration: apply a dama JWT without Supabase (optional).
   void applyE2ESession({
     required String accessToken,
@@ -198,7 +225,14 @@ class AuthCubit extends Cubit<AuthState> {
         body: jsonEncode({'access_token': supabaseAccessToken}),
       );
       if (res.statusCode >= 300) {
-        emit(state.copyWith(loading: false, error: _failMsg()));
+        var errorKey = '';
+        try {
+          final errMap = jsonDecode(res.body);
+          if (errMap is Map) {
+            errorKey = (errMap['error_key'] ?? '').toString().trim();
+          }
+        } catch (_) {}
+        emit(state.copyWith(loading: false, error: _oauthFailMsg(errorKey)));
         return;
       }
       final map = jsonDecode(res.body) as Map<String, dynamic>;

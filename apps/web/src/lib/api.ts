@@ -35,16 +35,20 @@ restClient.interceptors.response.use(
         err && typeof err === "object" && "config" in err
           ? String((err as { config?: { url?: string } }).config?.url || "")
           : "";
+      const oauthMint = reqUrl.includes("/auth/oauth/supabase");
       const softBackground =
-        reqUrl.includes("/presence/heartbeat") ||
-        reqUrl.includes("/devices/fingerprint") ||
-        reqUrl.includes("/auth/oauth/supabase");
-      if (softBackground) {
-        useAuthStore.getState().clearSession();
-        // Quiet reject - presence probes must not surface Axios "status code 401" toasts.
-        return Promise.reject(new ApiClientError("", { status: 401, errorKey: "session_expired" }));
+        reqUrl.includes("/presence/heartbeat") || reqUrl.includes("/devices/fingerprint");
+      // Public mint 401 is an invalid Google token, not an expired dama JWT.
+      if (!oauthMint) {
+        if (softBackground) {
+          useAuthStore.getState().clearSession();
+          // Quiet reject - presence probes must not surface Axios "status code 401" toasts.
+          return Promise.reject(
+            new ApiClientError("", { status: 401, errorKey: "session_expired" }),
+          );
+        }
+        clearSessionAndBounceToLogin();
       }
-      clearSessionAndBounceToLogin();
     }
     if (errorKey) {
       // Key only - never put API `error` English/JSON into Error.message

@@ -13,6 +13,10 @@ class AuthProvidersChrome {
     required this.providersEmptyMessage,
     required this.authProvidersUnavailable,
     required this.missingSupabaseEnv,
+    required this.oauthExchangeFailed,
+    required this.oauthEmailMissing,
+    required this.oauthEmailDenied,
+    required this.providerDisabledMessage,
     required this.oauthParamsByProvider,
     required this.oauthParamsMissingByProvider,
     required this.navSignInLabel,
@@ -27,6 +31,10 @@ class AuthProvidersChrome {
   final String providersEmptyMessage;
   final String authProvidersUnavailable;
   final String missingSupabaseEnv;
+  final String oauthExchangeFailed;
+  final String oauthEmailMissing;
+  final String oauthEmailDenied;
+  final String providerDisabledMessage;
 
   /// `{id}` → access_type / prompt from `{id}_oauth_*` chrome keys.
   final Map<String, ({String accessType, String prompt})> oauthParamsByProvider;
@@ -84,6 +92,14 @@ class AuthProvidersChrome {
           (map['login_auth_providers_unavailable'] as String?)?.trim() ?? '',
       missingSupabaseEnv:
           (map['login_missing_supabase_env'] as String?)?.trim() ?? '',
+      oauthExchangeFailed:
+          (map['login_oauth_exchange_failed'] as String?)?.trim() ?? '',
+      oauthEmailMissing:
+          (map['login_oauth_email_missing'] as String?)?.trim() ?? '',
+      oauthEmailDenied:
+          (map['login_oauth_email_denied'] as String?)?.trim() ?? '',
+      providerDisabledMessage:
+          (map['login_provider_disabled_message'] as String?)?.trim() ?? '',
       oauthParamsByProvider: oauthParams,
       oauthParamsMissingByProvider: oauthMissing,
       navSignInLabel: (map['nav_sign_in_label'] as String?)?.trim() ?? '',
