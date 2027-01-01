@@ -163,7 +163,7 @@ These extras do not replace the cash-prize rules above.
 - Public or private visibility
 - Board size 8x8 or 10x10
 - Prize thumbnail and gallery, uploaded after create
-- Optional cup campaign and sponsor offers. Campaign points never enter the cash wallet.
+- Optional cup campaign and sponsor offers, including Social media follow points, No expiry or Length on a pass, and the permanent door QR. Campaign points never enter the cash wallet.
 - Arena win rewards, a separate cash program with its own gates and budgets
 
 ---
