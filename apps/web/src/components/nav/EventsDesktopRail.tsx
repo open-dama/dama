@@ -6,6 +6,7 @@ import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
 import { useDetectBrowserCountryQuery } from "@/hooks/query/useDetectBrowserCountryQuery";
 import { usePaymentRouteQuery } from "@/hooks/query/usePaymentRouteQuery";
 import { useClientMounted } from "@/hooks/useClientMounted";
+import { hostCampaignNavHref } from "@/lib/cup-campaign-href";
 import { softHostingBrandName } from "@/lib/hosting-organizer-chrome-soft";
 import { filterManualTransferNavLinks } from "@/lib/manual-transfer-nav";
 import { pickHostingNavLinks } from "@/lib/player-nav";
@@ -22,6 +23,7 @@ import {
   type LucideIcon,
   QrCode,
   Receipt,
+  Share2,
   Ticket,
   Trophy,
   Wallet,
@@ -38,6 +40,7 @@ const ICONS: Record<string, LucideIcon> = {
   events_campaigns: Ticket,
   events_campaigns_overview: Ticket,
   events_campaigns_setup: Ticket,
+  events_campaigns_social: Share2,
   events_campaigns_offers: Ticket,
   events_campaigns_passes: QrCode,
   events_campaigns_report: BarChart3,
@@ -89,6 +92,7 @@ function pickLinks(nav: ClientNavPayload): ClientNavLink[] {
 export function EventsDesktopRail() {
   const pathname = usePathname() || "";
   const mounted = useClientMounted();
+  const campaignSearch = mounted ? window.location.search : "";
   const token = useAuthStore((s) => s.token);
   const navQuery = useClientNavFullQuery(true);
   const geoQuery = useDetectBrowserCountryQuery(Boolean(token));
@@ -159,11 +163,14 @@ export function EventsDesktopRail() {
                     {openCampaigns ? (
                       <ul className="space-y-0.5 pb-2 pl-1">
                         {children.map((child) => {
-                          const href = (child.href || "").trim();
+                          const href = hostCampaignNavHref(
+                            (child.href || "").trim(),
+                            campaignSearch,
+                          );
                           const ChildIcon = iconFor(child.route_key);
                           const isOn = active(
                             pathname,
-                            href,
+                            (child.href || "").trim(),
                             children.map((row) => (row.href || "").trim()),
                           );
                           return (

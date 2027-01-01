@@ -190,7 +190,12 @@ function RedeemInner() {
         ) : null}
         {label(chrome, "reverse_action") ? (
           <div className="space-y-2">
-            <Field id="admin-reverse-reason" label={label(chrome, "reverse_reason_label")}>
+            <Field
+              id="admin-reverse-reason"
+              label={label(chrome, "reverse_reason_label")}
+              description={label(chrome, "reverse_reason_blurb") || undefined}
+              descriptionWrap
+            >
               <Textarea
                 id="admin-reverse-reason"
                 rows={3}
@@ -238,6 +243,8 @@ function RedeemInner() {
               id="admin-redeem-search"
               label={label(chrome, "search_passes_placeholder")}
               className="w-full max-w-md"
+              description={label(chrome, "search_passes_blurb") || undefined}
+              descriptionWrap
             >
               <Input
                 id="admin-redeem-search"

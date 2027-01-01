@@ -78,6 +78,29 @@ class _CupCampaignSocialEarnState extends State<CupCampaignSocialEarn>
 
   String _t(String key) => ((widget.chrome[key] ?? '') as String).trim();
 
+  IconData _socialGlyph(String icon) {
+    switch (icon) {
+      case 'instagram':
+        return Icons.camera_alt_outlined;
+      case 'facebook':
+        return Icons.facebook;
+      case 'twitter':
+        return Icons.alternate_email;
+      case 'tiktok':
+        return Icons.music_note;
+      case 'youtube':
+        return Icons.play_circle_outline;
+      case 'linkedin':
+        return Icons.work_outline;
+      case 'telegram':
+        return Icons.send;
+      case 'whatsapp':
+        return Icons.chat_outlined;
+      default:
+        return Icons.public;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -219,7 +242,14 @@ class _CupCampaignSocialEarnState extends State<CupCampaignSocialEarn>
           final waiting = _activeKey == key && _sessionId.isNotEmpty;
           return ListTile(
             contentPadding: EdgeInsets.zero,
+            leading: Icon(_socialGlyph((link['icon'] ?? '').toString())),
             title: Text('${link['name'] ?? ''} · ${link['points'] ?? 0}'),
+            subtitle: Text(
+              [
+                (link['platform_key'] ?? '').toString(),
+                (link['url'] ?? '').toString(),
+              ].where((part) => part.trim().isNotEmpty).join(' · '),
+            ),
             trailing: claimed && _t('social_claimed').isNotEmpty
                 ? Text(_t('social_claimed'))
                 : waiting && _state == 'ready' && _t('social_claim').isNotEmpty
@@ -233,9 +263,10 @@ class _CupCampaignSocialEarnState extends State<CupCampaignSocialEarn>
                         ? Text(_t('social_wait'))
                         : _t('social_open').isEmpty
                             ? null
-                            : TextButton(
+                            : TextButton.icon(
                                 onPressed: _busy ? null : () => _start(link),
-                                child: Text(
+                                icon: const Icon(Icons.open_in_new, size: 16),
+                                label: Text(
                                   _busy &&
                                           _activeKey ==
                                               (link['platform_key'] ?? '')

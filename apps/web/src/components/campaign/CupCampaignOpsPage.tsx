@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  CupCampaignWorkspace,
   type CupCampaignOpsPageId,
+  CupCampaignWorkspace,
 } from "@/components/campaign/CupCampaignWorkspace";
 import { HostDoorCard } from "@/components/campaign/HostDoorCard";
 import { Field } from "@/components/ui/field";
@@ -17,13 +17,14 @@ import {
   CupCampaignOpsPageSkeleton,
   CupCampaignWorkspaceSkeleton,
 } from "@/components/ui/shimmer-skeletons";
-import { authHeaders, restClient } from "@/lib/api";
-import { findClientNavHref } from "@/lib/cup-campaign-href";
-import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
+import { authHeaders, restClient } from "@/lib/api";
+import { findClientNavHref, HOST_CAMPAIGN_OPS_CUP_KEY } from "@/lib/cup-campaign-href";
+import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { useAuthStore } from "@/store/auth";
 import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect } from "react";
 
 type Chrome = Record<string, string | undefined>;
 
@@ -76,6 +77,57 @@ export function CupCampaignOpsPage({ page }: { page: CupCampaignOpsPageId }) {
     },
   });
 
+  const pick = useCallback(
+    (nextKind: string, nextId: string) => {
+      const qs = new URLSearchParams();
+      qs.set("kind", nextKind);
+      qs.set("id", nextId);
+      try {
+        sessionStorage.setItem(
+          HOST_CAMPAIGN_OPS_CUP_KEY,
+          JSON.stringify({ kind: nextKind, id: nextId }),
+        );
+      } catch {
+        /* private mode */
+      }
+      router.replace(`${pathname}?${qs.toString()}`);
+    },
+    [pathname, router],
+  );
+
+  useEffect(() => {
+    if (kind && id) {
+      try {
+        sessionStorage.setItem(HOST_CAMPAIGN_OPS_CUP_KEY, JSON.stringify({ kind, id }));
+      } catch {
+        /* private mode */
+      }
+      return;
+    }
+    if (kind || id || !listQuery.data) return;
+    try {
+      const raw = sessionStorage.getItem(HOST_CAMPAIGN_OPS_CUP_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as { kind?: string; id?: string };
+        const savedKind = (saved.kind || "").trim();
+        const savedId = (saved.id || "").trim();
+        const match = (listQuery.data.campaigns || []).find(
+          (row) => row.entity_kind === savedKind && row.entity_id === savedId,
+        );
+        if (match) {
+          pick(match.entity_kind, match.entity_id);
+          return;
+        }
+      }
+    } catch {
+      /* ignore a bad stored cup */
+    }
+    if (page === "social") {
+      const first = (listQuery.data.campaigns || [])[0];
+      if (first?.entity_kind && first?.entity_id) pick(first.entity_kind, first.entity_id);
+    }
+  }, [kind, id, listQuery.data, page, pick]);
+
   if (
     !token ||
     (chromeQuery.isLoading && !chromeQuery.data) ||
@@ -98,13 +150,6 @@ export function CupCampaignOpsPage({ page }: { page: CupCampaignOpsPageId }) {
     return msg ? <p className="text-sm text-[var(--dama-muted)]">{msg}</p> : null;
   }
 
-  const pick = (nextKind: string, nextId: string) => {
-    const qs = new URLSearchParams();
-    qs.set("kind", nextKind);
-    qs.set("id", nextId);
-    router.replace(`${pathname}?${qs.toString()}`);
-  };
-
   if (!kind || !id) {
     const rows = listQuery.data?.campaigns || [];
     return (
@@ -123,6 +168,7 @@ export function CupCampaignOpsPage({ page }: { page: CupCampaignOpsPageId }) {
             id="host-campaign-pick"
             label={label(chrome, "pick_cup_label")}
             className="max-w-md"
+            description={label(chrome, "pick_cup_blurb") || undefined}
           >
             <Select
               value=""
@@ -162,6 +208,7 @@ export function CupCampaignOpsPage({ page }: { page: CupCampaignOpsPageId }) {
           id="host-campaign-pick-selected"
           label={label(chrome, "pick_cup_label")}
           className="max-w-md"
+          description={label(chrome, "pick_cup_blurb") || undefined}
         >
           <Select
             value={`${kind}:${id}`}

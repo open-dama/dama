@@ -165,7 +165,7 @@ function CampaignsInner() {
   }
 
   const actionsLabel = label(chrome, "row_actions_label");
-  const openPage = (row: Campaign, page: "overview" | "setup") => {
+  const openPage = (row: Campaign, page: "overview" | "setup" | "social") => {
     const href = hostCampaignWorkspaceHref(campaignsHref, row.entity_kind, row.entity_id, page);
     if (href) router.push(href);
   };
@@ -215,6 +215,15 @@ function CampaignsInner() {
               label: label(chrome, "edit_action"),
               onSelect: () => openPage(row, "setup"),
             },
+            ...(label(chrome, "social_nav")
+              ? [
+                  {
+                    id: "social",
+                    label: label(chrome, "social_nav"),
+                    onSelect: () => openPage(row, "social"),
+                  },
+                ]
+              : []),
             row.enabled
               ? {
                   id: "off",
@@ -268,6 +277,7 @@ function CampaignsInner() {
             id="host-campaigns-search"
             label={label(chrome, "search_placeholder")}
             className="w-full max-w-md"
+            description={label(chrome, "search_blurb") || undefined}
           >
             <Input
               id="host-campaigns-search"
@@ -286,6 +296,7 @@ function CampaignsInner() {
             id="host-campaigns-status"
             label={label(chrome, "col_status")}
             className="w-full sm:w-48"
+            description={label(chrome, "col_status_blurb") || undefined}
           >
             <Select value={enabledFilter} onValueChange={setEnabledFilter}>
               <SelectTrigger id="host-campaigns-status">

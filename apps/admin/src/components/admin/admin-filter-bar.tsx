@@ -21,6 +21,7 @@ type SearchFilter = {
   id: string;
   label: string;
   description?: string;
+  descriptionWrap?: boolean;
   /** Optional placeholder; when empty, Input uses label (fail-closed chrome pages pass search_placeholder). */
   placeholder?: string;
   value: string;
@@ -33,6 +34,7 @@ type SelectFilter = {
   id: string;
   label: string;
   description?: string;
+  descriptionWrap?: boolean;
   value: string;
   onChange: (value: string) => void;
   options: FilterOption[];
@@ -92,6 +94,7 @@ export const AdminFilterBar = memo(function AdminFilterBar({
               id={f.id}
               label={f.label}
               description={f.description}
+              descriptionWrap={f.descriptionWrap}
               className={cn("w-full sm:min-w-[16rem] sm:flex-1 sm:max-w-md", f.className)}
             >
               <Input
@@ -117,6 +120,7 @@ export const AdminFilterBar = memo(function AdminFilterBar({
               id={f.id}
               label={f.label}
               description={f.description}
+              descriptionWrap={f.descriptionWrap}
               className={cn("w-full sm:w-44", f.className)}
             >
               <Select

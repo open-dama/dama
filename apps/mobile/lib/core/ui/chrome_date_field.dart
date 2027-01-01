@@ -180,6 +180,7 @@ class ChromeDateTimeField extends StatelessWidget {
     required this.onPicked,
     this.hintText,
     this.helperText,
+    this.helperMaxLines,
     this.enabled = true,
     this.firstDate,
     this.lastDate,
@@ -191,6 +192,7 @@ class ChromeDateTimeField extends StatelessWidget {
   final ValueChanged<DateTime> onPicked;
   final String? hintText;
   final String? helperText;
+  final int? helperMaxLines;
   final bool enabled;
   final DateTime? firstDate;
   final DateTime? lastDate;
@@ -268,6 +270,7 @@ class ChromeDateTimeField extends StatelessWidget {
             floatingLabelBehavior:
                 floatLabel ? FloatingLabelBehavior.always : null,
             helperText: helperText,
+            helperMaxLines: helperMaxLines,
             border: const OutlineInputBorder(),
             suffixIcon: Padding(
               padding: const EdgeInsets.only(right: 8),

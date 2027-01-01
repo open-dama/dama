@@ -9,6 +9,7 @@ import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
 import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
 import 'package:dama_mobile/features/campaign/cup_campaign_manage_page.dart';
 import 'package:dama_mobile/features/campaign/cup_campaign_redeem_page.dart';
+import 'package:dama_mobile/features/campaign/host_door_card.dart';
 import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
     show SkipMeta;
 import 'package:dama_mobile/core/ui/chrome_select_sheet.dart';
@@ -41,6 +42,7 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
   String _q = '';
   String _enabledFilter = 'all';
   String _redeemHref = '';
+  List<ClientNavLink> _campaignChildren = const [];
   String _opsPage = 'overview';
   Timer? _searchDebounce;
   final _search = TextEditingController();
@@ -50,6 +52,38 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
   StreamSubscription<void>? _live;
 
   String _t(String key) => ((_chrome?[key] ?? '') as String).trim();
+
+  String _opsPageFromHref(String href) {
+    final path = href.trim().split('?').first.replaceAll(RegExp(r'/+$'), '');
+    if (path.isEmpty) return '';
+    final parts = path.split('/').where((part) => part.isNotEmpty).toList();
+    if (parts.isEmpty) return '';
+    final last = parts.last;
+    const pages = {
+      'overview',
+      'setup',
+      'social',
+      'offers',
+      'passes',
+      'report',
+    };
+    return pages.contains(last) ? last : '';
+  }
+
+  List<ClientNavLink> _findCampaignChildren(List<ClientNavLink> links) {
+    for (final link in links) {
+      if (link.routeKey.trim() == 'events_campaigns') {
+        return link.children
+            .where((child) =>
+                child.title.trim().isNotEmpty &&
+                _opsPageFromHref(child.href ?? '').isNotEmpty)
+            .toList();
+      }
+      final nested = _findCampaignChildren(link.children);
+      if (nested.isNotEmpty) return nested;
+    }
+    return const [];
+  }
 
   int get _pageSize => int.tryParse(_t('list_page_size')) ?? 0;
 
@@ -260,6 +294,21 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
               );
             }
           }
+          final children = _findCampaignChildren(payload.bottomNav.events);
+          if (children.isNotEmpty) {
+            _campaignChildren = children;
+          } else {
+            final eventsRaw = navMap['events'];
+            if (eventsRaw is List) {
+              _campaignChildren = _findCampaignChildren(
+                eventsRaw
+                    .whereType<Map>()
+                    .map((row) =>
+                        ClientNavLink.fromJson(Map<String, dynamic>.from(row)))
+                    .toList(),
+              );
+            }
+          }
         }
       } catch (_) {}
       final pageSize = _pageSize;
@@ -366,24 +415,44 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
             const SizedBox(height: 8),
             Text(_t('pick_cup_blurb')),
           ],
+          if (_opsPage == 'overview' && _chrome != null) ...[
+            const SizedBox(height: 12),
+            HostDoorCard(
+              accessToken: widget.accessToken,
+              chrome: _chrome!,
+            ),
+          ],
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final item in [
-                ('overview', 'overview_nav'),
-                ('setup', 'setup_nav'),
-                ('offers', 'offers_nav'),
-                ('passes', 'passes_nav'),
-                ('report', 'report_nav'),
-              ])
-                if (_t(item.$2).isNotEmpty)
+              if (_campaignChildren.isNotEmpty)
+                for (final child in _campaignChildren)
                   ChoiceChip(
-                    label: Text(_t(item.$2)),
-                    selected: _opsPage == item.$1,
-                    onSelected: (_) => setState(() => _opsPage = item.$1),
-                  ),
+                    label: Text(child.title),
+                    selected: _opsPage == _opsPageFromHref(child.href ?? ''),
+                    onSelected: (_) {
+                      final page = _opsPageFromHref(child.href ?? '');
+                      if (page.isEmpty) return;
+                      setState(() => _opsPage = page);
+                    },
+                  )
+              else
+                for (final item in [
+                  ('overview', 'overview_nav'),
+                  ('setup', 'setup_nav'),
+                  ('social', 'social_nav'),
+                  ('offers', 'offers_nav'),
+                  ('passes', 'passes_nav'),
+                  ('report', 'report_nav'),
+                ])
+                  if (_t(item.$2).isNotEmpty)
+                    ChoiceChip(
+                      label: Text(_t(item.$2)),
+                      selected: _opsPage == item.$1,
+                      onSelected: (_) => setState(() => _opsPage = item.$1),
+                    ),
               if (_t('redeem_nav').isNotEmpty && _redeemHref.isNotEmpty)
                 OutlinedButton(
                   onPressed: () {
@@ -410,6 +479,9 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
               controller: _search,
               decoration: InputDecoration(
                 hintText: _t('search_placeholder'),
+                helperText:
+                    _t('search_blurb').isEmpty ? null : _t('search_blurb'),
+                helperMaxLines: 4,
                 border: const OutlineInputBorder(),
               ),
               onChanged: (value) {
@@ -451,6 +523,14 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
                 unawaited(_load(skip: 0));
               },
             ),
+            if (_t('col_status_blurb').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  _t('col_status_blurb'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
           ],
           const SizedBox(height: 16),
           if (_rows.isEmpty && _t('empty_campaigns').isNotEmpty)

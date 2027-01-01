@@ -63,6 +63,38 @@ func (a *CupCampaignAPI) rememberIdentity(r *http.Request, userID string, ident 
 	_ = a.Campaigns.UpsertIdentity(r.Context(), ident)
 }
 
+func (a *CupCampaignAPI) ManageSocialList(w http.ResponseWriter, r *http.Request) {
+	kind := strings.TrimSpace(chi.URLParam(r, "kind"))
+	id := strings.TrimSpace(chi.URLParam(r, "id"))
+	if !a.canManage(r, kind, id) {
+		a.writeChromeErr(w, r, http.StatusForbidden, "err_forbidden")
+		return
+	}
+	params, labels, skipCap, ok := parseListPagination(w, r, a.Settings)
+	if !ok {
+		return
+	}
+	camp, err := a.Campaigns.GetByEntity(r.Context(), kind, id)
+	if err != nil && !errors.Is(err, store.ErrCupCampaignNotFound) {
+		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	if camp == nil {
+		a.writePaged(w, "social", []store.CupCampaignSocialLink{}, params, 0, skipCap, labels, map[string]any{
+			"chrome": a.chrome(r),
+		})
+		return
+	}
+	links, total, listErr := a.Campaigns.ListSocialLinksPaged(r.Context(), camp.ID, params.Skip, params.Limit)
+	if listErr != nil {
+		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	a.writePaged(w, "social", links, params, total, skipCap, labels, map[string]any{
+		"chrome": a.chrome(r),
+	})
+}
+
 func (a *CupCampaignAPI) ManageSocialPut(w http.ResponseWriter, r *http.Request) {
 	kind := strings.TrimSpace(chi.URLParam(r, "kind"))
 	id := strings.TrimSpace(chi.URLParam(r, "id"))

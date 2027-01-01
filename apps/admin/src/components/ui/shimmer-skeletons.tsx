@@ -397,7 +397,7 @@ export function UsersListSkeleton() {
   );
 }
 
-type CupCampaignSkeletonPage = "overview" | "setup" | "offers" | "passes" | "report";
+type CupCampaignSkeletonPage = "overview" | "setup" | "social" | "offers" | "passes" | "report";
 
 /** Cup workspace: page body matches the live split or legacy tab layout. */
 export function CupCampaignWorkspaceSkeleton({
@@ -423,6 +423,12 @@ export function CupCampaignWorkspaceSkeleton({
           <OpsDataTableSkeleton columns={2} rows={6} />
           <OpsDataTableSkeleton columns={3} rows={6} />
         </>
+      ) : page === "social" ? (
+        <CupCampaignSocialSkeleton />
+      ) : page === "offers" ? (
+        <CupCampaignOffersSkeleton />
+      ) : page === "setup" ? (
+        <CupCampaignSetupSkeleton />
       ) : (
         <FormCardSkeleton />
       )}
@@ -430,16 +436,141 @@ export function CupCampaignWorkspaceSkeleton({
   );
 }
 
-/** Official door card: title, blurb, copy/download/rotate actions. */
+/** Official door card: title, blurb, QR preview, PNG/SVG, copy, link bar, rotate. */
 export function HostDoorCardSkeleton() {
   return (
-    <div className="space-y-2 rounded-lg border border-[var(--dama-border)] p-4" aria-hidden>
+    <div className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4" aria-hidden>
       <ShimmerBlock className="h-4 w-32" />
       <ShimmerBlock className="h-3 w-full max-w-md" />
-      <div className="flex flex-wrap gap-2">
-        <ShimmerBlock className="h-8 w-20 rounded-md" />
-        <ShimmerBlock className="h-8 w-24 rounded-md" />
-        <ShimmerBlock className="h-8 w-20 rounded-md" />
+      <div className="flex flex-col items-center gap-6">
+        <ShimmerBlock className="mt-4 h-[172px] w-[172px] rounded-2xl" />
+        <ShimmerBlock className="h-3 w-56 max-w-full" />
+        <div className="w-full space-y-2">
+          <ShimmerBlock className="h-9 w-full rounded-md" />
+          <ShimmerBlock className="h-9 w-full rounded-md" />
+          <ShimmerBlock className="h-9 w-full rounded-md" />
+        </div>
+      </div>
+      <ShimmerBlock className="h-3 w-20" />
+      <ShimmerBlock className="h-10 w-full rounded-xl" />
+      <ShimmerBlock className="h-8 w-28 rounded-md" />
+    </div>
+  );
+}
+
+/** Campaign social editor: title, add, created rows, skip pagination. */
+export function CupCampaignSocialSkeleton() {
+  return (
+    <div className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4" aria-hidden>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <ShimmerBlock className="h-4 w-32" />
+          <ShimmerBlock className="h-3 w-64 max-w-full" />
+        </div>
+        <ShimmerBlock className="h-8 w-32 rounded-md" />
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 3 }, (_, i) => (
+          <div
+            key={`created-${i}`}
+            className="flex items-center gap-3 rounded-xl border border-[var(--dama-border)] p-3"
+          >
+            <ShimmerBlock className="h-8 w-8 rounded-lg" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <ShimmerBlock className="h-3 w-24" />
+              <ShimmerBlock className="h-3 w-40 max-w-full" />
+            </div>
+          </div>
+        ))}
+      </div>
+      {Array.from({ length: 2 }, (_, i) => (
+        <div
+          key={i}
+          className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--dama-border)] p-4 md:grid-cols-12"
+        >
+          <div className="flex items-center gap-3 md:col-span-12">
+            <ShimmerBlock className="h-8 w-8 rounded-lg" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <ShimmerBlock className="h-3 w-28" />
+              <ShimmerBlock className="h-3 w-48 max-w-full" />
+            </div>
+          </div>
+          <div className="space-y-1.5 md:col-span-3">
+            <ShimmerBlock className="h-3 w-20" />
+            <ShimmerBlock className="h-10 w-full rounded-md" />
+          </div>
+          <div className="space-y-1.5 md:col-span-3">
+            <ShimmerBlock className="h-3 w-24" />
+            <ShimmerBlock className="h-10 w-full rounded-md" />
+          </div>
+          <div className="space-y-1.5 md:col-span-5">
+            <ShimmerBlock className="h-3 w-28" />
+            <ShimmerBlock className="h-10 w-full rounded-md" />
+          </div>
+          <div className="flex items-end justify-end md:col-span-1">
+            <ShimmerBlock className="h-10 w-10 rounded-md" />
+          </div>
+        </div>
+      ))}
+      <div className="flex justify-end gap-2">
+        <ShimmerBlock className="h-8 w-16 rounded-md" />
+        <ShimmerBlock className="h-8 w-16 rounded-md" />
+      </div>
+    </div>
+  );
+}
+
+/** Campaign setup: sponsor fields plus number steppers. */
+export function CupCampaignSetupSkeleton() {
+  return (
+    <div className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4" aria-hidden>
+      <ShimmerBlock className="h-5 w-32" />
+      <div className="grid gap-3 md:grid-cols-2">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="space-y-1.5">
+            <ShimmerBlock className="h-3 w-24" />
+            <ShimmerBlock className="h-10 w-full rounded-md" />
+            <ShimmerBlock className="h-3 w-48 max-w-full" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Campaign offers: fields, Arena expiry chips, and flash weekday chips. */
+export function CupCampaignOffersSkeleton() {
+  return (
+    <div className="space-y-4" aria-hidden>
+      <div className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4">
+        <ShimmerBlock className="h-5 w-28" />
+        <div className="grid gap-3 md:grid-cols-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="space-y-1.5">
+              <ShimmerBlock className="h-3 w-24" />
+              <ShimmerBlock className="h-10 w-full rounded-md" />
+              <ShimmerBlock className="h-3 w-40 max-w-full" />
+            </div>
+          ))}
+        </div>
+        <div className="space-y-2">
+          <ShimmerBlock className="h-3 w-16" />
+          <ShimmerBlock className="h-8 w-44 rounded-md" />
+          <div className="grid gap-2 sm:grid-cols-[1fr_10rem]">
+            <ShimmerBlock className="h-10 w-full rounded-md" />
+            <ShimmerBlock className="h-10 w-full rounded-md" />
+          </div>
+          <ShimmerBlock className="h-3 w-72 max-w-full" />
+        </div>
+      </div>
+      <div className="space-y-3 rounded-lg border border-[var(--dama-border)] p-4">
+        <ShimmerBlock className="h-5 w-24" />
+        <ShimmerBlock className="h-3 w-28" />
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 7 }, (_, i) => (
+            <ShimmerBlock key={i} className="h-8 w-12 rounded-md" />
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -181,8 +181,14 @@ export default function CupCampaignSettingsPage() {
         </Button>
       ) : null}
       <section className="grid gap-3 rounded-lg border border-[var(--dama-border)] p-4 md:grid-cols-2">
-        <Field id="pass-len" label={label(chrome, "settings_pass_length")}>
+        <Field
+          id="pass-len"
+          label={label(chrome, "settings_pass_length")}
+          description={label(chrome, "settings_pass_length_blurb") || undefined}
+          descriptionWrap
+        >
           <CampaignIntegerInput
+            chrome={chrome}
             id="pass-len"
             min={1}
             placeholder={label(chrome, "settings_pass_length_placeholder")}
@@ -192,7 +198,12 @@ export default function CupCampaignSettingsPage() {
             }
           />
         </Field>
-        <Field id="pass-alpha" label={label(chrome, "settings_pass_alphabet")}>
+        <Field
+          id="pass-alpha"
+          label={label(chrome, "settings_pass_alphabet")}
+          description={label(chrome, "settings_pass_alphabet_blurb") || undefined}
+          descriptionWrap
+        >
           <Input
             id="pass-alpha"
             autoComplete="off"
@@ -202,8 +213,14 @@ export default function CupCampaignSettingsPage() {
             onChange={(e) => setSettings({ ...form, pass_code_alphabet: e.target.value })}
           />
         </Field>
-        <Field id="pass-group" label={label(chrome, "settings_pass_group")}>
+        <Field
+          id="pass-group"
+          label={label(chrome, "settings_pass_group")}
+          description={label(chrome, "settings_pass_group_blurb") || undefined}
+          descriptionWrap
+        >
           <CampaignIntegerInput
+            chrome={chrome}
             id="pass-group"
             min={1}
             placeholder={label(chrome, "settings_pass_group_placeholder")}
@@ -213,7 +230,12 @@ export default function CupCampaignSettingsPage() {
             }
           />
         </Field>
-        <Field id="qr-prefix" label={label(chrome, "settings_qr_prefix")}>
+        <Field
+          id="qr-prefix"
+          label={label(chrome, "settings_qr_prefix")}
+          description={label(chrome, "settings_qr_prefix_blurb") || undefined}
+          descriptionWrap
+        >
           <Input
             id="qr-prefix"
             autoComplete="off"
@@ -223,8 +245,14 @@ export default function CupCampaignSettingsPage() {
             onChange={(e) => setSettings({ ...form, qr_filename_prefix: e.target.value })}
           />
         </Field>
-        <Field id="comm-community" label={label(chrome, "settings_community_commission")}>
+        <Field
+          id="comm-community"
+          label={label(chrome, "settings_community_commission")}
+          description={label(chrome, "settings_community_commission_blurb") || undefined}
+          descriptionWrap
+        >
           <CampaignDecimalInput
+            chrome={chrome}
             id="comm-community"
             min={0}
             placeholder={label(chrome, "settings_community_commission_placeholder")}
@@ -241,8 +269,14 @@ export default function CupCampaignSettingsPage() {
             }
           />
         </Field>
-        <Field id="comm-official" label={label(chrome, "settings_official_commission")}>
+        <Field
+          id="comm-official"
+          label={label(chrome, "settings_official_commission")}
+          description={label(chrome, "settings_official_commission_blurb") || undefined}
+          descriptionWrap
+        >
           <CampaignDecimalInput
+            chrome={chrome}
             id="comm-official"
             min={0}
             placeholder={label(chrome, "settings_official_commission_placeholder")}

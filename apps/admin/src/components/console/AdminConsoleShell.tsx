@@ -10,6 +10,7 @@ import { NavLinksSkeleton } from "@/components/ui/shimmer-skeletons";
 import { useConsoleNavQuery } from "@/hooks/query";
 import { useTextInputKeyboardScroll } from "@/hooks/useTextInputKeyboardScroll";
 import { adminNavIconForHref } from "@/lib/admin-nav-icons";
+import { consoleCampaignNavHref } from "@/lib/cup-campaign-href";
 import { cn } from "@/lib/utils";
 import { useAuthHydrated, useAuthStore } from "@/store/auth";
 import type { ConsoleNavItem, ConsoleNavSection } from "@/types/console";
@@ -52,10 +53,12 @@ function findActiveSectionId(pathname: string, sections: ConsoleNavSection[]): s
 function NavAccordion({
   sections,
   pathname,
+  campaignSearch,
   onNavigate,
 }: {
   sections: ConsoleNavSection[];
   pathname: string;
+  campaignSearch: string;
   onNavigate?: () => void;
 }) {
   const activeSection = useMemo(
@@ -87,10 +90,15 @@ function NavAccordion({
         if (items.length === 1) {
           const only = items[0];
           if (!only) return null;
-          const href = (only.href || "").trim();
+          const baseHref = (only.href || "").trim();
+          const href = consoleCampaignNavHref(baseHref, campaignSearch);
           if (!href) return null;
-          const Icon = adminNavIconForHref(href);
-          const active = navItemActive(pathname, href, sectionHrefs(sections));
+          const Icon = adminNavIconForHref(baseHref);
+          const active = navItemActive(
+            pathname,
+            href.split("?")[0] || href,
+            sectionHrefs(sections),
+          );
           return (
             <div key={id} className="border-b border-[var(--dama-border)]/80">
               <Link
@@ -137,10 +145,15 @@ function NavAccordion({
               <div className="min-h-0 overflow-hidden">
                 <ul className="space-y-0.5 pb-2 pl-1">
                   {items.map((item: ConsoleNavItem) => {
-                    const href = (item.href || "").trim();
+                    const baseHref = (item.href || "").trim();
+                    const href = consoleCampaignNavHref(baseHref, campaignSearch);
                     const itemLabel = (item.label || "").trim();
-                    const Icon = adminNavIconForHref(href);
-                    const active = navItemActive(pathname, href, sectionHrefs(sections));
+                    const Icon = adminNavIconForHref(baseHref);
+                    const active = navItemActive(
+                      pathname,
+                      href.split("?")[0] || href,
+                      sectionHrefs(sections),
+                    );
                     return (
                       <li key={item.id || href}>
                         <Link
@@ -258,6 +271,7 @@ function flattenConsoleNavChips(
 /** Trim-style console shell: sticky left nav + header (DB console_nav modules/sections). */
 export function AdminConsoleShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "";
+  const [campaignSearch, setCampaignSearch] = useState("");
   const navQuery = useConsoleNavQuery(true);
   const modules = navQuery.data?.modules ?? [];
   const sections = (navQuery.data?.sections ?? []).filter(
@@ -277,7 +291,12 @@ export function AdminConsoleShell({ children }: { children: React.ReactNode }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: collapse tray on route change
   useEffect(() => {
     setMobileExpanded(false);
+    setCampaignSearch(window.location.search);
   }, [pathname]);
+
+  useEffect(() => {
+    setCampaignSearch(window.location.search);
+  });
 
   // Outside tap collapses the L → R tray (web BottomNavBar parity).
   useEffect(() => {
@@ -301,7 +320,14 @@ export function AdminConsoleShell({ children }: { children: React.ReactNode }) {
       );
     }
     if (sections.length > 0) {
-      return <NavAccordion sections={sections} pathname={pathname} onNavigate={onNavigate} />;
+      return (
+        <NavAccordion
+          sections={sections}
+          pathname={pathname}
+          campaignSearch={campaignSearch}
+          onNavigate={onNavigate}
+        />
+      );
     }
     return <FlatNav modules={modules} pathname={pathname} onNavigate={onNavigate} />;
   }
@@ -393,6 +419,7 @@ export function AdminConsoleShell({ children }: { children: React.ReactNode }) {
                     </div>
                   ))
                 : mobileChips.map((item) => {
+                    const chipHref = consoleCampaignNavHref(item.href, campaignSearch);
                     const Icon = adminNavIconForHref(item.href);
                     const active = navItemActive(
                       pathname,
@@ -402,7 +429,7 @@ export function AdminConsoleShell({ children }: { children: React.ReactNode }) {
                     return (
                       <Link
                         key={`${item.href}-${item.label}`}
-                        href={item.href}
+                        href={chipHref}
                         onClick={() => setMobileExpanded(false)}
                         className={cn(
                           "relative flex w-auto shrink-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-medium leading-tight tracking-wide transition-colors sm:text-[11px]",

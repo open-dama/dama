@@ -4,7 +4,7 @@ import type { AuthUser } from "@/types";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-/** Google/IdP chrome for the header menu (survives JWT exchange + hard nav). */
+/** Google/IdP chrome for the header menu (survives JWT exchange and client navigation). */
 export type OAuthProfile = {
   name: string;
   email: string;

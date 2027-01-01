@@ -51,6 +51,7 @@ export function CupCampaignSponsorPayerField({
       id="camp-sponsor-user"
       label={title}
       description={blurb || undefined}
+      descriptionWrap
       className="md:col-span-2"
     >
       {selected ? (

@@ -33,7 +33,7 @@ function OAuthCompleteContent() {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: module latch; omit unstable exchange identity
   useEffect(() => {
-    if (providersQuery.isLoading || enumsQuery.isLoading) return;
+    if (providersQuery.isLoading || enumsQuery.isLoading || consoleNavQuery.isLoading) return;
 
     if (providersQuery.isError || enumsQuery.isError || !providersQuery.data) {
       if (!claimAdminOAuthExchange()) return;
@@ -121,8 +121,9 @@ function OAuthCompleteContent() {
         if (!next || !isSafeAppPath(next)) {
           throw new Error(chrome.admin_login_default_next_missing || "");
         }
-        // Hard navigation: persist + RequireAuth hydrate cleanly on dashboard.
-        window.location.replace(next);
+        // Client navigation keeps the root toaster alive so the success toast can finish.
+        // Zustand persist already wrote the session; RequireAuth can read the in-memory token.
+        router.replace(next);
       } catch (e) {
         const errorCode = oauthLoginErrorCode(e);
         const msg =
@@ -140,6 +141,7 @@ function OAuthCompleteContent() {
     })();
   }, [
     consoleNavQuery.data,
+    consoleNavQuery.isLoading,
     enumsQuery.data,
     enumsQuery.isError,
     enumsQuery.isLoading,

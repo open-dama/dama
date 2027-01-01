@@ -188,6 +188,7 @@ export function CupCampaignPagedTables({
               id="cup-campaign-pass-search"
               label={label(chrome, "search_passes_placeholder")}
               className="w-full max-w-md"
+              description={label(chrome, "search_passes_blurb") || undefined}
             >
               <Input
                 id="cup-campaign-pass-search"
@@ -207,6 +208,7 @@ export function CupCampaignPagedTables({
               id="cup-campaign-pass-status"
               label={label(chrome, "col_status")}
               className="w-full sm:w-48"
+              description={label(chrome, "col_status_blurb") || undefined}
             >
               <Select value={passStatus} onValueChange={setPassStatus}>
                 <SelectTrigger id="cup-campaign-pass-status">

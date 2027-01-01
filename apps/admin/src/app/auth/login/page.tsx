@@ -24,12 +24,12 @@ function AdminLoginPageContent() {
     if (!hydrated || !token || !providersQuery.data) return;
     const next = (providersQuery.data.admin_login_default_next || "").trim();
     if (next && isSafeAppPath(next)) {
-      window.location.replace(next);
+      router.replace(next);
       return;
     }
     // Fail closed: never leave a signed-in user on an infinite login skeleton.
-    window.location.replace("/");
-  }, [hydrated, token, providersQuery.data]);
+    router.replace("/");
+  }, [hydrated, token, providersQuery.data, router]);
 
   useEffect(() => {
     const errorParam = params.get("error");
