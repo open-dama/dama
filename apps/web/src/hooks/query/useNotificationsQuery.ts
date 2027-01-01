@@ -1,4 +1,5 @@
 import { restClient } from "@/lib/api";
+import { invalidateCupCampaign } from "@/lib/invalidate";
 import { nextSkipFromMeta } from "@/lib/infinite-page-param";
 import type { NotificationsListResponse, NotificationsUnreadResponse } from "@/types/notifications";
 import { type QueryClient, useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -45,9 +46,7 @@ export function refreshPlayerNotifications(qc: QueryClient) {
     qc.invalidateQueries({ queryKey: ["event-by-code"] }),
     qc.invalidateQueries({ queryKey: ["events-dashboard"] }),
     qc.invalidateQueries({ queryKey: ["my-transactions"] }),
-    qc.invalidateQueries({ queryKey: ["cup-campaign-cup"] }),
-    qc.invalidateQueries({ queryKey: ["cup-campaign-player-cups"] }),
-    qc.invalidateQueries({ queryKey: ["cup-campaign-passes"] }),
+    invalidateCupCampaign(qc),
   ]);
 }
 

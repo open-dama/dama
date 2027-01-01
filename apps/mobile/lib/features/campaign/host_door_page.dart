@@ -1,10 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
+import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
+import 'package:dama_mobile/features/auth/auth_cubit.dart';
 import 'package:dama_mobile/features/auth/sign_in_dialog.dart';
 import 'package:dama_mobile/features/home/player_shell_controller.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:http/http.dart' as http;
 
 class HostDoorPage extends StatefulWidget {
@@ -26,11 +31,39 @@ class _HostDoorPageState extends State<HostDoorPage> {
   Map<String, dynamic>? _chrome;
   bool _loading = true;
   bool _invalid = false;
+  late String _accessToken;
+  StreamSubscription<void>? _live;
 
   @override
   void initState() {
     super.initState();
+    _accessToken = widget.accessToken;
     _load();
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (mounted) unawaited(_load(silent: _data != null));
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_live?.cancel());
+    super.dispose();
+  }
+
+  bool _routeCovered = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _routeCovered = true;
+      return;
+    }
+    if (_routeCovered) {
+      _routeCovered = false;
+      unawaited(_load(silent: _data != null));
+    }
   }
 
   String _t(String key) {
@@ -50,11 +83,11 @@ class _HostDoorPageState extends State<HostDoorPage> {
     } catch (_) {}
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool silent = false}) async {
     final token = widget.doorToken.trim();
     await _loadChrome();
     if (token.isEmpty) {
-      if (mounted) {
+      if (mounted && !silent) {
         setState(() {
           _loading = false;
           _invalid = true;
@@ -64,8 +97,8 @@ class _HostDoorPageState extends State<HostDoorPage> {
     }
     try {
       final headers = <String, String>{};
-      if (widget.accessToken.trim().isNotEmpty) {
-        headers['Authorization'] = 'Bearer ${widget.accessToken.trim()}';
+      if (_accessToken.trim().isNotEmpty) {
+        headers['Authorization'] = 'Bearer ${_accessToken.trim()}';
       }
       final res = await http.get(
         Uri.parse(
@@ -74,6 +107,7 @@ class _HostDoorPageState extends State<HostDoorPage> {
       );
       if (!mounted) return;
       if (res.statusCode >= 300) {
+        if (silent) return;
         setState(() {
           _loading = false;
           _invalid = true;
@@ -88,11 +122,14 @@ class _HostDoorPageState extends State<HostDoorPage> {
         _loading = false;
       });
       final cups = (map['cups'] as List?) ?? const [];
-      if (map['result'] == 'one' && cups.isNotEmpty && cups.first is Map) {
+      if (!silent &&
+          map['result'] == 'one' &&
+          cups.isNotEmpty &&
+          cups.first is Map) {
         _openCup(Map<String, dynamic>.from(cups.first as Map));
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && !silent) {
         setState(() {
           _loading = false;
           _invalid = true;
@@ -124,7 +161,7 @@ class _HostDoorPageState extends State<HostDoorPage> {
   Widget build(BuildContext context) {
     final tokens = damaColorsOf(context);
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: HostDoorPageSkeleton());
     }
     final cups = ((_data?['cups'] as List?) ?? const [])
         .whereType<Map>()
@@ -138,10 +175,19 @@ class _HostDoorPageState extends State<HostDoorPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (widget.accessToken.trim().isEmpty &&
-              _t('door_sign_in').isNotEmpty)
+          if (_accessToken.trim().isEmpty && _t('door_sign_in').isNotEmpty)
             TextButton(
-              onPressed: () => showSignInDialog(context),
+              onPressed: () async {
+                await showSignInDialog(context);
+                if (!mounted) return;
+                final next =
+                    context.read<AuthCubit>().state.token?.trim() ?? '';
+                if (next.isEmpty) return;
+                setState(() {
+                  _accessToken = next;
+                });
+                await _load(silent: _data != null);
+              },
               child: Text(_t('door_sign_in')),
             ),
           if ((_data?['result'] ?? '') == 'none') ...[

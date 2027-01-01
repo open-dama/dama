@@ -23,7 +23,7 @@ export function PlayerMobileSecondaryNav() {
   const navQuery = useClientNavFullQuery(true);
   const nav = navQuery.data;
 
-  if (navQuery.isLoading) {
+  if (navQuery.isLoading && !navQuery.data) {
     return (
       <nav
         className="sticky top-14 z-40 border-b border-[var(--dama-border)]/60 bg-[var(--dama-card)]/80 backdrop-blur-xl md:hidden"

@@ -2,6 +2,7 @@
 
 import { SignInLink } from "@/components/auth/SignInLink";
 import { Button } from "@/components/ui/button";
+import { HostDoorScanSkeleton } from "@/components/ui/shimmer-skeletons";
 import { authHeaders, restClient } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
 import { useQuery } from "@tanstack/react-query";
@@ -50,6 +51,8 @@ export function HostDoorPanel() {
   const doorToken = (searchParams.get("token") || "").trim();
   const chromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Chrome>("/public/cup-campaign-chrome");
       return data;
@@ -58,6 +61,8 @@ export function HostDoorPanel() {
   const query = useQuery({
     queryKey: ["host-door", doorToken, token ?? ""],
     enabled: Boolean(doorToken),
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<DoorResolve>(
         `/host-doors/${encodeURIComponent(doorToken)}`,
@@ -80,7 +85,8 @@ export function HostDoorPanel() {
     const msg = label(chrome, "door_invalid");
     return msg ? <p className="p-4 text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
-  if (query.isLoading || chromeQuery.isLoading) return null;
+  if (!data && !query.isError) return <HostDoorScanSkeleton />;
+  if (data && !chrome && chromeQuery.isLoading) return <HostDoorScanSkeleton />;
   if (query.isError || !data) {
     const msg = label(chrome, "door_invalid") || label(chrome, "unavailable");
     return msg ? <p className="p-4 text-sm text-[var(--dama-danger)]">{msg}</p> : null;

@@ -13,6 +13,7 @@ export function useConsoleNavQuery(enabled = true) {
     queryKey: consoleNavQueryKey(),
     enabled,
     staleTime: QueryStale.platform,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<ConsoleNavPayload>("/platform/console-nav");
       return data;

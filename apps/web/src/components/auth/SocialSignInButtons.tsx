@@ -60,6 +60,7 @@ export function SocialSignInButtons({ nextPath }: Props) {
   const resolvedNext = resolveOAuthNext(nextPath, providersQuery.data?.login_default_next);
 
   async function signIn(provider: string) {
+    resetWebOAuthExchangeClaim();
     setPendingProvider(provider);
     try {
       if (!resolvedNext || !isSafeAppPath(resolvedNext)) {

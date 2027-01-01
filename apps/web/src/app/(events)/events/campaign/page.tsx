@@ -1,6 +1,9 @@
 "use client";
 
-import { CupCampaignWorkspaceSkeleton } from "@/components/ui/shimmer-skeletons";
+import {
+  CupCampaignsListPageSkeleton,
+  CupCampaignWorkspaceSkeleton,
+} from "@/components/ui/shimmer-skeletons";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useEffect } from "react";
 
@@ -23,12 +26,26 @@ function CampaignInner() {
         : "";
     router.replace(page === "list" ? "/events/campaigns" : `/events/campaigns/${page}${qs}`);
   }, [id, kindRaw, router, tab]);
-  return <CupCampaignWorkspaceSkeleton />;
+  if (id && (kindRaw === "event" || kindRaw === "tournament")) {
+    return <CupCampaignWorkspaceSkeleton />;
+  }
+  return <CupCampaignsListPageSkeleton />;
+}
+
+function CampaignRedirectFallback() {
+  const search = typeof window !== "undefined" ? window.location.search : "";
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  const id = (params.get("id") || "").trim();
+  const kindRaw = (params.get("kind") || "").trim();
+  if (id && (kindRaw === "event" || kindRaw === "tournament")) {
+    return <CupCampaignWorkspaceSkeleton />;
+  }
+  return <CupCampaignsListPageSkeleton />;
 }
 
 export default function EventsCampaignPage() {
   return (
-    <Suspense fallback={<CupCampaignWorkspaceSkeleton />}>
+    <Suspense fallback={<CampaignRedirectFallback />}>
       <CampaignInner />
     </Suspense>
   );

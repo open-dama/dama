@@ -20,6 +20,8 @@ describe("invalidateFeatureFlags", () => {
         ["rest-feature-flags"],
         ["events-catalog"],
         ["events-public-list"],
+        ["client-nav-full"],
+        ["client-nav"],
       ]),
     );
   });

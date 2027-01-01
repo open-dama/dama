@@ -9,6 +9,7 @@ import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
 import 'package:dama_mobile/features/campaign/cup_campaign_closeout.dart';
 import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
     show SkipMeta;
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -41,6 +42,7 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
   final _search = TextEditingController();
   static const _skipKey = 'cup_campaign_redeem';
   bool _painted = false;
+  StreamSubscription<void>? _live;
 
   String _t(String key) => ((_chrome?[key] ?? '') as String).trim();
 
@@ -48,12 +50,36 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
 
   String get _cacheKey => CacheKeys.cupCampaign(widget.accessToken, 'redeem');
 
+  bool? _tabVisible;
+
   @override
   void initState() {
     super.initState();
     _skip = SkipStore.read(_skipKey);
     _paintCached();
     _load();
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (mounted) unawaited(_load());
+    });
+  }
+
+  bool _routeCovered = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _routeCovered = true;
+    } else if (_routeCovered) {
+      _routeCovered = false;
+      unawaited(_load());
+    }
+    final visible = TickerMode.of(context);
+    if (_tabVisible == false && visible) {
+      unawaited(_load());
+    }
+    _tabVisible = visible;
   }
 
   void _paintCached() {
@@ -73,6 +99,7 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
   @override
   void dispose() {
     _searchDebounce?.cancel();
+    unawaited(_live?.cancel());
     _search.dispose();
     super.dispose();
   }
@@ -90,7 +117,7 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
   Future<void> _load({int? skip}) async {
     final nextSkip = skip ?? _skip;
     // A failed background revalidation keeps the cached history on screen.
-    final silent = skip == null && _painted;
+    final silent = _painted;
     try {
       final flagsRes = await http.get(
         Uri.parse('${widget.config.restUrl}/feature-flags'),
@@ -119,6 +146,7 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
         setState(() {
           _platformEnabled = false;
           _loading = false;
+          _painted = true;
         });
         return;
       }
@@ -190,6 +218,7 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
       setState(() {
         _platformEnabled = true;
         _loading = false;
+        _painted = true;
         _error = '';
       });
     } catch (_) {

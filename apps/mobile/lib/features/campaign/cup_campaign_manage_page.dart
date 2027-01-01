@@ -14,6 +14,7 @@ import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
     show SkipMeta;
 import 'package:dama_mobile/features/campaign/cup_campaign_closeout.dart';
 import 'package:dama_mobile/features/campaign/cup_campaign_redeem_page.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -117,7 +118,17 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   String _entityTitle = '';
   String _expiryUnit = 'days';
   MediaUploadChrome? _dropzoneChrome;
+  bool _dropzoneChromeSettled = false;
   bool _logoBusy = false;
+  bool _prizeQuoteLoading = false;
+  bool _prizeQuoteOn = false;
+  double? _prizeQuotePrize;
+  double? _prizeQuoteCommission;
+  double? _prizeQuotePercent;
+  double? _prizeQuotePay;
+  double? _prizeQuotePlayers;
+  Map<String, dynamic>? _prizeQuoteChrome;
+  bool _actionBusy = false;
   bool _loading = true;
   String _error = '';
   String _passQ = '';
@@ -128,6 +139,9 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   /// Campaign painted from cache, so an unchanged revalidation does not
   /// overwrite form fields the host has started editing.
   String? _paintedCampaign;
+  bool _routeCovered = false;
+  bool? _tabVisible;
+  StreamSubscription<void>? _live;
 
   String get _cacheKey => CacheKeys.cupCampaign(
         widget.accessToken,
@@ -142,6 +156,31 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     _paintCached();
     unawaited(_loadMediaUploadChrome());
     _load(revalidate: _paintedCampaign != null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_refreshPrizeQuote());
+    });
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (mounted) unawaited(_load(revalidate: true));
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _routeCovered = true;
+      return;
+    }
+    if (_routeCovered) {
+      _routeCovered = false;
+      unawaited(_load(revalidate: true));
+    }
+    final visible = TickerMode.of(context);
+    if (_tabVisible == false && visible) {
+      unawaited(_load(revalidate: true));
+    }
+    _tabVisible = visible;
   }
 
   Future<void> _loadMediaUploadChrome() async {
@@ -149,13 +188,86 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       final res = await http.get(
         Uri.parse('${widget.config.restUrl}/public/media-upload-chrome'),
       );
-      if (res.statusCode != 200 || !mounted) return;
+      if (!mounted) return;
+      if (res.statusCode != 200) {
+        setState(() => _dropzoneChromeSettled = true);
+        return;
+      }
       final body = jsonDecode(res.body);
-      if (body is! Map<String, dynamic>) return;
+      if (body is! Map<String, dynamic>) {
+        setState(() => _dropzoneChromeSettled = true);
+        return;
+      }
       final chrome = MediaUploadChrome.fromJson(body);
-      if (!mounted || chrome == null || !chrome.isReady) return;
-      setState(() => _dropzoneChrome = chrome);
-    } catch (_) {}
+      setState(() {
+        _dropzoneChromeSettled = true;
+        if (chrome != null && chrome.isReady) _dropzoneChrome = chrome;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _dropzoneChromeSettled = true);
+    }
+  }
+
+  void _clearPrizeQuote() {
+    _prizeQuoteLoading = false;
+    _prizeQuoteOn = false;
+    _prizeQuotePrize = null;
+    _prizeQuoteCommission = null;
+    _prizeQuotePercent = null;
+    _prizeQuotePay = null;
+    _prizeQuotePlayers = null;
+    _prizeQuoteChrome = null;
+  }
+
+  Future<void> _refreshPrizeQuote() async {
+    final sponsor = _sponsorUser.text.trim();
+    if (widget.entityKind != 'tournament' || !_enabled || sponsor.isEmpty) {
+      if (!mounted) return;
+      setState(_clearPrizeQuote);
+      return;
+    }
+    if (mounted) setState(() => _prizeQuoteLoading = true);
+    try {
+      final uri =
+          Uri.parse('${widget.config.restUrl}/cup-campaigns/prize-quote')
+              .replace(queryParameters: {
+        'kind': 'tournament',
+        'id': widget.entityId,
+        'sponsor': sponsor,
+        'enabled': 'true',
+      });
+      final res = await http.get(
+        uri,
+        headers: {'Authorization': 'Bearer ${widget.accessToken}'},
+      );
+      if (!mounted) return;
+      if (res.statusCode >= 300) {
+        setState(() {
+          _prizeQuoteOn = false;
+          _prizeQuoteChrome = null;
+          _prizeQuoteLoading = false;
+        });
+        return;
+      }
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      setState(() {
+        _prizeQuoteOn = body['enabled'] == true;
+        _prizeQuotePrize = (body['prize'] as num?)?.toDouble();
+        _prizeQuoteCommission = (body['commission'] as num?)?.toDouble();
+        _prizeQuotePercent = (body['commission_percent'] as num?)?.toDouble();
+        _prizeQuotePay = (body['you_pay'] as num?)?.toDouble();
+        _prizeQuotePlayers = (body['players_receive'] as num?)?.toDouble();
+        _prizeQuoteChrome = body['chrome'] as Map<String, dynamic>?;
+        _prizeQuoteLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _prizeQuoteOn = false;
+        _prizeQuoteChrome = null;
+        _prizeQuoteLoading = false;
+      });
+    }
   }
 
   int? _expiryMinutesOrNull() {
@@ -253,7 +365,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
         _logo.text =
             ((map['campaign'] as Map)['sponsor_logo_url'] ?? '').toString();
       }
-      await _load();
+      await _load(revalidate: true);
     } finally {
       if (mounted) setState(() => _logoBusy = false);
     }
@@ -270,7 +382,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       );
       if (!await _ok(res)) return;
       _logo.clear();
-      await _load();
+      await _load(revalidate: true);
     } finally {
       if (mounted) setState(() => _logoBusy = false);
     }
@@ -371,10 +483,17 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     ]) {
       c.dispose();
     }
+    unawaited(_live?.cancel());
     super.dispose();
   }
 
   String _t(String key) => ((_chrome?[key] ?? '') as String).trim();
+
+  String _busyLabel(String idleKey, String pendingKey) {
+    final pending = _t(pendingKey);
+    if (_actionBusy && pending.isNotEmpty) return pending;
+    return _t(idleKey);
+  }
 
   String _join(List<String> parts) {
     final clean = parts.where((s) => s.trim().isNotEmpty).toList();
@@ -527,6 +646,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
         _loading = false;
         if (!keepForm) _fillForm();
       });
+      unawaited(_refreshPrizeQuote());
       _writeCache(res.body);
     } catch (_) {
       if (!mounted || revalidate) return;
@@ -630,117 +750,139 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   }
 
   Future<void> _save() async {
-    final body = {
-      ...?_campaign,
-      'enabled': _enabled,
-      'sponsor_name': _sponsor.text.trim(),
-      'sponsor_logo_url': _logo.text.trim(),
-      if (widget.entityKind == 'tournament')
-        'sponsor_user_id': _sponsorUser.text.trim(),
-      'sponsor_message': _message.text.trim(),
-      'post_game_note': _note.text.trim(),
-      'points_enabled': _points,
-      'points_name': _pointsName.text.trim(),
-      'points_symbol': _pointsSymbol.text.trim(),
-      'points_per_win': int.tryParse(_pointsWin.text.trim()),
-      'points_for_finish': int.tryParse(_pointsFinish.text.trim()),
-      'points_for_invite': int.tryParse(_pointsInvite.text.trim()),
-      'min_moves': _intOrNull(_minMoves),
-      'daily_win_cap': _intOrNull(_dailyWin),
-      'same_opponent_cap': _intOrNull(_sameOpp),
-      'daily_points_cap': _intOrNull(_dailyPts),
-      'lifetime_points_cap': _intOrNull(_lifePts),
-      'claim_cap_per_player': _intOrNull(_claimCap),
-      'welcome_back_enabled': _welcome,
-      'welcome_back_idle_days': _intOrNull(_wbDays),
-      'welcome_back_multiplier': _numOrNull(_wbMult),
-    };
-    final res = await http.put(
-      Uri.parse(
-        '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/manage',
-      ),
-      headers: _headers,
-      body: jsonEncode(body),
-    );
-    if (!await _ok(res)) return;
-    await _load();
+    if (_actionBusy) return;
+    setState(() => _actionBusy = true);
+    try {
+      final body = {
+        ...?_campaign,
+        'enabled': _enabled,
+        'sponsor_name': _sponsor.text.trim(),
+        'sponsor_logo_url': _logo.text.trim(),
+        if (widget.entityKind == 'tournament')
+          'sponsor_user_id': _sponsorUser.text.trim(),
+        'sponsor_message': _message.text.trim(),
+        'post_game_note': _note.text.trim(),
+        'points_enabled': _points,
+        'points_name': _pointsName.text.trim(),
+        'points_symbol': _pointsSymbol.text.trim(),
+        'points_per_win': int.tryParse(_pointsWin.text.trim()),
+        'points_for_finish': int.tryParse(_pointsFinish.text.trim()),
+        'points_for_invite': int.tryParse(_pointsInvite.text.trim()),
+        'min_moves': _intOrNull(_minMoves),
+        'daily_win_cap': _intOrNull(_dailyWin),
+        'same_opponent_cap': _intOrNull(_sameOpp),
+        'daily_points_cap': _intOrNull(_dailyPts),
+        'lifetime_points_cap': _intOrNull(_lifePts),
+        'claim_cap_per_player': _intOrNull(_claimCap),
+        'welcome_back_enabled': _welcome,
+        'welcome_back_idle_days': _intOrNull(_wbDays),
+        'welcome_back_multiplier': _numOrNull(_wbMult),
+      };
+      final res = await http.put(
+        Uri.parse(
+          '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/manage',
+        ),
+        headers: _headers,
+        body: jsonEncode(body),
+      );
+      if (!await _ok(res)) return;
+      await _load(revalidate: true);
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
+    }
   }
 
   Future<void> _saveSocial() async {
-    final res = await http.put(
-      Uri.parse(
-        '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/social',
-      ),
-      headers: _headers,
-      body: jsonEncode({
-        'platform_key': _socialPlatform.text.trim(),
-        'name': _socialName.text.trim(),
-        'url': _socialUrl.text.trim(),
-        'points': _intOrNull(_socialPoints) ?? 0,
-        'active': true,
-      }),
-    );
-    if (!await _ok(res)) return;
-    _socialPlatform.clear();
-    _socialName.clear();
-    _socialUrl.clear();
-    _socialPoints.clear();
-    await _load();
+    if (_actionBusy) return;
+    setState(() => _actionBusy = true);
+    try {
+      final res = await http.put(
+        Uri.parse(
+          '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/social',
+        ),
+        headers: _headers,
+        body: jsonEncode({
+          'platform_key': _socialPlatform.text.trim(),
+          'name': _socialName.text.trim(),
+          'url': _socialUrl.text.trim(),
+          'points': _intOrNull(_socialPoints) ?? 0,
+          'active': true,
+        }),
+      );
+      if (!await _ok(res)) return;
+      _socialPlatform.clear();
+      _socialName.clear();
+      _socialUrl.clear();
+      _socialPoints.clear();
+      await _load(revalidate: true);
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
+    }
   }
 
   Future<void> _deleteSocial(String id) async {
-    if (id.trim().isEmpty) return;
-    final res = await http.delete(
-      Uri.parse(
-        '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/social/${Uri.encodeComponent(id)}',
-      ),
-      headers: _headers,
-    );
-    if (!await _ok(res)) return;
-    await _load();
+    if (id.trim().isEmpty || _actionBusy) return;
+    setState(() => _actionBusy = true);
+    try {
+      final res = await http.delete(
+        Uri.parse(
+          '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/social/${Uri.encodeComponent(id)}',
+        ),
+        headers: _headers,
+      );
+      if (!await _ok(res)) return;
+      await _load(revalidate: true);
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
+    }
   }
 
   Future<void> _saveOffer() async {
-    if (_offerType.trim().isEmpty) return;
-    final res = await http.post(
-      Uri.parse(
-        '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/offers',
-      ),
-      headers: _headers,
-      body: jsonEncode({
-        if (_offerId.trim().isNotEmpty) 'id': _offerId.trim(),
-        'title': _offerTitle.text.trim(),
-        'offer_type': _offerType,
-        'milestone_wins': _intOrNull(_offerWins),
-        'points_cost': _intOrNull(_offerCost),
-        'percent_off': _numOrNull(_offerPct),
-        'amount_off': _numOrNull(_offerAmt),
-        'min_spend': _numOrNull(_offerMin),
-        'expiry_minutes': _expiryMinutesOrNull(),
-        'total_cap': _intOrNull(_offerCap),
-        'description': _offerDesc.text.trim(),
-        'claim_note': _offerNote.text.trim(),
-        'one_per_player': _onePerPlayer,
-        'active': _offerActive,
-      }),
-    );
-    if (!await _ok(res)) return;
-    _offerId = '';
-    _offerTitle.clear();
-    _offerWins.clear();
-    _offerCost.clear();
-    _offerPct.clear();
-    _offerAmt.clear();
-    _offerMin.clear();
-    _offerExp.clear();
-    _expiryUnit = 'days';
-    _offerCap.clear();
-    _offerNote.clear();
-    _offerDesc.clear();
-    _offerType = '';
-    _onePerPlayer = true;
-    _offerActive = true;
-    await _load();
+    if (_offerType.trim().isEmpty || _actionBusy) return;
+    setState(() => _actionBusy = true);
+    try {
+      final res = await http.post(
+        Uri.parse(
+          '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/offers',
+        ),
+        headers: _headers,
+        body: jsonEncode({
+          if (_offerId.trim().isNotEmpty) 'id': _offerId.trim(),
+          'title': _offerTitle.text.trim(),
+          'offer_type': _offerType,
+          'milestone_wins': _intOrNull(_offerWins),
+          'points_cost': _intOrNull(_offerCost),
+          'percent_off': _numOrNull(_offerPct),
+          'amount_off': _numOrNull(_offerAmt),
+          'min_spend': _numOrNull(_offerMin),
+          'expiry_minutes': _expiryMinutesOrNull(),
+          'total_cap': _intOrNull(_offerCap),
+          'description': _offerDesc.text.trim(),
+          'claim_note': _offerNote.text.trim(),
+          'one_per_player': _onePerPlayer,
+          'active': _offerActive,
+        }),
+      );
+      if (!await _ok(res)) return;
+      _offerId = '';
+      _offerTitle.clear();
+      _offerWins.clear();
+      _offerCost.clear();
+      _offerPct.clear();
+      _offerAmt.clear();
+      _offerMin.clear();
+      _offerExp.clear();
+      _expiryUnit = 'days';
+      _offerCap.clear();
+      _offerNote.clear();
+      _offerDesc.clear();
+      _offerType = '';
+      _onePerPlayer = true;
+      _offerActive = true;
+      await _load(revalidate: true);
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
+    }
   }
 
   void _editOffer(Map<String, dynamic> offer) {
@@ -930,7 +1072,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     if (_loading || (!_ready && _error.isEmpty)) {
       return Scaffold(
         appBar: AppBar(),
-        body: const CampaignWorkspaceSkeleton(),
+        body: CampaignWorkspaceSkeleton(page: widget.page),
       );
     }
     if (_error.isNotEmpty) {
@@ -944,7 +1086,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       return Scaffold(
         appBar: AppBar(),
         body: msg.isEmpty
-            ? const CampaignWorkspaceSkeleton()
+            ? CampaignWorkspaceSkeleton(page: widget.page)
             : Center(child: Text(msg, textAlign: TextAlign.center)),
       );
     }
@@ -970,8 +1112,8 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
           if (_t('redeem_nav').isNotEmpty)
             IconButton(
               tooltip: _t('redeem_nav'),
-              onPressed: () {
-                Navigator.of(context).push(
+              onPressed: () async {
+                await Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => CupCampaignRedeemPage(
                       accessToken: widget.accessToken,
@@ -979,6 +1121,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                     ),
                   ),
                 );
+                if (mounted) await _load(revalidate: true);
               },
               icon: const Icon(Icons.qr_code_scanner),
             ),
@@ -1058,10 +1201,13 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
             SwitchListTile(
               title: Text(_t('setup_enabled')),
               value: _enabled,
-              onChanged: (v) => setState(() => _enabled = v),
+              onChanged: (v) {
+                setState(() => _enabled = v);
+                unawaited(_refreshPrizeQuote());
+              },
             ),
             _field(_sponsor, 'sponsor_name_label', 'sponsor_name_placeholder'),
-            if (_dropzoneChrome != null && _t('sponsor_logo_label').isNotEmpty)
+            if (_t('sponsor_logo_label').isNotEmpty && _dropzoneChrome != null)
               _spaced(
                 MediaDropzone(
                   label: _t('sponsor_logo_label'),
@@ -1075,6 +1221,9 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                   onPicked: _uploadLogo,
                 ),
               )
+            else if (_t('sponsor_logo_label').isNotEmpty &&
+                !_dropzoneChromeSettled)
+              _spaced(const CupCampaignLogoDropzoneSkeleton())
             else if ((_dropzoneChrome?.mediaUploadUnavailable ?? '').isNotEmpty)
               Text(_dropzoneChrome!.mediaUploadUnavailable),
             _area(_message, 'sponsor_message_label',
@@ -1118,8 +1267,40 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                 'welcome_back_idle_placeholder'),
             _decimal(_wbMult, 'welcome_back_multiplier_label',
                 'welcome_back_multiplier_placeholder'),
-            _spaced(
-                FilledButton(onPressed: _save, child: Text(_t('save_action')))),
+            if (_prizeQuoteLoading && !_prizeQuoteOn) ...[
+              const SizedBox(height: 8),
+              const CupCampaignPrizeQuoteSkeleton(),
+            ] else if (_prizeQuoteOn &&
+                ((_prizeQuoteChrome?['prize_quote_prize'] ?? '') as String)
+                    .trim()
+                    .isNotEmpty &&
+                ((_prizeQuoteChrome?['prize_quote_pay'] ?? '') as String)
+                    .trim()
+                    .isNotEmpty &&
+                ((_prizeQuoteChrome?['prize_quote_players'] ?? '') as String)
+                    .trim()
+                    .isNotEmpty &&
+                ((_prizeQuoteChrome?['prize_quote_commission_fmt'] ?? '')
+                        as String)
+                    .trim()
+                    .isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                '${((_prizeQuoteChrome?['prize_quote_prize'] ?? '') as String).trim()}${_t('meta_separator')}${_prizeQuotePrize ?? ''}',
+              ),
+              Text(
+                '${((_prizeQuoteChrome?['prize_quote_commission_fmt'] ?? '') as String).replaceAll('{percent}', '${_prizeQuotePercent ?? ''}').trim()}${_t('meta_separator')}${_prizeQuoteCommission ?? ''}',
+              ),
+              Text(
+                '${((_prizeQuoteChrome?['prize_quote_pay'] ?? '') as String).trim()}${_t('meta_separator')}${_prizeQuotePay ?? ''}',
+              ),
+              Text(
+                '${((_prizeQuoteChrome?['prize_quote_players'] ?? '') as String).trim()}${_t('meta_separator')}${_prizeQuotePlayers ?? ''}',
+              ),
+            ],
+            _spaced(FilledButton(
+                onPressed: _actionBusy ? null : _save,
+                child: Text(_busyLabel('save_action', 'save_pending')))),
             if (_t('social_setup_title').isNotEmpty) ...[
               const SizedBox(height: 16),
               Text(_t('social_setup_title'),
@@ -1136,10 +1317,13 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                   trailing: _t('social_remove').isEmpty
                       ? null
                       : TextButton(
-                          onPressed: () => _deleteSocial(
-                            (row['id'] ?? '').toString(),
-                          ),
-                          child: Text(_t('social_remove')),
+                          onPressed: _actionBusy
+                              ? null
+                              : () => _deleteSocial(
+                                    (row['id'] ?? '').toString(),
+                                  ),
+                          child: Text(_busyLabel(
+                              'social_remove', 'social_remove_pending')),
                         ),
                 );
               }),
@@ -1152,7 +1336,9 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                   'social_points_placeholder'),
               if (_t('social_save').isNotEmpty)
                 _spaced(FilledButton(
-                    onPressed: _saveSocial, child: Text(_t('social_save')))),
+                    onPressed: _actionBusy ? null : _saveSocial,
+                    child: Text(
+                        _busyLabel('social_save', 'social_save_pending')))),
             ],
           ],
           if (showOffers) ...[
@@ -1220,7 +1406,9 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                 value: _offerActive,
                 onChanged: (v) => setState(() => _offerActive = v),
               ),
-            FilledButton(onPressed: _saveOffer, child: Text(_t('save_action'))),
+            FilledButton(
+                onPressed: _actionBusy ? null : _saveOffer,
+                child: Text(_busyLabel('save_action', 'save_pending'))),
             ..._offers.whereType<Map<String, dynamic>>().map(
                   (o) => ListTile(
                     title: Text((o['title'] ?? '').toString()),
@@ -1238,25 +1426,37 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                           ),
                         if (_t('delete_action').isNotEmpty)
                           TextButton(
-                            onPressed: () async {
-                              final id = (o['id'] ?? '').toString().trim();
-                              if (id.isEmpty) return;
-                              if (!await _confirmDelete(
-                                  'offer_delete_confirm')) {
-                                return;
-                              }
-                              final res = await http.delete(
-                                Uri.parse(
-                                  '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/offers/$id',
-                                ),
-                                headers: _headers,
-                              );
-                              if (!await _ok(res)) {
-                                return;
-                              }
-                              await _load();
-                            },
-                            child: Text(_t('delete_action')),
+                            onPressed: _actionBusy
+                                ? null
+                                : () async {
+                                    final id =
+                                        (o['id'] ?? '').toString().trim();
+                                    if (id.isEmpty) return;
+                                    if (!await _confirmDelete(
+                                        'offer_delete_confirm')) {
+                                      return;
+                                    }
+                                    if (!mounted || _actionBusy) return;
+                                    setState(() => _actionBusy = true);
+                                    try {
+                                      final res = await http.delete(
+                                        Uri.parse(
+                                          '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/offers/$id',
+                                        ),
+                                        headers: _headers,
+                                      );
+                                      if (!await _ok(res)) {
+                                        return;
+                                      }
+                                      await _load(revalidate: true);
+                                    } finally {
+                                      if (mounted) {
+                                        setState(() => _actionBusy = false);
+                                      }
+                                    }
+                                  },
+                            child: Text(
+                                _busyLabel('delete_action', 'delete_pending')),
                           ),
                       ],
                     ),
@@ -1312,39 +1512,50 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                 onChanged: (v) => setState(() => _flashActive = v),
               ),
             FilledButton(
-              onPressed: () async {
-                final res = await http.post(
-                  Uri.parse(
-                    '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/flash',
-                  ),
-                  headers: _headers,
-                  body: jsonEncode({
-                    if (_flashId.trim().isNotEmpty) 'id': _flashId.trim(),
-                    'title': _flashTitle.text.trim(),
-                    'multiplier': double.tryParse(_flashMult.text.trim()),
-                    'active': _flashActive,
-                    'weekdays': _flashDays.toList()..sort(),
-                    if (_flashStart.text.trim().isNotEmpty)
-                      'starts_at': parseFlexibleDateTime(_flashStart.text)
-                          ?.toUtc()
-                          .toIso8601String(),
-                    if (_flashEnd.text.trim().isNotEmpty)
-                      'ends_at': parseFlexibleDateTime(_flashEnd.text)
-                          ?.toUtc()
-                          .toIso8601String(),
-                  }),
-                );
-                if (!await _ok(res)) return;
-                _flashId = '';
-                _flashTitle.clear();
-                _flashMult.clear();
-                _flashStart.clear();
-                _flashEnd.clear();
-                _flashDays.clear();
-                _flashActive = true;
-                await _load();
-              },
-              child: Text(_t('save_action')),
+              onPressed: _actionBusy
+                  ? null
+                  : () async {
+                      if (_actionBusy) return;
+                      setState(() => _actionBusy = true);
+                      try {
+                        final res = await http.post(
+                          Uri.parse(
+                            '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/flash',
+                          ),
+                          headers: _headers,
+                          body: jsonEncode({
+                            if (_flashId.trim().isNotEmpty)
+                              'id': _flashId.trim(),
+                            'title': _flashTitle.text.trim(),
+                            'multiplier':
+                                double.tryParse(_flashMult.text.trim()),
+                            'active': _flashActive,
+                            'weekdays': _flashDays.toList()..sort(),
+                            if (_flashStart.text.trim().isNotEmpty)
+                              'starts_at':
+                                  parseFlexibleDateTime(_flashStart.text)
+                                      ?.toUtc()
+                                      .toIso8601String(),
+                            if (_flashEnd.text.trim().isNotEmpty)
+                              'ends_at': parseFlexibleDateTime(_flashEnd.text)
+                                  ?.toUtc()
+                                  .toIso8601String(),
+                          }),
+                        );
+                        if (!await _ok(res)) return;
+                        _flashId = '';
+                        _flashTitle.clear();
+                        _flashMult.clear();
+                        _flashStart.clear();
+                        _flashEnd.clear();
+                        _flashDays.clear();
+                        _flashActive = true;
+                        await _load(revalidate: true);
+                      } finally {
+                        if (mounted) setState(() => _actionBusy = false);
+                      }
+                    },
+              child: Text(_busyLabel('save_action', 'save_pending')),
             ),
             ..._flash.whereType<Map<String, dynamic>>().map(
                   (row) => ListTile(
@@ -1367,23 +1578,35 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                           ),
                         if (_t('delete_action').isNotEmpty)
                           TextButton(
-                            onPressed: () async {
-                              final id = (row['id'] ?? '').toString().trim();
-                              if (id.isEmpty) return;
-                              if (!await _confirmDelete(
-                                  'flash_delete_confirm')) {
-                                return;
-                              }
-                              final res = await http.delete(
-                                Uri.parse(
-                                  '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/flash/$id',
-                                ),
-                                headers: _headers,
-                              );
-                              if (!await _ok(res)) return;
-                              await _load();
-                            },
-                            child: Text(_t('delete_action')),
+                            onPressed: _actionBusy
+                                ? null
+                                : () async {
+                                    final id =
+                                        (row['id'] ?? '').toString().trim();
+                                    if (id.isEmpty) return;
+                                    if (!await _confirmDelete(
+                                        'flash_delete_confirm')) {
+                                      return;
+                                    }
+                                    if (!mounted || _actionBusy) return;
+                                    setState(() => _actionBusy = true);
+                                    try {
+                                      final res = await http.delete(
+                                        Uri.parse(
+                                          '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/flash/$id',
+                                        ),
+                                        headers: _headers,
+                                      );
+                                      if (!await _ok(res)) return;
+                                      await _load(revalidate: true);
+                                    } finally {
+                                      if (mounted) {
+                                        setState(() => _actionBusy = false);
+                                      }
+                                    }
+                                  },
+                            child: Text(
+                                _busyLabel('delete_action', 'delete_pending')),
                           ),
                       ],
                     ),
@@ -1396,8 +1619,8 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
+                  onPressed: () async {
+                    await Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => CupCampaignRedeemPage(
                           accessToken: widget.accessToken,
@@ -1405,6 +1628,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                         ),
                       ),
                     );
+                    if (mounted) await _load(revalidate: true);
                   },
                   child: Text(_t('redeem_nav')),
                 ),
@@ -1474,25 +1698,33 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                 'adjust_reason_placeholder'),
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: () async {
-                final res = await http.post(
-                  Uri.parse(
-                    '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/adjust',
-                  ),
-                  headers: _headers,
-                  body: jsonEncode({
-                    'user_id': _adjustUser.text.trim(),
-                    'delta': int.tryParse(_adjustDelta.text.trim()),
-                    'reason': _adjustReason.text.trim(),
-                  }),
-                );
-                if (!await _ok(res)) return;
-                _adjustUser.clear();
-                _adjustUserQuery.clear();
-                _adjustUserName = '';
-                await _load();
-              },
-              child: Text(_t('adjust_action')),
+              onPressed: _actionBusy
+                  ? null
+                  : () async {
+                      if (_actionBusy) return;
+                      setState(() => _actionBusy = true);
+                      try {
+                        final res = await http.post(
+                          Uri.parse(
+                            '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/adjust',
+                          ),
+                          headers: _headers,
+                          body: jsonEncode({
+                            'user_id': _adjustUser.text.trim(),
+                            'delta': int.tryParse(_adjustDelta.text.trim()),
+                            'reason': _adjustReason.text.trim(),
+                          }),
+                        );
+                        if (!await _ok(res)) return;
+                        _adjustUser.clear();
+                        _adjustUserQuery.clear();
+                        _adjustUserName = '';
+                        await _load(revalidate: true);
+                      } finally {
+                        if (mounted) setState(() => _actionBusy = false);
+                      }
+                    },
+              child: Text(_busyLabel('adjust_action', 'adjust_pending')),
             ),
             const SizedBox(height: 16),
             CupCampaignCloseout(
@@ -1502,24 +1734,32 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
               titleKey: 'redeem_title',
               showBlurb: false,
               codeController: _code,
-              onRedeemed: _load,
+              onRedeemed: () => _load(revalidate: true),
             ),
             Wrap(
               spacing: 8,
               children: [
                 if (_t('expire_action').isNotEmpty)
                   OutlinedButton(
-                    onPressed: () async {
-                      final res = await http.post(
-                        Uri.parse(
-                            '${widget.config.restUrl}/cup-campaigns/passes/expire'),
-                        headers: _headers,
-                        body: jsonEncode({'code': _code.text.trim()}),
-                      );
-                      if (!await _ok(res)) return;
-                      await _load();
-                    },
-                    child: Text(_t('expire_action')),
+                    onPressed: _actionBusy
+                        ? null
+                        : () async {
+                            if (_actionBusy) return;
+                            setState(() => _actionBusy = true);
+                            try {
+                              final res = await http.post(
+                                Uri.parse(
+                                    '${widget.config.restUrl}/cup-campaigns/passes/expire'),
+                                headers: _headers,
+                                body: jsonEncode({'code': _code.text.trim()}),
+                              );
+                              if (!await _ok(res)) return;
+                              await _load(revalidate: true);
+                            } finally {
+                              if (mounted) setState(() => _actionBusy = false);
+                            }
+                          },
+                    child: Text(_busyLabel('expire_action', 'expire_pending')),
                   ),
               ],
             ),
@@ -1528,22 +1768,31 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                   'reverse_reason_placeholder'),
               const SizedBox(height: 8),
               OutlinedButton(
-                onPressed: () async {
-                  if (_reverseReason.text.trim().isEmpty) return;
-                  final res = await http.post(
-                    Uri.parse(
-                        '${widget.config.restUrl}/cup-campaigns/passes/reverse'),
-                    headers: _headers,
-                    body: jsonEncode({
-                      'code': _code.text.trim(),
-                      'reason': _reverseReason.text.trim(),
-                    }),
-                  );
-                  if (!await _ok(res)) return;
-                  _reverseReason.clear();
-                  await _load();
-                },
-                child: Text(_t('reverse_action')),
+                onPressed: _actionBusy
+                    ? null
+                    : () async {
+                        if (_reverseReason.text.trim().isEmpty || _actionBusy) {
+                          return;
+                        }
+                        setState(() => _actionBusy = true);
+                        try {
+                          final res = await http.post(
+                            Uri.parse(
+                                '${widget.config.restUrl}/cup-campaigns/passes/reverse'),
+                            headers: _headers,
+                            body: jsonEncode({
+                              'code': _code.text.trim(),
+                              'reason': _reverseReason.text.trim(),
+                            }),
+                          );
+                          if (!await _ok(res)) return;
+                          _reverseReason.clear();
+                          await _load(revalidate: true);
+                        } finally {
+                          if (mounted) setState(() => _actionBusy = false);
+                        }
+                      },
+                child: Text(_busyLabel('reverse_action', 'reverse_pending')),
               ),
             ],
             if (_t('search_passes_placeholder').isNotEmpty) ...[

@@ -686,12 +686,8 @@ func (a *AdminAPI) ListClientEnums(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "client enums unavailable"})
 		return
 	}
-	if err := a.Settings.ReloadClientEnums(r.Context()); err != nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "client enums unavailable"})
-		return
-	}
-	enums := a.Settings.ClientEnums()
-	if enums.Source != "database" {
+	enums, err := a.Settings.ClientEnumsForRead(r.Context())
+	if err != nil || enums.Source != "database" {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "client enums unavailable"})
 		return
 	}

@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:dama_mobile/core/cache/query_cache.dart';
 import 'package:dama_mobile/core/io/share_bytes.dart';
 import 'package:dama_mobile/core/network/api_config.dart';
+import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -22,25 +26,91 @@ class HostDoorCard extends StatefulWidget {
 
 class _HostDoorCardState extends State<HostDoorCard> {
   Map<String, dynamic>? _door;
+  bool _loading = true;
+  bool _rotateBusy = false;
+  bool _routeCovered = false;
+  bool? _tabVisible;
+  StreamSubscription<void>? _live;
 
   String _t(String key) => ((widget.chrome[key] ?? '') as String).trim();
+
+  String get _cacheKey =>
+      CacheKeys.cupCampaign(widget.accessToken, 'host-door-mine');
 
   @override
   void initState() {
     super.initState();
-    _load();
+    final cached = QueryCache.read<Map<String, dynamic>>(
+      _cacheKey,
+      allowStale: true,
+    );
+    if (cached != null) {
+      _door = cached;
+      _loading = false;
+    }
+    unawaited(_load());
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (mounted) unawaited(_load());
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_live?.cancel());
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant HostDoorCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.accessToken != widget.accessToken) {
+      unawaited(_load());
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _routeCovered = true;
+      return;
+    }
+    if (_routeCovered) {
+      _routeCovered = false;
+      unawaited(_load());
+    }
+    final visible = TickerMode.of(context);
+    if (_tabVisible == false && visible) {
+      unawaited(_load());
+    }
+    _tabVisible = visible;
   }
 
   Future<void> _load() async {
-    if (widget.accessToken.trim().isEmpty || _t('door_title').isEmpty) return;
+    if (widget.accessToken.trim().isEmpty || _t('door_title').isEmpty) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
     try {
       final res = await http.get(
         Uri.parse('${ApiConfig.defaults.restUrl}/host-doors/mine'),
         headers: {'Authorization': 'Bearer ${widget.accessToken}'},
       );
-      if (!mounted || res.statusCode >= 300) return;
-      setState(() => _door = jsonDecode(res.body) as Map<String, dynamic>);
-    } catch (_) {}
+      if (!mounted) return;
+      if (res.statusCode >= 300) {
+        setState(() => _loading = false);
+        return;
+      }
+      final door = jsonDecode(res.body) as Map<String, dynamic>;
+      setState(() {
+        _door = door;
+        _loading = false;
+      });
+      QueryCache.write(_cacheKey, door);
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   Future<void> _rotate() async {
@@ -64,16 +134,24 @@ class _HostDoorCardState extends State<HostDoorCard> {
         ],
       ),
     );
-    if (ok != true) return;
-    final res = await http.post(
-      Uri.parse('${ApiConfig.defaults.restUrl}/host-doors/mine/rotate'),
-      headers: {'Authorization': 'Bearer ${widget.accessToken}'},
-    );
-    if (!mounted || res.statusCode >= 300) return;
-    setState(() => _door = jsonDecode(res.body) as Map<String, dynamic>);
-    if (_t('door_rotated').isNotEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_t('door_rotated'))));
+    if (ok != true || _rotateBusy) return;
+    setState(() => _rotateBusy = true);
+    try {
+      final res = await http.post(
+        Uri.parse('${ApiConfig.defaults.restUrl}/host-doors/mine/rotate'),
+        headers: {'Authorization': 'Bearer ${widget.accessToken}'},
+      );
+      if (!mounted || res.statusCode >= 300) return;
+      final door = jsonDecode(res.body) as Map<String, dynamic>;
+      QueryCache.invalidatePrefix(CacheKeys.cupCampaigns);
+      QueryCache.write(_cacheKey, door);
+      setState(() => _door = door);
+      if (_t('door_rotated').isNotEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_t('door_rotated'))));
+      }
+    } finally {
+      if (mounted) setState(() => _rotateBusy = false);
     }
   }
 
@@ -101,6 +179,7 @@ class _HostDoorCardState extends State<HostDoorCard> {
   @override
   Widget build(BuildContext context) {
     if (_t('door_title').isEmpty) return const SizedBox.shrink();
+    if (_loading && _door == null) return const HostDoorCardSkeleton();
     final share = (_door?['share_url'] ?? '').toString().trim();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -130,8 +209,11 @@ class _HostDoorCardState extends State<HostDoorCard> {
                 ),
               if (_t('door_rotate').isNotEmpty)
                 OutlinedButton(
-                  onPressed: _rotate,
-                  child: Text(_t('door_rotate')),
+                  onPressed: _rotateBusy ? null : _rotate,
+                  child: Text(
+                      _rotateBusy && _t('door_rotate_pending').isNotEmpty
+                          ? _t('door_rotate_pending')
+                          : _t('door_rotate')),
                 ),
             ],
           ),

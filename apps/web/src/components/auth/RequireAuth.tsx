@@ -26,6 +26,7 @@ function isReceiptDetailPath(pathname: string): boolean {
  */
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
+  const search = typeof window !== "undefined" ? window.location.search : "";
   const hydrated = useAuthHydrated();
   const token = useAuthStore((s) => s.token);
   const providersQuery = useAuthProvidersQuery();
@@ -67,7 +68,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   const contentSkeleton = isReceiptDetailPath(pathname) ? (
     <ReceiptDetailSkeletonBoot />
   ) : portalOrAds ? (
-    portalRouteSkeleton(pathname)
+    portalRouteSkeleton(pathname, search)
   ) : (
     <AuthGateSkeleton />
   );

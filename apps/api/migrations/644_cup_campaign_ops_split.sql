@@ -34,6 +34,26 @@ SET value = jsonb_build_object(
 updated_at = NOW()
 WHERE key = 'cup_campaign_chrome';
 
+-- Pending button copy for campaign mutations. Defaults only: existing values win.
+UPDATE platform_settings
+SET value = jsonb_build_object(
+  'save_pending', 'Saving',
+  'claim_pending', 'Claiming',
+  'social_save_pending', 'Saving',
+  'social_remove_pending', 'Removing',
+  'social_open_pending', 'Opening',
+  'social_claim_pending', 'Claiming',
+  'adjust_pending', 'Adjusting',
+  'expire_pending', 'Expiring',
+  'reverse_pending', 'Reversing',
+  'delete_pending', 'Deleting',
+  'turn_on_pending', 'Turning on',
+  'turn_off_pending', 'Turning off',
+  'door_rotate_pending', 'Rotating'
+) || COALESCE(value, '{}'::jsonb),
+updated_at = NOW()
+WHERE key = 'cup_campaign_chrome';
+
 -- Hosting rail and Flutter bottom nav: one Cup campaigns parent with the same child pages.
 UPDATE platform_settings
 SET value = jsonb_set(

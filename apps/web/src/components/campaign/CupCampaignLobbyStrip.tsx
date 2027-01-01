@@ -7,9 +7,10 @@ import { authHeaders, restClient } from "@/lib/api";
 import { rememberCupInviteRef } from "@/lib/cup-invite-ref";
 import { pickOpsPlayerNavLinks } from "@/lib/player-nav";
 import { useAuthStore } from "@/store/auth";
+import { ShimmerBlock } from "@/components/ui/shimmer-skeletons";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 type Chrome = Record<string, string | undefined>;
@@ -54,6 +55,28 @@ const REQUIRED = [
   "progress_fmt",
   "progress_ready",
 ] as const;
+
+function CampaignSponsorLogo({ src }: { src: string }) {
+  const [ready, setReady] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  useEffect(() => {
+    const img = imgRef.current;
+    setReady(Boolean(img?.complete && img.naturalWidth > 0));
+  }, []);
+  return (
+    <span className="relative block h-10 w-10 shrink-0">
+      {!ready ? <ShimmerBlock className="absolute inset-0 rounded-md" /> : null}
+      <img
+        ref={imgRef}
+        src={src}
+        alt=""
+        className={`h-10 w-10 rounded-md object-cover ${ready ? "" : "opacity-0"}`}
+        onLoad={() => setReady(true)}
+        onError={() => setReady(true)}
+      />
+    </span>
+  );
+}
 
 function chromeReady(chrome: Chrome | undefined): boolean {
   if (!chrome) return false;
@@ -107,7 +130,13 @@ export function CupCampaignLobbyStrip({
 
   const data = query.data;
   const chrome = data?.chrome;
-  if (!token || query.isLoading || !data || data.enabled !== true || !chromeReady(chrome)) {
+  if (
+    !token ||
+    (query.isLoading && !data) ||
+    !data ||
+    data.enabled !== true ||
+    !chromeReady(chrome)
+  ) {
     return null;
   }
 
@@ -152,10 +181,9 @@ export function CupCampaignLobbyStrip({
     <section className="space-y-2 rounded-lg border border-[var(--dama-border)] bg-[var(--dama-card)] p-3">
       <div className="flex items-start gap-3">
         {(data.campaign?.sponsor_logo_url || "").trim() ? (
-          <img
-            src={data.campaign?.sponsor_logo_url}
-            alt=""
-            className="h-10 w-10 rounded-md object-cover"
+          <CampaignSponsorLogo
+            key={(data.campaign?.sponsor_logo_url || "").trim()}
+            src={(data.campaign?.sponsor_logo_url || "").trim()}
           />
         ) : null}
         <div className="min-w-0 space-y-1">

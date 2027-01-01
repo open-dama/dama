@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dama_mobile/core/network/api_config.dart';
 import 'package:dama_mobile/core/theme/dama_theme.dart';
 import 'package:dama_mobile/features/campaign/cup_offers_page.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -24,6 +25,7 @@ class CupCampaignMatchNote extends StatefulWidget {
 class _CupCampaignMatchNoteState extends State<CupCampaignMatchNote> {
   Map<String, dynamic>? _data;
   Timer? _refresh;
+  StreamSubscription<void>? _live;
 
   @override
   void initState() {
@@ -32,6 +34,29 @@ class _CupCampaignMatchNoteState extends State<CupCampaignMatchNote> {
     _refresh = Timer.periodic(const Duration(seconds: 8), (_) {
       if (mounted) unawaited(_load());
     });
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (mounted) unawaited(_load());
+    });
+  }
+
+  bool _routeCovered = false;
+  bool? _tabVisible;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _routeCovered = true;
+    } else if (_routeCovered) {
+      _routeCovered = false;
+      unawaited(_load());
+    }
+    final visible = TickerMode.of(context);
+    if (_tabVisible == false && visible) {
+      unawaited(_load());
+    }
+    _tabVisible = visible;
   }
 
   @override
@@ -46,6 +71,7 @@ class _CupCampaignMatchNoteState extends State<CupCampaignMatchNote> {
   @override
   void dispose() {
     _refresh?.cancel();
+    unawaited(_live?.cancel());
     super.dispose();
   }
 
@@ -187,8 +213,8 @@ class _CupCampaignMatchNoteState extends State<CupCampaignMatchNote> {
             spacing: 8,
             children: [
               FilledButton(
-                onPressed: () {
-                  Navigator.of(context).push(
+                onPressed: () async {
+                  await Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => CupOffersPage(
                         accessToken: widget.accessToken,
@@ -198,12 +224,13 @@ class _CupCampaignMatchNoteState extends State<CupCampaignMatchNote> {
                       ),
                     ),
                   );
+                  if (mounted) unawaited(_load());
                 },
                 child: Text(_t('view_offers')),
               ),
               OutlinedButton(
-                onPressed: () {
-                  Navigator.of(context).push(
+                onPressed: () async {
+                  await Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => CupOffersPage(
                         accessToken: widget.accessToken,
@@ -211,6 +238,7 @@ class _CupCampaignMatchNoteState extends State<CupCampaignMatchNote> {
                       ),
                     ),
                   );
+                  if (mounted) unawaited(_load());
                 },
                 child: Text(_t('view_passes')),
               ),

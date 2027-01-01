@@ -178,6 +178,8 @@ export function ManageEventDialog({
   const campaignChromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
     enabled: open,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Record<string, string>>("/public/cup-campaign-chrome");
       return data;
@@ -754,7 +756,7 @@ export function ManageEventDialog({
 
               {tab === "join" ? (
                 <div className="space-y-3 text-sm">
-                  {shareQuery.isLoading ? (
+                  {shareQuery.isLoading && !shareQuery.data ? (
                     <ShimmerBlock className="w-full rounded-md" style={{ height: loadH }} />
                   ) : null}
                   <Field id="manage-join-code" label={chrome.join_code_label}>
@@ -869,10 +871,12 @@ export function ManageEventDialog({
                       ) : null}
                     </div>
                   ) : null}
-                  {pageSize < 1 ? null : rosterPagedQuery.isLoading ? (
+                  {pageSize < 1 ? null : rosterPagedQuery.isLoading && !rosterPagedQuery.data ? (
                     <ShimmerBlock className="w-full rounded-md" style={{ height: loadH }} />
                   ) : null}
-                  {pageSize > 0 && !rosterPagedQuery.isLoading && rosterEntries.length === 0 ? (
+                  {pageSize > 0 &&
+                  !(rosterPagedQuery.isLoading && !rosterPagedQuery.data) &&
+                  rosterEntries.length === 0 ? (
                     <p className="text-sm text-[var(--dama-muted)]">
                       {(chrome.empty_list || "").trim()}
                     </p>
@@ -1529,7 +1533,7 @@ export function ManageEventDialog({
                             ) : null}
                           </div>
                         ) : null}
-                        {entriesQuery.isLoading ? (
+                        {entriesQuery.isLoading && !entriesQuery.data ? (
                           <ShimmerBlock className="w-full rounded-md" style={{ height: loadH }} />
                         ) : null}
                         {(() => {
@@ -1554,13 +1558,13 @@ export function ManageEventDialog({
                             </ul>
                           );
                         })()}
-                        {!entriesQuery.isLoading && placed.length === 0 ? (
+                        {!(entriesQuery.isLoading && !entriesQuery.data) && placed.length === 0 ? (
                           <p className="text-sm text-[var(--dama-muted)]">{empty}</p>
                         ) : null}
                         <EventStandingsTable
                           standings={standingsQuery.data?.standings ?? []}
                           chrome={chrome}
-                          loading={standingsQuery.isLoading}
+                          loading={standingsQuery.isLoading && !standingsQuery.data}
                         />
                       </>
                     );
@@ -1814,7 +1818,11 @@ export function ManageEventDialog({
                       )}
                     </div>
                   ) : null}
-                  {(tab === "live" ? liveBoardsQuery.isLoading : bracketQuery.isLoading) ? (
+                  {(
+                    tab === "live"
+                      ? liveBoardsQuery.isLoading && !liveBoardsQuery.data
+                      : bracketQuery.isLoading && !bracketQuery.data
+                  ) ? (
                     <ShimmerBlock className="w-full rounded-md" style={{ height: loadH }} />
                   ) : null}
                   {(() => {
@@ -1875,7 +1883,7 @@ export function ManageEventDialog({
                         officialPauseChrome &&
                         (officialPauseChrome.live_boards_empty || "").trim() &&
                         pageSize > 0 &&
-                        !liveBoardsQuery.isLoading &&
+                        !(liveBoardsQuery.isLoading && !liveBoardsQuery.data) &&
                         typeof liveBoardsQuery.data?.meta?.total === "number" &&
                         liveBoardsQuery.data.meta.total < 1 ? (
                           <p className="text-sm text-[var(--dama-muted)]">
@@ -2318,7 +2326,7 @@ export function ManageEventDialog({
                     <EventStandingsTable
                       standings={standingsQuery.data?.standings ?? []}
                       chrome={chrome}
-                      loading={standingsQuery.isLoading}
+                      loading={standingsQuery.isLoading && !standingsQuery.data}
                     />
                   ) : null}
                 </div>

@@ -31,8 +31,8 @@ export function ClientSurfaceNav({
 
   return (
     <nav className={className}>
-      {navQuery.isLoading ? <NavLinksSkeleton count={4} /> : null}
-      {!navQuery.isLoading
+      {navQuery.isLoading && !navQuery.data ? <NavLinksSkeleton count={4} /> : null}
+      {!(navQuery.isLoading && !navQuery.data)
         ? links.map((item) => {
             if (!item.href) return null;
             const active = navActive(pathname, item.href);

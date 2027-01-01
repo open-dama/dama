@@ -12,6 +12,7 @@ export function useClientNavQuery(surface: ClientNavSurface, enabled = true) {
     queryKey: [...clientNavQueryKey(), surface] as const,
     enabled,
     staleTime: QueryStale.platform,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<ClientNavPayload>("/platform/client-nav");
       return data[surface] ?? [];

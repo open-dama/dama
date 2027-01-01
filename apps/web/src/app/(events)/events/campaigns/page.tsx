@@ -13,8 +13,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  CupCampaignsListPageSkeleton,
   OpsDataTableSkeleton,
-  SearchableListPageSkeleton,
 } from "@/components/ui/shimmer-skeletons";
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
 import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
@@ -23,6 +23,7 @@ import { useResetSkipOnChange } from "@/hooks/useResetSkipOnChange";
 import { useUrlSkip } from "@/hooks/useUrlSkip";
 import { authHeaders, restClient } from "@/lib/api";
 import { findClientNavHref, hostCampaignWorkspaceHref } from "@/lib/cup-campaign-href";
+import { invalidateCupCampaign } from "@/lib/invalidate";
 import { parseListPageSize } from "@/lib/parse-list-page-size";
 import { useAuthStore } from "@/store/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -63,6 +64,8 @@ function CampaignsInner() {
   useResetSkipOnChange(setSkip, [qDebounced, enabledFilter]);
   const chromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Chrome>("/public/cup-campaign-chrome");
       return data;
@@ -76,6 +79,8 @@ function CampaignsInner() {
   const query = useQuery({
     queryKey: ["cup-campaign-mine", token ?? "", skip, pageSize, qDebounced, enabledFilter],
     enabled: Boolean(token) && pageSize > 0,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const params: Record<string, string | number> = { skip, limit: pageSize };
       if (qDebounced.trim()) params.q = qDebounced.trim();
@@ -101,7 +106,7 @@ function CampaignsInner() {
     },
     onSuccess: async (_data, vars) => {
       setPending(null);
-      await qc.invalidateQueries({ queryKey: ["cup-campaign-mine"] });
+      await invalidateCupCampaign(qc);
       const msg = label(chrome, vars.enabled ? "campaign_turned_on" : "campaign_turned_off");
       if (msg) toast.success(msg);
     },
@@ -118,7 +123,7 @@ function CampaignsInner() {
     },
     onSuccess: async () => {
       setPending(null);
-      await qc.invalidateQueries({ queryKey: ["cup-campaign-mine"] });
+      await invalidateCupCampaign(qc);
       const msg = label(chrome, "campaign_deleted");
       if (msg) toast.success(msg);
     },
@@ -135,12 +140,12 @@ function CampaignsInner() {
 
   if (
     !token ||
-    chromeQuery.isLoading ||
-    navQuery.isLoading ||
-    query.isLoading ||
+    (chromeQuery.isLoading && !chromeQuery.data) ||
+    (navQuery.isLoading && !navQuery.data) ||
+    (query.isLoading && !query.data) ||
     (pageSize < 1 && !chromeQuery.isFetched)
   ) {
-    return <SearchableListPageSkeleton columns={6} showCreateCta showStatusFilter />;
+    return <CupCampaignsListPageSkeleton />;
   }
   if (pageSize < 1) {
     const msg = label(chrome, "chrome_unavailable");
@@ -295,14 +300,14 @@ function CampaignsInner() {
           </Field>
         ) : null}
       </div>
-      {query.isFetching && !query.data ? (
+      {query.isLoading && !query.data ? (
         <OpsDataTableSkeleton columns={columns.length || 6} rows={8} />
       ) : (
         <OpsDataTable
           columns={columns}
           data={query.data?.campaigns || []}
           getRowId={(row) => `${row.entity_kind}-${row.entity_id}`}
-          isFetching={query.isFetching}
+          isFetching={query.isFetching && !query.isLoading}
           meta={query.data?.meta}
           onPage={setSkip}
           empty={label(chrome, "empty_campaigns")}
@@ -329,6 +334,13 @@ function CampaignsInner() {
               ? label(chrome, "turn_on_action")
               : label(chrome, "turn_off_action")
         }
+        pendingLabel={
+          pending?.action === "delete"
+            ? label(chrome, "delete_pending") || undefined
+            : pending?.action === "on"
+              ? label(chrome, "turn_on_pending") || undefined
+              : label(chrome, "turn_off_pending") || undefined
+        }
         isPending={toggle.isPending || remove.isPending}
         destructive={pending?.action === "delete"}
         onConfirm={() => {
@@ -346,7 +358,7 @@ function CampaignsInner() {
 
 export default function EventsCampaignsPage() {
   return (
-    <Suspense fallback={<SearchableListPageSkeleton columns={6} showCreateCta showStatusFilter />}>
+    <Suspense fallback={<CupCampaignsListPageSkeleton />}>
       <CampaignsInner />
     </Suspense>
   );

@@ -42,6 +42,8 @@ class _DashboardPageState extends State<DashboardPage> {
   String _historyUnavailable = '';
   bool _navLoading = true;
   bool _matchesLoading = true;
+  bool _routeCovered = false;
+  bool? _tabVisible;
   int? _rating;
   int? _xp;
   int? _wins;
@@ -99,10 +101,28 @@ class _DashboardPageState extends State<DashboardPage> {
 
   void _reloadLiveSurfaces() {
     if (!mounted) return;
+    unawaited(_loadNav(silent: _nav != null));
     unawaited(_loadMatches());
     unawaited(_loadMe());
     unawaited(_loadWallet());
     unawaited(_cupsKey.currentState?.reload());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _routeCovered = true;
+    } else if (_routeCovered) {
+      _routeCovered = false;
+      if (_nav != null) unawaited(_loadNav(silent: true));
+    }
+    final visible = TickerMode.of(context);
+    if (_tabVisible == false && visible && _nav != null) {
+      unawaited(_loadNav(silent: true));
+    }
+    _tabVisible = visible;
   }
 
   @override
@@ -139,13 +159,13 @@ class _DashboardPageState extends State<DashboardPage> {
     });
   }
 
-  Future<void> _loadNav() async {
+  Future<void> _loadNav({bool silent = false}) async {
     try {
       final res = await http.get(
         Uri.parse('${widget.config.restUrl}/platform/client-nav'),
       );
       if (res.statusCode >= 300) {
-        if (mounted) {
+        if (mounted && !silent) {
           setState(() {
             _navLoading = false;
             _navUnavailable = '';
@@ -175,7 +195,7 @@ class _DashboardPageState extends State<DashboardPage> {
         _navUnavailable = payload.dashboardUnavailable;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _navLoading = false;
         _navUnavailable = '';

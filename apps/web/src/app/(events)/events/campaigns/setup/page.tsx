@@ -1,12 +1,12 @@
 "use client";
 
 import { CupCampaignOpsPage } from "@/components/campaign/CupCampaignOpsPage";
-import { CupCampaignWorkspaceSkeleton } from "@/components/ui/shimmer-skeletons";
+import { CupCampaignOpsRouteFallback } from "@/components/ui/shimmer-skeletons";
 import { Suspense } from "react";
 
 export default function EventsCampaignSetupPage() {
   return (
-    <Suspense fallback={<CupCampaignWorkspaceSkeleton />}>
+    <Suspense fallback={<CupCampaignOpsRouteFallback page="setup" />}>
       <CupCampaignOpsPage page="setup" />
     </Suspense>
   );

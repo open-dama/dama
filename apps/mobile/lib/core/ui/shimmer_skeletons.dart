@@ -549,7 +549,9 @@ class ProfileSkeleton extends StatelessWidget {
 }
 
 class WalletSkeleton extends StatelessWidget {
-  const WalletSkeleton({super.key});
+  const WalletSkeleton({super.key, this.showOffersCard = false});
+
+  final bool showOffersCard;
 
   @override
   Widget build(BuildContext context) {
@@ -616,6 +618,10 @@ class WalletSkeleton extends StatelessWidget {
             width: double.infinity,
             borderRadius: BorderRadius.circular(12),
           ),
+          if (showOffersCard) ...[
+            const SizedBox(height: 12),
+            const CupCampaignOffersCardSkeleton(),
+          ],
           const SizedBox(height: 16),
           Wrap(
             spacing: 8,
@@ -1428,6 +1434,8 @@ class DashboardPanelsSkeleton extends StatelessWidget {
             const SizedBox(height: 12),
           ],
           const SizedBox(height: 8),
+          const CupCampaignOffersCardSkeleton(),
+          const SizedBox(height: 8),
           ShimmerBox(
             height: 18,
             width: 140,
@@ -1721,10 +1729,12 @@ class CampaignListPageSkeleton extends StatelessWidget {
     super.key,
     this.itemCount = 6,
     this.showStatusFilter = false,
+    this.showOpsChips = false,
   });
 
   final int itemCount;
   final bool showStatusFilter;
+  final bool showOpsChips;
 
   @override
   Widget build(BuildContext context) {
@@ -1737,6 +1747,38 @@ class CampaignListPageSkeleton extends StatelessWidget {
             width: 180,
             borderRadius: BorderRadius.circular(4),
           ),
+          const SizedBox(height: 8),
+          ShimmerBox(
+            height: 14,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 8),
+          ShimmerBox(
+            height: 14,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          if (showOpsChips) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < 5; i++)
+                  ShimmerBox(
+                    height: 32,
+                    width: 76,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ShimmerBox(
+                  height: 36,
+                  width: 96,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           ShimmerBox(
             height: 44,
@@ -1761,6 +1803,142 @@ class CampaignListPageSkeleton extends StatelessWidget {
             const SizedBox(height: 8),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Campaign setup logo field while media-upload chrome loads.
+class CupCampaignLogoDropzoneSkeleton extends StatelessWidget {
+  const CupCampaignLogoDropzoneSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _shimmerRoot(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ShimmerBox(
+            height: 12,
+            width: 112,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 8),
+          ShimmerBox(
+            height: 152,
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Campaign lobby sponsor logo while the image is still loading.
+class CupCampaignSponsorLogoSkeleton extends StatelessWidget {
+  const CupCampaignSponsorLogoSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _shimmerRoot(
+      ShimmerBox(
+        height: 40,
+        width: 40,
+        borderRadius: BorderRadius.circular(6),
+      ),
+    );
+  }
+}
+
+/// Campaign pass QR while the PNG is still loading.
+class CupCampaignPassQrSkeleton extends StatelessWidget {
+  const CupCampaignPassQrSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _shimmerRoot(
+      ShimmerBox(
+        height: 220,
+        width: 220,
+        borderRadius: BorderRadius.circular(8),
+      ),
+    );
+  }
+}
+
+/// Campaign prize commission quote: four muted summary lines.
+class CupCampaignPrizeQuoteSkeleton extends StatelessWidget {
+  const CupCampaignPrizeQuoteSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget line(double width) => ShimmerBox(
+          height: 12,
+          width: width,
+          borderRadius: BorderRadius.circular(4),
+        );
+    return _shimmerRoot(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          line(180),
+          const SizedBox(height: 6),
+          line(200),
+          const SizedBox(height: 6),
+          line(168),
+          const SizedBox(height: 6),
+          line(188),
+        ],
+      ),
+    );
+  }
+}
+
+/// Player dashboard Cup offers card: title, blurb, pass rows, CTA.
+class CupCampaignOffersCardSkeleton extends StatelessWidget {
+  const CupCampaignOffersCardSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _shimmerRoot(
+      Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          border: Border.all(color: Theme.of(context).dividerColor),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ShimmerBox(
+              height: 18,
+              width: 140,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            const SizedBox(height: 8),
+            ShimmerBox(
+              height: 14,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            const SizedBox(height: 12),
+            for (var i = 0; i < 3; i++) ...[
+              ShimmerBox(
+                height: 36,
+                width: double.infinity,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              const SizedBox(height: 8),
+            ],
+            ShimmerBox(
+              height: 36,
+              width: 120,
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1912,9 +2090,54 @@ class CampaignRedeemPageSkeleton extends StatelessWidget {
   }
 }
 
-/// Host campaign workspace: KPI chips, tabs, then setup form.
-class CampaignWorkspaceSkeleton extends StatelessWidget {
-  const CampaignWorkspaceSkeleton({super.key});
+/// Host door card: title, blurb, then copy/download/rotate actions.
+class HostDoorCardSkeleton extends StatelessWidget {
+  const HostDoorCardSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _shimmerRoot(
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ShimmerBox(
+              height: 16,
+              width: 140,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            const SizedBox(height: 8),
+            ShimmerBox(
+              height: 12,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < 3; i++)
+                  ShimmerBox(
+                    height: 36,
+                    width: 88,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Player door scan: title, host name, then cup rows.
+class HostDoorPageSkeleton extends StatelessWidget {
+  const HostDoorPageSkeleton({super.key, this.itemCount = 3});
+
+  final int itemCount;
 
   @override
   Widget build(BuildContext context) {
@@ -1922,51 +2145,222 @@ class CampaignWorkspaceSkeleton extends StatelessWidget {
       ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          ShimmerBox(
+            height: 22,
+            width: 180,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 8),
+          ShimmerBox(
+            height: 14,
+            width: 120,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 16),
+          for (var i = 0; i < itemCount; i++) ...[
+            ShimmerBox(
+              height: 64,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Host campaign workspace: KPI chips, tabs, then the matching page body.
+class CampaignWorkspaceSkeleton extends StatelessWidget {
+  const CampaignWorkspaceSkeleton({super.key, this.page = ''});
+
+  final String page;
+
+  @override
+  Widget build(BuildContext context) {
+    final split = page.trim();
+    final showKpis = split.isEmpty || split == 'overview';
+    final showTabs = split.isEmpty;
+    return _shimmerRoot(
+      ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (showKpis) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < 8; i++)
+                  ShimmerBox(
+                    height: 28,
+                    width: 88,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (showTabs) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < 4; i++)
+                  ShimmerBox(
+                    height: 32,
+                    width: 72,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (split == 'passes' || split == 'report') ...[
+            ShimmerBox(
+              height: 44,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            const SizedBox(height: 8),
+            for (var i = 0; i < 4; i++) ...[
+              ShimmerBox(
+                height: 56,
+                width: double.infinity,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ] else ...[
+            for (var i = 0; i < 6; i++) ...[
+              ShimmerBox(
+                height: 12,
+                width: 80,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              const SizedBox(height: 8),
+              ShimmerBox(
+                height: 44,
+                width: double.infinity,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              const SizedBox(height: 16),
+            ],
+            ShimmerBox(
+              height: 44,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Organizer events dashboard: title, door card, action chips, then KPI chips.
+class EventsOrganizerDashboardSkeleton extends StatelessWidget {
+  const EventsOrganizerDashboardSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _shimmerRoot(
+      ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          ShimmerBox(
+            height: 26,
+            width: 200,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 8),
+          ShimmerBox(
+            height: 14,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 12),
+          const HostDoorCardSkeleton(),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               for (var i = 0; i < 6; i++)
                 ShimmerBox(
-                  height: 28,
-                  width: 88,
+                  height: 36,
+                  width: 108,
                   borderRadius: BorderRadius.circular(8),
                 ),
             ],
           ),
           const SizedBox(height: 16),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 12,
+            runSpacing: 12,
             children: [
-              for (var i = 0; i < 4; i++)
+              for (var i = 0; i < 15; i++)
                 ShimmerBox(
-                  height: 32,
-                  width: 72,
-                  borderRadius: BorderRadius.circular(8),
+                  height: 56,
+                  width: 120,
+                  borderRadius: BorderRadius.circular(10),
                 ),
             ],
           ),
-          const SizedBox(height: 16),
-          for (var i = 0; i < 6; i++) ...[
-            ShimmerBox(
-              height: 12,
-              width: 80,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            const SizedBox(height: 8),
-            ShimmerBox(
-              height: 44,
-              width: double.infinity,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            const SizedBox(height: 16),
-          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Organizer events analytics: title, blurb, KPI chips, then event rows.
+class EventsOrganizerAnalyticsSkeleton extends StatelessWidget {
+  const EventsOrganizerAnalyticsSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _shimmerRoot(
+      ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
           ShimmerBox(
-            height: 44,
-            width: double.infinity,
-            borderRadius: BorderRadius.circular(8),
+            height: 26,
+            width: 200,
+            borderRadius: BorderRadius.circular(4),
           ),
+          const SizedBox(height: 8),
+          ShimmerBox(
+            height: 14,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 8),
+          ShimmerBox(
+            height: 12,
+            width: 220,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (var i = 0; i < 12; i++)
+                ShimmerBox(
+                  height: 56,
+                  width: 120,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          for (var i = 0; i < 4; i++) ...[
+            ShimmerBox(
+              height: 64,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            const SizedBox(height: 10),
+          ],
         ],
       ),
     );

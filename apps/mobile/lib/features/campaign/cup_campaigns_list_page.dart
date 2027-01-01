@@ -12,6 +12,7 @@ import 'package:dama_mobile/features/campaign/cup_campaign_redeem_page.dart';
 import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
     show SkipMeta;
 import 'package:dama_mobile/core/ui/chrome_select_sheet.dart';
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -45,6 +46,8 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
   final _search = TextEditingController();
   static const _skipKey = 'host_campaigns';
   bool _painted = false;
+  bool _actionBusy = false;
+  StreamSubscription<void>? _live;
 
   String _t(String key) => ((_chrome?[key] ?? '') as String).trim();
 
@@ -53,12 +56,36 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
   String get _cacheKey =>
       CacheKeys.cupCampaign(widget.accessToken, 'host-list');
 
+  bool? _tabVisible;
+
   @override
   void initState() {
     super.initState();
     _skip = SkipStore.read(_skipKey);
     _paintCached();
     _load();
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (mounted) unawaited(_load());
+    });
+  }
+
+  bool _routeCovered = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _routeCovered = true;
+    } else if (_routeCovered) {
+      _routeCovered = false;
+      unawaited(_load());
+    }
+    final visible = TickerMode.of(context);
+    if (_tabVisible == false && visible) {
+      unawaited(_load());
+    }
+    _tabVisible = visible;
   }
 
   void _paintCached() {
@@ -79,12 +106,13 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
   @override
   void dispose() {
     _searchDebounce?.cancel();
+    unawaited(_live?.cancel());
     _search.dispose();
     super.dispose();
   }
 
-  void _openManage(String kind, String id, String page) {
-    Navigator.of(context).push(
+  Future<void> _openManage(String kind, String id, String page) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CupCampaignManagePage(
           accessToken: widget.accessToken,
@@ -95,6 +123,8 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
         ),
       ),
     );
+    if (!mounted) return;
+    await _load();
   }
 
   Future<bool> _confirm(String body, String confirmLabel) async {
@@ -123,58 +153,71 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
   Future<void> _confirmToggle(String kind, String id, bool enabled) async {
     final body = enabled ? _t('turn_on_confirm') : _t('turn_off_confirm');
     final label = enabled ? _t('turn_on_action') : _t('turn_off_action');
-    if (!await _confirm(body, label) || !mounted) return;
-    final res = await http.put(
-      Uri.parse('${widget.config.restUrl}/cup-campaigns/$kind/$id/enabled'),
-      headers: {
-        'Authorization': 'Bearer ${widget.accessToken}',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({'enabled': enabled}),
-    );
-    if (!mounted) return;
-    if (res.statusCode >= 300) {
-      final msg = _t('load_failed');
-      if (msg.isNotEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+    if (!await _confirm(body, label) || !mounted || _actionBusy) return;
+    setState(() => _actionBusy = true);
+    try {
+      final res = await http.put(
+        Uri.parse('${widget.config.restUrl}/cup-campaigns/$kind/$id/enabled'),
+        headers: {
+          'Authorization': 'Bearer ${widget.accessToken}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'enabled': enabled}),
+      );
+      if (!mounted) return;
+      if (res.statusCode >= 300) {
+        final msg = _t('load_failed');
+        if (msg.isNotEmpty) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(msg)));
+        }
+        return;
       }
-      return;
+      QueryCache.invalidatePrefix(CacheKeys.cupCampaigns);
+      unawaited(_load(skip: _skip));
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
     }
-    unawaited(_load(skip: _skip));
   }
 
   Future<void> _confirmDelete(String kind, String id) async {
     if (!await _confirm(
             _t('delete_campaign_confirm'), _t('delete_campaign_action')) ||
-        !mounted) {
+        !mounted ||
+        _actionBusy) {
       return;
     }
-    final res = await http.delete(
-      Uri.parse('${widget.config.restUrl}/cup-campaigns/$kind/$id/manage'),
-      headers: {'Authorization': 'Bearer ${widget.accessToken}'},
-    );
-    if (!mounted) return;
-    if (res.statusCode >= 300) {
-      var key = '';
-      try {
-        final map = jsonDecode(res.body);
-        if (map is Map) key = (map['error_key'] ?? '').toString();
-      } catch (_) {}
-      final msg = _t(key).isNotEmpty ? _t(key) : _t('load_failed');
-      if (msg.isNotEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+    setState(() => _actionBusy = true);
+    try {
+      final res = await http.delete(
+        Uri.parse('${widget.config.restUrl}/cup-campaigns/$kind/$id/manage'),
+        headers: {'Authorization': 'Bearer ${widget.accessToken}'},
+      );
+      if (!mounted) return;
+      if (res.statusCode >= 300) {
+        var key = '';
+        try {
+          final map = jsonDecode(res.body);
+          if (map is Map) key = (map['error_key'] ?? '').toString();
+        } catch (_) {}
+        final msg = _t(key).isNotEmpty ? _t(key) : _t('load_failed');
+        if (msg.isNotEmpty) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(msg)));
+        }
+        return;
       }
-      return;
+      QueryCache.invalidatePrefix(CacheKeys.cupCampaigns);
+      unawaited(_load(skip: _skip));
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
     }
-    unawaited(_load(skip: _skip));
   }
 
   Future<void> _load({int? skip}) async {
     final nextSkip = skip ?? _skip;
     // A failed background revalidation keeps the cached rows on screen.
-    final silent = skip == null && _painted;
+    final silent = _painted;
     try {
       final chromeRes = await http.get(
         Uri.parse('${widget.config.restUrl}/public/cup-campaign-chrome'),
@@ -256,6 +299,7 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
         _skip = nextSkip;
         unawaited(SkipStore.write(_skipKey, nextSkip));
         _loading = false;
+        _painted = true;
         _error = '';
         _enabled = map['platform_enabled'] == true;
         _chrome = (map['chrome'] as Map?)?.cast<String, dynamic>() ?? _chrome;
@@ -287,7 +331,10 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const CampaignListPageSkeleton(showStatusFilter: true);
+      return const CampaignListPageSkeleton(
+        showStatusFilter: true,
+        showOpsChips: true,
+      );
     }
     if (_error.isNotEmpty) {
       return Center(child: Text(_error, textAlign: TextAlign.center));
@@ -340,14 +387,18 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
               if (_t('redeem_nav').isNotEmpty && _redeemHref.isNotEmpty)
                 OutlinedButton(
                   onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => CupCampaignRedeemPage(
-                          accessToken: widget.accessToken,
-                          config: widget.config,
+                    unawaited(() async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => CupCampaignRedeemPage(
+                            accessToken: widget.accessToken,
+                            config: widget.config,
+                          ),
                         ),
-                      ),
-                    );
+                      );
+                      if (!mounted) return;
+                      await _load();
+                    }());
                   },
                   child: Text(_t('redeem_nav')),
                 ),
@@ -422,17 +473,18 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
                 title: Text(line),
                 onTap: kind.isEmpty || id.isEmpty
                     ? null
-                    : () => _openManage(kind, id, _opsPage),
+                    : () => unawaited(_openManage(kind, id, _opsPage)),
                 trailing: PopupMenuButton<String>(
                   tooltip: _t('row_actions_label'),
+                  enabled: !_actionBusy,
                   onSelected: (value) {
-                    if (kind.isEmpty || id.isEmpty) return;
+                    if (kind.isEmpty || id.isEmpty || _actionBusy) return;
                     switch (value) {
                       case 'view':
-                        _openManage(kind, id, 'overview');
+                        unawaited(_openManage(kind, id, 'overview'));
                         break;
                       case 'edit':
-                        _openManage(kind, id, 'setup');
+                        unawaited(_openManage(kind, id, 'setup'));
                         break;
                       case 'on':
                       case 'off':
@@ -457,17 +509,26 @@ class _CupCampaignsListPageState extends State<CupCampaignsListPage> {
                     if (enabled && _t('turn_off_action').isNotEmpty)
                       PopupMenuItem(
                         value: 'off',
-                        child: Text(_t('turn_off_action')),
+                        child: Text(
+                            _actionBusy && _t('turn_off_pending').isNotEmpty
+                                ? _t('turn_off_pending')
+                                : _t('turn_off_action')),
                       ),
                     if (!enabled && _t('turn_on_action').isNotEmpty)
                       PopupMenuItem(
                         value: 'on',
-                        child: Text(_t('turn_on_action')),
+                        child: Text(
+                            _actionBusy && _t('turn_on_pending').isNotEmpty
+                                ? _t('turn_on_pending')
+                                : _t('turn_on_action')),
                       ),
                     if (_t('delete_campaign_action').isNotEmpty)
                       PopupMenuItem(
                         value: 'delete',
-                        child: Text(_t('delete_campaign_action')),
+                        child: Text(
+                            _actionBusy && _t('delete_pending').isNotEmpty
+                                ? _t('delete_pending')
+                                : _t('delete_campaign_action')),
                       ),
                   ],
                 ),

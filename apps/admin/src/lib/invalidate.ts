@@ -27,6 +27,7 @@ export function removeAccountScopedQueries(qc: QueryClient) {
     "console-ad-playback",
     "console-ad-campaigns",
     "console-cup-campaigns",
+    "console-cup-campaigns-picker",
     "console-cup-campaign-settings",
     "cup-campaign-manage",
     "cup-campaign-passes-paged",
@@ -34,6 +35,10 @@ export function removeAccountScopedQueries(qc: QueryClient) {
     "cup-campaign-invites-paged",
     "cup-campaign-ledger-paged",
     "cup-campaign-history",
+    "cup-campaign-prize-quote",
+    "host-door-card",
+    "host-door",
+    "cup-social-session",
   ] as const;
   for (const root of roots) {
     void qc.removeQueries({ queryKey: [root] });
@@ -43,6 +48,7 @@ export function removeAccountScopedQueries(qc: QueryClient) {
 export function invalidateCupCampaign(qc: QueryClient) {
   return Promise.all([
     qc.invalidateQueries({ queryKey: ["console-cup-campaigns"] }),
+    qc.invalidateQueries({ queryKey: ["console-cup-campaigns-picker"] }),
     qc.invalidateQueries({ queryKey: ["console-cup-campaign-settings"] }),
     qc.invalidateQueries({ queryKey: ["cup-campaign-manage"] }),
     qc.invalidateQueries({ queryKey: ["cup-campaign-chrome"] }),
@@ -51,8 +57,15 @@ export function invalidateCupCampaign(qc: QueryClient) {
     qc.invalidateQueries({ queryKey: ["cup-campaign-invites-paged"] }),
     qc.invalidateQueries({ queryKey: ["cup-campaign-ledger-paged"] }),
     qc.invalidateQueries({ queryKey: ["cup-campaign-history"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-prize-quote"] }),
+    qc.invalidateQueries({ queryKey: ["host-door-card"] }),
+    qc.invalidateQueries({ queryKey: ["host-door"] }),
+    qc.invalidateQueries({ queryKey: ["cup-social-session"] }),
     qc.invalidateQueries({ queryKey: ["tournaments"] }),
     qc.invalidateQueries({ queryKey: ["console-hosted-events"] }),
+    qc.invalidateQueries({ queryKey: ["console-nav"] }),
+    qc.invalidateQueries({ queryKey: ["gql-feature-flags"] }),
+    qc.invalidateQueries({ queryKey: ["feature-flags"] }),
   ]);
 }
 
@@ -64,6 +77,8 @@ export function invalidateConsoleFeatureFlags(qc: QueryClient) {
   return Promise.all([
     qc.invalidateQueries({ queryKey: ["gql-feature-flags"] }),
     qc.invalidateQueries({ queryKey: ["feature-flags"] }),
+    qc.invalidateQueries({ queryKey: ["console-nav"] }),
+    invalidateCupCampaign(qc),
   ]);
 }
 

@@ -38,6 +38,7 @@ export function SocialSignInButtons({ nextPath }: Props) {
     (nextPath || "").trim() || (providersQuery.data?.admin_login_default_next || "").trim();
 
   async function signIn(provider: string) {
+    resetAdminOAuthExchangeClaim();
     setPendingProvider(provider);
     try {
       if (!resolvedNext || !isSafeAppPath(resolvedNext)) {

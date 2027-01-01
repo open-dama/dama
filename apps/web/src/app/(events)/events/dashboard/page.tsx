@@ -5,7 +5,11 @@ import { SignInLink } from "@/components/auth/SignInLink";
 import { HostTrustBadge } from "@/components/trust/HostTrustBadge";
 import { Button } from "@/components/ui/button";
 import { KpiCard } from "@/components/ui/kpi-card";
-import { PortalDashboardSkeleton, StatGridSkeleton } from "@/components/ui/shimmer-skeletons";
+import {
+  HostDoorCardSkeleton,
+  PortalDashboardSkeleton,
+  StatGridSkeleton,
+} from "@/components/ui/shimmer-skeletons";
 import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
 import { useDetectBrowserCountryQuery } from "@/hooks/query/useDetectBrowserCountryQuery";
 import { useEventsCatalogQuery } from "@/hooks/query/useEventsCatalogQuery";
@@ -50,9 +54,13 @@ export default function EventsDashboardPage() {
     : undefined;
   const featureFlagsQuery = useFeatureFlagsQuery();
   const campaignOn = featureFlagsQuery.data?.cupCampaignEnabled === true;
+  const campaignKnown = Boolean(featureFlagsQuery.data);
+  const showHostDoorSkeleton = !campaignKnown || campaignOn;
   const campaignChromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
     enabled: Boolean(token) && campaignOn,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Record<string, string>>("/public/cup-campaign-chrome");
       return data;
@@ -66,10 +74,11 @@ export default function EventsDashboardPage() {
     return (
       <PortalDashboardSkeleton
         kpiCols={7}
-        kpiCount={8}
+        kpiCount={15}
         showCreateCta
         showCampaignList={false}
         portalLinkCount={6}
+        showHostDoor={showHostDoorSkeleton}
         portalVariant="events"
       />
     );
@@ -85,14 +94,15 @@ export default function EventsDashboardPage() {
     );
   }
 
-  if (chromeQuery.isLoading) {
+  if (chromeQuery.isLoading && !chromeQuery.data) {
     return (
       <PortalDashboardSkeleton
         kpiCols={7}
-        kpiCount={8}
+        kpiCount={15}
         showCreateCta
         showCampaignList={false}
         portalLinkCount={6}
+        showHostDoor={showHostDoorSkeleton}
         portalVariant="events"
       />
     );
@@ -113,14 +123,19 @@ export default function EventsDashboardPage() {
     );
   }
 
-  if (token && catalogQuery.isLoading) {
+  if (
+    (token && catalogQuery.isLoading && !catalogQuery.data) ||
+    (featureFlagsQuery.isLoading && !featureFlagsQuery.data) ||
+    (token && campaignOn && campaignChromeQuery.isLoading && !campaignChromeQuery.data)
+  ) {
     return (
       <PortalDashboardSkeleton
         kpiCols={7}
-        kpiCount={8}
+        kpiCount={15}
         showCreateCta
         showCampaignList={false}
         portalLinkCount={6}
+        showHostDoor={showHostDoorSkeleton}
         portalVariant="events"
       />
     );
@@ -217,7 +232,13 @@ export default function EventsDashboardPage() {
           </Button>
         </div>
       </div>
-      {campaignOn ? <HostDoorCard token={token} chrome={campaignChromeQuery.data} /> : null}
+      {campaignOn ? (
+        campaignChromeQuery.isLoading && !campaignChromeQuery.data ? (
+          <HostDoorCardSkeleton />
+        ) : (
+          <HostDoorCard token={token} chrome={campaignChromeQuery.data} />
+        )
+      ) : null}
 
       {dashQuery.error ? (
         <p className="text-sm text-[var(--dama-danger)]">
@@ -225,8 +246,8 @@ export default function EventsDashboardPage() {
         </p>
       ) : null}
 
-      {dashQuery.isLoading ? (
-        <StatGridSkeleton cols={7} count={8} />
+      {dashQuery.isLoading && !dashQuery.data ? (
+        <StatGridSkeleton cols={7} count={15} />
       ) : data ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
@@ -250,7 +271,7 @@ export default function EventsDashboardPage() {
               const balLabel = (walletChrome?.balance_label || "").trim();
               const balSep = chromeSeparator(walletChrome?.amount_currency_separator);
               const balValue =
-                walletQuery.isLoading || !country
+                (walletQuery.isLoading && !walletQuery.data) || !country
                   ? empty
                   : walletQuery.data &&
                       typeof walletQuery.data.balance === "number" &&

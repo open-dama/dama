@@ -104,10 +104,7 @@ func (a *AuthAPI) E2ESession(w http.ResponseWriter, r *http.Request) {
 	}
 	role := strings.TrimSpace(body.Role)
 	if role == "" && a.Settings != nil {
-		enums := a.Settings.ClientEnums()
-		if enums.Source == "database" {
-			role = enums.DefaultRole
-		}
+		role = a.Settings.AuthDefaultRole(r.Context())
 	}
 	if role == "" {
 		a.writeAuthProvidersErr(w, http.StatusServiceUnavailable, "err_default_role_unavailable")
@@ -115,7 +112,7 @@ func (a *AuthAPI) E2ESession(w http.ResponseWriter, r *http.Request) {
 	}
 	startingRating := -1
 	if a.Settings != nil {
-		rewards := a.Settings.FreshMatchRewards(r.Context())
+		rewards := a.Settings.MatchRewards()
 		if rewards.Source == "database" && rewards.StartingRating >= rewards.RatingFloor && rewards.RatingFloor >= 0 {
 			startingRating = rewards.StartingRating
 		}

@@ -38,8 +38,13 @@ export function removeAccountScopedQueries(qc: QueryClient) {
     "cup-campaign-lobby",
     "cup-campaign-game",
     "cup-campaign-mine",
+    "cup-campaign-mine-picker",
     "cup-campaign-player-cups",
     "cup-campaign-history",
+    "cup-campaign-prize-quote",
+    "host-door-card",
+    "host-door",
+    "cup-social-session",
   ] as const;
   for (const root of roots) {
     void qc.removeQueries({ queryKey: [root] });
@@ -128,10 +133,19 @@ export function invalidateCupCampaign(qc: QueryClient) {
     qc.invalidateQueries({ queryKey: ["cup-campaign-lobby"] }),
     qc.invalidateQueries({ queryKey: ["cup-campaign-game"] }),
     qc.invalidateQueries({ queryKey: ["cup-campaign-mine"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-mine-picker"] }),
     qc.invalidateQueries({ queryKey: ["cup-campaign-player-cups"] }),
     qc.invalidateQueries({ queryKey: ["cup-campaign-history"] }),
+    qc.invalidateQueries({ queryKey: ["cup-campaign-prize-quote"] }),
+    qc.invalidateQueries({ queryKey: ["host-door-card"] }),
+    qc.invalidateQueries({ queryKey: ["host-door"] }),
+    qc.invalidateQueries({ queryKey: ["cup-social-session"] }),
     qc.invalidateQueries({ queryKey: ["events-dashboard"] }),
     qc.invalidateQueries({ queryKey: ["events-analytics"] }),
+    qc.invalidateQueries({ queryKey: ["client-nav-full"] }),
+    qc.invalidateQueries({ queryKey: ["client-nav"] }),
+    qc.invalidateQueries({ queryKey: ["feature-flags"] }),
+    qc.invalidateQueries({ queryKey: ["rest-feature-flags"] }),
   ]);
 }
 
@@ -165,6 +179,9 @@ export function invalidateFeatureFlags(qc: QueryClient) {
     // Community list + Host Public seed read public_events_enabled from catalog.
     qc.invalidateQueries({ queryKey: ["events-catalog"] }),
     qc.invalidateQueries({ queryKey: ["events-public-list"] }),
+    qc.invalidateQueries({ queryKey: ["client-nav-full"] }),
+    qc.invalidateQueries({ queryKey: ["client-nav"] }),
+    invalidateCupCampaign(qc),
   ]);
 }
 

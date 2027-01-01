@@ -293,7 +293,7 @@ export function AdminConsoleShell({ children }: { children: React.ReactNode }) {
   }, [mobileExpanded]);
 
   function renderNav(onNavigate?: () => void) {
-    if (navQuery.isLoading) {
+    if (navQuery.isLoading && !navQuery.data) {
       return (
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           <NavLinksSkeleton count={8} />
@@ -382,7 +382,7 @@ export function AdminConsoleShell({ children }: { children: React.ReactNode }) {
                 "overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
               )}
             >
-              {navQuery.isLoading || mobileChips.length === 0
+              {(navQuery.isLoading && !navQuery.data) || mobileChips.length === 0
                 ? (["ad-sk-0", "ad-sk-1", "ad-sk-2", "ad-sk-3"] as const).map((id) => (
                     <div
                       key={id}

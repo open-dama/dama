@@ -151,20 +151,24 @@ export default function AdminDashboardPage() {
     Boolean(token) &&
     (roleLoading ||
       (isAdmin &&
-        (chromeQuery.isLoading ||
-          navQuery.isLoading ||
-          usersQuery.isLoading ||
-          avatarsQuery.isLoading ||
-          receiptsQuery.isLoading ||
-          flagsQuery.isLoading ||
-          activityQuery.isLoading ||
-          eventsChromeQuery.isLoading ||
-          tournamentChromeQuery.isLoading ||
-          permsQuery.isLoading ||
-          enumsQuery.isLoading ||
-          (canManageReports && reportOpenStatus && eventsPageSize > 0 && reportsQuery.isLoading) ||
-          (canManageEvents && eventsPageSize > 0 && hostedQuery.isLoading) ||
-          (tournamentsPageSize > 0 && tournamentsQuery.isLoading))));
+        ((chromeQuery.isLoading && !chromeQuery.data) ||
+          (navQuery.isLoading && !navQuery.data) ||
+          (usersQuery.isLoading && !usersQuery.data) ||
+          (avatarsQuery.isLoading && !avatarsQuery.data) ||
+          (receiptsQuery.isLoading && !receiptsQuery.data) ||
+          (flagsQuery.isLoading && !flagsQuery.data) ||
+          (activityQuery.isLoading && !activityQuery.data) ||
+          (eventsChromeQuery.isLoading && !eventsChromeQuery.data) ||
+          (tournamentChromeQuery.isLoading && !tournamentChromeQuery.data) ||
+          (permsQuery.isLoading && !permsQuery.data) ||
+          (enumsQuery.isLoading && !enumsQuery.data) ||
+          (canManageReports &&
+            reportOpenStatus &&
+            eventsPageSize > 0 &&
+            reportsQuery.isLoading &&
+            !reportsQuery.data) ||
+          (canManageEvents && eventsPageSize > 0 && hostedQuery.isLoading && !hostedQuery.data) ||
+          (tournamentsPageSize > 0 && tournamentsQuery.isLoading && !tournamentsQuery.data))));
 
   if (!hydrated || !token) {
     return (

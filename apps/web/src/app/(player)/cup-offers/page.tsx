@@ -5,7 +5,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { type OpsColumn, OpsDataTable } from "@/components/ui/ops-data-table";
-import { CupOffersPageSkeleton, OpsDataTableSkeleton } from "@/components/ui/shimmer-skeletons";
+import {
+  CupOffersPageSkeleton,
+  OpsDataTableSkeleton,
+  ShimmerBlock,
+} from "@/components/ui/shimmer-skeletons";
 import type { SkipPaginationMeta } from "@/components/ui/skip-pagination";
 import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -20,7 +24,7 @@ import { useAuthStore } from "@/store/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 type Chrome = Record<string, string | undefined>;
@@ -115,6 +119,28 @@ function statusLabel(chrome: Chrome, status: string): string {
   return "";
 }
 
+function PassQrImage({ src }: { src: string }) {
+  const [ready, setReady] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  useEffect(() => {
+    const img = imgRef.current;
+    setReady(Boolean(img?.complete && img.naturalWidth > 0));
+  }, []);
+  return (
+    <span className="relative mx-auto block h-56 w-56">
+      {!ready ? <ShimmerBlock className="absolute inset-0 rounded-md" /> : null}
+      <img
+        ref={imgRef}
+        src={src}
+        alt=""
+        className={`h-56 w-56 ${ready ? "" : "opacity-0"}`}
+        onLoad={() => setReady(true)}
+        onError={() => setReady(true)}
+      />
+    </span>
+  );
+}
+
 function CupOffersInner() {
   const token = useAuthStore((s) => s.token);
   const params = useSearchParams();
@@ -142,6 +168,8 @@ function CupOffersInner() {
 
   const chromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Chrome>("/public/cup-campaign-chrome");
       return data;
@@ -151,6 +179,8 @@ function CupOffersInner() {
   const cupQuery = useQuery({
     queryKey: ["cup-campaign-cup", token ?? "", kind, id],
     enabled: Boolean(token) && Boolean(kind) && Boolean(id),
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<CupSummary>(`/cup-campaigns/${kind}/${id}`, {
         headers: authHeaders(token),
@@ -165,6 +195,8 @@ function CupOffersInner() {
   const cupsQuery = useQuery({
     queryKey: ["cup-campaign-player-cups", token ?? "", cupSkip, pageSize, cupQDebounced],
     enabled: Boolean(token) && pageSize > 0 && !(kind && id),
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<{
         enabled?: boolean;
@@ -186,6 +218,8 @@ function CupOffersInner() {
   const passesQuery = useQuery({
     queryKey: ["cup-campaign-passes", token ?? "", skip, pageSize, kind, id, passQDebounced],
     enabled: Boolean(token) && pageSize > 0,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const params: Record<string, string | number> = { skip, limit: pageSize, status: "all" };
       if (kind && id) {
@@ -281,11 +315,11 @@ function CupOffersInner() {
 
   if (!token) return null;
   if (
-    chromeQuery.isLoading ||
-    navQuery.isLoading ||
-    passesQuery.isLoading ||
-    (kind && id && cupQuery.isLoading) ||
-    (showCupPicker && cupsQuery.isLoading) ||
+    (chromeQuery.isLoading && !chromeQuery.data) ||
+    (navQuery.isLoading && !navQuery.data) ||
+    (passesQuery.isLoading && !passesQuery.data) ||
+    (kind && id && cupQuery.isLoading && !cupQuery.data) ||
+    (showCupPicker && cupsQuery.isLoading && !cupsQuery.data) ||
     (pageSize < 1 && !chromeQuery.isFetched)
   ) {
     return <CupOffersPageSkeleton viewingCup={viewingCup} />;
@@ -351,7 +385,7 @@ function CupOffersInner() {
               />
             </Field>
           ) : null}
-          {cupsQuery.isFetching && !cupsQuery.data ? (
+          {cupsQuery.isLoading && !cupsQuery.data ? (
             <OpsDataTableSkeleton columns={4} rows={6} />
           ) : (
             <OpsDataTable
@@ -392,7 +426,7 @@ function CupOffersInner() {
               }
               data={cups}
               getRowId={(row) => `${row.entity_kind}-${row.entity_id}`}
-              isFetching={cupsQuery.isFetching}
+              isFetching={cupsQuery.isFetching && !cupsQuery.isLoading}
               meta={cupsQuery.data?.meta}
               onPage={setCupSkip}
               empty={(chrome?.empty_player_cups || "").trim()}
@@ -525,6 +559,12 @@ function CupOffersInner() {
                     <Button
                       size="sm"
                       disabled={locked || claim.isPending}
+                      isLoading={
+                        claim.isPending &&
+                        claim.variables === offer.id &&
+                        Boolean((chrome?.claim_pending || "").trim())
+                      }
+                      pendingLabel={(chrome?.claim_pending || "").trim() || undefined}
                       onClick={() => claim.mutate(offer.id)}
                     >
                       {(chrome?.claim_action || "").trim()}
@@ -626,7 +666,7 @@ function CupOffersInner() {
           }
           data={passes}
           getRowId={(pass) => pass.id}
-          isFetching={passesQuery.isFetching}
+          isFetching={passesQuery.isFetching && !passesQuery.isLoading}
           meta={passesQuery.data?.meta}
           onPage={setSkip}
           empty={(viewingCup ? chrome?.empty_passes : chrome?.empty_player_passes) || ""}
@@ -645,7 +685,9 @@ function CupOffersInner() {
                 {statusLabel(chrome || {}, qrPass.status)}
               </p>
               {qrPass.status === "active" && qrBlob ? (
-                <img alt="" className="mx-auto h-56 w-56" src={qrBlob} />
+                <PassQrImage key={qrBlob} src={qrBlob} />
+              ) : qrPass.status === "active" ? (
+                <ShimmerBlock className="mx-auto h-56 w-56 rounded-md" />
               ) : null}
             </div>
           ) : null}
@@ -655,9 +697,16 @@ function CupOffersInner() {
   );
 }
 
+function CupOffersFallback() {
+  const search = typeof window !== "undefined" ? window.location.search : "";
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  const viewingCup = Boolean((params.get("kind") || "").trim() && (params.get("id") || "").trim());
+  return <CupOffersPageSkeleton viewingCup={viewingCup} />;
+}
+
 export default function CupOffersPage() {
   return (
-    <Suspense fallback={<CupOffersPageSkeleton />}>
+    <Suspense fallback={<CupOffersFallback />}>
       <CupOffersInner />
     </Suspense>
   );

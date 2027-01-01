@@ -24,7 +24,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CupCampaignWorkspaceSkeleton } from "@/components/ui/shimmer-skeletons";
+import {
+  CupCampaignPrizeQuoteSkeleton,
+  CupCampaignWorkspaceSkeleton,
+  ShimmerBlock,
+} from "@/components/ui/shimmer-skeletons";
 import { Textarea } from "@/components/ui/textarea";
 import { useMediaUploadChromeQuery } from "@/hooks/query/useMediaUploadChromeQuery";
 import { authHeaders, restClient } from "@/lib/api";
@@ -231,6 +235,8 @@ export function CupCampaignWorkspace({
   const qc = useQueryClient();
   const chromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Chrome>("/public/cup-campaign-chrome");
       return data;
@@ -243,6 +249,8 @@ export function CupCampaignWorkspace({
   const query = useQuery({
     queryKey: ["cup-campaign-manage", token ?? "", entityKind, entityId],
     enabled: Boolean(token) && Boolean(entityId),
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<ManagePayload>(
         `/cup-campaigns/${entityKind}/${entityId}/manage`,
@@ -293,6 +301,8 @@ export function CupCampaignWorkspace({
   const [flashDays, setFlashDays] = useState<number[]>([]);
   const [flashActive, setFlashActive] = useState(true);
   const [reverseReason, setReverseReason] = useState("");
+  const [expirePending, setExpirePending] = useState(false);
+  const [reversePending, setReversePending] = useState(false);
   const [adjustUser, setAdjustUser] = useState("");
   const [adjustUserName, setAdjustUserName] = useState("");
   const [adjustDelta, setAdjustDelta] = useState<number | null>(null);
@@ -317,6 +327,8 @@ export function CupCampaignWorkspace({
       entityKind === "tournament" &&
       Boolean(form.enabled) &&
       Boolean((form.sponsor_user_id || "").trim()),
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<{
         enabled?: boolean;
@@ -567,7 +579,9 @@ export function CupCampaignWorkspace({
     const msg = label(chrome, "load_failed");
     return msg ? <p className="text-sm text-[var(--dama-danger)]">{msg}</p> : null;
   }
-  if (query.isLoading || chromeQuery.isLoading || !chrome) return <CupCampaignWorkspaceSkeleton />;
+  if (!query.data || !chrome) {
+    return <CupCampaignWorkspaceSkeleton page={page} />;
+  }
   if (!chromeReady(chrome) || query.data?.platform_enabled !== true) {
     const msg =
       query.data?.platform_enabled !== true
@@ -678,7 +692,7 @@ export function CupCampaignWorkspace({
                 onChange={(e) => setDraft((d) => ({ ...d, sponsor_name: e.target.value }))}
               />
             </Field>
-            {dropzoneChrome && label(chrome, "sponsor_logo_label") ? (
+            {label(chrome, "sponsor_logo_label") && dropzoneChrome ? (
               <MediaDropzone
                 id="camp-logo"
                 label={label(chrome, "sponsor_logo_label")}
@@ -690,6 +704,13 @@ export function CupCampaignWorkspace({
                 }}
                 onClear={() => clearLogo.mutate()}
               />
+            ) : label(chrome, "sponsor_logo_label") &&
+              mediaUploadChromeQuery.isLoading &&
+              !mediaUploadChromeQuery.data ? (
+              <div className="space-y-2" aria-hidden>
+                <ShimmerBlock className="h-4 w-28" />
+                <ShimmerBlock className="h-[9.5rem] w-full rounded-xl" />
+              </div>
             ) : (mediaUploadChromeQuery.data?.media_upload_unavailable || "").trim() ? (
               <p className="text-sm text-[var(--dama-danger)]" role="alert">
                 {(mediaUploadChromeQuery.data?.media_upload_unavailable || "").trim()}
@@ -859,11 +880,13 @@ export function CupCampaignWorkspace({
               />
             </Field>
           </div>
-          {quote.data?.enabled === true &&
-          label(quote.data.chrome, "prize_quote_prize") &&
-          label(quote.data.chrome, "prize_quote_commission_fmt") &&
-          label(quote.data.chrome, "prize_quote_pay") &&
-          label(quote.data.chrome, "prize_quote_players") ? (
+          {quote.isLoading && !quote.data ? (
+            <CupCampaignPrizeQuoteSkeleton />
+          ) : quote.data?.enabled === true &&
+            label(quote.data.chrome, "prize_quote_prize") &&
+            label(quote.data.chrome, "prize_quote_commission_fmt") &&
+            label(quote.data.chrome, "prize_quote_pay") &&
+            label(quote.data.chrome, "prize_quote_players") ? (
             <div className="space-y-1 text-xs text-[var(--dama-muted)]">
               <p>
                 {joinMeta(quote.data.chrome, [
@@ -894,7 +917,12 @@ export function CupCampaignWorkspace({
               </p>
             </div>
           ) : null}
-          <Button onClick={() => save.mutate()} disabled={save.isPending}>
+          <Button
+            onClick={() => save.mutate()}
+            disabled={save.isPending}
+            isLoading={save.isPending && Boolean(label(chrome, "save_pending"))}
+            pendingLabel={label(chrome, "save_pending") || undefined}
+          >
             {label(chrome, "save_action")}
           </Button>
           <CupCampaignSocialSetup
@@ -1047,6 +1075,8 @@ export function CupCampaignWorkspace({
             <Button
               onClick={() => saveOffer.mutate()}
               disabled={saveOffer.isPending || !offer.offer_type.trim()}
+              isLoading={saveOffer.isPending && Boolean(label(chrome, "save_pending"))}
+              pendingLabel={label(chrome, "save_pending") || undefined}
             >
               {label(chrome, "save_action")}
             </Button>
@@ -1240,7 +1270,12 @@ export function CupCampaignWorkspace({
               {label(chrome, "flash_active_label")}
             </label>
           ) : null}
-          <Button onClick={() => saveFlash.mutate()} disabled={saveFlash.isPending}>
+          <Button
+            onClick={() => saveFlash.mutate()}
+            disabled={saveFlash.isPending}
+            isLoading={saveFlash.isPending && Boolean(label(chrome, "save_pending"))}
+            pendingLabel={label(chrome, "save_pending") || undefined}
+          >
             {label(chrome, "save_action")}
           </Button>
           <ul className="space-y-2">
@@ -1331,7 +1366,12 @@ export function CupCampaignWorkspace({
                   />
                 </Field>
               </div>
-              <Button onClick={() => adjust.mutate()} disabled={adjust.isPending}>
+              <Button
+                onClick={() => adjust.mutate()}
+                disabled={adjust.isPending}
+                isLoading={adjust.isPending && Boolean(label(chrome, "adjust_pending"))}
+                pendingLabel={label(chrome, "adjust_pending") || undefined}
+              >
                 {label(chrome, "adjust_action")}
               </Button>
             </section>
@@ -1360,7 +1400,12 @@ export function CupCampaignWorkspace({
                 {label(chrome, "expire_action") ? (
                   <Button
                     variant="outline"
+                    disabled={expirePending}
+                    isLoading={expirePending && Boolean(label(chrome, "expire_pending"))}
+                    pendingLabel={label(chrome, "expire_pending") || undefined}
                     onClick={async () => {
+                      if (expirePending) return;
+                      setExpirePending(true);
                       try {
                         await restClient.post(
                           "/cup-campaigns/passes/expire",
@@ -1373,6 +1418,8 @@ export function CupCampaignWorkspace({
                       } catch (err) {
                         const msg = campaignChromeError(err, chrome);
                         if (msg) toast.error(msg);
+                      } finally {
+                        setExpirePending(false);
                       }
                     }}
                   >
@@ -1397,9 +1444,12 @@ export function CupCampaignWorkspace({
                   </Field>
                   <Button
                     variant="outline"
-                    disabled={!reverseReason.trim()}
+                    disabled={!reverseReason.trim() || reversePending}
+                    isLoading={reversePending && Boolean(label(chrome, "reverse_pending"))}
+                    pendingLabel={label(chrome, "reverse_pending") || undefined}
                     onClick={async () => {
-                      if (!reverseReason.trim()) return;
+                      if (!reverseReason.trim() || reversePending) return;
+                      setReversePending(true);
                       try {
                         await restClient.post(
                           "/cup-campaigns/passes/reverse",
@@ -1413,6 +1463,8 @@ export function CupCampaignWorkspace({
                       } catch (err) {
                         const msg = campaignChromeError(err, chrome);
                         if (msg) toast.error(msg);
+                      } finally {
+                        setReversePending(false);
                       }
                     }}
                   >
@@ -1449,6 +1501,7 @@ export function CupCampaignWorkspace({
         description={label(chrome, "offer_delete_confirm")}
         cancelLabel={label(chrome, "cancel_action")}
         confirmLabel={label(chrome, "delete_action")}
+        pendingLabel={label(chrome, "delete_pending") || undefined}
         isPending={deleteOffer.isPending}
         destructive
         onConfirm={() => {
@@ -1464,6 +1517,7 @@ export function CupCampaignWorkspace({
         description={label(chrome, "flash_delete_confirm")}
         cancelLabel={label(chrome, "cancel_action")}
         confirmLabel={label(chrome, "delete_action")}
+        pendingLabel={label(chrome, "delete_pending") || undefined}
         isPending={deleteFlash.isPending}
         destructive
         onConfirm={() => {

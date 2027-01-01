@@ -12,6 +12,7 @@ export function useClientNavFullQuery(enabled = true) {
     queryKey: clientNavFullQueryKey(),
     enabled,
     staleTime: QueryStale.platform,
+    refetchOnMount: "always",
     queryFn: async (): Promise<ClientNavPayload> => {
       const { data } = await restClient.get<ClientNavPayload>("/platform/client-nav");
       if (!isPlayerDashboardChromeReady(data)) {

@@ -49,6 +49,8 @@ function RedeemInner() {
   const chromeQuery = useQuery({
     queryKey: ["cup-campaign-chrome"],
     enabled: Boolean(token),
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data } = await restClient.get<Chrome>("/public/cup-campaign-chrome");
       return data;
@@ -59,6 +61,8 @@ function RedeemInner() {
   const historyQuery = useQuery({
     queryKey: ["cup-campaign-history", token ?? "", skip, pageSize, qDebounced],
     enabled: Boolean(token) && campaignOn && pageSize > 0,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const params: Record<string, string | number> = { skip, limit: pageSize };
       if (qDebounced.trim()) params.q = qDebounced.trim();
@@ -70,7 +74,11 @@ function RedeemInner() {
     },
   });
 
-  if (!token || featureFlagsQuery.isLoading || chromeQuery.isLoading) {
+  if (
+    !token ||
+    (featureFlagsQuery.isLoading && !featureFlagsQuery.data) ||
+    (chromeQuery.isLoading && !chromeQuery.data)
+  ) {
     return <CupCampaignRedeemPageSkeleton />;
   }
   if (!campaignOn) {
@@ -150,14 +158,14 @@ function RedeemInner() {
           ) : null}
           {historyQuery.isError ? (
             <p className="text-sm text-[var(--dama-danger)]">{label(chrome, "load_failed")}</p>
-          ) : historyQuery.isLoading ? (
+          ) : historyQuery.isLoading && !historyQuery.data ? (
             <OpsDataTableSkeleton columns={columns.length || 5} rows={6} />
           ) : (
             <OpsDataTable
               columns={columns}
               data={historyQuery.data?.passes || []}
               getRowId={(row) => row.id}
-              isFetching={historyQuery.isFetching}
+              isFetching={historyQuery.isFetching && !historyQuery.isLoading}
               meta={historyQuery.data?.meta}
               onPage={setSkip}
               empty={label(chrome, "empty_redemptions")}

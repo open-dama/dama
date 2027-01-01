@@ -12,7 +12,7 @@ function EventsWalletBody() {
   const chromeQuery = useEventsOrganizerChromeQuery(true);
   const chrome = isEventsOrganizerChromeReady(chromeQuery.data) ? chromeQuery.data : undefined;
   const base = moneyBasePathFromHref((chrome?.portal_wallet_href || "").trim());
-  if (chromeQuery.isLoading) return <WalletPanelSkeleton />;
+  if (chromeQuery.isLoading && !chromeQuery.data) return <WalletPanelSkeleton />;
   if (!chrome || !base) {
     const unavailable = softHostingChromeUnavailable(
       chromeQuery.error instanceof Error

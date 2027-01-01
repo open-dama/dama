@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { authHeaders, restClient } from "@/lib/api";
+import { invalidateCupCampaign } from "@/lib/invalidate";
 import { cupDeviceFingerprint, cupGps, cupVisitorId } from "@/lib/cup-visitor-id";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -40,8 +41,10 @@ export function CupCampaignSocialEarn({
   const [activeKey, setActiveKey] = useState("");
   const rows = (links || []).filter((row) => (row.url || "").trim() && (row.name || "").trim());
   const sessionQuery = useQuery({
-    queryKey: ["cup-social-session", sessionId],
+    queryKey: ["cup-social-session", token ?? "", sessionId],
     enabled: Boolean(token) && Boolean(sessionId),
+    staleTime: 0,
+    refetchOnMount: "always",
     refetchInterval: 1500,
     queryFn: async () => {
       const { data } = await restClient.get<{ session?: { state?: string } }>(
@@ -109,7 +112,7 @@ export function CupCampaignSocialEarn({
     onSuccess: async () => {
       setSessionId("");
       setActiveKey("");
-      await qc.invalidateQueries({ queryKey: ["cup-campaign-lobby"] });
+      await invalidateCupCampaign(qc);
     },
     onError: (err: unknown) => {
       const key =
@@ -143,7 +146,13 @@ export function CupCampaignSocialEarn({
                   {label(chrome, "social_claimed")}
                 </span>
               ) : waiting && state === "ready" && label(chrome, "social_claim") ? (
-                <Button size="sm" onClick={() => claim.mutate()} disabled={claim.isPending}>
+                <Button
+                  size="sm"
+                  onClick={() => claim.mutate()}
+                  disabled={claim.isPending}
+                  isLoading={claim.isPending && Boolean(label(chrome, "social_claim_pending"))}
+                  pendingLabel={label(chrome, "social_claim_pending") || undefined}
+                >
                   {label(chrome, "social_claim")}
                 </Button>
               ) : waiting && label(chrome, "social_wait") ? (
@@ -156,6 +165,12 @@ export function CupCampaignSocialEarn({
                   variant="outline"
                   onClick={() => start.mutate(link)}
                   disabled={start.isPending}
+                  isLoading={
+                    start.isPending &&
+                    start.variables?.platform_key === link.platform_key &&
+                    Boolean(label(chrome, "social_open_pending"))
+                  }
+                  pendingLabel={label(chrome, "social_open_pending") || undefined}
                 >
                   {label(chrome, "social_open")}
                 </Button>

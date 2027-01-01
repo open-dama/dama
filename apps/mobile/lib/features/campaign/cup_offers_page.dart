@@ -9,6 +9,7 @@ import 'package:dama_mobile/core/ui/shimmer_skeletons.dart';
 import 'package:dama_mobile/core/ui/skip_pagination_bar.dart';
 import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
     show SkipMeta;
+import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -40,6 +41,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
   SkipMeta? _cupMeta;
   bool _passesEnabled = false;
   bool _loading = true;
+  bool _claimBusy = false;
   String _error = '';
   int _skip = 0;
   int _cupSkip = 0;
@@ -91,11 +93,37 @@ class _CupOffersPageState extends State<CupOffersPage> {
     _refresh = Timer.periodic(const Duration(seconds: 8), (_) {
       if (mounted) unawaited(_load());
     });
+    _live = NotificationInboxLive.changes.listen((_) {
+      if (mounted) unawaited(_load());
+    });
+  }
+
+  StreamSubscription<void>? _live;
+
+  bool _routeCovered = false;
+  bool? _tabVisible;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current) {
+      _routeCovered = true;
+    } else if (_routeCovered) {
+      _routeCovered = false;
+      unawaited(_load());
+    }
+    final visible = TickerMode.of(context);
+    if (_tabVisible == false && visible) {
+      unawaited(_load());
+    }
+    _tabVisible = visible;
   }
 
   @override
   void dispose() {
     _refresh?.cancel();
+    unawaited(_live?.cancel());
     _cupSearchDebounce?.cancel();
     _passSearchDebounce?.cancel();
     _cupSearch.dispose();
@@ -141,7 +169,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
     final nextSkip = skip ?? _skip;
     final nextCupSkip = cupSkip ?? _cupSkip;
     // Polls and revalidation keep the painted data when a request fails.
-    final silent = skip == null && cupSkip == null && !_loading;
+    final silent = !_loading;
     try {
       final headers = {'Authorization': 'Bearer ${widget.accessToken}'};
       final chromeRes = await http.get(
@@ -280,35 +308,40 @@ class _CupOffersPageState extends State<CupOffersPage> {
   Future<void> _claim(String offerId) async {
     final kind = widget.entityKind.trim();
     final id = widget.entityId.trim();
-    if (kind.isEmpty || id.isEmpty) return;
-    final res = await http.post(
-      Uri.parse('${widget.config.restUrl}/cup-campaigns/$kind/$id/claim'),
-      headers: {
-        'Authorization': 'Bearer ${widget.accessToken}',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({'offer_id': offerId}),
-    );
-    if (!mounted) return;
-    if (res.statusCode >= 300) {
-      final map = jsonDecode(res.body);
-      final key = map is Map ? (map['error_key'] ?? '').toString() : '';
-      final msg = key.isNotEmpty ? _t(key) : '';
-      if (msg.isNotEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
-      }
-      return;
-    }
-    QueryCache.invalidatePrefix(CacheKeys.cupCampaigns);
-    await _load();
+    if (kind.isEmpty || id.isEmpty || _claimBusy) return;
+    setState(() => _claimBusy = true);
     try {
-      final map = jsonDecode(res.body);
-      final pass = map is Map ? map['pass'] : null;
-      if (pass is Map) {
-        await _showPassQr(Map<String, dynamic>.from(pass));
+      final res = await http.post(
+        Uri.parse('${widget.config.restUrl}/cup-campaigns/$kind/$id/claim'),
+        headers: {
+          'Authorization': 'Bearer ${widget.accessToken}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'offer_id': offerId}),
+      );
+      if (!mounted) return;
+      if (res.statusCode >= 300) {
+        final map = jsonDecode(res.body);
+        final key = map is Map ? (map['error_key'] ?? '').toString() : '';
+        final msg = key.isNotEmpty ? _t(key) : '';
+        if (msg.isNotEmpty) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(msg)));
+        }
+        return;
       }
-    } catch (_) {}
+      QueryCache.invalidatePrefix(CacheKeys.cupCampaigns);
+      await _load();
+      try {
+        final map = jsonDecode(res.body);
+        final pass = map is Map ? map['pass'] : null;
+        if (pass is Map) {
+          await _showPassQr(Map<String, dynamic>.from(pass));
+        }
+      } catch (_) {}
+    } finally {
+      if (mounted) setState(() => _claimBusy = false);
+    }
   }
 
   Future<void> _showPassQr(Map<String, dynamic> pass) async {
@@ -357,6 +390,14 @@ class _CupOffersPageState extends State<CupOffersPage> {
                       },
                       width: 220,
                       height: 220,
+                      loadingBuilder: (context, child, progress) {
+                        if (progress == null) return child;
+                        return const CupCampaignPassQrSkeleton();
+                      },
+                      errorBuilder: (_, __, ___) => const SizedBox(
+                        width: 220,
+                        height: 220,
+                      ),
                     ),
                   ],
                 ],
@@ -377,11 +418,11 @@ class _CupOffersPageState extends State<CupOffersPage> {
     return '';
   }
 
-  void _openCup(Map<String, dynamic> row) {
+  Future<void> _openCup(Map<String, dynamic> row) async {
     final kind = (row['entity_kind'] ?? '').toString().trim();
     final id = (row['entity_id'] ?? '').toString().trim();
     if (kind.isEmpty || id.isEmpty) return;
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CupOffersPage(
           accessToken: widget.accessToken,
@@ -391,6 +432,7 @@ class _CupOffersPageState extends State<CupOffersPage> {
         ),
       ),
     );
+    if (mounted) unawaited(_load());
   }
 
   @override
@@ -664,11 +706,15 @@ class _CupOffersPageState extends State<CupOffersPage> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: locked
+                            onPressed: locked || _claimBusy
                                 ? null
                                 : () => unawaited(
                                     _claim((offer['id'] ?? '').toString())),
-                            child: Text(_t('claim_action')),
+                            child: Text(
+                              _claimBusy && _t('claim_pending').isNotEmpty
+                                  ? _t('claim_pending')
+                                  : _t('claim_action'),
+                            ),
                           ),
                         ),
                       ],

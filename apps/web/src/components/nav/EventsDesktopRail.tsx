@@ -100,7 +100,7 @@ export function EventsDesktopRail() {
     () => (nav ? filterManualTransferNavLinks(pickLinks(nav), isManual) : []),
     [nav, isManual],
   );
-  const showNavSkeleton = !mounted || navQuery.isLoading;
+  const showNavSkeleton = !mounted || (navQuery.isLoading && !navQuery.data);
   const nestedRedeem = links.some((item) =>
     (item.children ?? []).some((child) => (child.route_key || "").trim() === "events_redeem"),
   );
