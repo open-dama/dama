@@ -375,6 +375,7 @@ function CupOffersInner() {
               id="cup-offers-cups-search"
               label={(chrome?.search_placeholder || "").trim()}
               className="w-full max-w-md"
+              description={(chrome?.search_blurb || "").trim() || undefined}
             >
               <Input
                 id="cup-offers-cups-search"
@@ -584,6 +585,7 @@ function CupOffersInner() {
             id="cup-offers-passes-search"
             label={(chrome?.search_passes_placeholder || "").trim()}
             className="w-full max-w-md"
+            description={(chrome?.search_passes_blurb || "").trim() || undefined}
           >
             <Input
               id="cup-offers-passes-search"

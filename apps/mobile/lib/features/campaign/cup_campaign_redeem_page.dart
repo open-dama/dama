@@ -321,6 +321,10 @@ class _CupCampaignRedeemPageState extends State<CupCampaignRedeemPage> {
                 controller: _search,
                 decoration: InputDecoration(
                   hintText: _t('search_passes_placeholder'),
+                  helperText: _t('search_passes_blurb').isEmpty
+                      ? null
+                      : _t('search_passes_blurb'),
+                  helperMaxLines: 4,
                   border: const OutlineInputBorder(),
                 ),
                 onChanged: (value) {

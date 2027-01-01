@@ -14,11 +14,13 @@ import 'package:dama_mobile/features/leaderboard/leaderboard_cubit.dart'
     show SkipMeta;
 import 'package:dama_mobile/features/campaign/cup_campaign_closeout.dart';
 import 'package:dama_mobile/features/campaign/cup_campaign_redeem_page.dart';
+import 'package:dama_mobile/features/campaign/host_door_card.dart';
 import 'package:dama_mobile/features/notifications/notification_inbox_live.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class CupCampaignManagePage extends StatefulWidget {
   const CupCampaignManagePage({
@@ -52,18 +54,19 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   List<dynamic> _invites = const [];
   List<dynamic> _ledger = const [];
   List<dynamic> _social = const [];
-  final _socialPlatform = TextEditingController();
-  final _socialName = TextEditingController();
-  final _socialUrl = TextEditingController();
-  final _socialPoints = TextEditingController();
+  List<_CupSocialEdit> _socialEdits = [];
+  List<_CupSocialEdit> _socialDrafts = [];
   SkipMeta? _passMeta;
   SkipMeta? _memberMeta;
   SkipMeta? _inviteMeta;
   SkipMeta? _ledgerMeta;
+  SkipMeta? _socialMeta;
   int _passSkip = 0;
   int _memberSkip = 0;
   int _inviteSkip = 0;
   int _ledgerSkip = 0;
+  int _socialSkip = 0;
+  String _expiryMode = 'none';
   final _sponsor = TextEditingController();
   final _logo = TextEditingController();
   final _sponsorUser = TextEditingController();
@@ -271,6 +274,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
   }
 
   int? _expiryMinutesOrNull() {
+    if (_expiryMode != 'length') return null;
     final amount = int.tryParse(_offerExp.text.trim());
     if (amount == null || amount < 1) return null;
     switch (_expiryUnit) {
@@ -296,8 +300,10 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     if (minutes == null) {
       _offerExp.clear();
       _expiryUnit = 'days';
+      _expiryMode = 'none';
       return;
     }
+    _expiryMode = 'length';
     if (minutes % (30 * 1440) == 0) {
       _offerExp.text = '${minutes ~/ (30 * 1440)}';
       _expiryUnit = 'months';
@@ -402,10 +408,13 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     _members = cached['members'] as List<dynamic>;
     _invites = cached['invites'] as List<dynamic>;
     _ledger = cached['ledger'] as List<dynamic>;
+    _social = cached['social'] as List<dynamic>? ?? const [];
+    _syncSocialEdits();
     _passMeta = cached['passMeta'] as SkipMeta?;
     _memberMeta = cached['memberMeta'] as SkipMeta?;
     _inviteMeta = cached['inviteMeta'] as SkipMeta?;
     _ledgerMeta = cached['ledgerMeta'] as SkipMeta?;
+    _socialMeta = cached['socialMeta'] as SkipMeta?;
     _fillForm();
     _loading = false;
   }
@@ -417,7 +426,8 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
         _passSkip != 0 ||
         _memberSkip != 0 ||
         _inviteSkip != 0 ||
-        _ledgerSkip != 0) {
+        _ledgerSkip != 0 ||
+        _socialSkip != 0) {
       return;
     }
     QueryCache.write(_cacheKey, <String, Object?>{
@@ -426,10 +436,12 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       'members': _members,
       'invites': _invites,
       'ledger': _ledger,
+      'social': _social,
       'passMeta': _passMeta,
       'memberMeta': _memberMeta,
       'inviteMeta': _inviteMeta,
       'ledgerMeta': _ledgerMeta,
+      'socialMeta': _socialMeta,
     });
   }
 
@@ -451,10 +463,6 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       _minMoves,
       _dailyWin,
       _sameOpp,
-      _socialPlatform,
-      _socialName,
-      _socialUrl,
-      _socialPoints,
       _dailyPts,
       _lifePts,
       _claimCap,
@@ -482,6 +490,9 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       _reverseReason,
     ]) {
       c.dispose();
+    }
+    for (final row in [..._socialEdits, ..._socialDrafts]) {
+      row.dispose();
     }
     unawaited(_live?.cancel());
     super.dispose();
@@ -557,9 +568,12 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     _offers = map['offers'] as List<dynamic>? ?? const [];
     _flash = map['flash'] as List<dynamic>? ?? const [];
     _allMembers = map['members'] as List<dynamic>? ?? const [];
-    _social = map['social'] as List<dynamic>? ?? const [];
     _platformEnabled = map['platform_enabled'] == true;
     _entityTitle = (map['entity_title'] ?? '').toString().trim();
+    if (map['social'] is List) {
+      _social = map['social'] as List<dynamic>;
+      _syncSocialEdits();
+    }
     _error = '';
   }
 
@@ -690,6 +704,27 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
         ),
         headers: headers,
       );
+      final socialRes = await http.get(
+        Uri.parse(
+          '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/social?skip=$_socialSkip&limit=$pageSize',
+        ),
+        headers: headers,
+      );
+      List<dynamic>? manageSocial;
+      try {
+        final manageRes = await http.get(
+          Uri.parse(
+            '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/manage',
+          ),
+          headers: headers,
+        );
+        if (manageRes.statusCode < 300) {
+          final manageMap = jsonDecode(manageRes.body) as Map<String, dynamic>;
+          if (manageMap['social'] is List) {
+            manageSocial = List<dynamic>.from(manageMap['social'] as List);
+          }
+        }
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         if (passRes.statusCode < 300) {
@@ -723,6 +758,61 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
           _ledgerMeta = meta is Map
               ? SkipMeta.fromJson(Map<String, dynamic>.from(meta))
               : _ledgerMeta;
+        }
+        final pagedSocial = socialRes.statusCode < 300
+            ? ((jsonDecode(socialRes.body) as Map<String, dynamic>)['social']
+                    as List<dynamic>? ??
+                const [])
+            : const <dynamic>[];
+        final usePaged = socialRes.statusCode < 300 &&
+            (pagedSocial.isNotEmpty ||
+                manageSocial == null ||
+                manageSocial.isEmpty);
+        if (usePaged) {
+          final map = jsonDecode(socialRes.body) as Map<String, dynamic>;
+          _social = map['social'] as List<dynamic>? ?? _social;
+          final meta = map['meta'];
+          _socialMeta = meta is Map
+              ? SkipMeta.fromJson(Map<String, dynamic>.from(meta))
+              : _socialMeta;
+          _syncSocialEdits();
+        } else {
+          final all = manageSocial ?? List<dynamic>.from(_social);
+          if (pageSize > 0) {
+            final start = _socialSkip < 0 ? 0 : _socialSkip;
+            final end = start + pageSize;
+            _social = start >= all.length
+                ? const []
+                : all.sublist(start, end > all.length ? all.length : end);
+            final labels = _passMeta;
+            if (labels != null && labels.nextActionLabel.trim().isNotEmpty) {
+              final total = all.length;
+              final totalPages =
+                  total < 1 ? 1 : ((total + pageSize - 1) ~/ pageSize);
+              final page = (start ~/ pageSize) + 1;
+              _socialMeta = SkipMeta(
+                skip: start,
+                limit: pageSize,
+                page: page < 1 ? 1 : page,
+                totalPages: totalPages,
+                total: total,
+                hasMore: start + pageSize < total,
+                prevSkip: start >= pageSize ? start - pageSize : null,
+                nextSkip: start + pageSize < total ? start + pageSize : null,
+                firstSkip: 0,
+                lastSkip: totalPages > 0 ? (totalPages - 1) * pageSize : 0,
+                prevActionLabel: labels.prevActionLabel,
+                nextActionLabel: labels.nextActionLabel,
+                firstActionLabel: labels.firstActionLabel,
+                lastActionLabel: labels.lastActionLabel,
+                skipToActionLabel: labels.skipToActionLabel,
+                pageSummary: labels.pageSummary,
+              );
+            }
+          } else {
+            _social = all;
+          }
+          _syncSocialEdits();
         }
       });
     } catch (_) {}
@@ -792,36 +882,138 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     }
   }
 
-  Future<void> _saveSocial() async {
+  void _disposeSocialRows(List<_CupSocialEdit> rows) {
+    if (rows.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final row in rows) {
+        row.dispose();
+      }
+    });
+  }
+
+  void _syncSocialEdits() {
+    final previous = _socialEdits;
+    _socialEdits = _social
+        .whereType<Map>()
+        .map((raw) => _CupSocialEdit.fromMap(Map<String, dynamic>.from(raw)))
+        .toList();
+    _disposeSocialRows(previous);
+  }
+
+  void _clearSocialDrafts() {
+    final previous = _socialDrafts;
+    _socialDrafts = [];
+    _disposeSocialRows(previous);
+  }
+
+  Future<void> _saveSocial(_CupSocialEdit row) async {
     if (_actionBusy) return;
     setState(() => _actionBusy = true);
     try {
+      final name = row.name.text.trim();
+      final url = row.url.text.trim();
+      final detected = _detectSocialIcon(
+          name.isEmpty ? row.platform.text.trim() : name, url);
+      final platform = row.platform.text.trim().isNotEmpty
+          ? row.platform.text.trim()
+          : (detected.isNotEmpty
+              ? detected
+              : name.toLowerCase().replaceAll(' ', '_'));
       final res = await http.put(
         Uri.parse(
           '${widget.config.restUrl}/cup-campaigns/${widget.entityKind}/${widget.entityId}/social',
         ),
         headers: _headers,
         body: jsonEncode({
-          'platform_key': _socialPlatform.text.trim(),
-          'name': _socialName.text.trim(),
-          'url': _socialUrl.text.trim(),
-          'points': _intOrNull(_socialPoints) ?? 0,
-          'active': true,
+          if (row.id.trim().isNotEmpty) 'id': row.id.trim(),
+          'platform_key': platform,
+          'name': name,
+          'url': url,
+          'icon': detected,
+          'points': _intOrNull(row.points) ?? 0,
+          'active': row.active,
         }),
       );
       if (!await _ok(res)) return;
-      _socialPlatform.clear();
-      _socialName.clear();
-      _socialUrl.clear();
-      _socialPoints.clear();
+      _clearSocialDrafts();
       await _load(revalidate: true);
     } finally {
       if (mounted) setState(() => _actionBusy = false);
     }
   }
 
+  IconData _socialGlyph(String icon) {
+    switch (icon) {
+      case 'instagram':
+        return Icons.camera_alt_outlined;
+      case 'facebook':
+        return Icons.facebook;
+      case 'twitter':
+        return Icons.alternate_email;
+      case 'tiktok':
+        return Icons.music_note;
+      case 'youtube':
+        return Icons.play_circle_outline;
+      case 'linkedin':
+        return Icons.work_outline;
+      case 'telegram':
+        return Icons.send;
+      case 'whatsapp':
+        return Icons.chat_outlined;
+      default:
+        return Icons.public;
+    }
+  }
+
+  String _detectSocialIcon(String name, String url) {
+    final search = '${name.toLowerCase()} ${url.toLowerCase()}';
+    if (search.contains('instagram')) return 'instagram';
+    if (search.contains('facebook') || search.contains('fb.com')) {
+      return 'facebook';
+    }
+    if (search.contains('twitter') ||
+        search.contains('x.com') ||
+        search.contains('t.co')) {
+      return 'twitter';
+    }
+    if (search.contains('tiktok')) return 'tiktok';
+    if (search.contains('youtube') || search.contains('youtu.be')) {
+      return 'youtube';
+    }
+    if (search.contains('linkedin')) return 'linkedin';
+    if (search.contains('telegram') || search.contains('t.me')) {
+      return 'telegram';
+    }
+    if (search.contains('whatsapp') || search.contains('wa.me')) {
+      return 'whatsapp';
+    }
+    if (search.contains('snapchat')) return 'snapchat';
+    return '';
+  }
+
   Future<void> _deleteSocial(String id) async {
     if (id.trim().isEmpty || _actionBusy) return;
+    if (_t('social_remove_confirm').isNotEmpty &&
+        _t('cancel_action').isNotEmpty &&
+        _t('social_remove').isNotEmpty) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          content: Text(_t('social_remove_confirm')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(_t('cancel_action')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(_t('social_remove')),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
     setState(() => _actionBusy = true);
     try {
       final res = await http.delete(
@@ -944,15 +1136,26 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     ),
   ];
 
+  String _fieldBlurb(String labelKey) {
+    if (labelKey.endsWith('_label')) {
+      return _t('${labelKey.substring(0, labelKey.length - 6)}_blurb');
+    }
+    return _t('${labelKey}_blurb');
+  }
+
   InputDecoration _decoration(
     String labelKey,
     String hintKey, {
     bool multiline = false,
+    bool withHelper = true,
   }) {
     final hint = _t(hintKey);
+    final helper = withHelper ? _fieldBlurb(labelKey) : '';
     return InputDecoration(
       labelText: _t(labelKey),
       hintText: hint.isEmpty ? null : hint,
+      helperText: helper.isEmpty ? null : helper,
+      helperMaxLines: 4,
       floatingLabelBehavior: FloatingLabelBehavior.always,
       alignLabelWithHint: multiline,
       border: const OutlineInputBorder(),
@@ -968,6 +1171,8 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     String hintKey, {
     TextInputType? keyboard,
     List<TextInputFormatter>? formatters,
+    Widget? prefixIcon,
+    ValueChanged<String>? onChanged,
   }) {
     return _spaced(
       TextField(
@@ -976,7 +1181,10 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
         inputFormatters: formatters,
         autocorrect: false,
         enableSuggestions: false,
-        decoration: _decoration(labelKey, hintKey),
+        onChanged: onChanged,
+        decoration: _decoration(labelKey, hintKey).copyWith(
+          prefixIcon: prefixIcon,
+        ),
       ),
     );
   }
@@ -994,15 +1202,240 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     );
   }
 
-  Widget _integer(TextEditingController c, String labelKey, String hintKey) {
-    return _field(c, labelKey, hintKey,
-        keyboard: _integerKeyboard, formatters: _integerFormatters);
+  void _stepNumber(
+    TextEditingController c,
+    num delta, {
+    bool decimal = false,
+    bool allowNegative = false,
+  }) {
+    final raw = c.text.trim();
+    final current = decimal ? double.tryParse(raw) : int.tryParse(raw);
+    final base = current ?? 0;
+    final next = base + delta;
+    if (!allowNegative && next < 0) {
+      c.clear();
+    } else if (decimal) {
+      final text = next.toStringAsFixed(4).replaceFirst(RegExp(r'\.?0+$'), '');
+      c.text = text;
+    } else {
+      c.text = '${next.toInt()}';
+    }
+    setState(() {});
+  }
+
+  Widget _numberStepper(
+    TextEditingController c, {
+    required bool decimal,
+    bool allowNegative = false,
+  }) {
+    return SizedBox(
+      width: 40,
+      height: 48,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            left: BorderSide(color: Theme.of(context).dividerColor),
+          ),
+        ),
+        child: Column(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: () => _stepNumber(
+                  c,
+                  decimal ? 0.1 : 1,
+                  decimal: decimal,
+                  allowNegative: allowNegative,
+                ),
+                child: Tooltip(
+                  message: _t('number_increase'),
+                  child: const Center(
+                    child: Icon(Icons.keyboard_arrow_up, size: 22),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: InkWell(
+                onTap: () => _stepNumber(
+                  c,
+                  decimal ? -0.1 : -1,
+                  decimal: decimal,
+                  allowNegative: allowNegative,
+                ),
+                child: Tooltip(
+                  message: _t('number_decrease'),
+                  child: const Center(
+                    child: Icon(Icons.keyboard_arrow_down, size: 22),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _socialEditor(_CupSocialEdit row) {
+    final glyph = _detectSocialIcon(
+      row.name.text.trim().isEmpty
+          ? row.platform.text.trim()
+          : row.name.text.trim(),
+      row.url.text.trim(),
+    );
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(_socialGlyph(glyph)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    row.name.text.trim().isEmpty
+                        ? _t('social_name_label')
+                        : row.name.text.trim(),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (row.draft && _t('cancel_action').isNotEmpty)
+                  IconButton(
+                    tooltip: _t('cancel_action'),
+                    onPressed: _actionBusy
+                        ? null
+                        : () => setState(() {
+                              _socialDrafts = _socialDrafts
+                                  .where((item) => item != row)
+                                  .toList();
+                              _disposeSocialRows([row]);
+                            }),
+                    icon: const Icon(Icons.delete_outline),
+                  )
+                else if (!row.draft && _t('social_remove').isNotEmpty)
+                  IconButton(
+                    tooltip: _t('social_remove'),
+                    onPressed: _actionBusy ? null : () => _deleteSocial(row.id),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+              ],
+            ),
+            _field(
+              row.name,
+              'social_name_label',
+              'social_name_placeholder',
+              onChanged: (_) => setState(() {}),
+            ),
+            if (_t('social_icon_label').isNotEmpty)
+              _spaced(InputDecorator(
+                decoration: InputDecoration(
+                  labelText: _t('social_icon_label'),
+                  hintText: _t('social_icon_placeholder').isEmpty
+                      ? null
+                      : _t('social_icon_placeholder'),
+                  helperText: _t('social_icon_blurb').isEmpty
+                      ? null
+                      : _t('social_icon_blurb'),
+                  helperMaxLines: 4,
+                  prefixIcon: Icon(_socialGlyph(glyph)),
+                  border: const OutlineInputBorder(),
+                ),
+                child: Text(glyph),
+              )),
+            _field(
+              row.url,
+              'social_url_label',
+              'social_url_placeholder',
+              prefixIcon: const Icon(Icons.open_in_new),
+              onChanged: (_) => setState(() {}),
+            ),
+            _field(
+              row.platform,
+              'social_platform_label',
+              'social_platform_placeholder',
+              onChanged: (_) => setState(() {}),
+            ),
+            _integer(
+                row.points, 'social_points_label', 'social_points_placeholder'),
+            if (_t('social_active_label').isNotEmpty)
+              SwitchListTile(
+                title: Text(_t('social_active_label')),
+                subtitle: _t('social_active_blurb').isEmpty
+                    ? null
+                    : Text(_t('social_active_blurb')),
+                value: row.active,
+                onChanged:
+                    _actionBusy ? null : (v) => setState(() => row.active = v),
+              ),
+            if (_t('social_save').isNotEmpty)
+              _spaced(FilledButton(
+                  onPressed: _actionBusy ? null : () => _saveSocial(row),
+                  child:
+                      Text(_busyLabel('social_save', 'social_save_pending')))),
+            if (_t('cancel_action').isNotEmpty)
+              TextButton(
+                onPressed: _actionBusy
+                    ? null
+                    : () => setState(() {
+                          if (row.draft) {
+                            _socialDrafts = _socialDrafts
+                                .where((item) => item != row)
+                                .toList();
+                            _disposeSocialRows([row]);
+                            return;
+                          }
+                          row.restore();
+                        }),
+                child: Text(_t('cancel_action')),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _integer(
+    TextEditingController c,
+    String labelKey,
+    String hintKey, {
+    bool withHelper = true,
+  }) {
+    return _spaced(
+      TextField(
+        controller: c,
+        keyboardType: _integerKeyboard,
+        inputFormatters: _integerFormatters,
+        autocorrect: false,
+        enableSuggestions: false,
+        decoration:
+            _decoration(labelKey, hintKey, withHelper: withHelper).copyWith(
+          suffixIcon: _numberStepper(c, decimal: false),
+          suffixIconConstraints:
+              const BoxConstraints(minWidth: 40, minHeight: 48),
+        ),
+      ),
+    );
   }
 
   Widget _decimal(TextEditingController c, String labelKey, String hintKey) {
-    return _field(c, labelKey, hintKey,
-        keyboard: const TextInputType.numberWithOptions(decimal: true),
-        formatters: _decimalFormatters);
+    return _spaced(
+      TextField(
+        controller: c,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: _decimalFormatters,
+        autocorrect: false,
+        enableSuggestions: false,
+        decoration: _decoration(labelKey, hintKey).copyWith(
+          suffixIcon: _numberStepper(c, decimal: true),
+          suffixIconConstraints:
+              const BoxConstraints(minWidth: 40, minHeight: 48),
+        ),
+      ),
+    );
   }
 
   Widget _select({
@@ -1012,25 +1445,39 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     required Map<String, String> options,
     required ValueChanged<String> onPicked,
   }) {
+    final helper = _fieldBlurb(labelKey);
     return _spaced(
-      ChromeSelectField(
-        label: _t(labelKey),
-        valueLabel: options[value] ?? '',
-        hintText: _t(hintKey),
-        floatLabel: true,
-        onTap: () async {
-          final picked = await showChromeOptionSheet<String>(
-            context: context,
-            title: _t(labelKey),
-            selected: value.isEmpty ? null : value,
-            options: [
-              for (final option in options.entries)
-                ChromeSelectOption(value: option.key, label: option.value),
-            ],
-          );
-          if (picked == null || !mounted) return;
-          onPicked(picked);
-        },
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ChromeSelectField(
+            label: _t(labelKey),
+            valueLabel: options[value] ?? '',
+            hintText: _t(hintKey),
+            floatLabel: true,
+            onTap: () async {
+              final picked = await showChromeOptionSheet<String>(
+                context: context,
+                title: _t(labelKey),
+                selected: value.isEmpty ? null : value,
+                options: [
+                  for (final option in options.entries)
+                    ChromeSelectOption(value: option.key, label: option.value),
+                ],
+              );
+              if (picked == null || !mounted) return;
+              onPicked(picked);
+            },
+          ),
+          if (helper.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                helper,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1045,6 +1492,9 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
               label: _t(labelKey),
               valueText: c.text,
               hintText: _t(hintKey),
+              helperText:
+                  _fieldBlurb(labelKey).isEmpty ? null : _fieldBlurb(labelKey),
+              helperMaxLines: 4,
               floatLabel: true,
               firstDate: DateTime(DateTime.now().year - 1),
               onPicked: (picked) =>
@@ -1100,6 +1550,7 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
     final page = widget.page.trim();
     final showOverview = page == 'overview' || page.isEmpty;
     final showSetup = _tab == 'setup';
+    final showSocial = _tab == 'social';
     final showOffers = _tab == 'offers';
     final showPasses = _tab == 'passes';
     final showReport = _tab == 'report';
@@ -1130,6 +1581,11 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (showOverview && _chrome != null)
+            HostDoorCard(
+              accessToken: widget.accessToken,
+              chrome: _chrome!,
+            ),
           if (showKpis)
             Wrap(
               spacing: 12,
@@ -1181,15 +1637,17 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
               children: [
                 for (final tab in [
                   ('setup', 'tab_setup'),
+                  ('social', 'tab_social'),
                   ('offers', 'tab_offers'),
                   ('passes', 'tab_passes'),
                   ('report', 'tab_report'),
                 ])
-                  ChoiceChip(
-                    label: Text(_t(tab.$2)),
-                    selected: _tab == tab.$1,
-                    onSelected: (_) => setState(() => _tab = tab.$1),
-                  ),
+                  if (_t(tab.$2).isNotEmpty)
+                    ChoiceChip(
+                      label: Text(_t(tab.$2)),
+                      selected: _tab == tab.$1,
+                      onSelected: (_) => setState(() => _tab = tab.$1),
+                    ),
               ],
             ),
           if (showSetup) ...[
@@ -1200,6 +1658,9 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
               ),
             SwitchListTile(
               title: Text(_t('setup_enabled')),
+              subtitle: _t('setup_enabled_blurb').isEmpty
+                  ? null
+                  : Text(_t('setup_enabled_blurb')),
               value: _enabled,
               onChanged: (v) {
                 setState(() => _enabled = v);
@@ -1209,16 +1670,29 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
             _field(_sponsor, 'sponsor_name_label', 'sponsor_name_placeholder'),
             if (_t('sponsor_logo_label').isNotEmpty && _dropzoneChrome != null)
               _spaced(
-                MediaDropzone(
-                  label: _t('sponsor_logo_label'),
-                  chrome: _dropzoneChrome!,
-                  previewUrl:
-                      _logo.text.trim().isEmpty ? null : _logo.text.trim(),
-                  busy: _logoBusy,
-                  onClear: _logo.text.trim().isEmpty
-                      ? null
-                      : () => unawaited(_clearLogo()),
-                  onPicked: _uploadLogo,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    MediaDropzone(
+                      label: _t('sponsor_logo_label'),
+                      chrome: _dropzoneChrome!,
+                      previewUrl:
+                          _logo.text.trim().isEmpty ? null : _logo.text.trim(),
+                      busy: _logoBusy,
+                      onClear: _logo.text.trim().isEmpty
+                          ? null
+                          : () => unawaited(_clearLogo()),
+                      onPicked: _uploadLogo,
+                    ),
+                    if (_t('sponsor_logo_blurb').isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          _t('sponsor_logo_blurb'),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                  ],
                 ),
               )
             else if (_t('sponsor_logo_label').isNotEmpty &&
@@ -1231,6 +1705,9 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
             _area(_note, 'post_game_note_label', 'post_game_note_placeholder'),
             SwitchListTile(
               title: Text(_t('points_enabled_label')),
+              subtitle: _t('points_enabled_blurb').isEmpty
+                  ? null
+                  : Text(_t('points_enabled_blurb')),
               value: _points,
               onChanged: (v) => setState(() => _points = v),
             ),
@@ -1260,6 +1737,9 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
             _integer(_claimCap, 'claim_cap_label', 'claim_cap_placeholder'),
             SwitchListTile(
               title: Text(_t('welcome_back_label')),
+              subtitle: _t('welcome_back_blurb').isEmpty
+                  ? null
+                  : Text(_t('welcome_back_blurb')),
               value: _welcome,
               onChanged: (v) => setState(() => _welcome = v),
             ),
@@ -1301,45 +1781,122 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
             _spaced(FilledButton(
                 onPressed: _actionBusy ? null : _save,
                 child: Text(_busyLabel('save_action', 'save_pending')))),
-            if (_t('social_setup_title').isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Text(_t('social_setup_title'),
-                  style: Theme.of(context).textTheme.titleMedium),
-              if (_t('social_setup_blurb').isNotEmpty)
-                Text(_t('social_setup_blurb')),
-              if (_social.isEmpty && _t('social_empty').isNotEmpty)
-                Text(_t('social_empty')),
-              ..._social.whereType<Map>().map((raw) {
-                final row = Map<String, dynamic>.from(raw);
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('${row['name'] ?? ''} · ${row['points'] ?? 0}'),
-                  trailing: _t('social_remove').isEmpty
-                      ? null
-                      : TextButton(
-                          onPressed: _actionBusy
-                              ? null
-                              : () => _deleteSocial(
-                                    (row['id'] ?? '').toString(),
-                                  ),
-                          child: Text(_busyLabel(
-                              'social_remove', 'social_remove_pending')),
+          ],
+          if (showSocial && _t('social_setup_title').isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(_t('social_setup_title'),
+                      style: Theme.of(context).textTheme.titleMedium),
+                ),
+                if (_t('social_add').isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: _actionBusy
+                        ? null
+                        : () => setState(() {
+                              _socialDrafts = [
+                                ..._socialDrafts,
+                                _CupSocialEdit.draft(),
+                              ];
+                            }),
+                    icon: const Icon(Icons.add),
+                    label: Text(_t('social_add')),
+                  ),
+              ],
+            ),
+            if (_t('social_setup_blurb').isNotEmpty)
+              Text(_t('social_setup_blurb')),
+            if (_socialEdits.isEmpty &&
+                _socialDrafts.isEmpty &&
+                _t('social_empty').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Theme.of(context).dividerColor,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(_t('social_empty'), textAlign: TextAlign.center),
+                      if (_t('social_setup_blurb').isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          _t('social_setup_blurb'),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
-                );
-              }),
-              _field(_socialPlatform, 'social_platform_label',
-                  'social_platform_placeholder'),
-              _field(
-                  _socialName, 'social_name_label', 'social_name_placeholder'),
-              _field(_socialUrl, 'social_url_label', 'social_url_placeholder'),
-              _integer(_socialPoints, 'social_points_label',
-                  'social_points_placeholder'),
-              if (_t('social_save').isNotEmpty)
-                _spaced(FilledButton(
-                    onPressed: _actionBusy ? null : _saveSocial,
-                    child: Text(
-                        _busyLabel('social_save', 'social_save_pending')))),
-            ],
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            if (_socialEdits.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Column(
+                  children: [
+                    for (final row in _socialEdits)
+                      Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          leading: Icon(
+                            _socialGlyph(
+                              _detectSocialIcon(
+                                row.name.text.trim().isEmpty
+                                    ? row.platform.text.trim()
+                                    : row.name.text.trim(),
+                                row.url.text.trim(),
+                              ),
+                            ),
+                          ),
+                          title: Text(
+                            row.name.text.trim().isEmpty
+                                ? (row.platform.text.trim().isEmpty
+                                    ? _t('social_name_label')
+                                    : row.platform.text.trim())
+                                : row.name.text.trim(),
+                          ),
+                          subtitle: row.url.text.trim().isEmpty
+                              ? null
+                              : Text(row.url.text.trim()),
+                          trailing: row.url.text.trim().isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: row.url.text.trim(),
+                                  icon: const Icon(Icons.open_in_new),
+                                  onPressed: () async {
+                                    final uri =
+                                        Uri.tryParse(row.url.text.trim());
+                                    if (uri == null) return;
+                                    await launchUrl(
+                                      uri,
+                                      mode: LaunchMode.externalApplication,
+                                    );
+                                  },
+                                ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ..._socialEdits.map(_socialEditor),
+            ..._socialDrafts.map(_socialEditor),
+            if (_socialMeta != null && _socialMeta!.totalPages > 1)
+              SkipPaginationBar(
+                meta: _socialMeta!,
+                onSkip: (skip) async {
+                  _socialSkip = skip;
+                  final pageSize = int.tryParse(_t('list_page_size')) ?? 0;
+                  if (pageSize > 0) await _loadPaged(pageSize);
+                },
+              ),
           ],
           if (showOffers) ...[
             const SizedBox(height: 16),
@@ -1372,37 +1929,130 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
             _decimal(_offerMin, 'offer_min_spend_label',
                 'offer_min_spend_placeholder'),
             if (_t('offer_expiry_label').isNotEmpty &&
-                _t('offer_expiry_unit_label').isNotEmpty) ...[
-              _integer(_offerExp, 'offer_expiry_label',
-                  'offer_expiry_length_placeholder'),
-              if (_offerExp.text.trim().isEmpty &&
-                  _t('offer_expiry_none').isNotEmpty)
-                Text(_t('offer_expiry_none')),
-              if (_t('offer_expiry_blurb').isNotEmpty)
-                Text(_t('offer_expiry_blurb')),
-              _select(
-                labelKey: 'offer_expiry_unit_label',
-                hintKey: 'offer_expiry_unit_label',
-                value: _expiryUnit,
-                options: {
-                  'hours': _t('offer_expiry_unit_hours'),
-                  'days': _t('offer_expiry_unit_days'),
-                  'weeks': _t('offer_expiry_unit_weeks'),
-                  'months': _t('offer_expiry_unit_months'),
+                _t('offer_expiry_unit_label').isNotEmpty &&
+                _t('offer_expiry_none').isNotEmpty &&
+                _t('offer_expiry_mode_length').isNotEmpty) ...[
+              if (_t('offer_expiry_blurb').isNotEmpty) ...[
+                Text(
+                  _t('offer_expiry_blurb'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+              ],
+              SegmentedButton<String>(
+                segments: [
+                  ButtonSegment(
+                    value: 'none',
+                    label: Text(_t('offer_expiry_none')),
+                  ),
+                  ButtonSegment(
+                    value: 'length',
+                    label: Text(_t('offer_expiry_mode_length')),
+                  ),
+                ],
+                selected: {_expiryMode},
+                onSelectionChanged: (next) {
+                  final mode = next.first;
+                  setState(() {
+                    _expiryMode = mode;
+                    if (mode == 'none') _offerExp.clear();
+                  });
                 },
-                onPicked: (v) => setState(() => _expiryUnit = v),
               ),
+              if (_expiryMode == 'length') ...[
+                const SizedBox(height: 8),
+                Text(_t('offer_expiry_label')),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _offerExp,
+                        keyboardType: _integerKeyboard,
+                        inputFormatters: _integerFormatters,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: InputDecoration(
+                          labelText: _t('offer_expiry_mode_length'),
+                          hintText:
+                              _t('offer_expiry_length_placeholder').isEmpty
+                                  ? null
+                                  : _t('offer_expiry_length_placeholder'),
+                          border: const OutlineInputBorder(),
+                          suffixIcon: _numberStepper(_offerExp, decimal: false),
+                          suffixIconConstraints:
+                              const BoxConstraints(minWidth: 40, minHeight: 48),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 120,
+                      child: InputDecorator(
+                        decoration: InputDecoration(
+                          labelText: _t('offer_expiry_unit_label'),
+                          hintText: _t('offer_expiry_unit_label'),
+                          border: const OutlineInputBorder(),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: {
+                              'hours',
+                              'days',
+                              'weeks',
+                              'months',
+                            }.contains(_expiryUnit)
+                                ? _expiryUnit
+                                : 'days',
+                            isExpanded: true,
+                            isDense: true,
+                            onChanged: (v) {
+                              if (v == null) return;
+                              setState(() => _expiryUnit = v);
+                            },
+                            items: [
+                              DropdownMenuItem(
+                                value: 'hours',
+                                child: Text(_t('offer_expiry_unit_hours')),
+                              ),
+                              DropdownMenuItem(
+                                value: 'days',
+                                child: Text(_t('offer_expiry_unit_days')),
+                              ),
+                              DropdownMenuItem(
+                                value: 'weeks',
+                                child: Text(_t('offer_expiry_unit_weeks')),
+                              ),
+                              DropdownMenuItem(
+                                value: 'months',
+                                child: Text(_t('offer_expiry_unit_months')),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
             _integer(_offerCap, 'offer_cap_label', 'offer_cap_placeholder'),
             _area(_offerNote, 'offer_note_label', 'offer_note_placeholder'),
             SwitchListTile(
               title: Text(_t('offer_once_label')),
+              subtitle: _t('offer_once_blurb').isEmpty
+                  ? null
+                  : Text(_t('offer_once_blurb')),
               value: _onePerPlayer,
               onChanged: (v) => setState(() => _onePerPlayer = v),
             ),
             if (_t('offer_active_label').isNotEmpty)
               SwitchListTile(
                 title: Text(_t('offer_active_label')),
+                subtitle: _t('offer_active_blurb').isEmpty
+                    ? null
+                    : Text(_t('offer_active_blurb')),
                 value: _offerActive,
                 onChanged: (v) => setState(() => _offerActive = v),
               ),
@@ -1477,8 +2127,14 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
               _dateTime(_flashEnd, 'flash_end_label', 'flash_end_placeholder'),
             if (_t('flash_weekdays_label').isNotEmpty) ...[
               Text(_t('flash_weekdays_label')),
+              if (_t('flash_weekdays_blurb').isNotEmpty)
+                Text(
+                  _t('flash_weekdays_blurb'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               Wrap(
-                spacing: 4,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   for (final day in [
                     (0, 'flash_day_sun'),
@@ -1489,25 +2145,27 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                     (5, 'flash_day_fri'),
                     (6, 'flash_day_sat'),
                   ])
-                    FilterChip(
-                      label: Text(_t(day.$2)),
-                      selected: _flashDays.contains(day.$1),
-                      onSelected: (on) {
-                        setState(() {
-                          if (on) {
-                            _flashDays.add(day.$1);
-                          } else {
-                            _flashDays.remove(day.$1);
-                          }
-                        });
-                      },
-                    ),
+                    if (_t(day.$2).isNotEmpty)
+                      _flashDays.contains(day.$1)
+                          ? FilledButton(
+                              onPressed: () =>
+                                  setState(() => _flashDays.remove(day.$1)),
+                              child: Text(_t(day.$2)),
+                            )
+                          : OutlinedButton(
+                              onPressed: () =>
+                                  setState(() => _flashDays.add(day.$1)),
+                              child: Text(_t(day.$2)),
+                            ),
                 ],
               ),
             ],
             if (_t('flash_active_label').isNotEmpty)
               SwitchListTile(
                 title: Text(_t('flash_active_label')),
+                subtitle: _t('flash_active_blurb').isEmpty
+                    ? null
+                    : Text(_t('flash_active_blurb')),
                 value: _flashActive,
                 onChanged: (v) => setState(() => _flashActive = v),
               ),
@@ -1690,10 +2348,28 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                 }).isEmpty &&
                 _t('adjust_user_empty').isNotEmpty)
               Text(_t('adjust_user_empty')),
-            _field(
-                _adjustDelta, 'adjust_delta_label', 'adjust_delta_placeholder',
-                keyboard: const TextInputType.numberWithOptions(signed: true),
-                formatters: _signedFormatters),
+            _spaced(
+              TextField(
+                controller: _adjustDelta,
+                keyboardType:
+                    const TextInputType.numberWithOptions(signed: true),
+                inputFormatters: _signedFormatters,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: _decoration(
+                  'adjust_delta_label',
+                  'adjust_delta_placeholder',
+                ).copyWith(
+                  suffixIcon: _numberStepper(
+                    _adjustDelta,
+                    decimal: false,
+                    allowNegative: true,
+                  ),
+                  suffixIconConstraints:
+                      const BoxConstraints(minWidth: 40, minHeight: 48),
+                ),
+              ),
+            ),
             _area(_adjustReason, 'adjust_reason_label',
                 'adjust_reason_placeholder'),
             const SizedBox(height: 12),
@@ -1801,6 +2477,10 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
                 controller: _passSearch,
                 decoration: InputDecoration(
                   hintText: _t('search_passes_placeholder'),
+                  helperText: _t('search_passes_blurb').isEmpty
+                      ? null
+                      : _t('search_passes_blurb'),
+                  helperMaxLines: 4,
                   border: const OutlineInputBorder(),
                 ),
                 onChanged: (value) {
@@ -1963,5 +2643,77 @@ class _CupCampaignManagePageState extends State<CupCampaignManagePage> {
         ],
       ),
     );
+  }
+}
+
+class _CupSocialEdit {
+  _CupSocialEdit({
+    required this.id,
+    required this.draft,
+    required String platform,
+    required String name,
+    required String url,
+    required String points,
+    required this.active,
+  })  : platform = TextEditingController(text: platform),
+        name = TextEditingController(text: name),
+        url = TextEditingController(text: url),
+        points = TextEditingController(text: points),
+        originalPlatform = platform,
+        originalName = name,
+        originalUrl = url,
+        originalPoints = points,
+        originalActive = active;
+
+  factory _CupSocialEdit.fromMap(Map<String, dynamic> map) {
+    return _CupSocialEdit(
+      id: (map['id'] ?? '').toString(),
+      draft: false,
+      platform: (map['platform_key'] ?? '').toString(),
+      name: (map['name'] ?? '').toString(),
+      url: (map['url'] ?? '').toString(),
+      points: map['points'] == null ? '' : '${map['points']}',
+      active: map['active'] != false,
+    );
+  }
+
+  factory _CupSocialEdit.draft() {
+    return _CupSocialEdit(
+      id: '',
+      draft: true,
+      platform: '',
+      name: '',
+      url: '',
+      points: '',
+      active: true,
+    );
+  }
+
+  final String id;
+  final bool draft;
+  final TextEditingController platform;
+  final TextEditingController name;
+  final TextEditingController url;
+  final TextEditingController points;
+  bool active;
+  final String originalPlatform;
+  final String originalName;
+  final String originalUrl;
+  final String originalPoints;
+  final bool originalActive;
+
+  void restore() {
+    platform.text = originalPlatform;
+    name.text = originalName;
+    url.text = originalUrl;
+    points.text = originalPoints;
+    active = originalActive;
+  }
+
+  void dispose() {
+    platform.dispose();
+    name.dispose();
+    url.dispose();
+    points.dispose();
   }
 }

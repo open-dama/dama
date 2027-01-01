@@ -2,12 +2,12 @@
 
 import { CupCampaignSocialEarn } from "@/components/campaign/CupCampaignSocialEarn";
 import { Button } from "@/components/ui/button";
+import { ShimmerBlock } from "@/components/ui/shimmer-skeletons";
 import { useClientNavFullQuery } from "@/hooks/query/useClientNavFullQuery";
 import { authHeaders, restClient } from "@/lib/api";
 import { rememberCupInviteRef } from "@/lib/cup-invite-ref";
 import { pickOpsPlayerNavLinks } from "@/lib/player-nav";
 import { useAuthStore } from "@/store/auth";
-import { ShimmerBlock } from "@/components/ui/shimmer-skeletons";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";

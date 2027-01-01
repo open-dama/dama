@@ -8,6 +8,7 @@ import { usePaymentRouteQuery } from "@/hooks/query/usePaymentRouteQuery";
 import { usePlayChromeQuery } from "@/hooks/query/usePlayChromeQuery";
 import { useClientMounted } from "@/hooks/useClientMounted";
 import { usePublishHeightCssVar } from "@/hooks/usePublishHeightCssVar";
+import { hostCampaignNavHref } from "@/lib/cup-campaign-href";
 import { softHostingBrandName } from "@/lib/hosting-organizer-chrome-soft";
 import { filterManualTransferNavLinks } from "@/lib/manual-transfer-nav";
 import {
@@ -49,6 +50,7 @@ import {
   PlusCircle,
   QrCode,
   Receipt,
+  Share2,
   Ticket,
   Trophy,
   User,
@@ -95,6 +97,7 @@ const ROUTE_ICONS: Record<string, LucideIcon> = {
   events_campaigns: Ticket,
   events_campaigns_overview: Ticket,
   events_campaigns_setup: Ticket,
+  events_campaigns_social: Share2,
   events_campaigns_offers: Ticket,
   events_campaigns_passes: QrCode,
   events_campaigns_report: BarChart3,
@@ -317,7 +320,9 @@ export function BottomNavBar({ surface }: BottomNavBarProps) {
                   const href =
                     isPlayResume && storedGameId && playNavState !== "play"
                       ? buildPlayResumeHref(storedGameId, storedMode || undefined)
-                      : baseHref;
+                      : surface === "events"
+                        ? hostCampaignNavHref(baseHref, searchParams.toString())
+                        : baseHref;
                   const active = isPlayerNavActive(pathname, baseHref, view, {
                     mode,
                     gameId,

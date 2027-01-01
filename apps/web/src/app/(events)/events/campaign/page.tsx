@@ -1,10 +1,10 @@
 "use client";
 
 import {
-  CupCampaignsListPageSkeleton,
   CupCampaignWorkspaceSkeleton,
+  CupCampaignsListPageSkeleton,
 } from "@/components/ui/shimmer-skeletons";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 
 function CampaignInner() {
@@ -15,7 +15,7 @@ function CampaignInner() {
   const tab = (params.get("cup_campaign_tab") || "").trim();
   useEffect(() => {
     const page =
-      tab === "offers" || tab === "passes" || tab === "report"
+      tab === "social" || tab === "offers" || tab === "passes" || tab === "report"
         ? tab
         : id && kindRaw
           ? "setup"

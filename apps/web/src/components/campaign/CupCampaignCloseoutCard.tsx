@@ -169,7 +169,11 @@ export function CupCampaignCloseoutCard({
       {showBlurb ? (
         <p className="text-sm text-[var(--dama-muted)]">{label(chrome, "redeem_closeout_blurb")}</p>
       ) : null}
-      <Field id="cup-pass-closeout-code" label={label(chrome, "redeem_code_label")}>
+      <Field
+        id="cup-pass-closeout-code"
+        label={label(chrome, "redeem_code_label")}
+        description={label(chrome, "redeem_code_blurb") || undefined}
+      >
         <Input
           id="cup-pass-closeout-code"
           className="font-mono"

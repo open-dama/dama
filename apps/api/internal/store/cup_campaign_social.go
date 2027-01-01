@@ -75,6 +75,44 @@ func (s *CupCampaignStore) ListSocialLinks(ctx context.Context, campaignID strin
 	return out, rows.Err()
 }
 
+// ListSocialLinksPaged returns host-managed social links with skip/limit totals.
+func (s *CupCampaignStore) ListSocialLinksPaged(ctx context.Context, campaignID string, skip, limit int) ([]CupCampaignSocialLink, int, error) {
+	if !s.ready() {
+		return nil, 0, ErrCupCampaignUnavailable
+	}
+	if skip < 0 {
+		skip = 0
+	}
+	if limit < 1 {
+		return []CupCampaignSocialLink{}, 0, nil
+	}
+	var total int
+	if err := s.db.Pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM cup_campaign_social_links WHERE campaign_id=$1::uuid
+	`, campaignID).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := s.db.Pool.Query(ctx, `
+		SELECT id::text, campaign_id::text, platform_key, name, url, icon, points, active, sort_order
+		FROM cup_campaign_social_links WHERE campaign_id=$1::uuid
+		ORDER BY sort_order, created_at
+		LIMIT $2 OFFSET $3
+	`, campaignID, limit, skip)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out := []CupCampaignSocialLink{}
+	for rows.Next() {
+		var rec CupCampaignSocialLink
+		if err := rows.Scan(&rec.ID, &rec.CampaignID, &rec.PlatformKey, &rec.Name, &rec.URL, &rec.Icon, &rec.Points, &rec.Active, &rec.SortOrder); err != nil {
+			return nil, 0, err
+		}
+		out = append(out, rec)
+	}
+	return out, total, rows.Err()
+}
+
 func (s *CupCampaignStore) UpsertSocialLink(ctx context.Context, campaignID string, in CupCampaignSocialLink) (*CupCampaignSocialLink, error) {
 	if !s.ready() {
 		return nil, ErrCupCampaignUnavailable

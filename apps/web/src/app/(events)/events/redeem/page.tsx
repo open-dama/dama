@@ -146,6 +146,7 @@ function RedeemInner() {
               id="host-redeem-search"
               label={label(chrome, "search_passes_placeholder")}
               className="w-full max-w-md"
+              description={label(chrome, "search_passes_blurb") || undefined}
             >
               <Input
                 id="host-redeem-search"

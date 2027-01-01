@@ -46,7 +46,11 @@ export function CupCampaignAdjustUserField({
   const selected = (userName || "").trim();
 
   return (
-    <Field id="adj-user" label={title}>
+    <Field
+      id="adj-user"
+      label={title}
+      description={label(chrome, "adjust_user_blurb") || undefined}
+    >
       {selected ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm">{selected}</p>

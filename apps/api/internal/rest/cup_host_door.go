@@ -39,12 +39,13 @@ func (a *CupCampaignAPI) doorPayload(r *http.Request, door *store.CupHostDoor) (
 		return nil, err
 	}
 	return map[string]any{
-		"owner_kind": door.OwnerKind,
-		"owner_id":   door.OwnerID,
-		"token":      door.Token,
-		"share_url":  url,
-		"qr_path":    "/host-doors/" + door.Token + "/qr.png",
-		"chrome":     a.chrome(r),
+		"owner_kind":  door.OwnerKind,
+		"owner_id":    door.OwnerID,
+		"token":       door.Token,
+		"share_url":   url,
+		"qr_path":     "/host-doors/" + door.Token + "/qr.png",
+		"qr_svg_path": "/host-doors/" + door.Token + "/qr.svg",
+		"chrome":      a.chrome(r),
 	}, nil
 }
 
@@ -221,4 +222,33 @@ func (a *CupCampaignAPI) DoorQR(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Disposition", `inline; filename="`+prefix+door.Token+`.png"`)
 	_, _ = w.Write(pngBytes)
+}
+
+func (a *CupCampaignAPI) DoorQRSVG(w http.ResponseWriter, r *http.Request) {
+	token := strings.TrimSpace(chi.URLParam(r, "token"))
+	door, err := a.Campaigns.GetDoorByToken(r.Context(), token)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	url, err := a.doorShareURL(r, door.Token)
+	if err != nil {
+		a.writeChromeErr(w, r, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	logo := a.Campaigns.LatestSponsorLogo(r.Context(), door.OwnerKind, door.OwnerID)
+	svgBytes, err := encodeJoinQRSVGLogo(url, 512, logo)
+	if err != nil {
+		a.writeChromeErr(w, r, http.StatusInternalServerError, "unavailable")
+		return
+	}
+	cfg, _ := a.Campaigns.Settings(r.Context())
+	prefix := "dama-door-"
+	if strings.TrimSpace(cfg.QRFilenamePrefix) != "" {
+		prefix = cfg.QRFilenamePrefix
+	}
+	w.Header().Set("Content-Type", "image/svg+xml")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Disposition", `inline; filename="`+prefix+door.Token+`.svg"`)
+	_, _ = w.Write(svgBytes)
 }

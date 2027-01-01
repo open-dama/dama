@@ -1778,6 +1778,8 @@ class CampaignListPageSkeleton extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            const HostDoorCardSkeleton(),
           ],
           const SizedBox(height: 12),
           ShimmerBox(
@@ -2090,7 +2092,7 @@ class CampaignRedeemPageSkeleton extends StatelessWidget {
   }
 }
 
-/// Host door card: title, blurb, then copy/download/rotate actions.
+/// Host door card: title, blurb, QR preview, PNG/SVG, copy, link bar, rotate.
 class HostDoorCardSkeleton extends StatelessWidget {
   const HostDoorCardSkeleton({super.key});
 
@@ -2113,18 +2115,45 @@ class HostDoorCardSkeleton extends StatelessWidget {
               width: double.infinity,
               borderRadius: BorderRadius.circular(4),
             ),
+            const SizedBox(height: 16),
+            Center(
+              child: ShimmerBox(
+                height: 172,
+                width: 172,
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (var i = 0; i < 3; i++)
-                  ShimmerBox(
-                    height: 36,
-                    width: 88,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-              ],
+            Center(
+              child: ShimmerBox(
+                height: 12,
+                width: 220,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            const SizedBox(height: 12),
+            ShimmerBox(
+              height: 40,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            const SizedBox(height: 8),
+            ShimmerBox(
+              height: 40,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            const SizedBox(height: 8),
+            ShimmerBox(
+              height: 40,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            const SizedBox(height: 12),
+            ShimmerBox(
+              height: 44,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(12),
             ),
           ],
         ),
@@ -2187,6 +2216,7 @@ class CampaignWorkspaceSkeleton extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           if (showKpis) ...[
+            const HostDoorCardSkeleton(),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -2231,6 +2261,112 @@ class CampaignWorkspaceSkeleton extends StatelessWidget {
               ),
               const SizedBox(height: 8),
             ],
+          ] else if (split == 'social') ...[
+            Row(
+              children: [
+                Expanded(
+                  child: ShimmerBox(
+                    height: 16,
+                    width: 120,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                ShimmerBox(
+                  height: 36,
+                  width: 120,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            for (var i = 0; i < 3; i++) ...[
+              ShimmerBox(
+                height: 64,
+                width: double.infinity,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              const SizedBox(height: 8),
+            ],
+            const SizedBox(height: 12),
+            for (var i = 0; i < 2; i++) ...[
+              ShimmerBox(
+                height: 188,
+                width: double.infinity,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              const SizedBox(height: 12),
+            ],
+            Align(
+              alignment: Alignment.centerRight,
+              child: ShimmerBox(
+                height: 32,
+                width: 140,
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ] else if (split == 'offers') ...[
+            for (var i = 0; i < 4; i++) ...[
+              ShimmerBox(
+                height: 12,
+                width: 80,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              const SizedBox(height: 8),
+              ShimmerBox(
+                height: 44,
+                width: double.infinity,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              const SizedBox(height: 16),
+            ],
+            ShimmerBox(
+              height: 12,
+              width: 64,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            const SizedBox(height: 8),
+            ShimmerBox(
+              height: 36,
+              width: 180,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: ShimmerBox(
+                    height: 44,
+                    width: double.infinity,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ShimmerBox(
+                  height: 44,
+                  width: 120,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ShimmerBox(
+              height: 12,
+              width: 96,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < 7; i++)
+                  ShimmerBox(
+                    height: 32,
+                    width: 48,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+              ],
+            ),
           ] else ...[
             for (var i = 0; i < 6; i++) ...[
               ShimmerBox(

@@ -217,6 +217,10 @@ class _CupCampaignCloseoutState extends State<CupCampaignCloseout> {
             hintText: _t('redeem_code_placeholder').isEmpty
                 ? null
                 : _t('redeem_code_placeholder'),
+            helperText: _t('redeem_code_blurb').isEmpty
+                ? null
+                : _t('redeem_code_blurb'),
+            helperMaxLines: 4,
             floatingLabelBehavior: FloatingLabelBehavior.always,
             border: const OutlineInputBorder(),
           ),

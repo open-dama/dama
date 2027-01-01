@@ -3,6 +3,7 @@ package rest
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"fmt"
 	"image"
 	"image/color"
@@ -694,4 +695,22 @@ func (a *GameQRAPI) GetJoinURL(w http.ResponseWriter, r *http.Request) {
 		"game_id":  gameID,
 		"join_url": joinURL,
 	})
+}
+
+// encodeJoinQRSVGLogo wraps the branded PNG in SVG so print downloads keep the
+// same center mark as Smart Menu branded SVG (raster logo inside vector frame).
+func encodeJoinQRSVGLogo(joinURL string, size int, logoURL string) ([]byte, error) {
+	if size < 128 {
+		size = 512
+	}
+	pngBytes, err := encodeJoinQRPNGLogo(joinURL, size, logoURL)
+	if err != nil {
+		return nil, err
+	}
+	encoded := base64.StdEncoding.EncodeToString(pngBytes)
+	svg := fmt.Sprintf(
+		`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%d" height="%d" viewBox="0 0 %d %d"><image width="%d" height="%d" href="data:image/png;base64,%s" xlink:href="data:image/png;base64,%s"/></svg>`,
+		size, size, size, size, size, size, encoded, encoded,
+	)
+	return []byte(svg), nil
 }

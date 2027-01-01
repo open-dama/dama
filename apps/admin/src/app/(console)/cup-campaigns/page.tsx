@@ -174,7 +174,7 @@ function CupCampaignsInner() {
   }
 
   const actionsLabel = label(chrome, "row_actions_label");
-  const openPage = (row: Campaign, page: "overview" | "setup") => {
+  const openPage = (row: Campaign, page: "overview" | "setup" | "social") => {
     router.push(
       `/cup-campaigns/${page}?kind=${encodeURIComponent(row.entity_kind)}&id=${encodeURIComponent(row.entity_id)}`,
     );
@@ -235,6 +235,15 @@ function CupCampaignsInner() {
               label: label(chrome, "edit_action"),
               onSelect: () => openPage(row, "setup"),
             },
+            ...(label(chrome, "social_nav")
+              ? [
+                  {
+                    id: "social",
+                    label: label(chrome, "social_nav"),
+                    onSelect: () => openPage(row, "social"),
+                  },
+                ]
+              : []),
             row.enabled
               ? {
                   id: "off",
@@ -288,6 +297,8 @@ function CupCampaignsInner() {
             kind: "search",
             id: "cup-campaign-search",
             label: label(chrome, "search_placeholder"),
+            description: label(chrome, "search_blurb") || undefined,
+            descriptionWrap: true,
             placeholder: label(chrome, "search_placeholder"),
             value: q,
             onChange: setQ,
@@ -296,6 +307,8 @@ function CupCampaignsInner() {
             kind: "select",
             id: "cup-campaign-kind",
             label: label(chrome, "col_kind"),
+            description: label(chrome, "col_kind_blurb") || undefined,
+            descriptionWrap: true,
             value: kindFilter,
             onChange: setKindFilter,
             allLabel: label(chrome, "filter_kind_all"),
@@ -308,6 +321,8 @@ function CupCampaignsInner() {
             kind: "select",
             id: "cup-campaign-enabled",
             label: label(chrome, "col_status"),
+            description: label(chrome, "col_status_blurb") || undefined,
+            descriptionWrap: true,
             value: enabledFilter,
             onChange: setEnabledFilter,
             allLabel: label(chrome, "filter_all"),

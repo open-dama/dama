@@ -9,6 +9,7 @@ import 'package:dama_mobile/features/notifications/notification_inbox_live.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 
 class HostDoorCard extends StatefulWidget {
   const HostDoorCard({
@@ -28,6 +29,7 @@ class _HostDoorCardState extends State<HostDoorCard> {
   Map<String, dynamic>? _door;
   bool _loading = true;
   bool _rotateBusy = false;
+  bool _copied = false;
   bool _routeCovered = false;
   bool? _tabVisible;
   StreamSubscription<void>? _live;
@@ -155,12 +157,12 @@ class _HostDoorCardState extends State<HostDoorCard> {
     }
   }
 
-  Future<void> _download() async {
+  Future<void> _download(String format) async {
     final token = (_door?['token'] ?? '').toString().trim();
     if (token.isEmpty) return;
     final res = await http.get(
       Uri.parse(
-        '${ApiConfig.defaults.restUrl}/host-doors/${Uri.encodeComponent(token)}/qr.png',
+        '${ApiConfig.defaults.restUrl}/host-doors/${Uri.encodeComponent(token)}/qr.$format',
       ),
     );
     if (res.statusCode != 200) return;
@@ -172,7 +174,7 @@ class _HostDoorCardState extends State<HostDoorCard> {
     await shareBytesAsFile(
       bytes: res.bodyBytes,
       filename: filename,
-      mimeType: 'image/png',
+      mimeType: format == 'svg' ? 'image/svg+xml' : 'image/png',
     );
   }
 
@@ -181,43 +183,198 @@ class _HostDoorCardState extends State<HostDoorCard> {
     if (_t('door_title').isEmpty) return const SizedBox.shrink();
     if (_loading && _door == null) return const HostDoorCardSkeleton();
     final share = (_door?['share_url'] ?? '').toString().trim();
+    final token = (_door?['token'] ?? '').toString().trim();
+    final pngLabel = _t('door_download_png').isNotEmpty
+        ? _t('door_download_png')
+        : _t('door_download');
+    final openLabel =
+        _t('door_open').isNotEmpty ? _t('door_open') : _t('door_open_cup');
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(_t('door_title'),
-              style: const TextStyle(fontWeight: FontWeight.w600)),
-          if (_t('door_blurb').isNotEmpty) Text(_t('door_blurb')),
-          Wrap(
-            spacing: 8,
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (share.isNotEmpty && _t('door_copy').isNotEmpty)
-                OutlinedButton(
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: share));
-                    if (!context.mounted || _t('door_copied').isEmpty) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(_t('door_copied'))));
-                  },
-                  child: Text(_t('door_copy')),
+              Row(
+                children: [
+                  const Icon(Icons.qr_code, size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _t('door_title').toUpperCase(),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_t('door_blurb').isNotEmpty)
+                Text(
+                  _t('door_blurb').toUpperCase(),
+                  style: Theme.of(context).textTheme.labelSmall,
                 ),
-              if (_t('door_download').isNotEmpty)
-                OutlinedButton(
-                  onPressed: _download,
-                  child: Text(_t('door_download')),
+              const SizedBox(height: 12),
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Theme.of(context).dividerColor),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x1A000000),
+                        blurRadius: 16,
+                        offset: Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: token.isNotEmpty
+                      ? Image.network(
+                          '${ApiConfig.defaults.restUrl}/host-doors/${Uri.encodeComponent(token)}/qr.png?v=${Uri.encodeComponent(token)}',
+                          height: 140,
+                          width: 140,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const SizedBox(
+                            height: 140,
+                            width: 140,
+                            child: Icon(Icons.qr_code, size: 40),
+                          ),
+                        )
+                      : const SizedBox(
+                          height: 140,
+                          width: 140,
+                          child: Icon(Icons.qr_code, size: 40),
+                        ),
                 ),
+              ),
+              if (share.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  share,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+              const SizedBox(height: 12),
+              if (pngLabel.isNotEmpty)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: token.isEmpty
+                        ? null
+                        : () => unawaited(_download('png')),
+                    icon: const Icon(Icons.download),
+                    label: Text(pngLabel),
+                  ),
+                ),
+              if (_t('door_download_svg').isNotEmpty) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: token.isEmpty
+                        ? null
+                        : () => unawaited(_download('svg')),
+                    icon: const Icon(Icons.download),
+                    label: Text(_t('door_download_svg')),
+                  ),
+                ),
+              ],
+              if (_t('door_copy').isNotEmpty) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton.icon(
+                    onPressed: share.isEmpty
+                        ? null
+                        : () async {
+                            await Clipboard.setData(ClipboardData(text: share));
+                            if (!mounted) return;
+                            setState(() => _copied = true);
+                            if (_t('door_copied').isNotEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(_t('door_copied'))));
+                            }
+                            await Future<void>.delayed(
+                                const Duration(seconds: 2));
+                            if (mounted) setState(() => _copied = false);
+                          },
+                    icon: Icon(_copied ? Icons.check : Icons.copy),
+                    label: Text(_t('door_copy')),
+                  ),
+                ),
+              ],
+              if (share.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                if (_t('door_link_label').isNotEmpty)
+                  Text(_t('door_link_label')),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Theme.of(context).dividerColor),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          share,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontFamily: 'monospace'),
+                        ),
+                      ),
+                      if (_t('door_copy').isNotEmpty)
+                        IconButton(
+                          tooltip: _t('door_copy'),
+                          onPressed: () async {
+                            await Clipboard.setData(ClipboardData(text: share));
+                            if (!mounted) return;
+                            setState(() => _copied = true);
+                            if (_t('door_copied').isNotEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(_t('door_copied'))));
+                            }
+                            await Future<void>.delayed(
+                                const Duration(seconds: 2));
+                            if (mounted) setState(() => _copied = false);
+                          },
+                          icon: Icon(_copied ? Icons.check : Icons.copy),
+                        ),
+                      if (openLabel.isNotEmpty)
+                        IconButton(
+                          tooltip: openLabel,
+                          onPressed: () async {
+                            final uri = Uri.tryParse(share);
+                            if (uri == null) return;
+                            await launchUrl(uri,
+                                mode: LaunchMode.externalApplication);
+                          },
+                          icon: const Icon(Icons.open_in_new),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
               if (_t('door_rotate').isNotEmpty)
-                OutlinedButton(
-                  onPressed: _rotateBusy ? null : _rotate,
-                  child: Text(
-                      _rotateBusy && _t('door_rotate_pending').isNotEmpty
-                          ? _t('door_rotate_pending')
-                          : _t('door_rotate')),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: OutlinedButton(
+                    onPressed: _rotateBusy ? null : _rotate,
+                    child: Text(
+                        _rotateBusy && _t('door_rotate_pending').isNotEmpty
+                            ? _t('door_rotate_pending')
+                            : _t('door_rotate')),
+                  ),
                 ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

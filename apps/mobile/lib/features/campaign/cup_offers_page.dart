@@ -507,6 +507,9 @@ class _CupOffersPageState extends State<CupOffersPage> {
                 controller: _cupSearch,
                 decoration: InputDecoration(
                   hintText: _t('search_placeholder'),
+                  helperText:
+                      _t('search_blurb').isEmpty ? null : _t('search_blurb'),
+                  helperMaxLines: 4,
                   border: const OutlineInputBorder(),
                 ),
                 onChanged: (value) {
@@ -732,6 +735,10 @@ class _CupOffersPageState extends State<CupOffersPage> {
               controller: _passSearch,
               decoration: InputDecoration(
                 hintText: _t('search_passes_placeholder'),
+                helperText: _t('search_passes_blurb').isEmpty
+                    ? null
+                    : _t('search_passes_blurb'),
+                helperMaxLines: 4,
                 border: const OutlineInputBorder(),
               ),
               onChanged: (value) {
