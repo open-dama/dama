@@ -5,6 +5,8 @@ This bible explains the optional cup campaign layer. It sits beside existing Off
 
 A cup with no campaign looks and behaves as it does today. The campaign flag starts on. Admin can still turn the campaign off.
 
+Cup create types, prize photos, entrance fees, and cash wallet prizes stay on the normal cup path. A prize photo does not pay a cash wallet. Campaign points and passes never enter the cash wallet. Full cup-create and wallet-credit steps: Cup Create Types, Prize Images, and Wallet Credit Guide.
+
 Every major topic below answers: Who, What, When, Why, Where, How.
 
 ---
@@ -334,6 +336,7 @@ Labels come from database chrome. If required campaign chrome is missing, the su
 - Dama_Host_Trust_And_Scammer_Protection_Guide
 - Dama_Ads_And_Admin_Ops_Guide
 - Dama_Ad_Marketplace_Auction_And_Reservation_Guide
+- Dama_Cup_Create_Types_Prize_Images_And_Wallet_Credit_Guide
 
 ---
 

@@ -105,6 +105,20 @@ In one line: paid hosting = phone verified + not overloaded + not flagged as a f
 
 These paid checks also apply when reopening a paid cup.
 
+### Paid cup, prize photos, and prize display
+Who: Community host. Players join. Support explains credits.
+What: A paid cup can show prize photos with no typed prize number. Photos do not lock or pay wallet money.
+When: At paid create, then prize media after create, then finish.
+Why: Players who paid an entrance fee need a clear rule for whether a cash prize exists.
+Where: Hosting create and manage media, web and Flutter.
+How:
+1. Host may create a paid cup with a title and entrance fee, then upload a prize photo after create.
+2. If prize display stays off, the cup collects entrance fees and pays no cup wallet prize after finish.
+3. If prize display is on, a typed prize number is not required. Collected organizer nets build the pot. After finish, dispute wait, and settle, winner wallets can be credited.
+4. A guaranteed floor is optional on a paid cup. It stays required on a free Community cash cup.
+5. A prize photo never replaces prize display, a guarantee, or wallet settle.
+Full human steps: Cup Create Types, Prize Images, and Wallet Credit Guide.
+
 ---
 
 ## 5. Document KYC (government ID)
@@ -168,7 +182,8 @@ Display pot uses the larger of (entry fees collected, guaranteed floor). That nu
 |----------|-----------------|------------------------|
 | Free showcase | Almost nothing | No entry money at risk |
 | Free + cash prize | ID + wallet lock of the guaranteed prize at create | Join stays free; locked prize is real money held by the system |
-| Paid | Phone + open-cup limits + reputation | Identity + fewer open scams at once |
+| Paid, prize display off | Phone + open-cup limits + reputation | Entry fees are collected. Photos may show. No cup wallet prize after finish. |
+| Paid, prize display on | Phone + open-cup limits + reputation | Pot from collected fees. A typed prize number is not required. Winners can be credited after settle. |
 | Paid + guaranteed prize | ID + wallet lock at create | Promised floor is real money held by the system |
 
 ### Join / enroll (player side)
@@ -404,6 +419,6 @@ That is the whole Safety tab. Safety decides when a win is too easy or too repea
 
 ## 13. Document control
 
-Update this bible when host trust policy, KYC flags, money lock / unlock / start / finish, free cup cash prize flags, Arena win reward Safety fair-play, Cup types win and money caps and Cup types budgets with remaining and Unlimited, badge surfaces, Go Live verify rules, or cup campaign redeem rules change.
+Update this bible when host trust policy, KYC flags, money lock / unlock / start / finish, free cup cash prize flags, paid prize display and prize images, Arena win reward Safety fair-play, Cup types win and money caps and Cup types budgets with remaining and Unlimited, badge surfaces, Go Live verify rules, or cup campaign redeem rules change.
 Keep Markdown sources and `docs/guides/downloads/` mirrors in sync.
 Regenerate DOCX with `python scripts/build-dama-guide-docx.py` when the download pack should refresh.

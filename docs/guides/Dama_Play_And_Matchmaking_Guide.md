@@ -14,6 +14,7 @@ Host trust / scammer protection (Community cups only, not VS-AI or casual bots):
 - Guaranteed prize cups: host must verify government ID and lock the promised floor in their wallet at create. Cancel before start unlocks it; start commits it to the pot.
 - Free cup cash prizes (admin Feature flags): when on, a free Community cup may lock a cash prize the same way. Players still join free. When off, new free cups stay showcase with no wallet prize.
 - Paid game creation (admin Feature flags): default off. When off, newly created Community cups are forced to free entry. Hosting create hides free-entry and entry fee. Host fee can still show.
+- Prize photos on a cup are presentation only. They do not pay a wallet. A paid cup with prize display off still collects the entrance fee and pays no cup wallet prize after finish. A paid cup with prize display on can pay from collected fees even if nobody typed a prize number. Full steps: Cup Create Types, Prize Images, and Wallet Credit Guide.
 - Players see Unverified host / Phone verified / Verified host on cup cards, hoster pages, profiles, dashboards, inspect, leaderboard / players rail when stamped, Watch seats/spectators, match-history seats.
 - KYC auto-approve (default ON) approves ID right away; OFF means manual Payments → KYC.
 Full human bible: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`.
@@ -447,4 +448,4 @@ That is the whole Safety tab. Safety decides when a win is too easy or too repea
 | P3 | Label missing / shimmer forever | Chrome fail-closed; feature flags |
 
 # 28. Document Control (Play Bible)
-Update when match_clock, pause/resume, play rail, friends/DM, spectate votes, queue behavior, Arena win reward Safety counting rules, or Cup types win and money caps and Cup types budgets with remaining and Unlimited change. Keep hyphens only. No invented features.
+Update when match_clock, pause/resume, play rail, friends/DM, spectate votes, queue behavior, Arena win reward Safety counting rules, Cup types win and money caps and Cup types budgets with remaining and Unlimited, or cup prize-image versus wallet-credit rules change. Keep hyphens only. No invented features.

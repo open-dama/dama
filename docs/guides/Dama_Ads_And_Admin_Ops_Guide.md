@@ -426,6 +426,7 @@ Minutes 28-30: What you cannot do without rbac.manage.
 | Receipts/KYC/Telegram | Wallet guide |
 | Console IA / ads campaigns | This guide |
 | Cup campaign and sponsor offers | Cup Campaign and Sponsor Offers Guide |
+| Cup create types, prize images, and wallet credit | Cup Create Types, Prize Images, and Wallet Credit Guide |
 | Master map | Complete App Guide |
 
 # 29. Ads & Admin Bible Closing

@@ -12,13 +12,14 @@ Folder: `docs/guides/downloads/`
 - Dama_Ads_And_Admin_Ops_Guide.docx - publishers + admin console (includes Paid game creation, Player web app origin, Go Live flag notes, Official Public or Private, Events format on/off, and the Arena win reward Safety fair-play tab and Cup types win and money caps and budgets with remaining, Unlimited, and On/off)
 - Dama_Ad_Marketplace_Auction_And_Reservation_Guide.docx - auction, reservation, floors, tiers, packages, agency, and the Arena win reward Safety fair-play tab and Cup types win and money caps and budgets with remaining, Unlimited, and On/off (human step by step)
 - Dama_Cup_Campaign_And_Sponsor_Offers_Guide.docx - optional cup campaign, sponsor logo drag and drop, offers while the campaign is off, expiry length plus unit, username search for Official payer and points adjust, sponsor points, unique passes, claim, dedicated Redeem pass close-out with Scan QR and one Verify, conversion report, Official or Community prize commission toggles, permanent host and Official door QR, social follow points, stronger same-opponent identity, Cup campaigns child menus, list Actions, and number-only fields (human step by step)
+- Dama_Cup_Create_Types_Prize_Images_And_Wallet_Credit_Guide.docx - every game and cup create type, prize images as presentation only, paid create with title and entrance fee and no prize number, prize display off versus on, and when winner wallets are credited after finish
 
 Markdown mirrors of the same names also live under `downloads/`.
 
 ## Markdown sources
 Same names as `.md` in this folder.
 
-Host trust and scammer protection (plain language): `Dama_Host_Trust_And_Scammer_Protection_Guide.md`. Ad marketplace (plain language): `Dama_Ad_Marketplace_Auction_And_Reservation_Guide.md`. Cup campaign and sponsor offers (plain language): `Dama_Cup_Campaign_And_Sponsor_Offers_Guide.md`. Architecture detail: `docs/architecture.md`. Production deploy: `docs/ops-deploy.md`.
+Host trust and scammer protection (plain language): `Dama_Host_Trust_And_Scammer_Protection_Guide.md`. Ad marketplace (plain language): `Dama_Ad_Marketplace_Auction_And_Reservation_Guide.md`. Cup campaign and sponsor offers (plain language): `Dama_Cup_Campaign_And_Sponsor_Offers_Guide.md`. Cup create types, prize images, and wallet credit (plain language): `Dama_Cup_Create_Types_Prize_Images_And_Wallet_Credit_Guide.md`. Architecture detail: `docs/architecture.md`. Production deploy: `docs/ops-deploy.md`.
 
 ## How to regenerate DOCX
 From repo root: `python scripts/build-dama-guide-docx.py`
