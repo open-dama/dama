@@ -221,7 +221,7 @@ Arena is a format choice, not a third product. An Official cup or a Community cu
 6. For each match: both seats tap Ready -> live board and clocks start.
 7. Results move the structure forward. Classic draws usually rematch.
 8. If someone never Ready in time, ready-timeout can forfeit them.
-9. Cup finishes -> dispute waiting period if configured -> prizes settle to wallets when the cup locked a cash prize. A showcase free cup settles no wallet prize.
+9. Cup finishes -> dispute waiting period if configured -> prizes settle to wallets when the cup locked a cash prize. A showcase free cup settles no wallet prize. A paid cup with prize display off also settles no cup wallet prize. Prize photos never pay by themselves.
 
 Arena difference:
 1. Start opens the arena clock end time.
@@ -582,6 +582,10 @@ That is the whole Safety tab. Safety decides when a win is too easy or too repea
 | Dispute window | Waiting time after finish before prizes lock. |
 | Escrow | Holding prizes safely until settle credits wallets. |
 | Showcase free cup | Free join, optional prize photos, no wallet prize. |
+| Prize image | Picture on the cup card, detail, join screen, and lobby. Presentation only. Does not lock or pay wallet money. |
+| Prize pool display | Create switch that turns a cup into a cash-prize cup. Default on create is off. |
+| Paid cup with display off | Players pay the entrance fee. Photos may show. Finish pays no cup wallet prize. |
+| Paid cup with display on | Cash-prize cup. The pot comes from collected fees. A typed prize number is not required. |
 | Funded free cup | Free join, real cash prize locked or declared first, then the same escrow / dispute / wallet credit path as a paid cup. |
 
 Paid enroll example: player taps Enroll -> pays from wallet -> lands in the cup lobby.
@@ -623,6 +627,22 @@ How:
 7. The server forces new creates to free while the flag is off.
 
 When Free cup cash prizes is on, funded free create forms use the database funded-free prize labels, separate from paid-cup prize labels.
+
+### Paid create with prize photos and no prize number
+Who: Official admin or Community host. Players join. Support explains credits.
+What: A paid cup can be created with a title, an entrance fee, and prize photos, and with no typed prize number.
+When: At paid create, then prize media after create, then finish.
+Why: Prize photos are pictures. Prize display is the cash-prize lock. Paid displayed cups build the pot from collected entrance fees.
+Where: Admin Tournaments create. Hosting create on web and Flutter. Prize media after create.
+How:
+1. Prize display starts off on Official create and on Community create.
+2. After create, the app can open the prize media step so the host can upload a prize image. That picture does not lock or pay money.
+3. If prize display stays off, players still pay the entrance fee. Start does not freeze a cash pot. Finish writes no cup prize rows. Winner wallets are not credited a cup prize.
+4. If prize display is on, a typed prize number is not required on a paid cup. The pot comes from collected fees. Official uses enrolled players times the fee, plus any optional declared prize. Community uses collected organizer nets, or a guarantee if that floor is higher.
+5. Classic displayed cups freeze at Start. Displayed Arena cups freeze at finish.
+6. After finish, dispute wait, and settle, winner wallets can be credited on the displayed cash-prize path.
+7. A free cash cup still needs a prize number. Official needs a declared amount. Community needs a locked guarantee.
+Full human steps: Cup Create Types, Prize Images, and Wallet Credit Guide.
 
 ---
 
@@ -905,7 +925,7 @@ Q: My private cup game is not on Watch.
 A: Correct. Private Community and private Official bracket games are hidden from the public Watch rail. Enrolled players can still spectate a private Official game.
 
 Q: When do I get prize money?
-A: After finish, dispute window, and settle (blocked if reports are open). A showcase free cup pays no wallet prize. A funded free cup can pay a wallet prize even though join was free.
+A: After finish, dispute window, and settle (blocked if reports are open). A showcase free cup pays no wallet prize. A paid cup with prize display off also pays no wallet prize, even if prize photos showed. A paid cup with prize display on can pay from collected entrance fees even if nobody typed a prize number. A funded free cup can pay a wallet prize even though join was free.
 
 Q: Why is a free cup showing a cash prize?
 A: Admin turned Free cup cash prizes on, and that cup locked or declared a prize. Players still join free.
@@ -966,7 +986,7 @@ If one seat taps Ready and the opponent never does, a worker can auto-forfeit th
 | P3 | Badge color / empty state copy |
 
 # 28. Document Control (Competition Bible)
-Update when catalog, engines, arena settings, payout modes, free cup cash prize flags, Arena win reward Safety fair-play, Cup types win and money caps and Cup types budgets with remaining and Unlimited, or hub URLs change.
+Update when catalog, engines, arena settings, payout modes, free cup cash prize flags, paid prize display and prize images, Arena win reward Safety fair-play, Cup types win and money caps and Cup types budgets with remaining and Unlimited, or hub URLs change.
 
 
 # 29. End-to-End Story - Community Swiss Weekend

@@ -9,7 +9,7 @@ Dama is an online international draughts (also called international checkers / d
 - Read Section 1 (roles) so you know which audience you are.
 - Read Section 2 (glossary) whenever a word feels technical.
 - Follow the step-by-step paths for your job (play, host, publish ads, or admin).
-- Use companion bibles for deep dives: Play and Matchmaking, Competition Formats, Wallet and Compliance, Host Trust, Ads and Admin Ops, Ad Marketplace (Auction and Reservation), Cup Campaign and Sponsor Offers.
+- Use companion bibles for deep dives: Play and Matchmaking, Competition Formats, Wallet and Compliance, Host Trust, Ads and Admin Ops, Ad Marketplace (Auction and Reservation), Cup Campaign and Sponsor Offers, Cup Create Types, Prize Images, and Wallet Credit.
 
 Every major topic below answers: Who, What, When, Why, Where, How.
 
@@ -115,6 +115,8 @@ Where: Telegram DMs; bridge configured in Admin -> Payments -> Telegram ops.
 | Paid game creation | Admin Feature flags switch. Default off. When off, every newly created Official tournament and Community hosted event is forced to free entry. When on, paid entry can be created again. |
 | Board size | The board for that game or cup. Only 8x8 or 10x10, from FMJD board rules. The choice applies to that created game or cup only. Admin global FMJD defaults stay the app-wide default. |
 | Showcase free cup | A free cup with no cash prize. Players join free. Prize photos may still show. Finish does not credit winner wallets from that cup. |
+| Prize image | A picture shown on a cup. Presentation only. It does not lock or pay wallet money. |
+| Prize pool display | Create switch that turns a cup into a cash-prize cup. Default on create is off. A paid cup with display off can still collect entrance fees. |
 | Funded free cup | A free cup that locked a real cash prize while the admin flag was on. Players join free. After finish and the dispute window, winners can receive wallet money like a paid cup. |
 | Chrome (product word) | Database text labels and messages shown in the UI. Apps fail closed if required text is missing |
 | Play home | Main board + New Game / Games / Players rail |
@@ -190,6 +192,8 @@ How:
 2. Finish Google screens.
 3. App completes Dama session exchange.
 4. You return to Play, portal, Hosting, Ads, or Admin depending on where you started.
+5. If Google finished but Dama could not complete the session, the app shows Sign-in could not be completed. Try again. Tap Sign in with Google again.
+6. An existing player keeps the saved rating. Only a brand-new account receives the starting rating.
 
 Important: Guest practice ticket is not the same as a Google account. Guests cannot spend wallet money or join the queue.
 
@@ -353,7 +357,7 @@ We do not use short forms like QF or SF. For an 8-player knockout we say Round o
 4. Your match appears in the lobby.
 5. Both seats tap Ready -> live board + clocks.
 6. Results move the cup forward until standings or a Final decide the champion.
-7. After any dispute waiting period, prizes can settle to wallets when the cup locked a cash prize (paid cup, or funded free cup). A showcase free cup pays no wallet prize.
+7. After any dispute waiting period, prizes can settle to wallets when the cup locked a cash prize (paid cup with prize display on, or funded free cup). A showcase free cup pays no wallet prize. A paid cup with prize display off can still collect entrance fees and still pay no cup wallet prize. Prize photos never pay by themselves.
 
 Arena loop: Start opens a timed window -> join the arena waiting line -> get paired -> play -> re-join until time ends -> highest arena points wins.
 
@@ -476,6 +480,22 @@ How:
 8. The server also forces new creates to free while the flag is off, even if a client sends a paid amount.
 
 Create copy: when Free cup cash prizes is on, funded free create forms use the database funded-free prize labels. Those labels are separate from paid-cup prize labels.
+
+### 8.11b Paid create, prize images, and no prize number
+Who: Official admin or Community host creating a paid cup. Players join. Support explains later credits.
+What: Title, entrance fee, and prize photos can be saved with no typed prize number. Winner wallets are credited later only if prize display is on.
+When: At paid create, then after create for prize photos, then after finish.
+Why: Prize photos are pictures. Prize display is the cash-prize lock. Paid displayed cups build the pot from collected entrance fees.
+Where: Official create on Admin Tournaments. Community create on Hosting. Prize media after create. Player cups.
+How:
+1. Create the paid cup with a title and entrance fee.
+2. After create, upload the prize image if wanted. The picture does not lock or pay money.
+3. If prize display stays off, players still pay the entrance fee. Finish pays no cup wallet prize.
+4. If prize display is on, a typed prize number is not required. The pot comes from collected fees, plus any optional guarantee or declared prize.
+5. Classic cups freeze a displayed pot at Start. Arena cups freeze it at finish.
+6. After finish, dispute wait, and settle, winner wallets can be credited on the displayed cash-prize path only.
+7. A free cash cup cannot skip the prize number. Official needs a declared amount. Community needs a locked guarantee.
+Full human steps: Cup Create Types, Prize Images, and Wallet Credit Guide.
 
 ### 8.12 Official cup Public or Private (admin)
 Who: Admin chooses this on Official tournament create and edit. Players use the Official hub.
@@ -613,6 +633,12 @@ Group games still open. Knockout builds automatically when all group matches fin
 
 Why did a free cup show prize fields?
 Admin turned **Free cup cash prizes** on, and prize display is on. Join is still free. If display stays off, the free cup stays showcase with no cash prize.
+
+Why did a paid cup with prize photos pay no wallet prize?
+Prize display stayed off. Photos do not lock cash. Players still paid the entrance fee. Finish does not credit a cup prize on that path.
+
+Why did winners get paid even though nobody typed a prize number?
+The paid cup had prize display on. Collected entrance fees built the pot. A typed prize number is optional extra on a paid displayed cup.
 
 Why did Official create still show Entry fee currency while Paid game creation is off?
 It should not. When Paid game creation is off, Official create hides Make free, Entry fee amount, and Entry fee currency. Community create hides free-entry and entry fee. Host fee with currency can still show because that is the create cost.
@@ -899,6 +925,7 @@ That is the whole Safety tab. Safety decides when a win is too easy or too repea
 6. Ads and Admin Ops Bible
 7. Ad Marketplace (Auction and Reservation) Bible
 8. Cup Campaign and Sponsor Offers Bible
-9. Then practice on staging: guest AI, queue, invite, stop game, free cup Ready, manual receipt approve, ads create with marketplace on/off. Cup campaign starts on. Leave a practice cup campaign off unless you are testing that layer.
+9. Cup Create Types, Prize Images, and Wallet Credit Bible
+10. Then practice on staging: guest AI, queue, invite, stop game, free cup Ready, manual receipt approve, ads create with marketplace on/off. Cup campaign starts on. Leave a practice cup campaign off unless you are testing that layer. Also create one paid cup with prize display off and photos only, and one paid cup with prize display on and no prize number.
 
 

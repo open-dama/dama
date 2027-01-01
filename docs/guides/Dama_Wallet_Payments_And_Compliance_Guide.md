@@ -70,7 +70,10 @@ Dual-actuator: first successful review wins; second gets conflict
 - Host fee on Community create (Ethiopia amount + payment_currency.ethiopia, or global amount + payment_currency.global by organizer country; admin Host sizes DataTable). Host fee is a create cost. It is not the player prize.
 - Official free funded cups declare a prize amount. They do not lock a host wallet.
 - Community free funded cups lock a guaranteed prize from the host wallet at create. Start captures that hold into the pot. Cancel before start releases the hold back to the host wallet.
-- Prize escrow/settle after finish and dispute windows, for paid cups and for funded free cups
+- Prize escrow/settle after finish and dispute windows, for paid cups with prize display on and for funded free cups
+- A paid cup with prize display off still collects entrance fees. Finish does not credit a cup wallet prize on that path.
+- Prize photos are presentation only. They do not lock or pay wallet money.
+- A paid displayed cup does not need a typed prize number. Collected entrance fees build the pot. A free cash cup still needs a declared Official amount or a locked Community guarantee.
 - Ads create fee on campaign create by geo (Ethiopia vs global amounts; same pattern as host fees)
 - Receipts/invoices downloadable as PDF (Flutter uses share sheet)
 
@@ -191,6 +194,18 @@ Showcase free cup example:
 2. Prize display stays off. Photos may still show.
 3. Finish does not escrow or credit a wallet prize from that cup.
 
+Paid cup, prize display off, photos only:
+1. Organizer or admin creates a paid cup with a title and entrance fee. Prize display stays off.
+2. After create, a prize photo may be uploaded. The photo does not lock money.
+3. Players still pay the entrance fee.
+4. Finish does not escrow or credit a cup wallet prize.
+
+Paid cup, prize display on, no prize number:
+1. Organizer or admin creates a paid cup and turns prize display on. No prize amount is typed.
+2. Players pay the entrance fee. The pot is built from collected fees.
+3. Start or Arena finish freezes the pot.
+4. Finish, dispute window, then settle credits winner wallets.
+
 # 25. Ads Money Timeline Example
 
 1. Publisher create fee 25 debit on create.
@@ -218,6 +233,12 @@ A: Free uses Join silent enroll. Paid uses Enroll + modal. Confirm the cup fee f
 Q: Host created a free cup and wallet money disappeared.
 A: If that free cup locked a guaranteed prize, the guarantee hold is reserved from the host wallet at create. Cancel before start should release it. After start the hold is captured into the pot.
 
+Q: Paid cup showed a prize photo. Why was my wallet not credited after finish?
+A: Prize photos do not pay. If prize display stayed off, the cup collected the entrance fee and paid no cup wallet prize. If prize display was on, settle can credit winners from collected fees even if nobody typed a prize number.
+
+Q: Do I need a typed prize number on a paid displayed cup?
+A: No. Collected entrance fees build the pot. A free cash cup still needs a declared Official amount or a locked Community guarantee.
+
 # 27. Compliance Flags Desk Card
 
 Keep this card on the ops wall:
@@ -240,7 +261,7 @@ Keep this card on the ops wall:
 Human host-trust / scammer-protection bible: `docs/guides/Dama_Host_Trust_And_Scammer_Protection_Guide.md`.
 
 # 28. Document Control (Wallet Bible)
-Update when geo, providers, KYC fields, Telegram bridge, ledger kinds, free cup cash prize money rules, Arena win reward Safety fair-play, or Cup types money caps and Cup types budgets with remaining and Unlimited change.
+Update when geo, providers, KYC fields, Telegram bridge, ledger kinds, free cup cash prize money rules, paid prize display and prize images, Arena win reward Safety fair-play, or Cup types money caps and Cup types budgets with remaining and Unlimited change.
 
 
 # 29. End-to-End Story - First Paid Player
